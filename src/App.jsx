@@ -32,7 +32,7 @@ export default function App() {
             </div>
           ))}
         </div>
-        <a className="cta" href="mailto:hello@edgetime.run?subject=Early%20access%20-%20EdgeTime">Request early access</a>
+        <a className="cta" href="mailto:premauxedgetime@gmail.com?subject=Early%20access%20-%20EdgeTime">Request early access</a>
       </section>
 
       <footer className="foot">© {new Date().getFullYear()} EdgeTime</footer>
