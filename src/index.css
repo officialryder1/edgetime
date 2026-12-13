@@ -8,7 +8,10 @@ body {
   color: #f5f7fa;
 }
 
-.page {
+.page { min-height: 100vh; }
+
+/* ---- hero: full-bleed photo + wordmark + headline ---- */
+.hero-section {
   position: relative;
   min-height: 100vh;
   overflow: hidden;
@@ -26,7 +29,7 @@ body {
 .shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(6, 9, 13, .82) 0%, rgba(6, 9, 13, .25) 45%, rgba(6, 9, 13, .35) 100%);
+  background: linear-gradient(to top, rgba(6, 9, 13, .85) 0%, rgba(6, 9, 13, .3) 45%, rgba(6, 9, 13, .35) 100%);
 }
 
 .top {
@@ -45,12 +48,12 @@ body {
   position: absolute;
   left: 36px;
   right: 36px;
-  bottom: 48px;
-  max-width: 760px;
+  bottom: 56px;
+  max-width: 780px;
 }
 
 .hero h1 {
-  margin: 0 0 14px;
+  margin: 0 0 16px;
   font-size: clamp(44px, 8vw, 92px);
   line-height: .98;
   letter-spacing: -0.03em;
@@ -60,11 +63,68 @@ body {
 .hero p {
   margin: 0;
   font-size: clamp(15px, 1.8vw, 19px);
-  color: rgba(245, 247, 250, .78);
+  line-height: 1.55;
+  color: rgba(245, 247, 250, .8);
   max-width: 62ch;
+}
+
+/* ---- platform explainer: plain text, no cards ---- */
+.platform {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 72px 36px 64px;
+}
+
+.kicker {
+  margin: 0 0 28px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .3em;
+  color: #7c8a99;
+}
+
+.points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 32px 28px;
+}
+
+.point h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.point p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #94a3b3;
+}
+
+.cta {
+  display: inline-block;
+  margin-top: 48px;
+  padding: 13px 28px;
+  background: #f5f7fa;
+  color: #0a0d12;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cta:hover { background: #fff; }
+
+.foot {
+  padding: 28px 36px 40px;
+  color: #5b6773;
+  font-size: 13px;
 }
 
 @media (max-width: 640px) {
   .top { padding: 20px 22px; }
-  .hero { left: 22px; right: 22px; bottom: 32px; }
+  .hero { left: 22px; right: 22px; bottom: 40px; }
+  .platform { padding: 56px 22px 48px; }
+  .foot { padding: 24px 22px 32px; }
 }
