@@ -1,0 +1,29 @@
+name: Security Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # daily re-audit even without code changes (new advisories land constantly)
+    - cron: '0 6 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies (locked)
+        run: npm ci
+      - name: Fail on any known vulnerability (moderate and up)
+        run: npm audit --audit-level=moderate
+      - name: Build still works after dependency state
+        run: npm run build
