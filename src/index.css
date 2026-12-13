@@ -1,0 +1,70 @@
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: #0a0d12;
+  color: #f5f7fa;
+}
+
+.page {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+.hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* functional darkening so the white text stays readable over the photo */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(6, 9, 13, .82) 0%, rgba(6, 9, 13, .25) 45%, rgba(6, 9, 13, .35) 100%);
+}
+
+.top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  padding: 28px 36px;
+}
+
+.wordmark {
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: .35em;
+}
+
+.hero {
+  position: absolute;
+  left: 36px;
+  right: 36px;
+  bottom: 48px;
+  max-width: 760px;
+}
+
+.hero h1 {
+  margin: 0 0 14px;
+  font-size: clamp(44px, 8vw, 92px);
+  line-height: .98;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+}
+
+.hero p {
+  margin: 0;
+  font-size: clamp(15px, 1.8vw, 19px);
+  color: rgba(245, 247, 250, .78);
+  max-width: 62ch;
+}
+
+@media (max-width: 640px) {
+  .top { padding: 20px 22px; }
+  .hero { left: 22px; right: 22px; bottom: 32px; }
+}
