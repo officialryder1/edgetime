@@ -1,0 +1,168 @@
+'use server'
+
+// Entries and bib numbers of a competition. RLS allows these only to the competition's managers
+// (org admins, competition managers, platform admins); the database also checks each entry's eligibility.
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import type { FormState } from '@/lib/auth/form-state'
+import { text } from '@/lib/auth/validation'
+import { BIB_MAX, ENTRY_ERRORS, parseEntryMark } from '@/lib/athletes'
+import { createClient } from '@/lib/supabase/server'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
+
+function refresh(competitionId: string) {
+  revalidatePath(`/competitions/${competitionId}`, 'layout')
+}
+
+/** The guard trigger raises a short code as the message; turn it into words. */
+function entryError(message: string | undefined): string {
+  return (message && ENTRY_ERRORS[message]) ?? NOT_ALLOWED
+}
+
+function entriesPath(competitionId: string, eventId: string) {
+  return `/competitions/${competitionId}/entries${UUID.test(eventId) ? `?event=${eventId}` : ''}`
+}
+
+// ---------------------------------------------------------------- entries
+
+export async function addEntries(_prev: FormState, form: FormData): Promise<FormState> {
+  const competitionId = text(form, 'competition_id')
+  const eventId = text(form, 'competition_event_id')
+  const athletes = [...new Set(form.getAll('athlete').filter((v): v is string => typeof v === 'string' && UUID.test(v)))]
+  if (!UUID.test(competitionId) || !UUID.test(eventId)) return { status: 'error', message: NOT_ALLOWED }
+  if (athletes.length === 0) return { status: 'error', fieldErrors: { athlete: 'Tick at least one athlete.' } }
+
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('entries')
+    .insert(athletes.map((athlete_id) => ({ competition_id: competitionId, competition_event_id: eventId, athlete_id })))
+  if (error?.code === '23505') return { status: 'error', message: 'One of those athletes is already entered. Nothing was added.' }
+  if (error) return { status: 'error', message: `${entryError(error.message)} Nothing was added.` }
+
+  refresh(competitionId)
+  return { status: 'success', message: `Entered ${athletes.length} ${athletes.length === 1 ? 'athlete' : 'athletes'}.` }
+}
+
+/** Saves one entry's seed mark (empty clears it). */
+export async function updateEntryMark(_prev: FormState, form: FormData): Promise<FormState> {
+  const id = text(form, 'id')
+  const competitionId = text(form, 'competition_id')
+  const raw = text(form, 'mark')
+  if (!UUID.test(id) || !UUID.test(competitionId)) return { status: 'error', message: NOT_ALLOWED, values: { mark: raw } }
+  const mark = parseEntryMark(raw)
+  if (mark === undefined) {
+    return { status: 'error', fieldErrors: { mark: 'Write it like 10.45, 1:52.30 or 7.82.' }, values: { mark: raw } }
+  }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('entries').update({ entry_mark: mark }).eq('id', id).select('id')
+  if (error || !data?.length) return { status: 'error', message: NOT_ALLOWED, values: { mark: raw } }
+  refresh(competitionId)
+  return { status: 'success', message: 'Saved', values: { mark: mark ?? '' } }
+}
+
+export async function setEntryStatus(form: FormData) {
+  const id = text(form, 'id')
+  const competitionId = text(form, 'competition_id')
+  const eventId = text(form, 'competition_event_id')
+  const status = text(form, 'status')
+  if (!UUID.test(id) || !UUID.test(competitionId) || (status !== 'entered' && status !== 'scratched')) redirect('/account')
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('entries').update({ status }).eq('id', id).select('id')
+  const back = entriesPath(competitionId, eventId)
+  const sep = back.includes('?') ? '&' : '?'
+  if (error || !data?.length) redirect(`${back}${sep}notice=not-allowed`)
+  refresh(competitionId)
+  redirect(`${back}${sep}notice=${status === 'scratched' ? 'scratched' : 'restored'}`)
+}
+
+export async function removeEntry(form: FormData) {
+  const id = text(form, 'id')
+  const competitionId = text(form, 'competition_id')
+  const eventId = text(form, 'competition_event_id')
+  if (!UUID.test(id) || !UUID.test(competitionId)) redirect('/account')
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('entries').delete().eq('id', id).select('id')
+  const back = entriesPath(competitionId, eventId)
+  const sep = back.includes('?') ? '&' : '?'
+  if (error || !data?.length) redirect(`${back}${sep}notice=not-allowed`)
+  refresh(competitionId)
+  redirect(`${back}${sep}notice=entry-removed`)
+}
+
+// ---------------------------------------------------------------- bibs
+
+export async function allocateBibs(_prev: FormState, form: FormData): Promise<FormState> {
+  const competitionId = text(form, 'competition_id')
+  const start = text(form, 'start')
+  const order = text(form, 'order')
+  const values = { start, order }
+  if (!UUID.test(competitionId)) return { status: 'error', message: NOT_ALLOWED, values }
+  if (!/^\d{1,5}$/.test(start) || Number(start) < 1 || Number(start) > BIB_MAX) {
+    return { status: 'error', fieldErrors: { start: `Use a whole number from 1 to ${BIB_MAX}.` }, values }
+  }
+  if (order !== 'name' && order !== 'club') return { status: 'error', fieldErrors: { order: 'Choose an order.' }, values }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('allocate_bibs', { p_competition: competitionId, p_start: Number(start), p_order: order })
+  if (error) return { status: 'error', message: NOT_ALLOWED, values }
+
+  refresh(competitionId)
+  const n = data ?? 0
+  return {
+    status: 'success',
+    message: n === 0 ? 'Everyone entered already has a bib number.' : `Gave bib numbers to ${n} ${n === 1 ? 'athlete' : 'athletes'}.`,
+    values,
+  }
+}
+
+/** Sets or clears one athlete's bib. */
+export async function setBib(_prev: FormState, form: FormData): Promise<FormState> {
+  const competitionId = text(form, 'competition_id')
+  const athleteId = text(form, 'athlete_id')
+  const raw = text(form, 'number')
+  const values = { number: raw }
+  if (!UUID.test(competitionId) || !UUID.test(athleteId)) return { status: 'error', message: NOT_ALLOWED, values }
+
+  const supabase = await createClient()
+  if (raw === '') {
+    const { error } = await supabase.from('bibs').delete().eq('competition_id', competitionId).eq('athlete_id', athleteId)
+    if (error) return { status: 'error', message: NOT_ALLOWED, values }
+    refresh(competitionId)
+    return { status: 'success', message: 'Cleared', values }
+  }
+  if (!/^\d{1,5}$/.test(raw) || Number(raw) < 1 || Number(raw) > BIB_MAX) {
+    return { status: 'error', fieldErrors: { number: `1 to ${BIB_MAX}` }, values }
+  }
+
+  const number = Number(raw)
+  const { data: updated, error: updateError } = await supabase
+    .from('bibs')
+    .update({ number })
+    .eq('competition_id', competitionId)
+    .eq('athlete_id', athleteId)
+    .select('number')
+  let error = updateError
+  if (!error && !updated?.length) {
+    ;({ error } = await supabase.from('bibs').insert({ competition_id: competitionId, athlete_id: athleteId, number }))
+  }
+  if (error?.code === '23505') return { status: 'error', fieldErrors: { number: `${number} is taken` }, values }
+  if (error) return { status: 'error', message: NOT_ALLOWED, values }
+
+  refresh(competitionId)
+  return { status: 'success', message: 'Saved', values: { number: String(number) } }
+}
+
+export async function clearBibs(form: FormData) {
+  const competitionId = text(form, 'competition_id')
+  if (!UUID.test(competitionId)) redirect('/account')
+  const supabase = await createClient()
+  const { error } = await supabase.from('bibs').delete().eq('competition_id', competitionId)
+  if (error) redirect(`/competitions/${competitionId}/participants?notice=not-allowed`)
+  refresh(competitionId)
+  redirect(`/competitions/${competitionId}/participants?notice=bibs-cleared`)
+}

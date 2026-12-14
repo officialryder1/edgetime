@@ -142,7 +142,7 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
         </div>
       )}
       <PageHeading title={c.name} />
-      <CompetitionTabs id={c.id} current="schedule" />
+      <CompetitionTabs id={c.id} current="schedule" manage={canManage} />
 
       {rows.length === 0 ? (
         <p className="mt-10 max-w-[60ch] text-muted-foreground">

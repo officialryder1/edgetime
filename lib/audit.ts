@@ -19,6 +19,8 @@ export const AUDIT_FILTERS = [
   { value: 'competitions', label: 'Competitions', table: 'public.competitions' },
   { value: 'events', label: 'Events', table: 'public.competition_events' },
   { value: 'rounds', label: 'Schedule', table: 'public.event_rounds' },
+  { value: 'athletes', label: 'Athletes', table: 'public.athletes' },
+  { value: 'entries', label: 'Entries', table: 'public.entries' },
 ] as const
 
 type Rec = Record<string, Json | undefined>
@@ -63,6 +65,13 @@ const FIELD_LABELS: Record<string, string> = {
   age_group_id: 'Age group',
   advance_by_place: 'Q (by place)',
   advance_by_time: 'q (by time)',
+  first_name: 'First name',
+  last_name: 'Last name',
+  date_of_birth: 'Date of birth',
+  club_id: 'Club',
+  short_name: 'Short name',
+  entry_mark: 'Entry mark',
+  number: 'Bib',
 }
 
 const PERSON_FIELDS = new Set(['user_id', 'created_by', 'granted_by', 'invited_by', 'accepted_by'])
@@ -169,6 +178,30 @@ export function describe(row: AuditRow, look: Lookup): string {
       if (row.action === 'INSERT') return `Added the age group ${name}`
       if (row.action === 'DELETE') return `Removed the age group ${name}`
       return `Changed the age group ${name}`
+    }
+    case 'public.athletes': {
+      const name = [str(data.first_name), str(data.last_name)].filter(Boolean).join(' ') || 'an athlete'
+      if (row.action === 'INSERT') return `Added the athlete ${name}`
+      if (row.action === 'DELETE') return `Deleted the athlete ${name}`
+      return `Edited the athlete ${name}`
+    }
+    case 'public.clubs': {
+      const name = str(data.name) ?? 'a club'
+      if (row.action === 'INSERT') return `Added the club ${name}`
+      if (row.action === 'DELETE') return `Removed the club ${name}`
+      return `Edited the club ${name}`
+    }
+    case 'public.entries': {
+      if (row.action === 'INSERT') return 'Entered an athlete in an event'
+      if (row.action === 'DELETE') return 'Removed an entry'
+      if (before.status !== data.status) return data.status === 'scratched' ? 'Scratched an entry' : 'Restored a scratched entry'
+      return 'Changed an entry mark'
+    }
+    case 'public.bibs': {
+      const n = data.number === undefined || data.number === null ? '' : ` ${String(data.number)}`
+      if (row.action === 'INSERT') return `Gave bib${n}`
+      if (row.action === 'DELETE') return `Cleared bib${n}`
+      return `Changed a bib to${n}`
     }
     default:
       return `${row.action.toLowerCase()} on ${row.table_name}`

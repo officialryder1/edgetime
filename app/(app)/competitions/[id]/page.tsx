@@ -74,7 +74,7 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
           ) : undefined
         }
       />
-      <CompetitionTabs id={c.id} current="overview" />
+      <CompetitionTabs id={c.id} current="overview" manage={canManage} />
 
       <div className="mt-8 grid gap-x-10 gap-y-5 border-y border-border py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div className="grid gap-1">

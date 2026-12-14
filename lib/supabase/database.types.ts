@@ -56,6 +56,71 @@ export type Database = {
           },
         ]
       }
+      athletes: {
+        Row: {
+          club_id: string | null
+          country_code: string | null
+          created_at: string
+          created_by: string | null
+          date_of_birth: string | null
+          first_name: string
+          id: string
+          last_name: string
+          organization_id: string
+          sex: Database["public"]["Enums"]["athlete_sex"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          club_id?: string | null
+          country_code?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_of_birth?: string | null
+          first_name: string
+          id?: string
+          last_name: string
+          organization_id: string
+          sex: Database["public"]["Enums"]["athlete_sex"]
+          updated_at?: string
+        }
+        Update: {
+          club_id?: string | null
+          country_code?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_of_birth?: string | null
+          first_name?: string
+          id?: string
+          last_name?: string
+          organization_id?: string
+          sex?: Database["public"]["Enums"]["athlete_sex"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "athletes_club_same_org"
+            columns: ["organization_id", "club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "athletes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "athletes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -89,6 +154,82 @@ export type Database = {
           table_name?: string
         }
         Relationships: []
+      }
+      bibs: {
+        Row: {
+          athlete_id: string
+          competition_id: string
+          created_at: string
+          number: number
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          competition_id: string
+          created_at?: string
+          number: number
+        }
+        Update: {
+          athlete_id?: string
+          competition_id?: string
+          created_at?: string
+          number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bibs_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bibs_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clubs: {
+        Row: {
+          country_code: string | null
+          created_at: string
+          id: string
+          name: string
+          organization_id: string
+          short_name: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          country_code?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          organization_id: string
+          short_name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          country_code?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          short_name?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clubs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       competition_events: {
         Row: {
@@ -235,6 +376,72 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      entries: {
+        Row: {
+          athlete_id: string
+          competition_event_id: string
+          competition_id: string
+          created_at: string
+          created_by: string | null
+          entry_mark: string | null
+          id: string
+          status: Database["public"]["Enums"]["entry_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          competition_event_id: string
+          competition_id: string
+          created_at?: string
+          created_by?: string | null
+          entry_mark?: string | null
+          id?: string
+          status?: Database["public"]["Enums"]["entry_status"]
+          updated_at?: string
+        }
+        Update: {
+          athlete_id?: string
+          competition_event_id?: string
+          competition_id?: string
+          created_at?: string
+          created_by?: string | null
+          entry_mark?: string | null
+          id?: string
+          status?: Database["public"]["Enums"]["entry_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entries_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entries_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entries_event_same_competition"
+            columns: ["competition_id", "competition_event_id"]
+            isOneToOne: false
+            referencedRelation: "competition_events"
+            referencedColumns: ["competition_id", "id"]
           },
         ]
       }
@@ -536,6 +743,10 @@ export type Database = {
           id: string
         }[]
       }
+      allocate_bibs: {
+        Args: { p_competition: string; p_order: string; p_start: number }
+        Returns: number
+      }
       invitation_preview: {
         Args: { p_token: string }
         Returns: {
@@ -559,6 +770,7 @@ export type Database = {
         | "integration_operator"
         | "results_official"
         | "referee"
+      athlete_sex: "female" | "male"
       competition_level:
         | "school"
         | "club"
@@ -567,6 +779,7 @@ export type Database = {
         | "international"
       competition_profile: "track_and_field" | "road_race"
       competition_status: "draft" | "published" | "cancelled"
+      entry_status: "entered" | "scratched"
       event_category:
         | "sprint"
         | "hurdles"
@@ -735,6 +948,7 @@ export const Constants = {
         "results_official",
         "referee",
       ],
+      athlete_sex: ["female", "male"],
       competition_level: [
         "school",
         "club",
@@ -744,6 +958,7 @@ export const Constants = {
       ],
       competition_profile: ["track_and_field", "road_race"],
       competition_status: ["draft", "published", "cancelled"],
+      entry_status: ["entered", "scratched"],
       event_category: [
         "sprint",
         "hurdles",

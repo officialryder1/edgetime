@@ -1,0 +1,180 @@
+'use client'
+
+import { useActionState, useState } from 'react'
+import { addEntries, allocateBibs, setBib, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
+import { Button } from '@/components/ui/button'
+import { Field, FormMessage } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
+import { IDLE, type FormState } from '@/lib/auth/form-state'
+
+function Message({ state }: { state: FormState }) {
+  if (state.status === 'error' && state.message) return <FormMessage tone="error">{state.message}</FormMessage>
+  if (state.status === 'success' && state.message) return <FormMessage tone="success">{state.message}</FormMessage>
+  return null
+}
+
+const SMALL_INPUT =
+  'h-10 rounded-md border border-input bg-line px-2.5 text-[15px] tabular-nums text-night focus-visible:border-sprint-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive'
+
+export type Candidate = { id: string; name: string; club: string | null }
+
+/** Tick athletes from the registry to enter them in one event. The filter only hides rows; ticks are kept. */
+export function AddEntriesForm({
+  competitionId,
+  eventId,
+  candidates,
+}: {
+  competitionId: string
+  eventId: string
+  candidates: Candidate[]
+}) {
+  const [state, action, pending] = useActionState(addEntries, IDLE)
+  const [filter, setFilter] = useState('')
+  const term = filter.trim().toLocaleLowerCase('en')
+  const shown = (c: Candidate) => !term || `${c.name} ${c.club ?? ''}`.toLocaleLowerCase('en').includes(term)
+  const visible = candidates.filter(shown).length
+
+  return (
+    <form key={state.status === 'success' ? state.message : 'form'} action={action} className="grid gap-4" noValidate>
+      <input type="hidden" name="competition_id" value={competitionId} />
+      <input type="hidden" name="competition_event_id" value={eventId} />
+      <Message state={state} />
+      {candidates.length > 8 && (
+        <div className="grid gap-1.5 sm:max-w-sm">
+          <label htmlFor="entry-filter" className="text-[15px] font-semibold text-night">
+            Find by name or club
+          </label>
+          <Input id="entry-filter" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} autoComplete="off" />
+        </div>
+      )}
+      <fieldset aria-describedby={state.fieldErrors?.athlete ? 'athlete-error' : undefined} className="min-w-0">
+        <legend className="sr-only">Athletes who can enter</legend>
+        {state.fieldErrors?.athlete && (
+          <p id="athlete-error" className="mb-2 text-sm font-medium text-destructive">
+            {state.fieldErrors.athlete}
+          </p>
+        )}
+        <ul className="grid max-h-[26rem] overflow-y-auto rounded-md border border-border sm:grid-cols-2">
+          {candidates.map((c) => (
+            <li key={c.id} className={shown(c) ? undefined : 'hidden'}>
+              <label className="flex cursor-pointer items-center gap-3 border-b border-border px-3 py-2.5 hover:bg-ice/60 has-[:checked]:bg-ice">
+                <input type="checkbox" name="athlete" value={c.id} className="size-[18px] shrink-0 accent-sprint-deep" />
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-semibold text-night">{c.name}</span>
+                  {c.club && <span className="block truncate text-sm text-muted-foreground">{c.club}</span>}
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+        {visible === 0 && <p className="mt-2 text-[15px] text-muted-foreground">Nobody matches.</p>}
+      </fieldset>
+      <Button type="submit" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
+        {pending ? 'Entering…' : 'Enter ticked athletes'}
+      </Button>
+    </form>
+  )
+}
+
+/** One entry's seed mark, saved on its own. */
+export function EntryMarkEditor({ id, competitionId, mark, label }: { id: string; competitionId: string; mark: string; label: string }) {
+  const [state, action, pending] = useActionState(updateEntryMark, IDLE)
+  const value = state.values?.mark ?? mark
+  const error = state.fieldErrors?.mark ?? (state.status === 'error' ? state.message : undefined)
+  return (
+    <form key={JSON.stringify(state)} action={action} className="flex w-52 flex-wrap items-center gap-2" noValidate>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="competition_id" value={competitionId} />
+      <input
+        name="mark"
+        defaultValue={value}
+        inputMode="decimal"
+        placeholder="—"
+        aria-label={`Entry mark for ${label}`}
+        aria-invalid={error ? true : undefined}
+        className={`${SMALL_INPUT} w-24`}
+      />
+      <Button type="submit" size="sm" variant="outline" disabled={pending} className="h-10">
+        {pending ? '…' : 'Save'}
+      </Button>
+      {state.status === 'success' && (
+        <span role="status" className="text-sm font-medium text-sprint-deep">
+          Saved
+        </span>
+      )}
+      {error && (
+        <span role="alert" className="basis-full text-sm font-medium text-destructive">
+          {error}
+        </span>
+      )}
+    </form>
+  )
+}
+
+export function BibAllocationForm({ competitionId, nextStart }: { competitionId: string; nextStart: number }) {
+  const [state, action, pending] = useActionState(allocateBibs, IDLE)
+  const values = state.values ?? {}
+  const errors = state.fieldErrors ?? {}
+  return (
+    <form key={JSON.stringify(state)} action={action} className="grid gap-4" noValidate>
+      <input type="hidden" name="competition_id" value={competitionId} />
+      <Message state={state} />
+      <div className="grid gap-4 sm:grid-cols-[9rem_14rem_auto] sm:items-end">
+        <Field name="start" label="Start at" inputMode="numeric" defaultValue={values.start ?? String(nextStart)} error={errors.start} />
+        <div className="grid gap-1.5">
+          <label htmlFor="order" className="text-[15px] font-semibold text-night">
+            In the order of
+          </label>
+          <Select id="order" name="order" defaultValue={values.order ?? 'club'}>
+            <option value="club">Club, then last name</option>
+            <option value="name">Last name</option>
+          </Select>
+        </div>
+        <Button type="submit" disabled={pending} className="sm:justify-self-start">
+          {pending ? 'Numbering…' : 'Number athletes without a bib'}
+        </Button>
+      </div>
+      <p className="text-sm text-muted-foreground">Numbers already given stay as they are; taken numbers are skipped.</p>
+    </form>
+  )
+}
+
+export function BibEditor({
+  competitionId,
+  athleteId,
+  number,
+  label,
+}: {
+  competitionId: string
+  athleteId: string
+  number: number | null
+  label: string
+}) {
+  const [state, action, pending] = useActionState(setBib, IDLE)
+  const value = state.values?.number ?? (number === null ? '' : String(number))
+  const error = state.fieldErrors?.number ?? (state.status === 'error' ? state.message : undefined)
+  return (
+    <form key={JSON.stringify(state)} action={action} className="flex w-36 flex-wrap items-center gap-1.5" noValidate>
+      <input type="hidden" name="competition_id" value={competitionId} />
+      <input type="hidden" name="athlete_id" value={athleteId} />
+      <input
+        name="number"
+        defaultValue={value}
+        inputMode="numeric"
+        placeholder="—"
+        aria-label={`Bib number for ${label}`}
+        aria-invalid={error ? true : undefined}
+        className={`${SMALL_INPUT} w-20 text-center font-display text-[17px] font-bold`}
+      />
+      <Button type="submit" size="sm" variant="ghost" disabled={pending} className="h-10 px-2.5">
+        {pending ? '…' : 'Set'}
+      </Button>
+      {error && (
+        <span role="alert" className="basis-full text-sm font-medium text-destructive">
+          {error}
+        </span>
+      )}
+    </form>
+  )
+}

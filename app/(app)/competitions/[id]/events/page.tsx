@@ -70,7 +70,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
         </div>
       )}
       <PageHeading title={c.name} />
-      <CompetitionTabs id={c.id} current="events" />
+      <CompetitionTabs id={c.id} current="events" manage={canManage} />
 
       <section aria-labelledby="age-groups" className="mt-10">
         <h2 id="age-groups" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">

@@ -38,15 +38,16 @@ Roster Athletics; their organizer console was reviewed read-only and summarized 
 
 ## Migrations (all applied to dev and prod)
 `000000` harden RLS auto-enable · `000100` ensure RLS trigger · `000200` auth, roles, audit · `000300` FK indexes ·
-`000400` admin user lookup · `000500` audit skips no-op updates · `000600` invitations · `20261215000000` competitions. · `20261215000100` events and schedule · `20261215000200` tidy competition policies.
+`000400` admin user lookup · `000500` audit skips no-op updates · `000600` invitations · `20261215000000` competitions. · `20261215000100` events and schedule · `20261215000200` tidy competition policies. · `20261216000000` athletes, clubs, entries, bibs.
 
-## Next: organizer console step 3, athletes, clubs, entries, bib numbers
-Step 2 is live: `/competitions/[id]/events` and `/competitions/[id]/schedule`, tabs, actions in `app/(app)/competitions/program-actions.ts`, rules in `lib/events.ts`.
+## Next: organizer console step 4 (step 3 is live)
+Registry `/organizations/[id]/athletes` (+ `/[athleteId]`), competition tabs Entries and Participants (managers only). Actions: `app/(app)/organizations/[id]/athletes/actions.ts`, `app/(app)/competitions/entry-actions.ts`; rules in `lib/athletes.ts`; access in `lib/registry-access.ts`.
+Step 2 is live: `/competitions/[id]/events` and `/competitions/[id]/schedule`.
 
 Owner approved the order in `docs/REFERENCE-ORGANIZER-CONSOLE.md`:
 1. ~~Competitions~~ (done)
 2. ~~Events and schedule~~ (done): event catalogue (sprints, hurdles, relays, distance, race walk, steeplechase, road, cross country, jumps, throws, combined) per sex and age group; rounds (heat, semifinal, final, final A/B) with date/time; advancement rules Q (place) and q (time). Road-race profile shows only road/XC/trail events.
-3. Athletes, clubs, entries, bib numbers, participants list.
+3. **Athletes, clubs, entries, bib numbers, participants list (live).** Later in this area: relay teams, CSV import of athletes, bib sheet/CSV export.
 4. Start lists and seeding, then results entry (wind, records, finished status).
 5. Timing file export/import (FinishLynx, ALGE, EagleEye, TimeTronics).
 6. Later: team scoring, announcements, PDFs, payments (last).

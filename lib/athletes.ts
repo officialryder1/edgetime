@@ -1,0 +1,126 @@
+// Labels and rules for clubs, athletes, entries and bibs. The database enforces the same rules
+// (migration 20261216000000_athletes_entries); these give the organizer a clear message first.
+import type { Enums } from '@/lib/supabase/database.types'
+import type { EventSex } from '@/lib/events'
+
+export type AthleteSex = Enums<'athlete_sex'>
+export type EntryStatus = Enums<'entry_status'>
+
+export const ATHLETE_SEXES: { value: AthleteSex; label: string }[] = [
+  { value: 'female', label: 'Female' },
+  { value: 'male', label: 'Male' },
+]
+export const ATHLETE_SEX_LABEL: Record<AthleteSex, string> = { female: 'Female', male: 'Male' }
+
+export function isAthleteSex(v: string): v is AthleteSex {
+  return v === 'female' || v === 'male'
+}
+
+export const NAME_MAX = 60
+export const CLUB_NAME_MAX = 80
+export const CLUB_SHORT_MAX = 12
+export const BIB_MAX = 99999
+
+/** Collapses inner spaces and trims, so "  Ada   Okafor " is stored as "Ada Okafor". */
+export function tidy(value: string): string {
+  return value.replace(/\s+/g, ' ').trim()
+}
+
+/** "OKAFOR, Ada": how start lists and bib sheets print names. */
+export function listName(first: string, last: string): string {
+  return `${last.toLocaleUpperCase('en')}, ${first}`
+}
+
+/** Age as athletics counts it: the age reached by 31 December of the competition year. */
+export function ageOn31December(dateOfBirth: string, competitionYear: number): number {
+  return competitionYear - Number(dateOfBirth.slice(0, 4))
+}
+
+export type Eligibility = { ok: true } | { ok: false; reason: string }
+
+/** Can this athlete take part in an event for `eventSex` and the given age range? Mirrors private.guard_entry. */
+export function eligibility(
+  athlete: { sex: AthleteSex; dateOfBirth: string | null },
+  event: { sex: EventSex; isRelay: boolean; minAge: number | null; maxAge: number | null; hasAgeGroup: boolean },
+  competitionYear: number,
+): Eligibility {
+  if (event.isRelay) return { ok: false, reason: 'Relay teams come in a later update.' }
+  if ((event.sex === 'women' && athlete.sex !== 'female') || (event.sex === 'men' && athlete.sex !== 'male')) {
+    return { ok: false, reason: `This event is for ${event.sex}.` }
+  }
+  if (event.hasAgeGroup && (event.minAge !== null || event.maxAge !== null)) {
+    if (!athlete.dateOfBirth) return { ok: false, reason: 'Needs a date of birth for this age group.' }
+    const age = ageOn31December(athlete.dateOfBirth, competitionYear)
+    if (event.minAge !== null && age < event.minAge) return { ok: false, reason: `Too young (${age} on 31 December).` }
+    if (event.maxAge !== null && age > event.maxAge) return { ok: false, reason: `Too old (${age} on 31 December).` }
+  }
+  return { ok: true }
+}
+
+/** Entry marks as officials write them: 10.45, 1:52.30, 2:10:05, 7.82, 8234. Same pattern as the database. */
+export const ENTRY_MARK = /^[0-9]{1,5}(:[0-9]{2}){0,2}(\.[0-9]{1,2})?$/
+
+export function parseEntryMark(raw: string): string | null | undefined {
+  const value = raw.replace(',', '.').trim()
+  if (value === '') return null
+  return ENTRY_MARK.test(value) ? value : undefined
+}
+
+/** Messages for the errors private.guard_entry raises. */
+export const ENTRY_ERRORS: Record<string, string> = {
+  wrong_sex_for_event: 'That athlete cannot enter this event: it is for the other sex.',
+  outside_age_group: 'That athlete is outside this event’s age group.',
+  date_of_birth_required: 'Add a date of birth to that athlete before entering an age-group event.',
+  relays_need_teams: 'Relays take teams, which come in a later update.',
+  athlete_other_organization: 'That athlete belongs to another organization.',
+}
+
+type AthleteField = 'firstName' | 'lastName' | 'sex' | 'dateOfBirth' | 'countryCode' | 'clubId'
+
+export type AthleteInput = Record<AthleteField, string>
+
+export function validateAthlete(
+  input: AthleteInput,
+  today: string,
+): { ok: true; row: { first_name: string; last_name: string; sex: AthleteSex; date_of_birth: string | null; country_code: string | null; club_id: string | null } } | { ok: false; fieldErrors: Partial<Record<AthleteField, string>> } {
+  const errors: Partial<Record<AthleteField, string>> = {}
+  const first = tidy(input.firstName)
+  const last = tidy(input.lastName)
+  if (!first) errors.firstName = 'Enter the first name.'
+  else if (first.length > NAME_MAX) errors.firstName = `Use at most ${NAME_MAX} characters.`
+  if (!last) errors.lastName = 'Enter the last name.'
+  else if (last.length > NAME_MAX) errors.lastName = `Use at most ${NAME_MAX} characters.`
+  if (!isAthleteSex(input.sex)) errors.sex = 'Choose female or male.'
+  const dob = input.dateOfBirth
+  if (dob && (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || Number.isNaN(Date.parse(`${dob}T00:00:00Z`)))) {
+    errors.dateOfBirth = 'Enter the date of birth as day, month and year.'
+  } else if (dob && (dob < '1900-01-01' || dob > today)) {
+    errors.dateOfBirth = 'Enter a date of birth in the past.'
+  }
+  if (input.countryCode && !/^[A-Z]{2}$/.test(input.countryCode)) errors.countryCode = 'Choose a country from the list.'
+  if (input.clubId && !/^[0-9a-f-]{36}$/i.test(input.clubId)) errors.clubId = 'Choose a club from the list.'
+  if (Object.keys(errors).length || !isAthleteSex(input.sex)) return { ok: false, fieldErrors: errors }
+  return {
+    ok: true,
+    row: {
+      first_name: first,
+      last_name: last,
+      sex: input.sex,
+      date_of_birth: dob || null,
+      country_code: input.countryCode || null,
+      club_id: input.clubId || null,
+    },
+  }
+}
+
+export function validateClub(name: string, shortName: string) {
+  const errors: Partial<Record<'name' | 'shortName', string>> = {}
+  const n = tidy(name)
+  const s = tidy(shortName).toLocaleUpperCase('en')
+  if (n.length < 2) errors.name = 'Enter the club or school name.'
+  else if (n.length > CLUB_NAME_MAX) errors.name = `Use at most ${CLUB_NAME_MAX} characters.`
+  if (s.length > CLUB_SHORT_MAX) errors.shortName = `Use at most ${CLUB_SHORT_MAX} characters.`
+  return Object.keys(errors).length
+    ? ({ ok: false, fieldErrors: errors } as const)
+    : ({ ok: true, name: n, shortName: s || null } as const)
+}

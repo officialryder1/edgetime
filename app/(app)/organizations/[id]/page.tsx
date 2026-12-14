@@ -147,6 +147,23 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
           )}
         </section>
 
+        {canManage && (
+          <section aria-labelledby="registry" className="mt-12">
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-sprint pb-2">
+              <h2 id="registry" className="text-[22px] font-bold italic">
+                Athletes and clubs
+              </h2>
+              <Button asChild size="sm" variant="outline" className="mb-1">
+                <Link href={`/organizations/${org.id}/athletes`}>Open the athlete list</Link>
+              </Button>
+            </div>
+            <p className="mt-4 max-w-[60ch] text-muted-foreground">
+              Keep the athletes you enter in competitions here, with their club and date of birth. Only the people who
+              run {org.name}’s competitions can see it.
+            </p>
+          </section>
+        )}
+
         <section aria-labelledby="people" className="mt-12">
           <h2 id="people" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
             People
