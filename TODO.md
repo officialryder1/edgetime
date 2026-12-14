@@ -6,7 +6,7 @@
 ## Current status (update every session)
 
 - **Last updated:** 2026-12-14
-- **Current phase:** 0 — Foundation. Architecture **approved** (`docs/ARCHITECTURE.md`, decisions in §11). Roadmap = ARCHITECTURE.md §8; it supersedes the old phase checklists below (kept for reference, payments now last).
+- **Current phase:** 1 — Identity & access (database done, UI next). Phase 0 done. Architecture **approved** (`docs/ARCHITECTURE.md`, decisions in §11). Roadmap = ARCHITECTURE.md §8; it supersedes the old phase checklists below (kept for reference, payments now last).
 - **Decisions:** host app on Hostinger (Node.js), vendor camera API (adapter can run cloud-side), two-person approval default on, Supabase Frankfurt, TypeScript, payments last.
 - **Next action (Phase 0):**
   1. Confirm Hostinger plan supports Node.js apps (and background workers / cron) and fix the stuck deploy.
@@ -18,9 +18,19 @@
      - **development:** `sdmoktbvviqkriynpelz` (`edgetime-dev`, Frankfurt) — local `.env.local` points here; RLS tests and experiments run here.
      - **Migration workflow:** write SQL in `supabase/migrations/<timestamp>_<name>.sql` → apply to dev → test → apply the same SQL to prod. Every migration must run cleanly on an empty project. Applied versions in Supabase get their own timestamps; names and order must match the repo.
   3c. [ ] Hostinger env vars (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) when the first page uses Supabase; needs a rebuild after setting.
-  4. [~] Lint (ESLint 9 + eslint-config-next), type-check (TS 6.0.3, strict), unit tests (Vitest 5) added and in CI via `npm run check`. RLS test harness still to do (needs Supabase).
+  4. [x] Lint (ESLint 9 + eslint-config-next), type-check (TS 6.0.3, strict), unit tests (Vitest 5) in CI via `npm run check`. RLS tests: `supabase/tests/*.sql` (run on DEV via the Supabase connector's execute_sql; each file rolls back).
   5. [x] Hostinger reconfigured to a Node.js app and deployed (build 01a274d9, commit 0320725).
   6. [?] ESLint 9.39.5 is reported deprecated by npm (dev-only, 0 vulns). ESLint 10.16.0 was tried 2026-12-14 and reverted: eslint-plugin-import, eslint-plugin-jsx-a11y and eslint-plugin-react (inside eslint-config-next 16.5.1) do not yet list ESLint 10 as a peer, so installs need forced peer overrides that could break Hostinger's `npm install`. Retry when eslint-config-next ships plugins that accept ESLint 10.
+- **Phase 1 — Identity & access (ARCHITECTURE.md §8):**
+  1. [x] Migration `20261214000200_auth_rbac_audit` (dev + prod): `profiles` (auto-created on sign-up from `raw_user_meta_data.full_name`), `organizations` (unverified until a platform admin sets `verified_at`; creator becomes `org_admin`), `role_assignments` (role + scope: platform / organization / competition, checked by constraint), helpers in the non-API `private` schema (`is_platform_admin`, `has_org_role`, `is_org_member`, `can_view_profile`), append-only `audit_log` (triggers on all three tables; update/delete/truncate blocked even for the owner). Column-level grants: users can only change `full_name`/`phone` on their own profile.
+  2. [x] `20261214000300_fk_indexes` (performance advisor). Security advisors 0 on both projects; dev and prod schema fingerprints identical.
+  3. [x] `supabase/tests/001_auth_rbac_audit.sql`: 33 permission tests, all pass on dev.
+  4. [x] `lib/supabase/database.types.ts` generated; both clients typed with `Database`. Regenerate after every migration.
+  5. [ ] **Bootstrap first platform admin** (owner action, once, after signing up): `insert into public.role_assignments (user_id, role) values ('<auth user id>', 'platform_admin');` run in the Supabase SQL editor of the prod project.
+  6. [ ] Supabase Auth settings: site URL `https://edgetime.ng`, redirect URLs (prod + `http://localhost:3000`), email confirmation on, password min length ≥ 10; custom SMTP before launch (free-tier email is rate-limited).
+  7. [ ] Proxy (Next 16 `proxy.ts`, formerly middleware) refreshing the session; auth pages: sign up, sign in, sign out, password reset, email-confirm callback.
+  8. [ ] Account page (edit name/phone); organization create + list; platform-admin screen to verify organizations and grant roles; audit log viewer.
+  9. [ ] Competition-scoped role grants by competition managers — when `competitions` exists (Phase 3), add the FK on `role_assignments.competition_id` and widen the grant policy.
 - **Deploy:** RESOLVED 2026-12-14. edgetime.ng runs as a Node.js app (Hostinger settings: Node 24, app type `next`, output `.next`, `npm run build`; Git auto-deploy on push to `main`). Hostinger detects Next.js standalone output and restarts the server. The Hostinger connector is available for logs/settings.
 
 ## Done
@@ -116,6 +126,8 @@
 - [ ] Multi-sport support; multi-language (Hausa/Yoruba/Igbo)
 
 ## Handoff log (append newest at top)
+
+- **2026-12-14 (11)** — Phase 1 database: profiles, organizations, scoped role assignments, permission helpers, append-only audit log; applied to dev, 33/33 permission tests pass, then applied to prod; advisors clean; types generated. Next: auth settings + sign-up/sign-in pages + session proxy, then org/admin screens. Owner must bootstrap the first platform admin (item 5).
 
 - **2026-12-14 (10)** — Supabase setup: connected existing empty Frankfurt project, switched env to publishable key, first migration (RLS auto-enable hardening) applied and verified. Then created `edgetime-dev` (Frankfurt) for development/tests; added migration `20261214000100_ensure_rls_event_trigger` so both projects have the RLS safety net; both verified identical. Next: Phase 1 schema (profiles, scoped roles, audit log) + RLS tests on dev.
 

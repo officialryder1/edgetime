@@ -1,7 +1,8 @@
 // Browser Supabase client. Uses only the publishable key; all data access is enforced by Row Level Security.
 import { createBrowserClient } from '@supabase/ssr'
 import { publicEnv } from '@/lib/env'
+import type { Database } from '@/lib/supabase/database.types'
 
 export function createClient() {
-  return createBrowserClient(publicEnv.supabaseUrl(), publicEnv.supabasePublishableKey())
+  return createBrowserClient<Database>(publicEnv.supabaseUrl(), publicEnv.supabasePublishableKey())
 }

@@ -1,6 +1,16 @@
 # EdgeTime — Database & Backend Plan (Supabase)
 
-Status: **in progress.** Project `qlnecpfnzbxvcvhbtwmb` (Frankfurt). Applied migrations are in `supabase/migrations/`; the project's `ensure_rls` event trigger auto-enables RLS on every new `public` table. Integration tables are specified in `docs/ARCHITECTURE.md §5`.
+Status: **in progress.** Projects: prod `qlnecpfnzbxvcvhbtwmb`, dev `sdmoktbvviqkriynpelz` (both Frankfurt). Applied migrations are in `supabase/migrations/`; the project's `ensure_rls` event trigger auto-enables RLS on every new `public` table. Integration tables are specified in `docs/ARCHITECTURE.md §5`.
+
+## 0. Implemented so far
+
+| Migration | What |
+|---|---|
+| `20261214000000_harden_rls_auto_enable` / `…000100_ensure_rls_event_trigger` | RLS auto-enabled on every new `public` table; helper not callable over the API |
+| `20261214000200_auth_rbac_audit` | `profiles`, `organizations`, `role_assignments` (scoped roles replace the `platform_role` column and `organization_members` table below), `private.*` permission helpers, append-only `audit_log` |
+| `20261214000300_fk_indexes` | indexes on `created_by` / `granted_by` |
+
+Roles (`app_role`): platform `platform_admin`; organization `org_admin`, `club_manager`, `school_manager`, `coach`; competition `competition_manager`, `integration_operator`, `results_official`, `referee`. Organization kinds: `federation`, `sports_council`, `school`, `university`, `club`, `private_organizer`; location is `country_code` + free-text `region` until the reference tables exist. Tests: `supabase/tests/`.
 
 ## 1. Architecture
 
@@ -16,7 +26,7 @@ Supabase
    └─ Edge Functions (server-only work: payment webhooks, seeding, emails/SMS) — use the service-role key, never shipped to the browser
 ```
 
-### Hosting decision (needed before Phase 2)
+### Hosting decision (DECIDED: Next.js server on Hostinger Node.js)
 
 The site is a **static export** on Hostinger today. Supabase works from a static site (all calls are client-side, protected by RLS, server work in Edge Functions), but competition pages would not be server-rendered, which hurts SEO and first load on slow networks.
 
