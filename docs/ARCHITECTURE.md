@@ -1,6 +1,6 @@
 # EdgeTime — System Architecture (proposal, awaiting approval)
 
-Status: **PROPOSAL. No implementation until the owner approves.** Supersedes the phase list in `PROJECT.md §5` and extends `docs/DATABASE.md` once approved.
+Status: **APPROVED by the owner on 2026-12-14** (decisions in §11). Supersedes the phase list in `PROJECT.md §5` and extends `docs/DATABASE.md` once approved.
 
 Primary objective: a platform that **receives, processes and manages data from an external athletics camera / video-review ("VAR") timing system** whose hardware and protocol are **not yet known**. Everything below is designed so the hardware can be plugged in later without changing the core.
 
@@ -296,3 +296,17 @@ Each phase ends with: deployed increment, green CI (lint, types, tests, audit), 
 5. **Supabase region and plan:** no Africa region today. EU (Frankfurt or London) is the usual choice for Nigeria. Realtime and storage limits depend on the plan.
 6. **TypeScript migration** of the existing marketing page (small; part of Phase 0).
 7. **What happens to the earlier scope:** payments, records, rankings and notifications move to Phase 9 unless you want them earlier.
+
+---
+
+## 11. Owner decisions (2026-12-14)
+
+| # | Decision |
+|---|---|
+| 1 | Architecture **approved**. |
+| 2 | **App hosting: Hostinger** (Node.js hosting). Phase 0 removes `output: 'export'`, runs `next build` + `next start`, and moves the Hostinger site to a Node.js app deployment. Build uses webpack (`--webpack`) because Hostinger's build sandbox blocks Turbopack's loopback connections. |
+| 3 | **The camera vendor will provide an API.** The exact API is still unknown, so the adapter design stays as in §3. The adapter for the vendor API can run **cloud-side** (webhook receiver or poller next to the app) instead of a venue laptop; keep the venue Bridge available for venues with unreliable internet or local-only hardware. Hostinger's ability to run a long-lived background worker must be checked in Phase 0; if not supported, the poller runs as a scheduled job or on a small separate host. |
+| 4 | **Two-person approval on by default** (per-competition setting can turn it off). |
+| 5 | **Supabase region: Frankfurt** (`eu-central-1`). |
+| 6 | TypeScript, as required by the brief. |
+| 7 | **Payments are the last phase** (Phase 9). Records, rankings and notifications also Phase 9. |

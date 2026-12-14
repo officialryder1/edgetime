@@ -6,9 +6,13 @@
 ## Current status (update every session)
 
 - **Last updated:** 2026-12-14
-- **Current phase:** awaiting **architectural approval** of `docs/ARCHITECTURE.md` (owner brief 2026-12-14: Athletics Competition Management System; primary objective = hardware-independent camera/VAR timing integration). **Do not implement features until the owner approves.**
-- **Roadmap:** `docs/ARCHITECTURE.md §8` supersedes the phase list in PROJECT.md §5 and the phase checklists below once approved.
-- **Next action:** owner answers ARCHITECTURE.md §10 decisions (approval, app hosting, Bridge placement, two-person approval, Supabase region). Then Phase 0: TypeScript, server runtime, Supabase project, migrations, test harness.
+- **Current phase:** 0 — Foundation. Architecture **approved** (`docs/ARCHITECTURE.md`, decisions in §11). Roadmap = ARCHITECTURE.md §8; it supersedes the old phase checklists below (kept for reference, payments now last).
+- **Decisions:** host app on Hostinger (Node.js), vendor camera API (adapter can run cloud-side), two-person approval default on, Supabase Frankfurt, TypeScript, payments last.
+- **Next action (Phase 0):**
+  1. Confirm Hostinger plan supports Node.js apps (and background workers / cron) and fix the stuck deploy.
+  2. Convert project to TypeScript; remove `output: 'export'`; `start` = `next start`.
+  3. Create Supabase project in Frankfurt (dev + prod); add Supabase CLI (vetted) and migrations folder.
+  4. Add lint, type-check, unit test and RLS test harness to CI.
 - **Known issue:** after the Next.js migration, edgetime.ng still appeared to serve the old Vite files (`assets/index-*.js`) even after a redeploy at 12:48 GMT on 2026-12-14. Hostinger's build was reported building Vite output, i.e. possibly an old commit or cached build/settings. Verify on the live site that HTML references `/_next/static/...`. Hostinger Output Directory must be `out`. Latest `main` must be what is deployed.
 
 ## Done
@@ -103,6 +107,8 @@
 - [ ] Multi-sport support; multi-language (Hausa/Yoruba/Igbo)
 
 ## Handoff log (append newest at top)
+
+- **2026-12-14 (6)** — Architecture approved with decisions recorded in ARCHITECTURE.md §11. Next: Phase 0.
 
 - **2026-12-14 (5)** — Owner supplied the full brief (camera/VAR integration first, TypeScript, Supabase, RBAC, review/approval, public results). Wrote `docs/ARCHITECTURE.md`: Bridge + canonical contract + append-only ingest + matching + approval + revisions, schema additions, scoped roles, security risks, 10-phase roadmap. Waiting for approval. Hostinger still serving old Vite build (deploy log needed).
 
