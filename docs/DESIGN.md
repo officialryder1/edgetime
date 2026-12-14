@@ -14,22 +14,32 @@ The track and its timing: lanes and lane numbers, the tartan track surface, whit
 the stadium results board with its amber digits, heat sheets and start lists. The most characteristic
 moment of a meet is **the results board filling in after a race**, so that is the hero.
 
+## Brand (from the company logo, 2026-12-14)
+
+Logo: a galloping horse bursting through a stopwatch, with speed streaks, and a heavy italic EDGETIME wordmark, all in one sprint blue.
+Files in `public/brand/`: `edgetime-lockup-{blue,white}.png` (mark + wordmark), `edgetime-mark-{blue,white}.png` (mark only). Favicon: `app/icon.png`.
+Use the white versions on `night` or `sprint-deep` backgrounds. Do not recolour, stretch or add effects to the logo.
+
 ## Tokens
 
 | Name | Hex | Role |
 |---|---|---|
-| Tartan | `#B5432C` | Track surface. Primary brand colour, CTA band, lane accents. |
-| Infield | `#1E5E3B` | Infield grass (and a quiet nod to the Nigerian flag). Links, success, secondary. |
-| Board | `#16201B` | Results-board panel and body text. A green-tinted dark, not neutral near-black. |
-| Amber | `#F4B41A` | Timing-board digits. Used **only** on the results board — the one bold thing. |
-| Chalk | `#F3F5F2` | Page background. Cool, not cream. |
-| Line | `#FFFFFF` | Lane lines, surfaces. |
+| Sprint | `#009BFF` | Logo blue. Logo, wordmark, thin accent rules, large display only (fails AA as text on white). |
+| Sprint deep | `#0068B8` | Primary buttons, links, the "how it works" band. AA with white text. |
+| Night | `#0C1E30` | Results board, dark CTA band, body text. Blue-tinted, not neutral black. |
+| Amber | `#F4B41A` | Timing digits on the results board only — the one bold accent (stopwatch LED). |
+| Ice | `#E6F4FF` | Light blue section background. |
+| Chalk | `#F6F8FA` | Page background. |
 
-**Type:** one superfamily, Barlow (grotesk with roots in road and stadium signage).
-- *Barlow Condensed* 600–700: display headlines, lane numbers, board times (tabular numerals).
+**Type:** Barlow superfamily.
+- *Barlow* 800/700 **italic**: headlines and the wordmark, echoing the logo's forward-leaning italic.
 - *Barlow* 400/500: body and UI.
-- Scale (1.25 major third): 14 / 16 / 20 / 25 / 31 / 39 / 49 / 61 / 76. Body 17px/1.6, line length ≤ 68ch.
-- Sentence case everywhere. No all-caps eyebrows, no single-word headline accents.
+- *Barlow Condensed* 600–700: numbers only (places, lanes, board times) with tabular numerals.
+- Body 17px/1.6, line length ≤ 68ch. Sentence case except the EDGETIME wordmark.
+
+## Positioning
+
+Nigeria-first, but **not Nigeria-only**: copy speaks about athletics meets generally ("local currency, starting with naira", "country, state or region"). Avoid "made in/for Nigeria" framing on marketing pages.
 
 ## Layout concept
 

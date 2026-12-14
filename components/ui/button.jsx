@@ -7,11 +7,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-tartan-deep',
-        inverse: 'bg-line text-board hover:bg-chalk',
+        default: 'bg-primary text-primary-foreground hover:bg-night',
+        inverse: 'bg-line text-night hover:bg-ice',
         outline: 'border border-input bg-transparent hover:bg-accent hover:text-accent-foreground',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-infield underline-offset-4 hover:underline',
+        link: 'text-sprint-deep underline-offset-4 hover:underline',
       },
       size: {
         default: 'h-11 px-5 text-base',

@@ -25,6 +25,7 @@
 - [x] Supabase clients scaffolded (`lib/supabase/client.js`, `lib/supabase/server.js`), `.env.example`
 - [x] Design direction written (`docs/DESIGN.md`) using the frontend-design skill; homepage redesigned (results-board hero, Barlow type, tartan/infield/board/amber/chalk tokens)
 - [x] Database & backend plan written (`docs/DATABASE.md`)
+- [x] Company logo applied; brand colours and type aligned to it
 
 ## Phase 0 — Foundation & decisions
 
@@ -102,6 +103,8 @@
 - [ ] Multi-sport support; multi-language (Hausa/Yoruba/Igbo)
 
 ## Handoff log (append newest at top)
+
+- **2026-12-14 (3)** — Applied the company logo (horse + stopwatch, sprint blue). Rebranded tokens to blue/night/amber, italic Barlow headlines, logo files in `public/brand/`, favicon `app/icon.png`. Reduced Nigeria emphasis: positioning is Nigeria-first, international-ready (PROJECT.md, DESIGN.md, DATABASE.md updated: countries/regions, currency per competition).
 
 - **2026-12-14 (2)** — Owner chose Next.js + Supabase + shadcn. Installed vetted deps, scaffolded shadcn + Supabase, redesigned homepage with the frontend-design skill process (docs/DESIGN.md), wrote DB plan (docs/DATABASE.md). Site is still a static export. Homepage verified in browser at desktop and mobile; build + audit clean.
 

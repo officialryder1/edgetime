@@ -8,6 +8,8 @@
 (federations, state sports councils, school/university sports bodies, clubs and private meet organizers).
 It starts with **track & field (athletics)** and is designed so other sports can be added later.
 
+**Positioning:** a Nigerian company and Nigeria-first launch, but built to be used **internationally** later. Design data and copy for multiple countries and currencies (country field everywhere, currency per competition, time zones), and keep marketing copy from framing the product as Nigeria-only.
+
 Reference product (for scope and UX, not to copy branding or code): https://meets.rosterathletics.com/public/competitions
 
 The reference offers: a public **competitions listing** (search, country, date range, registration status, "highlights"),
@@ -26,7 +28,7 @@ EdgeTime delivers the same core loop, localized for Nigeria.
 | **Agency admin** | Manage the organization, its staff accounts, branding, reports and approvals. |
 | **Platform admin** (EdgeTime team) | Manage agencies, support, moderation, platform settings. |
 
-## 3. Nigeria-specific requirements
+## 3. Launch-market (Nigeria) requirements — built so other countries can be added
 
 - **Payments in NGN** via a local provider (Paystack or Flutterwave; decision pending), plus bank transfer with manual confirmation as a fallback. Fee splitting/settlement to the agency.
 - **Mobile-first, low-bandwidth** UI; most users are on phones. Result entry must tolerate flaky connections (queue and sync).

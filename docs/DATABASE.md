@@ -30,7 +30,7 @@ Recommendation: **Option 2**, because public competition and results pages are t
 ## 2. Conventions
 
 - `uuid` primary keys (`gen_random_uuid()`), `created_at`/`updated_at timestamptz` on every table.
-- Money stored as **integer kobo** (`amount_kobo bigint`), currency always `NGN`.
+- Money stored in **minor units** (`amount_minor bigint`) with a `currency` code (ISO 4217) on each competition/order; `NGN` first. (Column names below say `_kobo`; implement them as `_minor` + `currency`.)
 - Times stored as **integer milliseconds** (track) or **integer centimetres** (field) plus a display string. Never floats.
 - Enums as Postgres enum types. Soft delete only where history matters (`archived_at`).
 - **RLS enabled on every table, deny by default.** Policies listed in §4.
@@ -39,7 +39,8 @@ Recommendation: **Option 2**, because public competition and results pages are t
 ## 3. Schema
 
 ### Reference data
-- **states** — `code` (e.g. `LA`, `FC`), `name`, `zone` enum (`north_central`, `north_east`, `north_west`, `south_east`, `south_south`, `south_west`). 36 states + FCT, seeded.
+- **countries** — ISO 3166 `code`, `name`, default `currency`, default `timezone`. Seed Nigeria first.
+- **regions** — `country_code`, `code`, `name`, `zone` (nullable; for Nigeria the six geopolitical zones). Nigeria: 36 states + FCT. Tables below say `state_code`; implement as `region_id`.
 - **event_definitions** — catalogue: `code` (`100m`, `LJ`, `4x100m`…), `name`, `kind` (`track` | `field` | `relay` | `combined`), `measure` (`time` | `distance` | `height` | `points`), `wind_measured bool`.
 
 ### People and organizations

@@ -3,40 +3,40 @@
 
 /* EdgeTime tokens (see docs/DESIGN.md) mapped onto shadcn's variable names */
 :root {
-  --tartan: #b5432c;
-  --tartan-deep: #93351f;
-  --infield: #1e5e3b;
-  --board: #16201b;
-  --amber: #f4b41a;
-  --chalk: #f3f5f2;
+  --sprint: #009bff;      /* logo blue: marks, large display accents */
+  --sprint-deep: #0068b8; /* AA-safe blue for buttons, links, bands with white text */
+  --night: #0c1e30;       /* results board, dark sections */
+  --amber: #f4b41a;       /* timing digits, results board only */
+  --ice: #e6f4ff;         /* light blue tint */
+  --chalk: #f6f8fa;       /* page background */
   --line: #ffffff;
 
   --background: var(--chalk);
-  --foreground: var(--board);
+  --foreground: var(--night);
   --card: var(--line);
-  --card-foreground: var(--board);
+  --card-foreground: var(--night);
   --popover: var(--line);
-  --popover-foreground: var(--board);
-  --primary: var(--tartan);
+  --popover-foreground: var(--night);
+  --primary: var(--sprint-deep);
   --primary-foreground: var(--line);
-  --secondary: #e4e9e3;
-  --secondary-foreground: var(--board);
-  --muted: #e4e9e3;
-  --muted-foreground: #4d5a52;
-  --accent: #dfe9e2;
-  --accent-foreground: var(--infield);
+  --secondary: var(--ice);
+  --secondary-foreground: var(--night);
+  --muted: #e9eef3;
+  --muted-foreground: #4a5b6c;
+  --accent: var(--ice);
+  --accent-foreground: var(--sprint-deep);
   --destructive: #b42318;
-  --border: #d3dbd4;
-  --input: #c3cdc5;
-  --ring: var(--infield);
+  --border: #d5dee7;
+  --input: #c2cfdb;
+  --ring: var(--sprint);
   --radius: 0.5rem;
 }
 
 @theme inline {
-  --color-tartan: var(--tartan);
-  --color-tartan-deep: var(--tartan-deep);
-  --color-infield: var(--infield);
-  --color-board: var(--board);
+  --color-sprint: var(--sprint);
+  --color-sprint-deep: var(--sprint-deep);
+  --color-night: var(--night);
+  --color-ice: var(--ice);
   --color-amber: var(--amber);
   --color-chalk: var(--chalk);
   --color-line: var(--line);
