@@ -1,4 +1,8 @@
-# EdgeTime handoff (last updated 2026-12-15)
+# EdgeTime handoff (last updated at the end of the session that shipped step 4a, commit 320b50a)
+
+**Where we stopped:** organizer console steps 1–3 and 4a (start lists and seeding) are live on edgetime.ng,
+with every migration on dev and prod. Nothing is in progress or uncommitted. Next session: step 4b, results entry
+(see "Next" below). The owner sent the client a WhatsApp summary of the day's work.
 
 Start here in a new session, then read `PROJECT.md`, `TODO.md` (detailed log), `docs/ARCHITECTURE.md`,
 `docs/DATABASE.md`, `docs/DESIGN.md` and `docs/REFERENCE-ORGANIZER-CONSOLE.md`.
