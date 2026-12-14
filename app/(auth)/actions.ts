@@ -1,7 +1,7 @@
 'use server'
 
-import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { siteOrigin } from '@/lib/site-origin'
 import type { AuthError } from '@supabase/supabase-js'
 import type { FormState } from '@/lib/auth/form-state'
 import {
@@ -12,16 +12,6 @@ import {
   validateNewPassword,
 } from '@/lib/auth/validation'
 import { createClient } from '@/lib/supabase/server'
-
-async function siteOrigin(): Promise<string> {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')
-  const h = await headers()
-  const origin = h.get('origin')
-  if (origin) return origin
-  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000'
-  const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https')
-  return `${proto}://${host}`
-}
 
 function friendly(error: AuthError): string {
   switch (error.code) {

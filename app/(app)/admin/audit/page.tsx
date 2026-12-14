@@ -60,7 +60,7 @@ export default async function AuditLogPage({ searchParams }: PageProps<'/admin/a
   return (
     <div className="grid gap-8">
       <PageHeading title="Audit log">
-        Every change to accounts, organizations and roles, with who made it. Entries cannot be edited or deleted.
+        Every change to accounts, organizations, roles and invitations, with who made it. Entries cannot be edited or deleted.
       </PageHeading>
 
       <nav aria-label="Show" className="flex flex-wrap gap-2">

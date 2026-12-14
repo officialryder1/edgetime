@@ -1,0 +1,102 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import type { FormState } from '@/lib/auth/form-state'
+import { requireViewer } from '@/lib/auth/session'
+import { text, validateEmail } from '@/lib/auth/validation'
+import { newInviteToken } from '@/lib/invitations'
+import { ORG_ROLES, type AppRole } from '@/lib/orgs'
+import { siteOrigin } from '@/lib/site-origin'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Creates an invitation and returns its link, once. The answer never depends on whether the email
+ * already has an EdgeTime account, so the form cannot be used to find out who is registered.
+ */
+export async function createInvitation(_prev: FormState, form: FormData): Promise<FormState> {
+  const organizationId = text(form, 'organization_id')
+  const email = text(form, 'email').toLowerCase()
+  const role = text(form, 'role') as AppRole
+  const values = { email, role }
+
+  if (!UUID.test(organizationId)) return { status: 'error', message: 'Something went wrong. Reload the page and try again.', values }
+  const fieldErrors = {
+    email: validateEmail(email)?.replace('your email address', 'their email address'),
+    role: ORG_ROLES.includes(role) ? undefined : 'Choose a role.',
+  }
+  if (Object.values(fieldErrors).some(Boolean)) return { status: 'error', fieldErrors, values }
+
+  const path = `/organizations/${organizationId}`
+  const { supabase } = await requireViewer(path)
+
+  // A fresh invite replaces any open one for the same person, so only the newest link works.
+  await supabase
+    .from('invitations')
+    .update({ revoked_at: new Date().toISOString() })
+    .eq('organization_id', organizationId)
+    .eq('email', email)
+    .is('accepted_at', null)
+    .is('revoked_at', null)
+
+  const { token, hash } = newInviteToken()
+  const { error } = await supabase
+    .from('invitations')
+    .insert({ organization_id: organizationId, email, role, token_hash: hash })
+  if (error?.code === '42501') {
+    return { status: 'error', message: 'Only this organization’s admins can invite people.', values }
+  }
+  if (error) return { status: 'error', message: 'The invitation could not be created. Try again.', values }
+
+  revalidatePath(path)
+  return {
+    status: 'success',
+    values: { email, role, link: `${await siteOrigin()}/invite/${token}` },
+  }
+}
+
+export async function cancelInvitation(form: FormData) {
+  const id = form.get('id')
+  const organizationId = form.get('organization_id')
+  if (typeof id !== 'string' || !UUID.test(id) || typeof organizationId !== 'string' || !UUID.test(organizationId)) return
+
+  const path = `/organizations/${organizationId}`
+  const { supabase } = await requireViewer(path)
+  await supabase.from('invitations').update({ revoked_at: new Date().toISOString() }).eq('id', id)
+  revalidatePath(path)
+}
+
+export async function removeMember(form: FormData) {
+  const id = form.get('id')
+  const organizationId = form.get('organization_id')
+  if (typeof id !== 'string' || !UUID.test(id) || typeof organizationId !== 'string' || !UUID.test(organizationId)) return
+
+  const path = `/organizations/${organizationId}`
+  const { supabase, user } = await requireViewer(path)
+
+  const { data: row } = await supabase
+    .from('role_assignments')
+    .select('user_id, role, organization_id')
+    .eq('id', id)
+    .eq('organization_id', organizationId)
+    .maybeSingle()
+  if (!row) return
+
+  // An organization always keeps at least one admin.
+  if (row.role === 'org_admin') {
+    const { count } = await supabase
+      .from('role_assignments')
+      .select('id', { count: 'exact', head: true })
+      .eq('organization_id', organizationId)
+      .eq('role', 'org_admin')
+    if ((count ?? 0) <= 1) return
+  }
+
+  const { error } = await supabase.from('role_assignments').delete().eq('id', id)
+  if (error) return
+
+  revalidatePath('/', 'layout')
+  // Removing your own admin role means you can no longer manage this page.
+  if (row.user_id === user.id && row.role === 'org_admin') redirect(path)
+}

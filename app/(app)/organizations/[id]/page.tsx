@@ -2,12 +2,20 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PageHeading } from '@/components/site/page-heading'
 import { VerificationStatus } from '@/components/site/verification-status'
+import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { requireViewer } from '@/lib/auth/session'
 import { formatDate } from '@/lib/format'
 import { countryName, ORG_KIND_LABEL, ROLE_LABELS } from '@/lib/orgs'
+import { cancelInvitation, removeMember } from './actions'
+import { InviteForm } from './invite-form'
 
 export const metadata: Metadata = { title: 'Organization — EdgeTime' }
+
+/** Server render time is the reference; the database enforces expiry on accept regardless. */
+function hasExpired(iso: string) {
+  return new Date(iso).getTime() < Date.now()
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -15,7 +23,7 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
   const [{ id }, query] = await Promise.all([params, searchParams])
   if (!UUID.test(id)) notFound()
 
-  const { supabase, user } = await requireViewer(`/organizations/${id}`)
+  const { supabase, user, isPlatformAdmin } = await requireViewer(`/organizations/${id}`)
 
   // RLS decides visibility: verified organizations, ones you belong to, or all for platform admins.
   const [{ data: org }, { data: members }] = await Promise.all([
@@ -32,6 +40,21 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
   ])
   if (!org) notFound()
 
+  const canManage =
+    isPlatformAdmin || (members ?? []).some((m) => m.user_id === user.id && m.role === 'org_admin')
+  const adminCount = (members ?? []).filter((m) => m.role === 'org_admin').length
+
+  // Open invitations (not used, not cancelled); RLS returns none to anyone who cannot manage.
+  const { data: invites } = canManage
+    ? await supabase
+        .from('invitations')
+        .select('id, email, role, expires_at')
+        .eq('organization_id', id)
+        .is('accepted_at', null)
+        .is('revoked_at', null)
+        .order('created_at', { ascending: false })
+    : { data: [] }
+
   const facts = [
     { label: 'Type', value: ORG_KIND_LABEL[org.kind] },
     { label: 'Country', value: countryName(org.country_code) },
@@ -41,6 +64,11 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
+        {query.notice === 'joined' && (
+          <div className="mb-8">
+            <FormMessage tone="success">Welcome to {org.name}. You’ve accepted the invitation.</FormMessage>
+          </div>
+        )}
         {query.notice === 'registered' && (
           <div className="mb-8">
             <FormMessage tone="success">
@@ -68,14 +96,30 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
           {members && members.length > 0 ? (
             <ul className="divide-y divide-border border-b border-border">
               {members.map((m) => (
-                <li key={m.id} className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[1fr_14rem_8rem]">
+                <li
+                  key={m.id}
+                  className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[1fr_13rem_8rem_auto]"
+                >
                   <span className="min-w-0 truncate font-semibold">
                     {m.profiles?.full_name || 'Name not set'}
                     {m.user_id === user.id && <span className="font-normal text-muted-foreground"> (you)</span>}
                   </span>
                   <span className="text-muted-foreground">{ROLE_LABELS[m.role]}</span>
-                  <span className="col-span-2 font-display text-[15px] tabular-nums text-muted-foreground sm:col-span-1 sm:text-right">
+                  <span className="font-display text-[15px] tabular-nums text-muted-foreground sm:text-right">
                     since {formatDate(m.created_at)}
+                  </span>
+                  <span className="justify-self-start sm:justify-self-end">
+                    {canManage && !(m.role === 'org_admin' && adminCount <= 1) ? (
+                      <ConfirmAction
+                        action={removeMember}
+                        fields={{ id: m.id, organization_id: org.id }}
+                        label="Remove"
+                        question="Remove?"
+                        confirmLabel="Yes, remove"
+                        pendingLabel="Removing…"
+                        summary={`${m.profiles?.full_name || 'this person'}, ${ROLE_LABELS[m.role].toLowerCase()}`}
+                      />
+                    ) : null}
                   </span>
                 </li>
               ))}
@@ -83,10 +127,64 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
           ) : (
             <p className="mt-4 text-muted-foreground">Only organization admins can see who belongs to this organization.</p>
           )}
-          <p className="mt-4 max-w-[60ch] text-[15px] text-muted-foreground">
-            Adding coaches and managers by email comes next. Until then, an EdgeTime admin can add people for you.
-          </p>
+          {canManage && adminCount <= 1 && (
+            <p className="mt-4 max-w-[60ch] text-[15px] text-muted-foreground">
+              An organization always keeps at least one admin. Invite another admin before you can remove the last one.
+            </p>
+          )}
         </section>
+
+        {canManage && (
+          <section aria-labelledby="invite" className="mt-12">
+            <h2 id="invite" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
+              Invite someone
+            </h2>
+            <p className="mb-6 mt-3 max-w-[60ch] text-muted-foreground">
+              Create a private link and send it to them by WhatsApp, email or text. They join when they open it, signed in
+              with the email you enter here.
+            </p>
+            <InviteForm organizationId={org.id} organizationName={org.name} />
+
+            {invites && invites.length > 0 && (
+              <>
+                <h3 className="mt-10 text-[18px] font-bold italic text-night">Waiting to be accepted</h3>
+                <ul className="mt-2 divide-y divide-border border-y border-border">
+                  {invites.map((inv) => {
+                    const expired = hasExpired(inv.expires_at)
+                    return (
+                      <li
+                        key={inv.id}
+                        className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[1fr_13rem_8rem_auto]"
+                      >
+                        <span className="min-w-0 truncate font-semibold">{inv.email}</span>
+                        <span className="text-muted-foreground">{ROLE_LABELS[inv.role]}</span>
+                        <span
+                          className={`font-display text-[15px] tabular-nums sm:text-right ${expired ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}
+                        >
+                          {expired ? 'expired' : `until ${formatDate(inv.expires_at)}`}
+                        </span>
+                        <span className="justify-self-start sm:justify-self-end">
+                          <ConfirmAction
+                            action={cancelInvitation}
+                            fields={{ id: inv.id, organization_id: org.id }}
+                            label={expired ? 'Clear' : 'Cancel'}
+                            question={expired ? 'Clear?' : 'Cancel invite?'}
+                            confirmLabel={expired ? 'Yes, clear' : 'Yes, cancel'}
+                            pendingLabel="Cancelling…"
+                            summary={`invitation for ${inv.email}`}
+                          />
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <p className="mt-3 text-[15px] text-muted-foreground">
+                  Lost a link? Invite the same email again: the new link replaces the old one.
+                </p>
+              </>
+            )}
+          </section>
+        )}
     </main>
   )
 }

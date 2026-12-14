@@ -14,6 +14,7 @@ export const AUDIT_FILTERS = [
   { value: '', label: 'Everything', table: null },
   { value: 'organizations', label: 'Organizations', table: 'public.organizations' },
   { value: 'roles', label: 'Roles', table: 'public.role_assignments' },
+  { value: 'invitations', label: 'Invitations', table: 'public.invitations' },
   { value: 'profiles', label: 'Accounts', table: 'public.profiles' },
 ] as const
 
@@ -21,8 +22,8 @@ type Rec = Record<string, Json | undefined>
 const rec = (j: Json | null): Rec => (j && typeof j === 'object' && !Array.isArray(j) ? (j as Rec) : {})
 const str = (v: Json | undefined): string | null => (typeof v === 'string' ? v : null)
 
-// Fields that change on every write and say nothing to a reader.
-const NOISE = new Set(['updated_at'])
+// Fields that change on every write and say nothing to a reader, or (token_hash) should not be shown.
+const NOISE = new Set(['updated_at', 'token_hash'])
 
 /** Plain-language names for database columns shown in entry details. */
 const FIELD_LABELS: Record<string, string> = {
@@ -42,9 +43,15 @@ const FIELD_LABELS: Record<string, string> = {
   organization_id: 'Organization',
   competition_id: 'Competition',
   granted_by: 'Granted by',
+  email: 'Email',
+  invited_by: 'Invited by',
+  expires_at: 'Expires',
+  accepted_at: 'Accepted',
+  accepted_by: 'Accepted by',
+  revoked_at: 'Cancelled',
 }
 
-const PERSON_FIELDS = new Set(['user_id', 'created_by', 'granted_by'])
+const PERSON_FIELDS = new Set(['user_id', 'created_by', 'granted_by', 'invited_by', 'accepted_by'])
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
 
 export function fieldLabel(field: string): string {
@@ -109,6 +116,16 @@ export function describe(row: AuditRow, look: Lookup): string {
       if (row.action === 'INSERT') return `${who} created an account`
       if (row.action === 'DELETE') return `Account of ${who} was deleted`
       return row.actor_id === row.row_id ? `${who} updated their details` : `Updated the details of ${who}`
+    }
+    case 'public.invitations': {
+      const role = (ROLE_LABELS[str(data.role) as AppRole] ?? 'a role').toLowerCase()
+      const email = str(data.email) ?? 'someone'
+      const org = look.org(str(data.organization_id))
+      if (row.action === 'INSERT') return `Invited ${email} to ${org} as ${role}`
+      if (row.action === 'DELETE') return `Deleted the invitation for ${email} to ${org}`
+      if (!before.accepted_at && data.accepted_at) return `${look.person(str(data.accepted_by))} accepted the invitation to ${org} as ${role}`
+      if (!before.revoked_at && data.revoked_at) return `Cancelled the invitation for ${email} to ${org}`
+      return `Changed the invitation for ${email} to ${org}`
     }
     default:
       return `${row.action.toLowerCase()} on ${row.table_name}`

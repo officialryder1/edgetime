@@ -10,6 +10,8 @@ Status: **in progress.** Projects: prod `qlnecpfnzbxvcvhbtwmb`, dev `sdmoktbvviq
 | `20261214000200_auth_rbac_audit` | `profiles`, `organizations`, `role_assignments` (scoped roles replace the `platform_role` column and `organization_members` table below), `private.*` permission helpers, append-only `audit_log` |
 | `20261214000300_fk_indexes` | indexes on `created_by` / `granted_by` |
 | `20261214000400_admin_user_lookup` | `admin_find_user(email)`, `admin_user_emails(ids[])`: SECURITY DEFINER, platform admins only (others get 42501, anon has no EXECUTE). Advisor warning 0029 accepted for these two. Tests: `supabase/tests/002_admin_user_lookup.sql` |
+| `20261214000500_audit_skip_noop_updates` | `private.audit_row()` skips UPDATEs where nothing but `updated_at` changed. |
+| `20261214000600_invitations` | `invitations` table (org admins/platform admins create and cancel; only the SHA-256 of the 256-bit link token is stored; 14-day expiry; single use). `invitation_preview(token)` (anon + authenticated, returns nothing without the right token, email masked) and `accept_invitation(token)` (signed-in, confirmed email must match, grants the role). Advisor warnings 0028/0029 accepted for these two. Tests: `supabase/tests/003_invitations.sql` (20 checks) |
 
 Roles (`app_role`): platform `platform_admin`; organization `org_admin`, `club_manager`, `school_manager`, `coach`; competition `competition_manager`, `integration_operator`, `results_official`, `referee`. Organization kinds: `federation`, `sports_council`, `school`, `university`, `club`, `private_organizer`; location is `country_code` + free-text `region` until the reference tables exist. Tests: `supabase/tests/`.
 

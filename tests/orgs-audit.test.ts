@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest'
-import { changedFields, describe, referencedIds, type AuditRow } from '@/lib/audit'
+import { changedFields, describe, recordFields, referencedIds, type AuditRow } from '@/lib/audit'
 import { countryOptions, slugify } from '@/lib/orgs'
 
 const SLUG_RULE = /^[a-z0-9]+(-[a-z0-9]+)*$/ // same as the organizations.slug check constraint
@@ -82,5 +82,24 @@ group('audit sentences', () => {
     ])
     expect(ids.people.sort()).toEqual(['u1', 'u9'])
     expect(ids.orgs).toEqual(['o1'])
+  })
+
+  it('describes invitations and never shows the token hash', () => {
+    const inv = { email: 'b@x.ng', role: 'coach', organization_id: 'o1', token_hash: 'f'.repeat(64), invited_by: 'u1' }
+    expect(describe(row({ table_name: 'public.invitations', new_data: inv }), look)).toBe(
+      'Invited b@x.ng to Lagos Athletics Club as coach',
+    )
+    expect(
+      describe(
+        row({ table_name: 'public.invitations', action: 'UPDATE', old_data: inv, new_data: { ...inv, accepted_at: '2026-12-14', accepted_by: 'u1' } }),
+        look,
+      ),
+    ).toBe('Ada Obi accepted the invitation to Lagos Athletics Club as coach')
+    expect(
+      describe(row({ table_name: 'public.invitations', action: 'UPDATE', old_data: inv, new_data: { ...inv, revoked_at: '2026-12-14' } }), look),
+    ).toBe('Cancelled the invitation for b@x.ng to Lagos Athletics Club')
+    const fields = recordFields(row({ table_name: 'public.invitations', new_data: inv }), look).map((f) => f.field)
+    expect(fields).not.toContain('Token hash')
+    expect(fields).toContain('Invited by')
   })
 })
