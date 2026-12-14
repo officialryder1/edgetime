@@ -47,6 +47,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   const fullName = text(form, 'full_name')
   const email = text(form, 'email').toLowerCase()
   const password = typeof form.get('password') === 'string' ? (form.get('password') as string) : ''
+  const next = safeNextPath(form.get('next'))
   const values = { full_name: fullName, email }
 
   const fieldErrors = {
@@ -62,13 +63,13 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
     password,
     options: {
       data: { full_name: fullName },
-      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=/account`,
+      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   })
   if (error) return { status: 'error', message: friendly(error), values }
 
   // Email confirmation off (e.g. local testing): already signed in.
-  if (data.session) redirect('/account')
+  if (data.session) redirect(next)
 
   // Same answer whether or not the address already had an account, so the form can't be used to
   // find out who is registered.

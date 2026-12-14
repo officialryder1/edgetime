@@ -8,7 +8,7 @@ import { IDLE } from '@/lib/auth/form-state'
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/auth/validation'
 import { signUp } from '../actions'
 
-export function SignUpForm() {
+export function SignUpForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState(signUp, IDLE)
 
   if (state.status === 'success') {
@@ -25,6 +25,7 @@ export function SignUpForm() {
 
   return (
     <form action={action} className="grid gap-5" noValidate>
+      <input type="hidden" name="next" value={next} />
       {state.message && <FormMessage tone="error">{state.message}</FormMessage>}
       <Field
         name="full_name"

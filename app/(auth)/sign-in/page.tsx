@@ -12,6 +12,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
   const next = safeNextPath(params.next)
   const linkExpired = params.notice === 'link-expired'
   const sessionEnded = params.notice === 'session-ended'
+  const carry = next === '/account' ? '' : `?next=${encodeURIComponent(next)}`
 
   return (
     <>
@@ -35,7 +36,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
       <SignInForm next={next} />
       <p className="mt-8 text-[15px] text-muted-foreground">
         New to EdgeTime?{' '}
-        <Link href="/sign-up" className="font-semibold text-sprint-deep underline-offset-4 hover:underline">
+        <Link href={`/sign-up${carry}`} className="font-semibold text-sprint-deep underline-offset-4 hover:underline">
           Create an account
         </Link>
       </p>

@@ -18,9 +18,18 @@ export async function proxy(request: NextRequest) {
   }
 
   // A cookie can still look valid after the account was deleted or the session revoked; pages
-  // then send the visitor to /sign-in?notice=session-ended, which must not bounce back here.
+  // then send the visitor to /sign-in?notice=session-ended.
   const sessionEnded = request.nextUrl.searchParams.get('notice') === 'session-ended'
-  if (userId && !sessionEnded && GUEST_ONLY.includes(pathname)) {
+  if (sessionEnded && pathname === '/sign-in') {
+    // The token still verifies locally but the server rejected it: drop it so the next request
+    // is treated as signed out instead of bouncing back here.
+    request.cookies
+      .getAll()
+      .filter((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'))
+      .forEach((c) => response.cookies.delete(c.name))
+    return response
+  }
+  if (userId && GUEST_ONLY.includes(pathname)) {
     const url = request.nextUrl.clone()
     url.pathname = '/account'
     url.search = ''

@@ -35,6 +35,8 @@
   8c. [ ] Restart the Claude session so the DesignFIT Craft and Design With Claude plugins load as skills (they are installed; this session read their files directly).
   8d. [x] `20261214000500_audit_skip_noop_updates` (stop logging saves that change nothing): owner approved; applied to dev + prod, function definitions identical.
   8e. [x] Desktop sidebar (`components/site/app-sidebar.tsx`, lg and up): account, your organizations (max 6), register, admin group with waiting-verification count, user + sign out. Phones/tablets keep `AppHeader`. Signed-in pages live in the `app/(app)` route group with a shared layout. Fixed a redirect loop when a session cookie outlives its account (`/sign-in?notice=session-ended`, proxy lets it through).
+  8f. [x] Landing page rework: public header with Sign in always visible (button) and a phone menu; CTAs now "Register your organization" (`/sign-up?next=/organizations/new`); new sections: timing/review journey (no hardware claims), officials audience, roadmap ("Open now / Being built / After that", no dates), questions. Sign-up carries `next` through the confirmation email. Stale auth cookies are cleared on `/sign-in?notice=session-ended`.
+  8b. [~] Invitations: migration `20261214000600_invitations` + `supabase/tests/003_invitations.sql` (20 checks) **applied and passing on DEV only**. Still to do: app UI (invite form, pending list, cancel, remove member, `/invite/[token]` accept page), then apply the migration to PROD.
   9. [ ] Competition-scoped role grants by competition managers — when `competitions` exists (Phase 3), add the FK on `role_assignments.competition_id` and widen the grant policy.
 - **Deploy:** RESOLVED 2026-12-14. edgetime.ng runs as a Node.js app (Hostinger settings: Node 24, app type `next`, output `.next`, `npm run build`; Git auto-deploy on push to `main`). Hostinger detects Next.js standalone output and restarts the server. The Hostinger connector is available for logs/settings.
 
@@ -132,6 +134,7 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-14 (17)** — Landing page rework (mobile nav, visible Sign in, more honest content). Invitations DB layer on dev (tests pass); UI next, then prod migration.
 - **2026-12-14 (16)** — Owner approved audit no-op fix on prod. Added desktop sidebar with icons (Lucide, 20px, stroke 1.75) and moved signed-in pages to `app/(app)`. Fixed stale-session redirect loop. Next: item 8b (org admins invite people).
 - **2026-12-14 (15)** — Design process now: frontend-design + DesignFIT Craft + anti-slop (see docs/DESIGN.md "Signed-in screens"). Built organization registration, organization page, admin (verification queue, roles, audit log). Security advisor WARN `authenticated_security_definer_function_executable` on `admin_find_user` / `admin_user_emails` is ACCEPTED: both raise 42501 unless `private.is_platform_admin()` (tested). Next: item 8b, then Phase 2.
 - **2026-12-14 (14)** — Show/hide password toggle added (components/ui/password-field.tsx, live). Owner signed up and confirmed on prod; granted platform_admin (item 5). Next: organization registration (/organizations/new), platform-admin screen (verify orgs, grant roles), audit log viewer.
