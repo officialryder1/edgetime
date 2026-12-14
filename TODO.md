@@ -13,8 +13,9 @@
   2. [x] Convert project to TypeScript; remove `output: 'export'`; `start` = `next start` (done 2026-12-14).
   3. Create Supabase project in Frankfurt (dev + prod); add Supabase CLI (vetted) and migrations folder.
   4. [~] Lint (ESLint 9 + eslint-config-next), type-check (TS 6.0.3, strict), unit tests (Vitest 5) added and in CI via `npm run check`. RLS test harness still to do (needs Supabase).
-  5. [ ] Reconfigure Hostinger from static site to **Node.js app** (README "Deploy" table), then push.
-- **Known issue:** after the Next.js migration, edgetime.ng still appeared to serve the old Vite files (`assets/index-*.js`) even after a redeploy at 12:48 GMT on 2026-12-14. Hostinger's build was reported building Vite output, i.e. possibly an old commit or cached build/settings. Verify on the live site that HTML references `/_next/static/...`. Hostinger Output Directory must be `out`. Latest `main` must be what is deployed.
+  5. [x] Hostinger reconfigured to a Node.js app and deployed (build 01a274d9, commit 0320725).
+  6. [ ] ESLint 9.39.5 is reported deprecated by npm: upgrade to ESLint 10 (supported by eslint-config-next 16.4+), observing the 7-day rule.
+- **Deploy:** RESOLVED 2026-12-14. edgetime.ng runs as a Node.js app (Hostinger settings: Node 24, app type `next`, output `.next`, `npm run build`; Git auto-deploy on push to `main`). Hostinger detects Next.js standalone output and restarts the server. The Hostinger connector is available for logs/settings.
 
 ## Done
 
@@ -35,7 +36,7 @@
 
 ## Phase 0 — Foundation & decisions
 
-- [ ] Fix/verify Hostinger deploy serves the Next.js build (see Known issue)
+- [x] Hostinger deploy serves the Next.js server build
 - [?] Owner answers PROJECT.md §8 open questions
 - [?] Decide hosting: stay static + Supabase, or Next.js server (recommended) — see docs/DATABASE.md §1
 - [?] Choose hosting for app + database; confirm budget
@@ -109,6 +110,8 @@
 - [ ] Multi-sport support; multi-language (Hausa/Yoruba/Igbo)
 
 ## Handoff log (append newest at top)
+
+- **2026-12-14 (8)** — Hostinger connector installed. Build settings changed (vite/Node 22/out → next/Node 24/.next) and TypeScript commits pushed; deploy completed, Next.js server running, security headers live. Old-design reports earlier were browser cache: the new design had been live since 13:42.
 
 - **2026-12-14 (7)** — Phase 0 started. Converted to TypeScript (strict, `noUncheckedIndexedAccess`), removed static export (`next start`), added security headers, `lib/env.ts`, ESLint/Vitest, `npm run check` in CI. Verified: check passes, build passes, `next start` serves page/logo/icon with headers. Not pushed: Hostinger must switch to a Node.js app first or the deploy will fail.
 
