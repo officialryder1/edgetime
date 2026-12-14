@@ -1,0 +1,104 @@
+# EdgeTime — Database & Backend Plan (Supabase)
+
+Status: **plan, not yet implemented.** Nothing has been created in Supabase. Migrations will live in `supabase/migrations/`.
+
+## 1. Architecture
+
+```
+Browser (Next.js pages, shadcn UI)
+   │  supabase-js with the public anon key — every query is filtered by Row Level Security
+   ▼
+Supabase
+   ├─ Postgres  (tables below, RLS on every table)
+   ├─ Auth      (email + password, magic link; phone OTP later)
+   ├─ Storage   (meet banners, organizer logos, result PDFs; private bucket for documents)
+   ├─ Realtime  (live results: clients subscribe to `results` for one competition)
+   └─ Edge Functions (server-only work: payment webhooks, seeding, emails/SMS) — use the service-role key, never shipped to the browser
+```
+
+### Hosting decision (needed before Phase 2)
+
+The site is a **static export** on Hostinger today. Supabase works from a static site (all calls are client-side, protected by RLS, server work in Edge Functions), but competition pages would not be server-rendered, which hurts SEO and first load on slow networks.
+
+| Option | Pros | Cons |
+|---|---|---|
+| **1. Stay static + Supabase** | Keeps current Hostinger deploy. Cheapest. | Competition pages render client-side (weaker SEO, slower first paint). No server actions/middleware. |
+| **2. Next.js server (recommended)**: Hostinger Node.js hosting or Vercel; remove `output: 'export'` | SSR/ISR competition pages, server actions, cookie auth via `@supabase/ssr` (already installed, `lib/supabase/server.js`). | Needs a Node-capable plan; Hostinger build settings change again. |
+
+Recommendation: **Option 2**, because public competition and results pages are the product's front door and must be fast and indexable.
+
+## 2. Conventions
+
+- `uuid` primary keys (`gen_random_uuid()`), `created_at`/`updated_at timestamptz` on every table.
+- Money stored as **integer kobo** (`amount_kobo bigint`), currency always `NGN`.
+- Times stored as **integer milliseconds** (track) or **integer centimetres** (field) plus a display string. Never floats.
+- Enums as Postgres enum types. Soft delete only where history matters (`archived_at`).
+- **RLS enabled on every table, deny by default.** Policies listed in §4.
+- Personal data of minors is never selectable by the public role.
+
+## 3. Schema
+
+### Reference data
+- **states** — `code` (e.g. `LA`, `FC`), `name`, `zone` enum (`north_central`, `north_east`, `north_west`, `south_east`, `south_south`, `south_west`). 36 states + FCT, seeded.
+- **event_definitions** — catalogue: `code` (`100m`, `LJ`, `4x100m`…), `name`, `kind` (`track` | `field` | `relay` | `combined`), `measure` (`time` | `distance` | `height` | `points`), `wind_measured bool`.
+
+### People and organizations
+- **profiles** — 1:1 with `auth.users`. `id` (= auth uid), `full_name`, `phone`, `platform_role` (`user` | `platform_admin`).
+- **organizations** — the agencies: `name`, `slug`, `kind` (`federation` | `state_council` | `school` | `university` | `club` | `private`), `state_code`, `logo_path`, `verified_at`.
+- **organization_members** — `organization_id`, `user_id`, `role` (`owner` | `admin` | `official` | `staff`). Unique (`organization_id`, `user_id`).
+- **clubs** — `name`, `state_code`, `organization_id` (nullable; a club may itself be an organization).
+- **athletes** — `user_id` (nullable: a coach/club can manage an athlete without an account), `first_name`, `last_name`, `sex`, `date_of_birth`, `state_code` (represents), `club_id`, `institution`, `is_minor` (generated from DOB), `guardian_name`, `guardian_phone`, `guardian_consent_at`, `public_profile bool`.
+- **athlete_managers** — coaches/clubs allowed to enter an athlete: `athlete_id`, `user_id`, `relationship`.
+
+### Competitions
+- **competitions** — `organization_id`, `name`, `slug`, `status` (`draft` | `published` | `registration_open` | `registration_closed` | `in_progress` | `completed` | `cancelled`), `starts_at`, `ends_at`, `timezone` (default `Africa/Lagos`), `registration_opens_at`, `registration_closes_at`, `venue_name`, `address`, `state_code`, `lga`, `about` (markdown), `banner_path`, `is_sanctioned`, `highlighted`.
+- **age_groups** — per competition: `name` (`U18`, `Senior`), `min_birth_date`, `max_birth_date`.
+- **competition_events** — an event offered in a competition: `competition_id`, `event_definition_id`, `sex`, `age_group_id`, `fee_kobo`, `entry_cap`, `entry_standard`, `scheduled_at`, `round` (`heat` | `semi` | `final` | `timed_final`), `status`.
+
+### Entries and payments
+- **entries** — `competition_event_id`, `athlete_id`, `entered_by` (user), `entry_mark` (seed mark), `status` (`pending_payment` | `confirmed` | `withdrawn` | `rejected`), `bib_number`. Unique (`competition_event_id`, `athlete_id`).
+- **orders** — groups entries into one checkout: `user_id`, `competition_id`, `amount_kobo`, `status` (`pending` | `paid` | `failed` | `refunded` | `partially_refunded`).
+- **order_items** — `order_id`, `entry_id`, `amount_kobo`.
+- **payments** — `order_id`, `provider` (`paystack` | `flutterwave` | `bank_transfer`), `provider_reference` (unique — idempotency), `amount_kobo`, `status`, `raw_event jsonb`, `verified_at`. Written **only** by the payment-webhook Edge Function.
+
+### Start lists and results
+- **heats** — `competition_event_id`, `number`, `scheduled_at`, `wind` (for the heat), `status` (`scheduled` | `in_progress` | `official`).
+- **heat_assignments** — `heat_id`, `entry_id`, `lane` (track) or `order` (field).
+- **results** — `heat_id`, `entry_id`, `place`, `mark_ms` / `mark_cm` / `points`, `mark_display`, `wind`, `status_code` (`OK` | `DNS` | `DNF` | `DQ` | `NM`), `is_official`, `entered_by`, `entered_at`. Realtime-enabled.
+- **field_attempts** — `result_id`, `attempt_no`, `mark_cm`, `wind`, `outcome` (`valid` | `foul` | `pass`).
+- **records** (Phase 6) — `scope` (`meet` | `state` | `national`), `event_definition_id`, `sex`, `age_group`, `result_id`, `ratified_at`.
+
+### Platform
+- **notifications** — `user_id`, `kind`, `payload jsonb`, `sent_via` (`email` | `sms`), `sent_at`.
+- **audit_log** — `actor_id`, `action`, `table_name`, `row_id`, `diff jsonb`, `at`. Written by triggers on sensitive tables (payments, results, organization_members).
+
+## 4. Row Level Security (summary)
+
+| Table | Public (anon) | Signed-in user | Organization staff | Platform admin |
+|---|---|---|---|---|
+| competitions, competition_events, age_groups | read when `status <> 'draft'` | same | full on own org's rows | all |
+| heats, heat_assignments, results | read when competition is published | same | officials of the org write results | all |
+| athletes | read **only** name, state, club, and only when `public_profile` and not a minor (through a `public_athletes` view) | own and managed athletes | read athletes entered in their meets | all |
+| entries | read confirmed entries via start-list view (no DOB/phone) | own/managed | org's competitions | all |
+| orders, payments | none | own | org's competitions (read only) | all |
+| organizations | read verified | same | admins edit own | all |
+| audit_log | none | none | none | read |
+
+Helper SQL functions: `is_org_member(org_id, roles[])`, `is_platform_admin()`, both `security definer` with fixed `search_path`.
+
+## 5. Payments flow
+
+1. Client creates an `order` (status `pending`) via an RPC that prices entries server-side (never trust client amounts).
+2. Client opens the provider checkout with the order reference.
+3. Provider calls the **payment-webhook Edge Function** → verifies signature → verifies the transaction with the provider API → marks `payments` + `orders` paid and `entries` confirmed in one transaction. Idempotent on `provider_reference`.
+
+## 6. Setup steps (become TODO items)
+
+1. Create Supabase project (region closest to Nigeria — currently `eu-west`/`eu-central`; confirm latency).
+2. Install the Supabase CLI for migrations; vet it like any dependency.
+3. Write migrations in order: enums → reference data + seed → people/orgs → competitions → entries/payments → results → RLS policies → views → triggers.
+4. Add `.env.local` from `.env.example` (anon key only in the browser).
+5. Enable Auth providers (email first). Set site URL and redirect URLs for edgetime.ng.
+6. Storage buckets: `public-media` (banners, logos), `private-docs`.
+7. Turn on Realtime for `results` only.
+8. Write RLS tests (signed in as each role) before building UI on top.

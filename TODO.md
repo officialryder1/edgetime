@@ -6,8 +6,9 @@
 ## Current status (update every session)
 
 - **Last updated:** 2026-12-14
-- **Current phase:** 0 — Foundation & decisions (not yet started beyond the items marked done)
-- **Next action:** get answers to the open questions in PROJECT.md §8, then decide the backend architecture (PROJECT.md §6).
+- **Current phase:** 0 — Foundation & decisions
+- **Stack decided:** Next.js + Supabase + shadcn/ui (Tailwind v4). Design direction in `docs/DESIGN.md`, database plan in `docs/DATABASE.md`.
+- **Next action:** owner picks hosting option (DATABASE.md §1: stay static vs Next.js server), then create the Supabase project and write the first migrations (DATABASE.md §6).
 - **Known issue:** after the Next.js migration, edgetime.ng still appeared to serve the old Vite files (`assets/index-*.js`) even after a redeploy at 12:48 GMT on 2026-12-14. Hostinger's build was reported building Vite output, i.e. possibly an old commit or cached build/settings. Verify on the live site that HTML references `/_next/static/...`. Hostinger Output Directory must be `out`. Latest `main` must be what is deployed.
 
 ## Done
@@ -18,19 +19,27 @@
 - [x] CI security-audit workflow passing on `main`; Dependabot enabled
 - [x] Pushed to GitHub `main`
 - [x] `PROJECT.md` and `TODO.md` created
+- [x] Stack chosen: Next.js + Supabase + shadcn/ui
+- [x] Installed (exact versions, 7-day-old minimum, 0 vulns): tailwindcss/@tailwindcss/postcss 4.3.5, tw-animate-css 1.4.0, radix-ui 1.8.3, class-variance-authority 0.7.1, clsx 2.1.1, tailwind-merge 3.7.3, lucide-react 1.88.0, @supabase/supabase-js 2.120.0, @supabase/ssr 0.12.7
+- [x] shadcn configured by hand (`components.json`, `lib/utils.js`, `components/ui/button.jsx`); add further components by copying from ui.shadcn.com rather than running the CLI
+- [x] Supabase clients scaffolded (`lib/supabase/client.js`, `lib/supabase/server.js`), `.env.example`
+- [x] Design direction written (`docs/DESIGN.md`) using the frontend-design skill; homepage redesigned (results-board hero, Barlow type, tartan/infield/board/amber/chalk tokens)
+- [x] Database & backend plan written (`docs/DATABASE.md`)
 
 ## Phase 0 — Foundation & decisions
 
 - [ ] Fix/verify Hostinger deploy serves the Next.js build (see Known issue)
 - [?] Owner answers PROJECT.md §8 open questions
-- [?] Decide architecture: A (Next.js server + Postgres) vs B (static marketing + separate app on subdomain)
+- [?] Decide hosting: stay static + Supabase, or Next.js server (recommended) — see docs/DATABASE.md §1
 - [?] Choose hosting for app + database; confirm budget
-- [ ] Choose ORM/migrations, auth library, validation library (vet each for safety per PROJECT.md §7)
+- [ ] Create Supabase project; install + vet Supabase CLI; write migrations per docs/DATABASE.md §6
+- [ ] RLS policy tests per role before any UI uses the data
+- [ ] Choose validation library (vet for safety)
 - [ ] Create `.env.example`, config handling, secrets policy
 - [ ] Set up local dev DB (Docker or hosted dev) and seed script
 - [ ] Add lint + format + test tooling; add them to CI
-- [ ] Design system: tokens (colors, type, spacing), base components, dark theme consistent with landing page
-- [ ] Data model draft (ERD): Organization, User, Role, AthleteProfile, Club, Competition, Event, AgeGroup, Entry, Payment, Heat, Result, Record, Notification
+- [~] Design system: tokens + Button done; add Input, Select, Tabs, Table, Dialog, Badge as needed (docs/DESIGN.md)
+- [x] Data model draft — docs/DATABASE.md §3
 - [ ] Define URL structure (`/competitions`, `/competitions/[id]`, `/athletes/[id]`, `/organizer/...`)
 - [ ] Decide analytics (privacy-respecting) and error monitoring
 
@@ -93,5 +102,7 @@
 - [ ] Multi-sport support; multi-language (Hausa/Yoruba/Igbo)
 
 ## Handoff log (append newest at top)
+
+- **2026-12-14 (2)** — Owner chose Next.js + Supabase + shadcn. Installed vetted deps, scaffolded shadcn + Supabase, redesigned homepage with the frontend-design skill process (docs/DESIGN.md), wrote DB plan (docs/DATABASE.md). Site is still a static export. Homepage verified in browser at desktop and mobile; build + audit clean.
 
 - **2026-12-14** — Migrated to Next.js, pinned deps, 0 vulns, pushed. Created PROJECT.md and TODO.md. Reference site reviewed: public competitions list with filters; detail page with tabs Registration / About / Events / Search / Schedule-Start lists / Participants. Live deploy not yet confirmed on Next.js (see Known issue). Nothing in Phase 0 beyond the list above has been started.

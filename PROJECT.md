@@ -68,6 +68,7 @@ Each phase ends with: working deployed increment, passing CI (including `npm aud
 
 ## 6. Technical context (current state)
 
+- **Chosen stack:** Next.js + **Supabase** (Postgres, Auth, Storage, Realtime, Edge Functions) + **shadcn/ui** on Tailwind v4. See `docs/DATABASE.md` and `docs/DESIGN.md`.
 - **Stack today:** Next.js 16.5.1 (App Router, JavaScript), React 19.3.1, exact-pinned dependencies, **static export** (`output: 'export'` in `next.config.mjs`) producing `out/`.
 - **Repo:** https://github.com/officialryder1/edgetime (branch `main`). CI: `.github/workflows/security-audit.yml` runs `npm ci`, `npm audit --audit-level=moderate`, `npm run build` on push, PR and daily. Dependabot is enabled.
 - **Live site:** https://edgetime.ng (Hostinger). Currently a one-page marketing landing page.
@@ -79,6 +80,7 @@ Each phase ends with: working deployed increment, passing CI (including `npm aud
 ## 7. Engineering rules
 
 - **Dependency safety is a hard requirement.** Before adding any package: check it is maintained, widely used, and has no known advisories; prefer fewer dependencies; pin exact versions; run `npm audit` (must report 0 vulnerabilities at moderate+ before merge/deploy); install with `--ignore-scripts` unless a script is truly required and reviewed. Commit `package-lock.json`.
+- **Supply-chain cooldown:** do not install a package version published less than 7 days ago.
 - Never commit secrets. Use environment variables; document them in `.env.example`.
 - Protect personal data (minors, phone numbers, DOB). Collect the minimum; display the minimum.
 - Mobile-first, accessible (WCAG AA), fast on slow networks.
