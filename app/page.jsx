@@ -1,5 +1,3 @@
-import hero from './assets/hero-track.jpg'
-
 const POINTS = [
   { h: 'Registration & entries', p: 'Athletes and clubs sign up online and pay in one place.' },
   { h: 'Start lists & seeding', p: 'Schedules, heats and start lists generated from your entries.' },
@@ -7,11 +5,12 @@ const POINTS = [
   { h: 'One hub', p: 'Organizers, officials, athletes and fans on the same platform.' },
 ]
 
-export default function App() {
+export default function Home() {
   return (
     <div className="page">
       <section className="hero-section">
-        <img className="hero-img" src={hero} alt="Sprinters at the starting line on a running track" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="hero-img" src="./hero-track.jpg" alt="Sprinters at the starting line on a running track" />
         <div className="shade" />
         <header className="top">
           <span className="wordmark">EDGETIME</span>
