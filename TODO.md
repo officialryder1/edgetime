@@ -36,7 +36,13 @@
   8e. [x] Desktop sidebar (`components/site/app-sidebar.tsx`, lg and up): account, your organizations (max 6), register, admin group with waiting-verification count, user + sign out. Phones/tablets keep `AppHeader`. Signed-in pages live in the `app/(app)` route group with a shared layout. Fixed a redirect loop when a session cookie outlives its account (`/sign-in?notice=session-ended`, proxy lets it through).
   8f. [x] Landing page rework: public header with Sign in always visible (button) and a phone menu; CTAs now "Register your organization" (`/sign-up?next=/organizations/new`); new sections: timing/review journey (no hardware claims), officials audience, roadmap ("Open now / Being built / After that", no dates), questions. Sign-up carries `next` through the confirmation email. Stale auth cookies are cleared on `/sign-in?notice=session-ended`.
   8b. [x] Invitations: org admins invite by email as a shareable link (copy, WhatsApp, email), cancel invites, remove members (last org admin protected). `/invite/[token]` accepts, carrying the link through sign-up/sign-in. Migration `20261214000600_invitations` on dev + prod (definitions identical); DB tests 20/20 on dev. Later: send invite emails automatically once custom SMTP is set up.
-  9. [ ] Competition-scoped role grants by competition managers — when `competitions` exists (Phase 3), add the FK on `role_assignments.competition_id` and widen the grant policy.
+  9. [~] Competition-scoped role grants: FK on `role_assignments.competition_id` added with the competitions migration; granting `competition_manager` etc. from the UI is still to do.
+- **Organizer console (reference: `docs/REFERENCE-ORGANIZER-CONSOLE.md`, owner approved the order 2026-12-14):**
+  1. [~] Step 1, competitions: migration `20261215000000_competitions` on **dev only** (DB tests 20/20), awaiting owner approval for prod. Pages: Competitions section on `/organizations/[id]` (grouped by month, upcoming then past), `/organizations/[id]/competitions/new` (kind, name, level, venue-local start/finish with time zone, venue), `/competitions/[id]` (status with publish / back to draft / cancel / restore, facts in venue time, delete draft), `/competitions/[id]/edit` (adds about and contact). `lib/competitions.ts` converts venue wall-clock time to UTC (unit-tested, incl. daylight saving). Browser-tested on dev at 1440 and 375 px. Dev keeps a test organizer (organizer@devtest.edgetime.ng, password in the session scratchpad only) and "Benin Athletics Club" for the next steps.
+  2. [ ] Step 2, events and schedule: event catalogue per sex and age group; rounds (heat, semifinal, final) with Q/q advancement.
+  3. [ ] Step 3, athletes, clubs, entries, bib numbers, participants list.
+  4. [ ] Step 4, start lists and seeding, then results entry.
+  5. [ ] Step 5, timing file export/import (FinishLynx, ALGE, EagleEye, TimeTronics formats).
 - **Deploy:** RESOLVED 2026-12-14. edgetime.ng runs as a Node.js app (Hostinger settings: Node 24, app type `next`, output `.next`, `npm run build`; Git auto-deploy on push to `main`). Hostinger detects Next.js standalone output and restarts the server. The Hostinger connector is available for logs/settings.
 
 ## Done
@@ -133,6 +139,7 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-15 (20)** — Organizer console step 1: competitions (create, edit, publish, cancel, delete draft) with venue time zones. Migration on dev only; prod waits for owner approval.
 - **2026-12-14 (19)** — Reviewed the client's Roster Athletics organizer console (read-only, owner signed in). Findings and proposed build order in `docs/REFERENCE-ORGANIZER-CONSOLE.md`. Key point: their "admin" is the organizer console for organization staff, with per-competition sharing; awaiting owner's go-ahead on the order.
 - **2026-12-14 (18)** — Invitations shipped end to end (tested on dev in the browser: invite, sign in via link, accept, single use, remove; audit entries readable). Note: non-admin members see only themselves under People (RLS); consider a members-can-see-members policy later. Supabase advisor: leaked-password protection is off (dashboard setting, owner's call).
 - **2026-12-14 (17)** — Landing page rework (mobile nav, visible Sign in, more honest content). Invitations DB layer on dev (tests pass); UI next, then prod migration.

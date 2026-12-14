@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 export function AppHeader({ isPlatformAdmin }: { isPlatformAdmin: boolean }) {
   const pathname = usePathname()
   const links = [
-    { href: '/account', label: 'Your account', active: pathname === '/account' || pathname.startsWith('/organizations') },
+    { href: '/account', label: 'Your account', active: pathname === '/account' || pathname.startsWith('/organizations') || pathname.startsWith('/competitions') },
     ...(isPlatformAdmin ? [{ href: '/admin', label: 'Admin', active: pathname.startsWith('/admin') }] : []),
   ]
 

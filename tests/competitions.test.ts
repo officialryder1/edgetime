@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest'
+import {
+  type CompetitionInput,
+  dayParts,
+  localToUtc,
+  utcToLocal,
+  validateCompetition,
+  zoneName,
+} from '@/lib/competitions'
+
+const base: CompetitionInput = {
+  profile: 'track_and_field',
+  name: 'Lagos Open 2027',
+  level: 'state',
+  startDate: '2027-03-06',
+  startTime: '09:00',
+  endDate: '2027-03-07',
+  endTime: '18:00',
+  timezone: 'Africa/Lagos',
+  venue: 'Teslim Balogun Stadium',
+  city: 'Lagos',
+  region: 'Lagos',
+  country: 'NG',
+  about: '',
+  contactEmail: '',
+  contactPhone: '',
+}
+
+describe('venue local time', () => {
+  it('converts Lagos wall-clock time to UTC (UTC+1, no daylight saving)', () => {
+    expect(localToUtc('2027-03-06', '09:00', 'Africa/Lagos')?.toISOString()).toBe('2027-03-06T08:00:00.000Z')
+  })
+
+  it('handles zones with daylight saving on both sides of the change', () => {
+    expect(localToUtc('2027-01-15', '12:00', 'Europe/London')?.toISOString()).toBe('2027-01-15T12:00:00.000Z')
+    expect(localToUtc('2027-07-15', '12:00', 'Europe/London')?.toISOString()).toBe('2027-07-15T11:00:00.000Z')
+  })
+
+  it('round-trips back to the fields the organizer typed', () => {
+    const iso = localToUtc('2027-12-31', '23:30', 'Africa/Lagos')!.toISOString()
+    expect(iso).toBe('2027-12-31T22:30:00.000Z')
+    expect(utcToLocal(iso, 'Africa/Lagos')).toEqual({ date: '2027-12-31', time: '23:30' })
+  })
+
+  it('refuses impossible dates, times and zones', () => {
+    expect(localToUtc('2027-02-30', '09:00', 'Africa/Lagos')).toBeNull()
+    expect(localToUtc('2027-03-06', '25:00', 'Africa/Lagos')).toBeNull()
+    expect(localToUtc('06/03/2027', '09:00', 'Africa/Lagos')).toBeNull()
+    expect(localToUtc('2027-03-06', '09:00', 'Mars/Olympus')).toBeNull()
+  })
+
+  it('shows days in the venue zone, not the server zone', () => {
+    // 23:30 UTC on the 5th is already 00:30 on the 6th in Lagos.
+    expect(dayParts('2027-03-05T23:30:00Z', 'Africa/Lagos')).toEqual({ day: '6', weekday: 'Sat' })
+    expect(zoneName('Africa/Lagos')).toBe('Lagos time')
+  })
+})
+
+describe('competition validation', () => {
+  it('accepts a complete competition and stores UTC instants', () => {
+    const r = validateCompetition(base)
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.row.starts_at).toBe('2027-03-06T08:00:00.000Z')
+      expect(r.row.ends_at).toBe('2027-03-07T17:00:00.000Z')
+      expect(r.row.about).toBeNull()
+    }
+  })
+
+  it('uses the start day when the finish day is left empty', () => {
+    const r = validateCompetition({ ...base, endDate: '' })
+    expect(r.ok && r.row.ends_at).toBe('2027-03-06T17:00:00.000Z')
+  })
+
+  it('reports each problem against its field', () => {
+    const r = validateCompetition({
+      ...base,
+      profile: 'swimming',
+      name: 'x',
+      level: '',
+      endDate: '2027-03-01',
+      country: 'XX',
+      contactEmail: 'not-an-email',
+      contactPhone: 'call me',
+    })
+    expect(r.ok).toBe(false)
+    if (!r.ok) {
+      expect(Object.keys(r.fieldErrors).sort()).toEqual(
+        ['contactEmail', 'contactPhone', 'country', 'endDate', 'level', 'name', 'profile'].sort(),
+      )
+      expect(r.fieldErrors.endDate).toMatch(/finish after it starts/)
+    }
+  })
+})

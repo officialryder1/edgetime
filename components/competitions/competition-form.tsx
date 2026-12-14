@@ -1,0 +1,335 @@
+'use client'
+
+import { useActionState, useState, type ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
+import { Field, FormMessage } from '@/components/ui/field'
+import { Select } from '@/components/ui/select'
+import { IDLE, type FormState } from '@/lib/auth/form-state'
+import {
+  ABOUT_MAX,
+  CITY_MAX,
+  COMPETITION_NAME_MAX,
+  type CompetitionInput,
+  LEVELS,
+  PROFILES,
+  VENUE_MAX,
+} from '@/lib/competitions'
+import { NIGERIAN_STATES, REGION_MAX } from '@/lib/orgs'
+
+type Props = {
+  action: (prev: FormState, form: FormData) => Promise<FormState>
+  /** Hidden fields sent with the form, such as the organization or competition id. */
+  hidden: Record<string, string>
+  initial: Partial<CompetitionInput>
+  countries: { code: string; name: string }[]
+  timeZones: string[]
+  /** Edit mode adds the public description and contact details. */
+  withDetails?: boolean
+  submitLabel: string
+  pendingLabel: string
+  footnote?: ReactNode
+}
+
+export function CompetitionForm(props: Props) {
+  const [state, action, pending] = useActionState(props.action, IDLE)
+  // React clears a form after each action; remounting from the returned values keeps answers on screen.
+  return <Fields key={JSON.stringify(state)} {...props} state={state} formAction={action} pending={pending} />
+}
+
+function Fields({
+  state,
+  formAction,
+  pending,
+  hidden,
+  initial,
+  countries,
+  timeZones,
+  withDetails = false,
+  submitLabel,
+  pendingLabel,
+  footnote,
+}: Props & { state: FormState; formAction: (form: FormData) => void; pending: boolean }) {
+  const values: Partial<CompetitionInput> = { ...initial, ...state.values }
+  const errors = state.fieldErrors ?? {}
+  const [country, setCountry] = useState(values.country || 'NG')
+  const [profileChosen, setProfileChosen] = useState(false)
+  const profileError = profileChosen ? undefined : errors.profile
+
+  return (
+    <form action={formAction} className="grid gap-10" noValidate>
+      {Object.entries(hidden).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      {state.status === 'error' && state.message && <FormMessage tone="error">{state.message}</FormMessage>}
+      {state.status === 'error' && !state.message && (
+        <FormMessage tone="error">Some answers need another look. They are marked below.</FormMessage>
+      )}
+
+      <fieldset aria-describedby={profileError ? 'profile-error' : undefined} className="min-w-0">
+        <legend className="text-[15px] font-semibold text-night">What kind of competition is it?</legend>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {PROFILES.map((p) => (
+            <label
+              key={p.value}
+              className="group relative flex cursor-pointer items-start gap-4 rounded-md border border-border py-4 pl-4 pr-3 transition-colors hover:bg-ice/60 has-[:checked]:border-sprint-deep has-[:checked]:bg-ice"
+            >
+              <input
+                type="radio"
+                name="profile"
+                value={p.value}
+                defaultChecked={values.profile === p.value}
+                onChange={() => setProfileChosen(true)}
+                required
+                className="mt-1 size-5 shrink-0 accent-sprint-deep"
+              />
+              <span className="grid gap-1">
+                <span className="font-semibold leading-snug text-night">{p.label}</span>
+                <span className="text-[15px] leading-snug text-muted-foreground">{p.description}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {profileError && (
+          <p id="profile-error" className="mt-2 text-sm font-medium text-destructive">
+            {profileError}
+          </p>
+        )}
+      </fieldset>
+
+      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_14rem]">
+        <Field
+          name="name"
+          label="Competition name"
+          hint="As athletes and spectators will see it, for example Lagos Open Championships 2027."
+          required
+          maxLength={COMPETITION_NAME_MAX}
+          defaultValue={values.name}
+          error={errors.name}
+        />
+        <SelectField label="Level" name="level" defaultValue={values.level ?? ''} error={errors.level} alignEnd>
+          <option value="" disabled>
+            Choose
+          </option>
+          {LEVELS.map((l) => (
+            <option key={l.value} value={l.value}>
+              {l.label}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+
+      <Section title="When" description="Use the time at the venue. EdgeTime shows every time in the venue’s time zone.">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <DateTime
+            label="Starts"
+            dateName="startDate"
+            timeName="startTime"
+            date={values.startDate}
+            time={values.startTime || '09:00'}
+            error={errors.startDate}
+          />
+          <DateTime
+            label="Finishes"
+            dateName="endDate"
+            timeName="endTime"
+            date={values.endDate}
+            time={values.endTime || '18:00'}
+            error={errors.endDate}
+            hint="Leave the day empty for a one-day competition."
+          />
+        </div>
+        <div className="sm:max-w-sm">
+          <SelectField label="Time zone" name="timezone" defaultValue={values.timezone || timeZones[0]} error={errors.timezone}>
+            {timeZones.map((tz) => (
+              <option key={tz} value={tz}>
+                {tz.replaceAll('_', ' ')}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+      </Section>
+
+      <Section title="Where">
+        <Field name="venue" label="Venue (optional)" hint="Stadium, school field or start line." maxLength={VENUE_MAX} defaultValue={values.venue} error={errors.venue} />
+        <div className="grid gap-5 sm:grid-cols-3">
+          <Field name="city" label="Town or city (optional)" maxLength={CITY_MAX} autoComplete="address-level2" defaultValue={values.city} error={errors.city} />
+          <Field
+            name="region"
+            label={country === 'NG' ? 'State (optional)' : 'State or region (optional)'}
+            maxLength={REGION_MAX}
+            list={country === 'NG' ? 'competition-ng-states' : undefined}
+            autoComplete="address-level1"
+            defaultValue={values.region}
+            error={errors.region}
+          />
+          <SelectField label="Country" name="country" value={country} onChange={setCountry} error={errors.country}>
+            {countries.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+        <datalist id="competition-ng-states">
+          {NIGERIAN_STATES.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
+      </Section>
+
+      {withDetails && (
+        <Section title="About and contact" description="Shown on the public page once the competition is published.">
+          <div className="grid gap-1.5">
+            <label htmlFor="about" className="text-[15px] font-semibold text-night">
+              About (optional)
+            </label>
+            <p id="about-hint" className="text-sm text-muted-foreground">
+              Entry rules, what to bring, how to get there.
+            </p>
+            <textarea
+              id="about"
+              name="about"
+              rows={6}
+              maxLength={ABOUT_MAX}
+              defaultValue={values.about}
+              aria-describedby={errors.about ? 'about-hint about-error' : 'about-hint'}
+              aria-invalid={errors.about ? true : undefined}
+              className="w-full rounded-md border border-input bg-line px-3 py-2.5 text-[16px] leading-relaxed text-night transition-colors focus-visible:border-sprint-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive"
+            />
+            {errors.about && (
+              <p id="about-error" className="text-sm font-medium text-destructive">
+                {errors.about}
+              </p>
+            )}
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field name="contactEmail" type="email" label="Contact email (optional)" autoComplete="email" defaultValue={values.contactEmail} error={errors.contactEmail} />
+            <Field name="contactPhone" type="tel" label="Contact phone (optional)" autoComplete="tel" defaultValue={values.contactPhone} error={errors.contactPhone} />
+          </div>
+        </Section>
+      )}
+
+      <div className="grid gap-4 border-t border-border pt-6">
+        {footnote && <p className="max-w-[60ch] text-[15px] text-muted-foreground">{footnote}</p>}
+        <Button type="submit" size="lg" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
+          {pending ? pendingLabel : submitLabel}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  const id = `section-${title.toLowerCase().replace(/\W+/g, '-')}`
+  return (
+    <section aria-labelledby={id} className="grid gap-5">
+      <div>
+        <h2 id={id} className="border-b-2 border-sprint pb-2 text-[20px] font-bold italic text-night">
+          {title}
+        </h2>
+        {description && <p className="mt-2 max-w-[60ch] text-[15px] text-muted-foreground">{description}</p>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function DateTime({
+  label,
+  dateName,
+  timeName,
+  date,
+  time,
+  error,
+  hint,
+}: {
+  label: string
+  dateName: string
+  timeName: string
+  date?: string
+  time: string
+  error?: string
+  hint?: string
+}) {
+  const errorId = error ? `${dateName}-error` : undefined
+  const hintId = hint ? `${dateName}-hint` : undefined
+  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
+  return (
+    <fieldset className="grid min-w-0 gap-1.5">
+      <legend className="mb-1.5 text-[15px] font-semibold text-night">{label}</legend>
+      <div className="grid grid-cols-[minmax(0,1fr)_9rem] gap-2">
+        <input
+          type="date"
+          name={dateName}
+          aria-label={`${label}: day`}
+          defaultValue={date}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className="h-11 w-full rounded-md border border-input bg-line px-3 text-[16px] text-night focus-visible:border-sprint-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive"
+        />
+        <input
+          type="time"
+          name={timeName}
+          aria-label={`${label}: time`}
+          defaultValue={time}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className="h-11 w-full rounded-md border border-input bg-line px-3 text-[16px] tabular-nums text-night focus-visible:border-sprint-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive"
+        />
+      </div>
+      {hint && (
+        <p id={hintId} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={errorId} className="text-sm font-medium text-destructive">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  )
+}
+
+function SelectField({
+  label,
+  name,
+  error,
+  children,
+  defaultValue,
+  value,
+  onChange,
+  alignEnd,
+}: {
+  label: string
+  name: string
+  error?: string
+  children: ReactNode
+  defaultValue?: string
+  value?: string
+  onChange?: (v: string) => void
+  alignEnd?: boolean
+}) {
+  const errorId = error ? `${name}-error` : undefined
+  return (
+    <div className={alignEnd ? 'grid content-end gap-1.5' : 'grid gap-1.5'}>
+      <label htmlFor={name} className="text-[15px] font-semibold text-night">
+        {label}
+      </label>
+      <Select
+        id={name}
+        name={name}
+        {...(value !== undefined ? { value, onChange: (e) => onChange?.(e.target.value) } : { defaultValue })}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={errorId}
+      >
+        {children}
+      </Select>
+      {error && (
+        <p id={errorId} className="text-sm font-medium text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}

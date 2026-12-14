@@ -51,6 +51,94 @@ export type Database = {
         }
         Relationships: []
       }
+      competitions: {
+        Row: {
+          about: string | null
+          city: string | null
+          contact_email: string | null
+          contact_phone: string | null
+          country_code: string
+          created_at: string
+          created_by: string | null
+          ends_at: string
+          id: string
+          level: Database["public"]["Enums"]["competition_level"]
+          name: string
+          organization_id: string
+          profile: Database["public"]["Enums"]["competition_profile"]
+          published_at: string | null
+          region: string | null
+          slug: string
+          starts_at: string
+          status: Database["public"]["Enums"]["competition_status"]
+          timezone: string
+          updated_at: string
+          venue_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          about?: string | null
+          city?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          country_code?: string
+          created_at?: string
+          created_by?: string | null
+          ends_at: string
+          id?: string
+          level: Database["public"]["Enums"]["competition_level"]
+          name: string
+          organization_id: string
+          profile: Database["public"]["Enums"]["competition_profile"]
+          published_at?: string | null
+          region?: string | null
+          slug: string
+          starts_at: string
+          status?: Database["public"]["Enums"]["competition_status"]
+          timezone?: string
+          updated_at?: string
+          venue_name?: string | null
+        }
+        Update: {
+          about?: string | null
+          city?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          country_code?: string
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string
+          id?: string
+          level?: Database["public"]["Enums"]["competition_level"]
+          name?: string
+          organization_id?: string
+          profile?: Database["public"]["Enums"]["competition_profile"]
+          published_at?: string | null
+          region?: string | null
+          slug?: string
+          starts_at?: string
+          status?: Database["public"]["Enums"]["competition_status"]
+          timezone?: string
+          updated_at?: string
+          venue_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competitions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "competitions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invitations: {
         Row: {
           accepted_at: string | null
@@ -220,6 +308,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "role_assignments_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "role_assignments_granted_by_fkey"
             columns: ["granted_by"]
             isOneToOne: false
@@ -286,6 +381,14 @@ export type Database = {
         | "integration_operator"
         | "results_official"
         | "referee"
+      competition_level:
+        | "school"
+        | "club"
+        | "state"
+        | "national"
+        | "international"
+      competition_profile: "track_and_field" | "road_race"
+      competition_status: "draft" | "published" | "cancelled"
       organization_kind:
         | "federation"
         | "sports_council"
@@ -431,6 +534,15 @@ export const Constants = {
         "results_official",
         "referee",
       ],
+      competition_level: [
+        "school",
+        "club",
+        "state",
+        "national",
+        "international",
+      ],
+      competition_profile: ["track_and_field", "road_race"],
+      competition_status: ["draft", "published", "cancelled"],
       organization_kind: [
         "federation",
         "sports_council",

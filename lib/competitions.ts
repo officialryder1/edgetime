@@ -1,0 +1,246 @@
+// Labels and rules for competitions, shared by pages, forms and server actions.
+// The database enforces the same limits (migration 20261215000000_competitions).
+import type { Enums } from '@/lib/supabase/database.types'
+import { COUNTRY_CODE_SET, REGION_MAX } from '@/lib/orgs'
+
+export type CompetitionProfile = Enums<'competition_profile'>
+export type CompetitionLevel = Enums<'competition_level'>
+export type CompetitionStatus = Enums<'competition_status'>
+
+export const PROFILES: { value: CompetitionProfile; label: string; description: string }[] = [
+  {
+    value: 'track_and_field',
+    label: 'Track and field',
+    description: 'Sprints, hurdles, relays, distance on the track, jumps, throws and combined events.',
+  },
+  {
+    value: 'road_race',
+    label: 'Road race or cross country',
+    description: 'Road running, cross country and trail. Fewer settings: no lanes, heats or field events.',
+  },
+]
+
+export const PROFILE_LABEL = Object.fromEntries(PROFILES.map((p) => [p.value, p.label])) as Record<
+  CompetitionProfile,
+  string
+>
+
+export const LEVELS: { value: CompetitionLevel; label: string }[] = [
+  { value: 'school', label: 'School' },
+  { value: 'club', label: 'Club or open meet' },
+  { value: 'state', label: 'State or regional' },
+  { value: 'national', label: 'National' },
+  { value: 'international', label: 'International' },
+]
+
+export const LEVEL_LABEL = Object.fromEntries(LEVELS.map((l) => [l.value, l.label])) as Record<CompetitionLevel, string>
+
+export const STATUS_LABEL: Record<CompetitionStatus, string> = {
+  draft: 'Draft',
+  published: 'Public',
+  cancelled: 'Cancelled',
+}
+
+export const COMPETITION_NAME_MIN = 3
+export const COMPETITION_NAME_MAX = 200
+export const VENUE_MAX = 200
+export const CITY_MAX = 100
+export const ABOUT_MAX = 5000
+export const DEFAULT_TIME_ZONE = 'Africa/Lagos'
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const PHONE = /^\+?[0-9 ()-]{6,30}$/
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
+
+export function isProfile(v: string): v is CompetitionProfile {
+  return PROFILES.some((p) => p.value === v)
+}
+export function isLevel(v: string): v is CompetitionLevel {
+  return LEVELS.some((l) => l.value === v)
+}
+
+/** Time zones the runtime knows, with West Africa first because most meets are there. */
+export function timeZoneOptions(): string[] {
+  const all = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [DEFAULT_TIME_ZONE]
+  return [DEFAULT_TIME_ZONE, ...all.filter((z) => z !== DEFAULT_TIME_ZONE)]
+}
+
+export function isTimeZone(tz: string): boolean {
+  if (!tz || tz.length > 64) return false
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Milliseconds a time zone is ahead of UTC at a given instant (Lagos: +3 600 000). */
+function zoneOffset(utcMs: number, tz: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(new Date(utcMs))
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value)
+  return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second')) - utcMs
+}
+
+/**
+ * The instant at which the clocks in `tz` show `date` (YYYY-MM-DD) and `time` (HH:MM).
+ * Returns null for impossible input. Organizers type the stadium's local time, not their own.
+ */
+export function localToUtc(date: string, time: string, tz: string): Date | null {
+  if (!DATE.test(date) || !TIME.test(time) || !isTimeZone(tz)) return null
+  const [y = 0, m = 0, d = 0] = date.split('-').map(Number)
+  const [h = 0, mi = 0] = time.split(':').map(Number)
+  const wall = Date.UTC(y, m - 1, d, h, mi)
+  const check = new Date(wall)
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) return null
+  // Two passes settle the offset across a daylight-saving change.
+  let utc = wall - zoneOffset(wall, tz)
+  const second = wall - zoneOffset(utc, tz)
+  if (second !== utc) utc = second
+  return new Date(utc)
+}
+
+/** Back from an instant to the date and time fields shown in `tz`. */
+export function utcToLocal(iso: string, tz: string): { date: string; time: string } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(new Date(iso))
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
+  return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` }
+}
+
+/** Fri 6 Mar 2027, in the competition's own time zone. */
+export function formatCompetitionDay(iso: string, tz: string): string {
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: tz }).format(
+    new Date(iso),
+  )
+}
+
+/** 09:00, in the competition's own time zone. */
+export function formatCompetitionTime(iso: string, tz: string): string {
+  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: tz }).format(new Date(iso))
+}
+
+/** "March 2027": the heading competitions are grouped under. */
+export function formatMonth(iso: string, tz: string): string {
+  return new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: tz }).format(new Date(iso))
+}
+
+/** Day of the month and short weekday, for the date block in lists. */
+export function dayParts(iso: string, tz: string): { day: string; weekday: string } {
+  const d = new Date(iso)
+  return {
+    day: new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: tz }).format(d),
+    weekday: new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: tz }).format(d),
+  }
+}
+
+export type CompetitionInput = {
+  profile: string
+  name: string
+  level: string
+  startDate: string
+  startTime: string
+  endDate: string
+  endTime: string
+  timezone: string
+  venue: string
+  city: string
+  region: string
+  country: string
+  about: string
+  contactEmail: string
+  contactPhone: string
+}
+
+export type CompetitionRow = {
+  profile: CompetitionProfile
+  name: string
+  level: CompetitionLevel
+  starts_at: string
+  ends_at: string
+  timezone: string
+  venue_name: string | null
+  city: string | null
+  region: string | null
+  country_code: string
+  about: string | null
+  contact_email: string | null
+  contact_phone: string | null
+}
+
+/** Checks every field; returns either errors keyed by field name or the row to write. */
+export function validateCompetition(
+  input: CompetitionInput,
+): { ok: false; fieldErrors: Partial<Record<keyof CompetitionInput, string>> } | { ok: true; row: CompetitionRow } {
+  const e: Partial<Record<keyof CompetitionInput, string>> = {}
+
+  if (!isProfile(input.profile)) e.profile = 'Choose what kind of competition it is.'
+  if (input.name.length < COMPETITION_NAME_MIN) e.name = 'Enter the competition’s name.'
+  else if (input.name.length > COMPETITION_NAME_MAX) e.name = `Use at most ${COMPETITION_NAME_MAX} characters.`
+  if (!isLevel(input.level)) e.level = 'Choose the level.'
+  if (!isTimeZone(input.timezone)) e.timezone = 'Choose a time zone.'
+
+  const tz = isTimeZone(input.timezone) ? input.timezone : DEFAULT_TIME_ZONE
+  const starts = localToUtc(input.startDate, input.startTime, tz)
+  const ends = localToUtc(input.endDate || input.startDate, input.endTime, tz)
+  if (!starts) e.startDate = 'Enter the first day and the time things start.'
+  if (!ends) e.endDate = 'Enter the last day and the time things finish.'
+  if (starts && ends && ends < starts) e.endDate = 'The competition must finish after it starts.'
+
+  if (input.venue.length > VENUE_MAX) e.venue = `Use at most ${VENUE_MAX} characters.`
+  if (input.city.length > CITY_MAX) e.city = `Use at most ${CITY_MAX} characters.`
+  if (input.region.length > REGION_MAX) e.region = `Use at most ${REGION_MAX} characters.`
+  if (!COUNTRY_CODE_SET.has(input.country)) e.country = 'Choose a country.'
+  if (input.about.length > ABOUT_MAX) e.about = `Use at most ${ABOUT_MAX} characters.`
+  if (input.contactEmail && (input.contactEmail.length > 254 || !EMAIL.test(input.contactEmail))) {
+    e.contactEmail = 'Enter a valid email address, like results@example.com.'
+  }
+  if (input.contactPhone && !PHONE.test(input.contactPhone)) {
+    e.contactPhone = 'Enter a phone number with digits only, for example +234 803 000 0000.'
+  }
+
+  if (Object.keys(e).length > 0 || !starts || !ends || !isProfile(input.profile) || !isLevel(input.level)) {
+    return { ok: false, fieldErrors: e }
+  }
+  return {
+    ok: true,
+    row: {
+      profile: input.profile,
+      name: input.name,
+      level: input.level,
+      starts_at: starts.toISOString(),
+      ends_at: ends.toISOString(),
+      timezone: tz,
+      venue_name: input.venue || null,
+      city: input.city || null,
+      region: input.region || null,
+      country_code: input.country,
+      about: input.about || null,
+      contact_email: input.contactEmail || null,
+      contact_phone: input.contactPhone || null,
+    },
+  }
+}
+
+/** "Lagos time": how a competition's time zone is named next to its times. */
+export function zoneName(tz: string): string {
+  const city = tz.split('/').pop()?.replaceAll('_', ' ') ?? tz
+  return `${city} time`
+}

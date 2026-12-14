@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import Link from 'next/link'
+import { CompetitionList, type CompetitionListItem } from '@/components/competitions/competition-list'
 import { PageHeading } from '@/components/site/page-heading'
+import { Button } from '@/components/ui/button'
 import { VerificationStatus } from '@/components/site/verification-status'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
@@ -17,6 +20,14 @@ function hasExpired(iso: string) {
   return new Date(iso).getTime() < Date.now()
 }
 
+/** Upcoming (not yet finished) soonest first; past ones most recent first. */
+function splitByDate(items: CompetitionListItem[]) {
+  const now = Date.now()
+  const upcoming = items.filter((c) => new Date(c.ends_at).getTime() >= now)
+  const past = items.filter((c) => new Date(c.ends_at).getTime() < now).reverse()
+  return { upcoming, past }
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export default async function OrganizationPage({ params, searchParams }: PageProps<'/organizations/[id]'>) {
@@ -26,7 +37,7 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
   const { supabase, user, isPlatformAdmin } = await requireViewer(`/organizations/${id}`)
 
   // RLS decides visibility: verified organizations, ones you belong to, or all for platform admins.
-  const [{ data: org }, { data: members }] = await Promise.all([
+  const [{ data: org }, { data: members }, { data: competitions }] = await Promise.all([
     supabase
       .from('organizations')
       .select('id, name, kind, country_code, region, verified_at, created_at')
@@ -37,6 +48,12 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
       .select('id, role, user_id, created_at, profiles!role_assignments_user_id_fkey(full_name)')
       .eq('organization_id', id)
       .order('created_at'),
+    // Members see drafts too; others see only what is public (RLS).
+    supabase
+      .from('competitions')
+      .select('id, name, status, starts_at, ends_at, timezone, venue_name, city')
+      .eq('organization_id', id)
+      .order('starts_at'),
   ])
   if (!org) notFound()
 
@@ -55,6 +72,8 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
         .order('created_at', { ascending: false })
     : { data: [] }
 
+  const { upcoming, past } = splitByDate(competitions ?? [])
+
   const facts = [
     { label: 'Type', value: ORG_KIND_LABEL[org.kind] },
     { label: 'Country', value: countryName(org.country_code) },
@@ -67,6 +86,11 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
         {query.notice === 'joined' && (
           <div className="mb-8">
             <FormMessage tone="success">Welcome to {org.name}. You’ve accepted the invitation.</FormMessage>
+          </div>
+        )}
+        {query.notice === 'competition-deleted' && (
+          <div className="mb-8">
+            <FormMessage tone="success">The draft competition was deleted.</FormMessage>
           </div>
         )}
         {query.notice === 'registered' && (
@@ -88,6 +112,40 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
             </div>
           ))}
         </dl>
+
+        <section aria-labelledby="competitions" className="mt-12">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-sprint pb-2">
+            <h2 id="competitions" className="text-[22px] font-bold italic">
+              Competitions
+            </h2>
+            {canManage && (
+              <Button asChild size="sm" className="mb-1">
+                <Link href={`/organizations/${org.id}/competitions/new`}>Create a competition</Link>
+              </Button>
+            )}
+          </div>
+          {upcoming.length === 0 && past.length === 0 ? (
+            <p className="mt-4 max-w-[60ch] text-muted-foreground">
+              {canManage
+                ? 'No competitions yet. Create one with its date and venue; events, entries and results follow from there.'
+                : `${org.name} has no public competitions yet.`}
+            </p>
+          ) : (
+            <div className="mt-5 grid gap-10">
+              {upcoming.length > 0 ? (
+                <CompetitionList items={upcoming} />
+              ) : (
+                <p className="text-muted-foreground">Nothing coming up.</p>
+              )}
+              {past.length > 0 && (
+                <div>
+                  <h3 className="mb-3 text-[18px] font-bold italic text-night">Past</h3>
+                  <CompetitionList items={past} />
+                </div>
+              )}
+            </div>
+          )}
+        </section>
 
         <section aria-labelledby="people" className="mt-12">
           <h2 id="people" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
