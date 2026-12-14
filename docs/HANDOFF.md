@@ -38,12 +38,14 @@ Roster Athletics; their organizer console was reviewed read-only and summarized 
 
 ## Migrations (all applied to dev and prod)
 `000000` harden RLS auto-enable · `000100` ensure RLS trigger · `000200` auth, roles, audit · `000300` FK indexes ·
-`000400` admin user lookup · `000500` audit skips no-op updates · `000600` invitations · `20261215000000` competitions.
+`000400` admin user lookup · `000500` audit skips no-op updates · `000600` invitations · `20261215000000` competitions. · `20261215000100` events and schedule · `20261215000200` tidy competition policies.
 
-## Next: organizer console step 2, events and schedule
+## Next: organizer console step 3, athletes, clubs, entries, bib numbers
+Step 2 is live: `/competitions/[id]/events` and `/competitions/[id]/schedule`, tabs, actions in `app/(app)/competitions/program-actions.ts`, rules in `lib/events.ts`.
+
 Owner approved the order in `docs/REFERENCE-ORGANIZER-CONSOLE.md`:
 1. ~~Competitions~~ (done)
-2. **Events and schedule:** event catalogue (sprints, hurdles, relays, distance, race walk, steeplechase, road, cross country, jumps, throws, combined) per sex and age group; rounds (heat, semifinal, final, final A/B) with date/time; advancement rules Q (place) and q (time). Road-race profile shows only road/XC/trail events.
+2. ~~Events and schedule~~ (done): event catalogue (sprints, hurdles, relays, distance, race walk, steeplechase, road, cross country, jumps, throws, combined) per sex and age group; rounds (heat, semifinal, final, final A/B) with date/time; advancement rules Q (place) and q (time). Road-race profile shows only road/XC/trail events.
 3. Athletes, clubs, entries, bib numbers, participants list.
 4. Start lists and seeding, then results entry (wind, records, finished status).
 5. Timing file export/import (FinishLynx, ALGE, EagleEye, TimeTronics).
@@ -54,6 +56,6 @@ Owner approved the order in `docs/REFERENCE-ORGANIZER-CONSOLE.md`:
 - Granting competition-scoped roles (competition manager, results official, referee) from the UI.
 - Option for organization members to see each other (today only admins see the people list).
 - Leaked-password protection is off on prod (dashboard setting, owner's call).
-- Small dev/prod drift: on dev, `anon` can execute `accept_invitation`; on prod it cannot. Harmless (function refuses signed-out callers); align in the next migration.
+- Known harmless dev/prod difference: on dev `service_role` also has EXECUTE on the public functions (project default privileges); the app never uses `service_role`. Leave it out when comparing fingerprints.
 - Dev data for testing: organizer `organizer@devtest.edgetime.ng` (password only in the old session's scratchpad; reset it with SQL on dev if needed), organization "Benin Athletics Club" (verified) with one published competition.
 - `.claude/launch.json` (local dev server config) is untracked on purpose.

@@ -53,6 +53,7 @@ begin
   values (pg_temp.id('org'), 'Test Open 2027', 'test-open-2027', 'track_and_field', 'club', '2027-03-01 09:00+01', '2027-03-01 18:00+01')
   returning id into cid;
   update t_ids set v = cid where k = 'c1';
+  perform pg_temp.ok('create with RETURNING works', cid is not null);
 
   err := null;
   begin
@@ -85,7 +86,7 @@ begin
 
   -- coach (member) sees drafts but cannot change or create
   perform pg_temp.act_as('co');
-  select count(*) into n from public.competitions;
+  select count(*) into n from public.competitions where organization_id = pg_temp.id('org');
   perform pg_temp.ok('member sees the organization''s drafts', n = 2, n::text);
   update public.competitions set name = 'Hacked name' where id = pg_temp.id('c1');
   get diagnostics n = row_count;
@@ -99,10 +100,10 @@ begin
 
   -- outsider and anon see nothing yet
   perform pg_temp.act_as('out');
-  select count(*) into n from public.competitions;
+  select count(*) into n from public.competitions where organization_id = pg_temp.id('org');
   perform pg_temp.ok('outsider sees no drafts', n = 0, n::text);
   perform pg_temp.act_as('anon');
-  select count(*) into n from public.competitions;
+  select count(*) into n from public.competitions where organization_id = pg_temp.id('org');
   perform pg_temp.ok('public sees no drafts', n = 0, n::text);
 end $$;
 
@@ -119,8 +120,12 @@ begin
   perform pg_temp.ok('verified organization publishes; published_at set', pub is not null);
 
   perform pg_temp.act_as('anon');
-  select count(*) into n from public.competitions;
+  select count(*) into n from public.competitions where organization_id = pg_temp.id('org');
   perform pg_temp.ok('public sees only the published one', n = 1, n::text);
+
+  perform pg_temp.act_as('out');
+  select count(*) into n from public.competitions where organization_id = pg_temp.id('org');
+  perform pg_temp.ok('signed-in outsider sees only the published one', n = 1, n::text);
 
   -- org admin cannot delete a published competition, can delete a draft
   perform pg_temp.act_as('oa');
@@ -134,7 +139,7 @@ begin
   -- unpublish hides it again
   update public.competitions set status = 'draft' where id = pg_temp.id('c1');
   perform pg_temp.act_as('anon');
-  select count(*) into n from public.competitions;
+  select count(*) into n from public.competitions where organization_id = pg_temp.id('org');
   perform pg_temp.ok('unpublished competition is hidden', n = 0, n::text);
 end $$;
 
@@ -146,7 +151,7 @@ do $$
 declare n int;
 begin
   perform pg_temp.act_as('out');
-  select count(*) into n from public.competitions;
+  select count(*) into n from public.competitions where organization_id = pg_temp.id('org');
   perform pg_temp.ok('competition manager sees their competition', n = 1, n::text);
   update public.competitions set venue_name = 'National Stadium' where id = pg_temp.id('c1');
   get diagnostics n = row_count;
@@ -159,6 +164,8 @@ end $$;
 reset role;
 select pg_temp.ok('audit recorded competition changes',
   (select count(*) from public.audit_log where table_name = 'public.competitions') >= 5);
+select pg_temp.ok('anon cannot run accept_invitation (migration 20261215000200)',
+  not has_function_privilege('anon', 'public.accept_invitation(text)', 'execute'));
 select pg_temp.ok('anon cannot write',
   not has_table_privilege('anon', 'public.competitions', 'insert') and not has_table_privilege('anon', 'public.competitions', 'delete'));
 

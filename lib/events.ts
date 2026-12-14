@@ -1,0 +1,121 @@
+// Labels and rules for events, age groups and rounds. The database enforces the same rules
+// (migration 20261215000100_events_schedule).
+import type { Enums } from '@/lib/supabase/database.types'
+
+export type EventCategory = Enums<'event_category'>
+export type EventSex = Enums<'event_sex'>
+export type RoundKind = Enums<'round_kind'>
+
+/** Groups in the order an organizer reads a programme: track first, then road, then field. */
+export const CATEGORIES: { value: EventCategory; label: string }[] = [
+  { value: 'sprint', label: 'Sprints' },
+  { value: 'hurdles', label: 'Hurdles' },
+  { value: 'middle_distance', label: 'Middle distance' },
+  { value: 'long_distance', label: 'Long distance' },
+  { value: 'steeplechase', label: 'Steeplechase' },
+  { value: 'race_walk', label: 'Race walks' },
+  { value: 'relay', label: 'Relays' },
+  { value: 'road', label: 'Road' },
+  { value: 'cross_country', label: 'Cross country' },
+  { value: 'trail', label: 'Trail' },
+  { value: 'jump', label: 'Jumps' },
+  { value: 'throw', label: 'Throws' },
+  { value: 'combined', label: 'Combined events' },
+]
+
+export const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.value, c.label])) as Record<EventCategory, string>
+const CATEGORY_ORDER = new Map(CATEGORIES.map((c, i) => [c.value, i]))
+export function categoryOrder(c: EventCategory): number {
+  return CATEGORY_ORDER.get(c) ?? 99
+}
+
+export const SEXES: { value: EventSex; label: string }[] = [
+  { value: 'women', label: 'Women' },
+  { value: 'men', label: 'Men' },
+  { value: 'mixed', label: 'Mixed (relays only)' },
+]
+export const SEX_LABEL: Record<EventSex, string> = { women: 'Women', men: 'Men', mixed: 'Mixed' }
+
+export function isSex(v: string): v is EventSex {
+  return v === 'men' || v === 'women' || v === 'mixed'
+}
+
+/** Rounds in running order; the schedule and each event list them this way. */
+export const ROUNDS: { value: RoundKind; label: string }[] = [
+  { value: 'qualification', label: 'Qualification' },
+  { value: 'heat', label: 'Heats' },
+  { value: 'quarterfinal', label: 'Quarterfinals' },
+  { value: 'semifinal', label: 'Semifinals' },
+  { value: 'final_b', label: 'Final B' },
+  { value: 'final', label: 'Final' },
+]
+export const ROUND_LABEL = Object.fromEntries(ROUNDS.map((r) => [r.value, r.label])) as Record<RoundKind, string>
+const ROUND_ORDER = new Map(ROUNDS.map((r, i) => [r.value, i]))
+export function roundOrder(k: RoundKind): number {
+  return ROUND_ORDER.get(k) ?? 99
+}
+export function isRoundKind(v: string): v is RoundKind {
+  return ROUND_ORDER.has(v as RoundKind)
+}
+/** Finals decide places; only earlier rounds send athletes on. */
+export function roundAdvances(k: RoundKind): boolean {
+  return k !== 'final' && k !== 'final_b'
+}
+
+/** Age is counted on 31 December of the competition year, as World Athletics does. */
+export const AGE_GROUP_PRESETS: { name: string; minAge: number | null; maxAge: number | null }[] = [
+  { name: 'U14', minAge: null, maxAge: 13 },
+  { name: 'U16', minAge: null, maxAge: 15 },
+  { name: 'U18', minAge: null, maxAge: 17 },
+  { name: 'U20', minAge: null, maxAge: 19 },
+  { name: 'U23', minAge: null, maxAge: 22 },
+  { name: 'Senior', minAge: null, maxAge: null },
+  { name: 'Masters 35+', minAge: 35, maxAge: null },
+]
+
+/** "Under 20 (19 or younger on 31 Dec)", "35 and older", "All ages". */
+export function describeAgeRange(minAge: number | null, maxAge: number | null): string {
+  if (minAge === null && maxAge === null) return 'All ages'
+  if (minAge === null) return `${maxAge} or younger on 31 December`
+  if (maxAge === null) return `${minAge} or older on 31 December`
+  return `${minAge} to ${maxAge} on 31 December`
+}
+
+/** "Women, U20" or "Men, all ages": who an event is for. */
+export function eventFor(sex: EventSex, ageGroup: string | null): string {
+  return `${SEX_LABEL[sex]}, ${ageGroup ?? 'all ages'}`
+}
+
+/** Q and q fields: empty, or a whole number from 1 to 99. Returns undefined for invalid input. */
+export function parseAdvance(raw: string): number | null | undefined {
+  if (raw === '') return null
+  if (!/^\d{1,2}$/.test(raw)) return undefined
+  const n = Number(raw)
+  return n >= 1 && n <= 99 ? n : undefined
+}
+
+/** "Q 3 + q 2": the advancement rule as officials write it. */
+export function advanceRule(place: number | null, time: number | null): string | null {
+  const parts = [place ? `Q ${place}` : null, time ? `q ${time}` : null].filter(Boolean)
+  return parts.length ? parts.join(' + ') : null
+}
+
+export const AGE_GROUP_NAME_MAX = 40
+
+export function validateAgeGroup(name: string, minRaw: string, maxRaw: string):
+  | { ok: true; name: string; minAge: number | null; maxAge: number | null }
+  | { ok: false; fieldErrors: Partial<Record<'name' | 'minAge' | 'maxAge', string>> } {
+  const errors: Partial<Record<'name' | 'minAge' | 'maxAge', string>> = {}
+  const age = (raw: string) => (raw === '' ? null : /^\d{1,3}$/.test(raw) && Number(raw) <= 120 ? Number(raw) : undefined)
+  const minAge = age(minRaw)
+  const maxAge = age(maxRaw)
+  if (!name) errors.name = 'Give the age group a name, for example U18.'
+  else if (name.length > AGE_GROUP_NAME_MAX) errors.name = `Use at most ${AGE_GROUP_NAME_MAX} characters.`
+  if (minAge === undefined) errors.minAge = 'Enter an age in whole years, or leave it empty.'
+  if (maxAge === undefined) errors.maxAge = 'Enter an age in whole years, or leave it empty.'
+  if (typeof minAge === 'number' && typeof maxAge === 'number' && minAge > maxAge) {
+    errors.maxAge = 'The oldest age must be at least the youngest.'
+  }
+  if (Object.keys(errors).length || minAge === undefined || maxAge === undefined) return { ok: false, fieldErrors: errors }
+  return { ok: true, name, minAge, maxAge }
+}

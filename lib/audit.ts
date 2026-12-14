@@ -16,6 +16,9 @@ export const AUDIT_FILTERS = [
   { value: 'roles', label: 'Roles', table: 'public.role_assignments' },
   { value: 'invitations', label: 'Invitations', table: 'public.invitations' },
   { value: 'profiles', label: 'Accounts', table: 'public.profiles' },
+  { value: 'competitions', label: 'Competitions', table: 'public.competitions' },
+  { value: 'events', label: 'Events', table: 'public.competition_events' },
+  { value: 'rounds', label: 'Schedule', table: 'public.event_rounds' },
 ] as const
 
 type Rec = Record<string, Json | undefined>
@@ -49,6 +52,17 @@ const FIELD_LABELS: Record<string, string> = {
   accepted_at: 'Accepted',
   accepted_by: 'Accepted by',
   revoked_at: 'Cancelled',
+  status: 'Status',
+  starts_at: 'Starts',
+  ends_at: 'Finishes',
+  timezone: 'Time zone',
+  venue_name: 'Venue',
+  published_at: 'Published',
+  event_code: 'Event',
+  sex: 'For',
+  age_group_id: 'Age group',
+  advance_by_place: 'Q (by place)',
+  advance_by_time: 'q (by time)',
 }
 
 const PERSON_FIELDS = new Set(['user_id', 'created_by', 'granted_by', 'invited_by', 'accepted_by'])
@@ -126,6 +140,35 @@ export function describe(row: AuditRow, look: Lookup): string {
       if (!before.accepted_at && data.accepted_at) return `${look.person(str(data.accepted_by))} accepted the invitation to ${org} as ${role}`
       if (!before.revoked_at && data.revoked_at) return `Cancelled the invitation for ${email} to ${org}`
       return `Changed the invitation for ${email} to ${org}`
+    }
+    case 'public.competitions': {
+      const name = str(data.name) ?? 'a competition'
+      if (row.action === 'INSERT') return `Created the competition ${name}`
+      if (row.action === 'DELETE') return `Deleted the draft competition ${name}`
+      if (before.status !== data.status) {
+        if (data.status === 'published') return `Published ${name}`
+        if (data.status === 'cancelled') return `Cancelled ${name}`
+        return `Moved ${name} back to draft`
+      }
+      return `Edited ${name}`
+    }
+    case 'public.competition_events': {
+      const what = `${str(data.event_code) ?? 'an event'} (${str(data.sex) ?? ''})`
+      if (row.action === 'INSERT') return `Added the event ${what}`
+      if (row.action === 'DELETE') return `Removed the event ${what}`
+      return `Changed the event ${what}`
+    }
+    case 'public.event_rounds': {
+      const kind = (str(data.kind) ?? 'round').replace('_', ' ')
+      if (row.action === 'INSERT') return `Added a ${kind} round`
+      if (row.action === 'DELETE') return `Removed a ${kind} round`
+      return `Changed the time or rule of a ${kind} round`
+    }
+    case 'public.age_groups': {
+      const name = str(data.name) ?? 'an age group'
+      if (row.action === 'INSERT') return `Added the age group ${name}`
+      if (row.action === 'DELETE') return `Removed the age group ${name}`
+      return `Changed the age group ${name}`
     }
     default:
       return `${row.action.toLowerCase()} on ${row.table_name}`

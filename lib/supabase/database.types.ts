@@ -17,6 +17,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      age_groups: {
+        Row: {
+          competition_id: string
+          created_at: string
+          id: string
+          max_age: number | null
+          min_age: number | null
+          name: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          competition_id: string
+          created_at?: string
+          id?: string
+          max_age?: number | null
+          min_age?: number | null
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          competition_id?: string
+          created_at?: string
+          id?: string
+          max_age?: number | null
+          min_age?: number | null
+          name?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "age_groups_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -50,6 +89,66 @@ export type Database = {
           table_name?: string
         }
         Relationships: []
+      }
+      competition_events: {
+        Row: {
+          age_group_id: string | null
+          competition_id: string
+          created_at: string
+          created_by: string | null
+          event_code: string
+          id: string
+          sex: Database["public"]["Enums"]["event_sex"]
+        }
+        ComputedFields: never
+        Insert: {
+          age_group_id?: string | null
+          competition_id: string
+          created_at?: string
+          created_by?: string | null
+          event_code: string
+          id?: string
+          sex: Database["public"]["Enums"]["event_sex"]
+        }
+        Update: {
+          age_group_id?: string | null
+          competition_id?: string
+          created_at?: string
+          created_by?: string | null
+          event_code?: string
+          id?: string
+          sex?: Database["public"]["Enums"]["event_sex"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competition_events_age_group_id_fkey"
+            columns: ["age_group_id"]
+            isOneToOne: false
+            referencedRelation: "age_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "competition_events_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "competition_events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "competition_events_event_code_fkey"
+            columns: ["event_code"]
+            isOneToOne: false
+            referencedRelation: "event_definitions"
+            referencedColumns: ["code"]
+          },
+        ]
       }
       competitions: {
         Row: {
@@ -135,6 +234,85 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_definitions: {
+        Row: {
+          category: Database["public"]["Enums"]["event_category"]
+          code: string
+          distance_m: number | null
+          name: string
+          result_type: Database["public"]["Enums"]["result_type"]
+          road_race_profile: boolean
+          sort_order: number
+          uses_lanes: boolean
+          wind_measured: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          category: Database["public"]["Enums"]["event_category"]
+          code: string
+          distance_m?: number | null
+          name: string
+          result_type: Database["public"]["Enums"]["result_type"]
+          road_race_profile?: boolean
+          sort_order: number
+          uses_lanes?: boolean
+          wind_measured?: boolean
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["event_category"]
+          code?: string
+          distance_m?: number | null
+          name?: string
+          result_type?: Database["public"]["Enums"]["result_type"]
+          road_race_profile?: boolean
+          sort_order?: number
+          uses_lanes?: boolean
+          wind_measured?: boolean
+        }
+        Relationships: []
+      }
+      event_rounds: {
+        Row: {
+          advance_by_place: number | null
+          advance_by_time: number | null
+          competition_event_id: string
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["round_kind"]
+          starts_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          advance_by_place?: number | null
+          advance_by_time?: number | null
+          competition_event_id: string
+          created_at?: string
+          id?: string
+          kind: Database["public"]["Enums"]["round_kind"]
+          starts_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          advance_by_place?: number | null
+          advance_by_time?: number | null
+          competition_event_id?: string
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["round_kind"]
+          starts_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_rounds_competition_event_id_fkey"
+            columns: ["competition_event_id"]
+            isOneToOne: false
+            referencedRelation: "competition_events"
             referencedColumns: ["id"]
           },
         ]
@@ -389,6 +567,21 @@ export type Database = {
         | "international"
       competition_profile: "track_and_field" | "road_race"
       competition_status: "draft" | "published" | "cancelled"
+      event_category:
+        | "sprint"
+        | "hurdles"
+        | "middle_distance"
+        | "long_distance"
+        | "steeplechase"
+        | "race_walk"
+        | "relay"
+        | "road"
+        | "cross_country"
+        | "trail"
+        | "jump"
+        | "throw"
+        | "combined"
+      event_sex: "men" | "women" | "mixed"
       organization_kind:
         | "federation"
         | "sports_council"
@@ -396,6 +589,14 @@ export type Database = {
         | "university"
         | "club"
         | "private_organizer"
+      result_type: "time" | "distance" | "height" | "points"
+      round_kind:
+        | "heat"
+        | "quarterfinal"
+        | "semifinal"
+        | "qualification"
+        | "final_b"
+        | "final"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -543,6 +744,22 @@ export const Constants = {
       ],
       competition_profile: ["track_and_field", "road_race"],
       competition_status: ["draft", "published", "cancelled"],
+      event_category: [
+        "sprint",
+        "hurdles",
+        "middle_distance",
+        "long_distance",
+        "steeplechase",
+        "race_walk",
+        "relay",
+        "road",
+        "cross_country",
+        "trail",
+        "jump",
+        "throw",
+        "combined",
+      ],
+      event_sex: ["men", "women", "mixed"],
       organization_kind: [
         "federation",
         "sports_council",
@@ -550,6 +767,15 @@ export const Constants = {
         "university",
         "club",
         "private_organizer",
+      ],
+      result_type: ["time", "distance", "height", "points"],
+      round_kind: [
+        "heat",
+        "quarterfinal",
+        "semifinal",
+        "qualification",
+        "final_b",
+        "final",
       ],
     },
   },

@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
 import { CompetitionStatusLabel } from '@/components/competitions/competition-status'
+import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
-import { requireViewer } from '@/lib/auth/session'
+import { loadCompetition } from '@/lib/competition-access'
 import {
   formatCompetitionDay,
   formatCompetitionTime,
@@ -19,8 +19,6 @@ import { countryName } from '@/lib/orgs'
 import { changeCompetitionStatus, deleteCompetition } from '../actions'
 
 export const metadata: Metadata = { title: 'Competition — EdgeTime' }
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   created: { tone: 'success', text: 'Competition created as a draft.' },
@@ -35,27 +33,15 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
 
 export default async function CompetitionPage({ params, searchParams }: PageProps<'/competitions/[id]'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  if (!UUID.test(id)) notFound()
-  const { supabase, user, isPlatformAdmin } = await requireViewer(`/competitions/${id}`)
+  const { supabase, competition: c, org, canManage, canDelete } = await loadCompetition(id, `/competitions/${id}`)
 
-  const { data: c } = await supabase
-    .from('competitions')
-    .select(
-      'id, name, profile, level, status, starts_at, ends_at, timezone, venue_name, city, region, country_code, about, contact_email, contact_phone, published_at, updated_at, organization_id, organizations(id, name, verified_at)',
-    )
-    .eq('id', id)
-    .maybeSingle()
-  if (!c || !c.organizations) notFound()
-  const org = c.organizations
-
-  const { data: roles } = await supabase
-    .from('role_assignments')
-    .select('role, organization_id, competition_id')
-    .eq('user_id', user.id)
-  const isOrgAdmin = (roles ?? []).some((r) => r.role === 'org_admin' && r.organization_id === org.id)
-  const canDelete = isPlatformAdmin || isOrgAdmin
-  const canManage =
-    canDelete || (roles ?? []).some((r) => r.role === 'competition_manager' && r.competition_id === c.id)
+  const { data: events } = await supabase
+    .from('competition_events')
+    .select('id, event_rounds(id, starts_at)')
+    .eq('competition_id', c.id)
+  const eventCount = events?.length ?? 0
+  const rounds = (events ?? []).flatMap((e) => e.event_rounds)
+  const scheduled = rounds.filter((r) => r.starts_at).length
 
   const tz = c.timezone
   const sameDay = formatCompetitionDay(c.starts_at, tz) === formatCompetitionDay(c.ends_at, tz)
@@ -88,6 +74,7 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
           ) : undefined
         }
       />
+      <CompetitionTabs id={c.id} current="overview" />
 
       <div className="mt-8 grid gap-x-10 gap-y-5 border-y border-border py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div className="grid gap-1">
@@ -156,17 +143,43 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
         </section>
       )}
 
-      {canManage && (
-        <section aria-labelledby="next" className="mt-12">
-          <h2 id="next" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
-            Setting it up
-          </h2>
-          <p className="mt-4 max-w-[60ch] text-muted-foreground">
-            Events and the schedule come next on EdgeTime, followed by entries, bib numbers, start lists and results. They
-            will appear here as each one opens.
-          </p>
-        </section>
-      )}
+      <section aria-labelledby="programme" className="mt-12">
+        <h2 id="programme" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
+          Programme
+        </h2>
+        <dl className="mt-5 grid grid-cols-2 gap-x-10 gap-y-4 sm:max-w-md">
+          <div>
+            <dt className="text-sm font-medium text-muted-foreground">Events</dt>
+            <dd className="font-display text-[30px] font-bold tabular-nums leading-tight text-night">{eventCount}</dd>
+          </div>
+          <div>
+            <dt className="text-sm font-medium text-muted-foreground">Rounds with a time</dt>
+            <dd className="font-display text-[30px] font-bold tabular-nums leading-tight text-night">
+              {scheduled}
+              <span className="text-[18px] text-muted-foreground"> of {rounds.length}</span>
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-4 max-w-[60ch] text-muted-foreground">
+          {eventCount === 0
+            ? canManage
+              ? 'Start by choosing the events and the age groups they are for.'
+              : 'No events have been added yet.'
+            : scheduled < rounds.length && canManage
+              ? 'Some rounds still need a time.'
+              : 'Entries, bib numbers, start lists and results come next on EdgeTime.'}
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Button asChild variant={eventCount === 0 && canManage ? 'default' : 'outline'}>
+            <Link href={`/competitions/${c.id}/events`}>{canManage ? (eventCount === 0 ? 'Choose events' : 'Change events') : 'See events'}</Link>
+          </Button>
+          {eventCount > 0 && (
+            <Button asChild variant="outline">
+              <Link href={`/competitions/${c.id}/schedule`}>{canManage ? 'Set the schedule' : 'See the schedule'}</Link>
+            </Button>
+          )}
+        </div>
+      </section>
 
       {canDelete && c.status === 'draft' && (
         <div className="mt-16 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-6">
