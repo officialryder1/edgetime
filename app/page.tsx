@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 
 const ACCESS_MAILTO = 'mailto:premauxedgetime@gmail.com?subject=Early%20access%20-%20EdgeTime'
@@ -34,15 +36,15 @@ const MEET_DAY = [
   { title: 'Careful with young athletes', text: 'Many athletes are minors. We collect only what a meet needs and follow the data protection law where it takes place.' },
 ]
 
-function Wordmark({ tone = 'blue' }) {
+function Wordmark({ tone = 'blue' }: { tone?: 'blue' | 'white' }) {
   return (
-    <a href="/" className="flex items-center gap-2.5" aria-label="EdgeTime home">
+    <Link href="/" className="flex items-center gap-2.5" aria-label="EdgeTime home">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`./brand/edgetime-mark-${tone}.png`} alt="" width="52" height="33" className="h-[33px] w-auto" />
+      <img src={`/brand/edgetime-mark-${tone}.png`} alt="" width="52" height="33" className="h-[33px] w-auto" />
       <span className={`text-[22px] font-extrabold italic leading-none tracking-tight ${tone === 'blue' ? 'text-sprint' : 'text-line'}`}>
         EDGETIME
       </span>
-    </a>
+    </Link>
   )
 }
 
@@ -50,11 +52,11 @@ function ResultsBoard() {
   return (
     <figure className="rounded-lg bg-night p-5 text-line shadow-[0_28px_60px_-30px_rgba(12,30,48,.75)] sm:p-7">
       <figcaption className="flex flex-col gap-1 border-b border-line/15 pb-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-        <span className="text-2xl font-bold italic leading-none">Men's 100m final</span>
+        <span className="text-2xl font-bold italic leading-none">Men’s 100m final</span>
         <span className="text-sm text-line/60">Sample meet · wind +0.8</span>
       </figcaption>
       <table className="mt-3 w-full border-collapse text-left">
-        <caption className="sr-only">Sample results, men's 100 metres final</caption>
+        <caption className="sr-only">Sample results, men’s 100 metres final</caption>
         <thead>
           <tr className="text-sm text-line/55">
             <th scope="col" className="py-2 pr-3 font-normal">Place</th>
@@ -75,7 +77,7 @@ function ResultsBoard() {
               <td className="py-2 text-right">
                 <span
                   className="board-time inline-block font-display text-2xl font-bold tabular-nums text-amber"
-                  style={{ '--place': i }}
+                  style={{ '--place': i } as CSSProperties}
                 >
                   {r.time}
                 </span>
@@ -111,7 +113,7 @@ export default function Home() {
             <h1 className="text-[44px] font-extrabold italic leading-[0.98] tracking-tight sm:text-[56px] lg:text-[60px] xl:text-[64px]">
               Run the meet.
               <br />
-              We'll keep the time.
+              We’ll keep the time.
             </h1>
             <p className="mt-6 max-w-[34ch] text-xl leading-relaxed text-muted-foreground">
               Entries, fees, start lists and live results for athletics meets, in one place.
@@ -130,7 +132,7 @@ export default function Home() {
 
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="./hero-track.jpg"
+          src="/hero-track.jpg"
           alt="Sprinters crouched in their starting blocks on a running track"
           className="h-[260px] w-full object-cover object-[center_35%] sm:h-[380px]"
         />
@@ -153,7 +155,7 @@ export default function Home() {
         </section>
 
         <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
-          <h2 className={H2}>Who it's for</h2>
+          <h2 className={H2}>Who it’s for</h2>
           <div className="mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
             {AUDIENCES.map((a) => (
               <div key={a.title} className="border-t-2 border-sprint pt-5">
@@ -183,7 +185,7 @@ export default function Home() {
             <div>
               <h2 className={H2}>Hosting a meet next season?</h2>
               <p className="mt-3 max-w-[52ch] text-line/75">
-                We're onboarding a small group of organizers first. Tell us about your meet and we'll set it up with you.
+                We’re onboarding a small group of organizers first. Tell us about your meet and we’ll set it up with you.
               </p>
             </div>
             <Button asChild size="lg" variant="inverse">

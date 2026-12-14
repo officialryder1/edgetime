@@ -25,5 +25,7 @@ jobs:
         run: npm ci
       - name: Fail on any known vulnerability (moderate and up)
         run: npm audit --audit-level=moderate
+      - name: Lint, type-check and unit tests
+        run: npm run check
       - name: Build still works after dependency state
         run: npm run build

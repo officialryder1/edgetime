@@ -10,9 +10,10 @@
 - **Decisions:** host app on Hostinger (Node.js), vendor camera API (adapter can run cloud-side), two-person approval default on, Supabase Frankfurt, TypeScript, payments last.
 - **Next action (Phase 0):**
   1. Confirm Hostinger plan supports Node.js apps (and background workers / cron) and fix the stuck deploy.
-  2. Convert project to TypeScript; remove `output: 'export'`; `start` = `next start`.
+  2. [x] Convert project to TypeScript; remove `output: 'export'`; `start` = `next start` (done 2026-12-14).
   3. Create Supabase project in Frankfurt (dev + prod); add Supabase CLI (vetted) and migrations folder.
-  4. Add lint, type-check, unit test and RLS test harness to CI.
+  4. [~] Lint (ESLint 9 + eslint-config-next), type-check (TS 6.0.3, strict), unit tests (Vitest 5) added and in CI via `npm run check`. RLS test harness still to do (needs Supabase).
+  5. [ ] Reconfigure Hostinger from static site to **Node.js app** (README "Deploy" table), then push.
 - **Known issue:** after the Next.js migration, edgetime.ng still appeared to serve the old Vite files (`assets/index-*.js`) even after a redeploy at 12:48 GMT on 2026-12-14. Hostinger's build was reported building Vite output, i.e. possibly an old commit or cached build/settings. Verify on the live site that HTML references `/_next/static/...`. Hostinger Output Directory must be `out`. Latest `main` must be what is deployed.
 
 ## Done
@@ -30,6 +31,7 @@
 - [x] Design direction written (`docs/DESIGN.md`) using the frontend-design skill; homepage redesigned (results-board hero, Barlow type, tartan/infield/board/amber/chalk tokens)
 - [x] Database & backend plan written (`docs/DATABASE.md`)
 - [x] Company logo applied; brand colours and type aligned to it
+- [x] TypeScript (strict) + server runtime + ESLint + Vitest + security headers; `npm run check` in CI
 
 ## Phase 0 — Foundation & decisions
 
@@ -107,6 +109,8 @@
 - [ ] Multi-sport support; multi-language (Hausa/Yoruba/Igbo)
 
 ## Handoff log (append newest at top)
+
+- **2026-12-14 (7)** — Phase 0 started. Converted to TypeScript (strict, `noUncheckedIndexedAccess`), removed static export (`next start`), added security headers, `lib/env.ts`, ESLint/Vitest, `npm run check` in CI. Verified: check passes, build passes, `next start` serves page/logo/icon with headers. Not pushed: Hostinger must switch to a Node.js app first or the deploy will fail.
 
 - **2026-12-14 (6)** — Architecture approved with decisions recorded in ARCHITECTURE.md §11. Next: Phase 0.
 

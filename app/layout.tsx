@@ -1,16 +1,18 @@
+import type { Metadata } from 'next'
+import type { ReactNode } from 'react'
 import { Barlow, Barlow_Condensed } from 'next/font/google'
 import './globals.css'
 
 const barlow = Barlow({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], style: ['normal', 'italic'], variable: '--font-barlow', display: 'swap' })
 const barlowCondensed = Barlow_Condensed({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-barlow-condensed', display: 'swap' })
 
-export const metadata = {
+export const metadata: Metadata = {
   title: 'EdgeTime — Track and field meet management',
   description:
     'Run athletics meets end to end: online entries and fees, seeded start lists and live results for organizers, athletes and fans.',
 }
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable}`}>
       <body>{children}</body>
