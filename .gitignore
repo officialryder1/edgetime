@@ -7,3 +7,4 @@ next-env.d.ts
 _old-vite
 .env*
 !.env.example
+*.tsbuildinfo
