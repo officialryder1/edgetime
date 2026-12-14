@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useActionState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
+import { PasswordField } from '@/components/ui/password-field'
 import { IDLE } from '@/lib/auth/form-state'
 import { signIn } from '../actions'
 
@@ -24,10 +25,9 @@ export function SignInForm({ next }: { next: string }) {
         error={state.fieldErrors?.email}
       />
       <div className="grid gap-2">
-        <Field
+        <PasswordField
           name="password"
           label="Password"
-          type="password"
           autoComplete="current-password"
           required
           error={state.fieldErrors?.password}

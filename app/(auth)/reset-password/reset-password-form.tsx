@@ -2,7 +2,8 @@
 
 import { useActionState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Field, FormMessage } from '@/components/ui/field'
+import { FormMessage } from '@/components/ui/field'
+import { PasswordField } from '@/components/ui/password-field'
 import { IDLE } from '@/lib/auth/form-state'
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/auth/validation'
 import { updatePassword } from '../actions'
@@ -13,10 +14,9 @@ export function ResetPasswordForm() {
   return (
     <form action={action} className="grid gap-5" noValidate>
       {state.message && <FormMessage tone="error">{state.message}</FormMessage>}
-      <Field
+      <PasswordField
         name="password"
         label="New password"
-        type="password"
         autoComplete="new-password"
         required
         minLength={PASSWORD_MIN}
