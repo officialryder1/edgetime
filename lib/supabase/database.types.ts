@@ -192,6 +192,85 @@ export type Database = {
           },
         ]
       }
+      heat_assignments: {
+        Row: {
+          created_at: string
+          entry_id: string
+          event_round_id: string
+          heat_id: string
+          id: string
+          position: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          entry_id: string
+          event_round_id: string
+          heat_id: string
+          id?: string
+          position: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          entry_id?: string
+          event_round_id?: string
+          heat_id?: string
+          id?: string
+          position?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "heat_assignments_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "heat_assignments_heat_same_round"
+            columns: ["event_round_id", "heat_id"]
+            isOneToOne: false
+            referencedRelation: "heats"
+            referencedColumns: ["event_round_id", "id"]
+          },
+        ]
+      }
+      heats: {
+        Row: {
+          created_at: string
+          event_round_id: string
+          id: string
+          lanes: number | null
+          number: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_round_id: string
+          id?: string
+          lanes?: number | null
+          number: number
+        }
+        Update: {
+          created_at?: string
+          event_round_id?: string
+          id?: string
+          lanes?: number | null
+          number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "heats_event_round_id_fkey"
+            columns: ["event_round_id"]
+            isOneToOne: false
+            referencedRelation: "event_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clubs: {
         Row: {
           country_code: string | null
@@ -745,6 +824,14 @@ export type Database = {
       }
       allocate_bibs: {
         Args: { p_competition: string; p_order: string; p_start: number }
+        Returns: number
+      }
+      move_start_list_place: {
+        Args: { p_assignment: string; p_heat: string; p_position: number }
+        Returns: undefined
+      }
+      save_start_list: {
+        Args: { p_heats: Json; p_lanes: number | null; p_round: string }
         Returns: number
       }
       invitation_preview: {

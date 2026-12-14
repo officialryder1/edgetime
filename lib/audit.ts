@@ -21,6 +21,7 @@ export const AUDIT_FILTERS = [
   { value: 'rounds', label: 'Schedule', table: 'public.event_rounds' },
   { value: 'athletes', label: 'Athletes', table: 'public.athletes' },
   { value: 'entries', label: 'Entries', table: 'public.entries' },
+  { value: 'start-lists', label: 'Start lists', table: 'public.heat_assignments' },
 ] as const
 
 type Rec = Record<string, Json | undefined>
@@ -71,6 +72,8 @@ const FIELD_LABELS: Record<string, string> = {
   club_id: 'Club',
   short_name: 'Short name',
   entry_mark: 'Entry mark',
+  position: 'Lane or order',
+  lanes: 'Lanes',
   number: 'Bib',
 }
 
@@ -202,6 +205,18 @@ export function describe(row: AuditRow, look: Lookup): string {
       if (row.action === 'INSERT') return `Gave bib${n}`
       if (row.action === 'DELETE') return `Cleared bib${n}`
       return `Changed a bib to${n}`
+    }
+    case 'public.heats': {
+      const n = data.number === undefined || data.number === null ? '' : ` ${String(data.number)}`
+      if (row.action === 'INSERT') return `Set up heat${n}`
+      if (row.action === 'DELETE') return `Removed heat${n}`
+      return `Changed heat${n}`
+    }
+    case 'public.heat_assignments': {
+      const p = data.position === undefined || data.position === null ? '' : ` ${String(data.position)}`
+      if (row.action === 'INSERT') return `Put an athlete on a start list, place${p}`
+      if (row.action === 'DELETE') return 'Took an athlete off a start list'
+      return `Moved an athlete on a start list to place${p}`
     }
     default:
       return `${row.action.toLowerCase()} on ${row.table_name}`
