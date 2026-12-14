@@ -104,6 +104,8 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-14 (4)** — Hostinger build failed: Turbopack's PostCSS child process could not open a loopback connection (ECONNREFUSED 127.0.0.1) in Hostinger's build sandbox. Fixed by building with webpack (`next build --webpack` in package.json). The `experimental.turbopackPluginRuntimeStrategy: 'workerThreads'` alternative was not used because Next falls back to child processes on Node >= 24.13.1. Keep `--webpack` unless Hostinger allows loopback connections.
+
 - **2026-12-14 (3)** — Applied the company logo (horse + stopwatch, sprint blue). Rebranded tokens to blue/night/amber, italic Barlow headlines, logo files in `public/brand/`, favicon `app/icon.png`. Reduced Nigeria emphasis: positioning is Nigeria-first, international-ready (PROJECT.md, DESIGN.md, DATABASE.md updated: countries/regions, currency per competition).
 
 - **2026-12-14 (2)** — Owner chose Next.js + Supabase + shadcn. Installed vetted deps, scaffolded shadcn + Supabase, redesigned homepage with the frontend-design skill process (docs/DESIGN.md), wrote DB plan (docs/DATABASE.md). Site is still a static export. Homepage verified in browser at desktop and mobile; build + audit clean.
