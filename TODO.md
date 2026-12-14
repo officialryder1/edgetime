@@ -1,11 +1,11 @@
 # EdgeTime — TODO / Handoff Log
 
-> Any agent: read `PROJECT.md` first. Work top-down. When you finish or start something, update this file in the same commit.
+> Any agent: read `docs/HANDOFF.md` (short summary and next step), then `PROJECT.md`. Work top-down. When you finish or start something, update this file in the same commit.
 > Legend: `[x]` done · `[ ]` to do · `[~]` in progress · `[?]` blocked on a human decision
 
 ## Current status (update every session)
 
-- **Last updated:** 2026-12-14
+- **Last updated:** 2026-12-15
 - **Current phase:** 1 — Identity & access (database done, UI next). Phase 0 done. Architecture **approved** (`docs/ARCHITECTURE.md`, decisions in §11). Roadmap = ARCHITECTURE.md §8; it supersedes the old phase checklists below (kept for reference, payments now last).
 - **Decisions:** host app on Hostinger (Node.js), vendor camera API (adapter can run cloud-side), two-person approval default on, Supabase Frankfurt, TypeScript, payments last.
 - **Next action (Phase 0):**

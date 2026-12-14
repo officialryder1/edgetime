@@ -1,0 +1,59 @@
+# EdgeTime handoff (last updated 2026-12-15)
+
+Start here in a new session, then read `PROJECT.md`, `TODO.md` (detailed log), `docs/ARCHITECTURE.md`,
+`docs/DATABASE.md`, `docs/DESIGN.md` and `docs/REFERENCE-ORGANIZER-CONSOLE.md`.
+
+## What EdgeTime is
+An athletics meet-management platform for Nigeria (and beyond): organizations run competitions; athletes,
+coaches and clubs enter; timing and results flow in with review and approval. The client's reference product is
+Roster Athletics; their organizer console was reviewed read-only and summarized in
+`docs/REFERENCE-ORGANIZER-CONSOLE.md` (scope only; EdgeTime keeps its own design).
+
+## Stack and environments
+- Next.js 16.5.1 (App Router, TypeScript strict, server actions), Supabase (Postgres 17, Auth, RLS), Tailwind 4 + shadcn copied by hand, lucide icons. Vitest, ESLint 9.
+- Repo `C:\Users\HP\Documents\web development\claude\edgetime`, GitHub `officialryder1/edgetime`, branch `main`.
+- **Deploy:** push to `main` → Hostinger auto-builds and serves https://edgetime.ng (Node 24). A push is a production deploy.
+- **Supabase:** prod `qlnecpfnzbxvcvhbtwmb`, dev `sdmoktbvviqkriynpelz` (Frankfurt). `.env.local` points to dev.
+- `npm run check` = lint + typecheck + unit tests. DB tests: `supabase/tests/*.sql`, run on **dev** with the Supabase connector's execute_sql (each rolls back).
+
+## Owner's standing rules
+1. Every package must be safe: exact versions, published more than 7 days ago, `npm audit` at 0. Prefer no new dependency.
+2. Keep `PROJECT.md` and `TODO.md` updated in the same commit as the work.
+3. Do not invent hardware specs or promise camera capabilities that are not confirmed.
+4. Migrations: write file → apply to dev → test → **ask the owner** → apply the identical SQL to prod → compare schema fingerprints → then push code that depends on it (never push code before its prod migration).
+5. Design: distinctive, not templated (frontend-design guidance); check pages at 375 px and 1440 px in the browser.
+6. When asked "which is best", decide and say why.
+
+## Done so far (all live on edgetime.ng)
+- **Phase 0:** TypeScript, Node runtime on Hostinger, CI checks, security headers, two Supabase projects.
+- **Identity and access:** sign-up, sign-in, password reset, account page, `proxy.ts` session handling (private prefixes `/account`, `/admin`, `/organizations`, `/competitions`). Profiles, organizations (verified by a platform admin), scoped roles in `role_assignments`, append-only `audit_log`. Owner is platform admin.
+- **Platform admin** (`/admin`): verify organizations, grant/remove roles, readable audit log.
+- **Organizations:** register, organization page with people, invitations by private link (copy/WhatsApp/email; 14 days, single use, token hashed), remove members (last admin protected).
+- **Shell:** desktop sidebar with icons (lg+), header on phones; landing page reworked (visible Sign in, phone menu, timing journey, roadmap, FAQ).
+- **Organizer console step 1, competitions** (commit `f1583ed`, fix `0a97d7a`):
+  - Migration `20261215000000_competitions` on dev and prod (fingerprints identical); DB tests 20/20.
+  - Competitions section on `/organizations/[id]`; create at `/organizations/[id]/competitions/new`; `/competitions/[id]` (status: draft / public / cancelled with publish, back to draft, cancel, restore, delete draft); `/competitions/[id]/edit`.
+  - Times are typed in venue local time and stored as UTC (`lib/competitions.ts`, unit-tested).
+  - Rules in the database: members see drafts; public sees published ones of verified organizations; publishing needs a verified organization; org admins create and delete drafts; org admins and `competition_manager`s edit.
+
+## Migrations (all applied to dev and prod)
+`000000` harden RLS auto-enable · `000100` ensure RLS trigger · `000200` auth, roles, audit · `000300` FK indexes ·
+`000400` admin user lookup · `000500` audit skips no-op updates · `000600` invitations · `20261215000000` competitions.
+
+## Next: organizer console step 2, events and schedule
+Owner approved the order in `docs/REFERENCE-ORGANIZER-CONSOLE.md`:
+1. ~~Competitions~~ (done)
+2. **Events and schedule:** event catalogue (sprints, hurdles, relays, distance, race walk, steeplechase, road, cross country, jumps, throws, combined) per sex and age group; rounds (heat, semifinal, final, final A/B) with date/time; advancement rules Q (place) and q (time). Road-race profile shows only road/XC/trail events.
+3. Athletes, clubs, entries, bib numbers, participants list.
+4. Start lists and seeding, then results entry (wind, records, finished status).
+5. Timing file export/import (FinishLynx, ALGE, EagleEye, TimeTronics).
+6. Later: team scoring, announcements, PDFs, payments (last).
+
+## Open items
+- Custom SMTP in Supabase (then send invitation emails automatically).
+- Granting competition-scoped roles (competition manager, results official, referee) from the UI.
+- Option for organization members to see each other (today only admins see the people list).
+- Leaked-password protection is off on prod (dashboard setting, owner's call).
+- Small dev/prod drift: on dev, `anon` can execute `accept_invitation`; on prod it cannot. Harmless (function refuses signed-out callers); align in the next migration.
+- Dev data for testing: organizer `organizer@devtest.edgetime.ng` (password only in the old session's scratchpad; reset it with SQL on dev if needed), organization "Benin Athletics Club" (verified) with one published competition.
+- `.claude/launch.json` (local dev server config) is untracked on purpose.
