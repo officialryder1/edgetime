@@ -13,7 +13,10 @@
   2. [x] Convert project to TypeScript; remove `output: 'export'`; `start` = `next start` (done 2026-12-14).
   3. [x] Supabase connected: project `qlnecpfnzbxvcvhbtwmb` (org "EdgeTime", free plan, eu-central-1 Frankfurt, Postgres 17). App uses the publishable key (`.env.local`, git-ignored). Migrations live in `supabase/migrations/` and are applied through the Supabase connector (no Docker locally, so no local Supabase).
      - Migration `20261214000000_harden_rls_auto_enable` applied: keeps the `ensure_rls` event trigger (auto-enables RLS on new public tables) but revokes API access to its function. Security advisors: 0 findings.
-  3b. [?] Owner decision: keep this project as production and create a free second project for development + RLS tests (cost checked: $0/month)?
+  3b. [x] Two projects (owner delegated the choice; $0/month each):
+     - **production:** `qlnecpfnzbxvcvhbtwmb` — only touched deliberately; its values go in Hostinger env vars.
+     - **development:** `sdmoktbvviqkriynpelz` (`edgetime-dev`, Frankfurt) — local `.env.local` points here; RLS tests and experiments run here.
+     - **Migration workflow:** write SQL in `supabase/migrations/<timestamp>_<name>.sql` → apply to dev → test → apply the same SQL to prod. Every migration must run cleanly on an empty project. Applied versions in Supabase get their own timestamps; names and order must match the repo.
   3c. [ ] Hostinger env vars (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) when the first page uses Supabase; needs a rebuild after setting.
   4. [~] Lint (ESLint 9 + eslint-config-next), type-check (TS 6.0.3, strict), unit tests (Vitest 5) added and in CI via `npm run check`. RLS test harness still to do (needs Supabase).
   5. [x] Hostinger reconfigured to a Node.js app and deployed (build 01a274d9, commit 0320725).
@@ -114,7 +117,7 @@
 
 ## Handoff log (append newest at top)
 
-- **2026-12-14 (10)** — Supabase setup: connected existing empty Frankfurt project, switched env to publishable key, first migration (RLS auto-enable hardening) applied and verified. Next: Phase 1 schema (auth, roles, audit) once the dev/prod project decision is made.
+- **2026-12-14 (10)** — Supabase setup: connected existing empty Frankfurt project, switched env to publishable key, first migration (RLS auto-enable hardening) applied and verified. Then created `edgetime-dev` (Frankfurt) for development/tests; added migration `20261214000100_ensure_rls_event_trigger` so both projects have the RLS safety net; both verified identical. Next: Phase 1 schema (profiles, scoped roles, audit log) + RLS tests on dev.
 
 - **2026-12-14 (9)** — Deploy of 26d9a81 failed at Hostinger's clone step (repo public, commit on main: transient Hostinger-side failure, no code issue). Redeployed by pushing this commit. ESLint 10 attempt reverted (see Phase 0 item 6).
 
