@@ -1,6 +1,6 @@
 # EdgeTime — Project Brief
 
-> Read this first, then `TODO.md` (the live task list and handoff log). Keep both files updated as you work.
+> Read this first, then `docs/ARCHITECTURE.md` (system design, primary objective: camera/VAR timing integration), then `TODO.md` (the live task list and handoff log). Keep both files updated as you work.
 
 ## 1. What we are building
 

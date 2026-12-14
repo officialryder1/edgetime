@@ -6,9 +6,9 @@
 ## Current status (update every session)
 
 - **Last updated:** 2026-12-14
-- **Current phase:** 0 — Foundation & decisions
-- **Stack decided:** Next.js + Supabase + shadcn/ui (Tailwind v4). Design direction in `docs/DESIGN.md`, database plan in `docs/DATABASE.md`.
-- **Next action:** owner picks hosting option (DATABASE.md §1: stay static vs Next.js server), then create the Supabase project and write the first migrations (DATABASE.md §6).
+- **Current phase:** awaiting **architectural approval** of `docs/ARCHITECTURE.md` (owner brief 2026-12-14: Athletics Competition Management System; primary objective = hardware-independent camera/VAR timing integration). **Do not implement features until the owner approves.**
+- **Roadmap:** `docs/ARCHITECTURE.md §8` supersedes the phase list in PROJECT.md §5 and the phase checklists below once approved.
+- **Next action:** owner answers ARCHITECTURE.md §10 decisions (approval, app hosting, Bridge placement, two-person approval, Supabase region). Then Phase 0: TypeScript, server runtime, Supabase project, migrations, test harness.
 - **Known issue:** after the Next.js migration, edgetime.ng still appeared to serve the old Vite files (`assets/index-*.js`) even after a redeploy at 12:48 GMT on 2026-12-14. Hostinger's build was reported building Vite output, i.e. possibly an old commit or cached build/settings. Verify on the live site that HTML references `/_next/static/...`. Hostinger Output Directory must be `out`. Latest `main` must be what is deployed.
 
 ## Done
@@ -103,6 +103,8 @@
 - [ ] Multi-sport support; multi-language (Hausa/Yoruba/Igbo)
 
 ## Handoff log (append newest at top)
+
+- **2026-12-14 (5)** — Owner supplied the full brief (camera/VAR integration first, TypeScript, Supabase, RBAC, review/approval, public results). Wrote `docs/ARCHITECTURE.md`: Bridge + canonical contract + append-only ingest + matching + approval + revisions, schema additions, scoped roles, security risks, 10-phase roadmap. Waiting for approval. Hostinger still serving old Vite build (deploy log needed).
 
 - **2026-12-14 (4)** — Hostinger build failed: Turbopack's PostCSS child process could not open a loopback connection (ECONNREFUSED 127.0.0.1) in Hostinger's build sandbox. Fixed by building with webpack (`next build --webpack` in package.json). The `experimental.turbopackPluginRuntimeStrategy: 'workerThreads'` alternative was not used because Next falls back to child processes on Node >= 24.13.1. Keep `--webpack` unless Hostinger allows loopback connections.
 
