@@ -128,6 +128,7 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-14 (13)** — Owner set Supabase Auth URL settings in the dashboard (item 6). Hostinger's auto-build of 5a717f9 failed at "clone repository" (transient); rebuilt via API, now live: /sign-in serves, /account redirects to sign-in. Next: owner signs up on edgetime.ng, then run item 5 (platform_admin grant) on PROD.
 - **2026-12-14 (12)** — Auth UI + session proxy + account page built and browser-tested on dev. Committed but NOT pushed: production needs Hostinger env vars and Supabase Auth URL settings first (items 6, 7b). Then push, owner signs up, run item 5.
 
 - **2026-12-14 (11)** — Phase 1 database: profiles, organizations, scoped role assignments, permission helpers, append-only audit log; applied to dev, 33/33 permission tests pass, then applied to prod; advisors clean; types generated. Next: auth settings + sign-up/sign-in pages + session proxy, then org/admin screens. Owner must bootstrap the first platform admin (item 5).
@@ -151,4 +152,3 @@
 - **2026-12-14 (2)** — Owner chose Next.js + Supabase + shadcn. Installed vetted deps, scaffolded shadcn + Supabase, redesigned homepage with the frontend-design skill process (docs/DESIGN.md), wrote DB plan (docs/DATABASE.md). Site is still a static export. Homepage verified in browser at desktop and mobile; build + audit clean.
 
 - **2026-12-14** — Migrated to Next.js, pinned deps, 0 vulns, pushed. Created PROJECT.md and TODO.md. Reference site reviewed: public competitions list with filters; detail page with tabs Registration / About / Events / Search / Schedule-Start lists / Participants. Live deploy not yet confirmed on Next.js (see Known issue). Nothing in Phase 0 beyond the list above has been started.
-- **2026-12-14 (13)** — Owner set Supabase Auth URL settings in the dashboard (item 6). Hostinger's auto-build of 5a717f9 failed at "clone repository" (transient); rebuilt via API, now live: /sign-in serves, /account redirects to sign-in. Next: owner signs up on edgetime.ng, then run item 5 (platform_admin grant) on PROD.
