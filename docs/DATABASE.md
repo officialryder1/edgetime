@@ -1,6 +1,6 @@
 # EdgeTime — Database & Backend Plan (Supabase)
 
-Status: **plan, not yet implemented.** Nothing has been created in Supabase. Migrations will live in `supabase/migrations/`.
+Status: **in progress.** Project `qlnecpfnzbxvcvhbtwmb` (Frankfurt). Applied migrations are in `supabase/migrations/`; the project's `ensure_rls` event trigger auto-enables RLS on every new `public` table. Integration tables are specified in `docs/ARCHITECTURE.md §5`.
 
 ## 1. Architecture
 

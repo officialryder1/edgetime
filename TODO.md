@@ -11,7 +11,10 @@
 - **Next action (Phase 0):**
   1. Confirm Hostinger plan supports Node.js apps (and background workers / cron) and fix the stuck deploy.
   2. [x] Convert project to TypeScript; remove `output: 'export'`; `start` = `next start` (done 2026-12-14).
-  3. Create Supabase project in Frankfurt (dev + prod); add Supabase CLI (vetted) and migrations folder.
+  3. [x] Supabase connected: project `qlnecpfnzbxvcvhbtwmb` (org "EdgeTime", free plan, eu-central-1 Frankfurt, Postgres 17). App uses the publishable key (`.env.local`, git-ignored). Migrations live in `supabase/migrations/` and are applied through the Supabase connector (no Docker locally, so no local Supabase).
+     - Migration `20261214000000_harden_rls_auto_enable` applied: keeps the `ensure_rls` event trigger (auto-enables RLS on new public tables) but revokes API access to its function. Security advisors: 0 findings.
+  3b. [?] Owner decision: keep this project as production and create a free second project for development + RLS tests (cost checked: $0/month)?
+  3c. [ ] Hostinger env vars (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) when the first page uses Supabase; needs a rebuild after setting.
   4. [~] Lint (ESLint 9 + eslint-config-next), type-check (TS 6.0.3, strict), unit tests (Vitest 5) added and in CI via `npm run check`. RLS test harness still to do (needs Supabase).
   5. [x] Hostinger reconfigured to a Node.js app and deployed (build 01a274d9, commit 0320725).
   6. [?] ESLint 9.39.5 is reported deprecated by npm (dev-only, 0 vulns). ESLint 10.16.0 was tried 2026-12-14 and reverted: eslint-plugin-import, eslint-plugin-jsx-a11y and eslint-plugin-react (inside eslint-config-next 16.5.1) do not yet list ESLint 10 as a peer, so installs need forced peer overrides that could break Hostinger's `npm install`. Retry when eslint-config-next ships plugins that accept ESLint 10.
@@ -110,6 +113,8 @@
 - [ ] Multi-sport support; multi-language (Hausa/Yoruba/Igbo)
 
 ## Handoff log (append newest at top)
+
+- **2026-12-14 (10)** — Supabase setup: connected existing empty Frankfurt project, switched env to publishable key, first migration (RLS auto-enable hardening) applied and verified. Next: Phase 1 schema (auth, roles, audit) once the dev/prod project decision is made.
 
 - **2026-12-14 (9)** — Deploy of 26d9a81 failed at Hostinger's clone step (repo public, commit on main: transient Hostinger-side failure, no code issue). Redeployed by pushing this commit. ESLint 10 attempt reverted (see Phase 0 item 6).
 
