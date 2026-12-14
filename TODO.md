@@ -133,6 +133,7 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-14 (19)** — Reviewed the client's Roster Athletics organizer console (read-only, owner signed in). Findings and proposed build order in `docs/REFERENCE-ORGANIZER-CONSOLE.md`. Key point: their "admin" is the organizer console for organization staff, with per-competition sharing; awaiting owner's go-ahead on the order.
 - **2026-12-14 (18)** — Invitations shipped end to end (tested on dev in the browser: invite, sign in via link, accept, single use, remove; audit entries readable). Note: non-admin members see only themselves under People (RLS); consider a members-can-see-members policy later. Supabase advisor: leaked-password protection is off (dashboard setting, owner's call).
 - **2026-12-14 (17)** — Landing page rework (mobile nav, visible Sign in, more honest content). Invitations DB layer on dev (tests pass); UI next, then prod migration.
 - **2026-12-14 (16)** — Owner approved audit no-op fix on prod. Added desktop sidebar with icons (Lucide, 20px, stroke 1.75) and moved signed-in pages to `app/(app)`. Fixed stale-session redirect loop. Next: item 8b (org admins invite people).
