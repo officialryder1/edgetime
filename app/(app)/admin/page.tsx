@@ -108,8 +108,14 @@ function OrgListRow({ org, email, date, children }: { org: OrgRow; email?: strin
           {ORG_KIND_LABEL[org.kind]} in {place}
         </p>
         <p className="truncate text-[15px] text-muted-foreground">
-          Registered by {who}
-          {email && <> ({email})</>}
+          {org.created_by ? (
+            <>
+              Registered by {who}
+              {email && <> ({email})</>}
+            </>
+          ) : (
+            'The account that registered it no longer exists'
+          )}
         </p>
       </div>
       {children}

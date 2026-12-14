@@ -14,6 +14,7 @@ async function setVerified(form: FormData, verified: boolean) {
     .from('organizations')
     .update({ verified_at: verified ? new Date().toISOString() : null })
     .eq('id', id)
+  revalidatePath('/', 'layout')
   revalidatePath('/admin')
   revalidatePath(`/organizations/${id}`)
 }

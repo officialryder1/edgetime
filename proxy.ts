@@ -17,7 +17,10 @@ export async function proxy(request: NextRequest) {
     return withCookies(NextResponse.redirect(url), response)
   }
 
-  if (userId && GUEST_ONLY.includes(pathname)) {
+  // A cookie can still look valid after the account was deleted or the session revoked; pages
+  // then send the visitor to /sign-in?notice=session-ended, which must not bounce back here.
+  const sessionEnded = request.nextUrl.searchParams.get('notice') === 'session-ended'
+  if (userId && !sessionEnded && GUEST_ONLY.includes(pathname)) {
     const url = request.nextUrl.clone()
     url.pathname = '/account'
     url.search = ''

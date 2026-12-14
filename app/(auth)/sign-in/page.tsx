@@ -11,6 +11,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
   const params = await searchParams
   const next = safeNextPath(params.next)
   const linkExpired = params.notice === 'link-expired'
+  const sessionEnded = params.notice === 'session-ended'
 
   return (
     <>
@@ -24,6 +25,11 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
             </Link>
             .
           </FormMessage>
+        </div>
+      )}
+      {sessionEnded && (
+        <div className="mb-6">
+          <FormMessage tone="error">Your session has ended. Sign in again to continue.</FormMessage>
         </div>
       )}
       <SignInForm next={next} />

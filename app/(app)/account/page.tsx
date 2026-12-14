@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { AppHeader } from '@/components/site/app-header'
 import { PageHeading } from '@/components/site/page-heading'
 import { buttonVariants } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
@@ -11,7 +10,7 @@ import { ProfileForm } from './profile-form'
 export const metadata: Metadata = { title: 'Your account — EdgeTime' }
 
 export default async function AccountPage({ searchParams }: PageProps<'/account'>) {
-  const { supabase, user, isPlatformAdmin } = await requireViewer('/account')
+  const { supabase, user } = await requireViewer('/account')
 
   const [{ data: profile }, { data: roles }, params] = await Promise.all([
     supabase.from('profiles').select('full_name, phone').eq('id', user.id).single(),
@@ -24,9 +23,6 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
   ])
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <AppHeader current="account" isPlatformAdmin={isPlatformAdmin} />
-
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-20 pt-6 sm:px-8 sm:pt-10">
         <PageHeading title="Your account">Signed in as {user.email}</PageHeading>
 
@@ -78,6 +74,5 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
           </Link>
         </section>
       </main>
-    </div>
   )
 }

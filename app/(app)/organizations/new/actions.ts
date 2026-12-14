@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { text } from '@/lib/auth/validation'
@@ -44,5 +45,6 @@ export async function registerOrganization(_prev: FormState, form: FormData): Pr
   }
   if (!created) return { status: 'error', message: 'The organization could not be registered. Try again.', values }
 
+  revalidatePath('/', 'layout')
   redirect(`/organizations/${created.id}?notice=registered`)
 }

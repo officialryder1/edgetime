@@ -2,9 +2,11 @@
 // what data a user may see; these helpers only decide which pages and controls to show.
 import 'server-only'
 import { notFound, redirect } from 'next/navigation'
+import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 
-export async function getViewer() {
+/** Cached per request, so the app layout and the page share one lookup. */
+export const getViewer = cache(async () => {
   const supabase = await createClient()
   const { data } = await supabase.auth.getUser()
   const user = data.user
@@ -18,12 +20,12 @@ export async function getViewer() {
     .maybeSingle()
 
   return { supabase, user, isPlatformAdmin: Boolean(adminRow) } as const
-}
+})
 
 /** For signed-in pages: sends visitors to sign-in, then back to `path`. */
 export async function requireViewer(path: string) {
   const viewer = await getViewer()
-  if (!viewer.user) redirect(`/sign-in?next=${encodeURIComponent(path)}`)
+  if (!viewer.user) redirect(`/sign-in?notice=session-ended&next=${encodeURIComponent(path)}`)
   return viewer as typeof viewer & { user: NonNullable<typeof viewer.user> }
 }
 

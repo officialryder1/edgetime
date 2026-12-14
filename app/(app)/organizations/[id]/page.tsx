@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { AppHeader } from '@/components/site/app-header'
 import { PageHeading } from '@/components/site/page-heading'
 import { VerificationStatus } from '@/components/site/verification-status'
 import { FormMessage } from '@/components/ui/field'
@@ -16,7 +15,7 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
   const [{ id }, query] = await Promise.all([params, searchParams])
   if (!UUID.test(id)) notFound()
 
-  const { supabase, user, isPlatformAdmin } = await requireViewer(`/organizations/${id}`)
+  const { supabase, user } = await requireViewer(`/organizations/${id}`)
 
   // RLS decides visibility: verified organizations, ones you belong to, or all for platform admins.
   const [{ data: org }, { data: members }] = await Promise.all([
@@ -41,9 +40,7 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
   ]
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <AppHeader isPlatformAdmin={isPlatformAdmin} />
-      <main className="mx-auto w-full max-w-4xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
+    <main className="mx-auto w-full max-w-4xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
         {query.notice === 'registered' && (
           <div className="mb-8">
             <FormMessage tone="success">
@@ -90,7 +87,6 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
             Adding coaches and managers by email comes next. Until then, an EdgeTime admin can add people for you.
           </p>
         </section>
-      </main>
-    </div>
+    </main>
   )
 }

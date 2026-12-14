@@ -96,7 +96,9 @@ Built 2026-12-14 with three guides together: `frontend-design`, DesignFIT Craft 
 
 **Signature pattern: the start list.** Lists read like a heat sheet. Rows are separated by hairlines (lane lines); a narrow left column in Barlow Condensed with tabular figures holds the date or time, then the name in bold, then muted detail. Section titles are bold italic with a 2px sprint rule underneath and, where useful, a condensed count beside them. The current nav item or tab carries a 3px sprint bar, like an assigned lane.
 
-**Components added.** `AppHeader` (signed-in header), `PageHeading`, `Select` (native, styled like Input), `VerificationStatus` (icon + words, never colour alone), organization-type radio rows (selected row: ice tint + 3px sprint-deep bar), two-step remove (Remove, then "Yes, remove" / "Keep").
+**Navigation.** Desktop (1024px and up) uses a left sidebar: wordmark, Your account, Organizations (yours, then Register), Admin (Verify organizations with a condensed count of those waiting, Roles, Audit log), then your name and Sign out at the foot. Icons are Lucide at 20px, stroke 1.75, one per item. The current item gets the ice tint and a 3px sprint-deep bar on its left edge, the same marker as a selected option. Group titles are sentence case, muted, not uppercase. Phones and tablets keep the top header with the lane-line underline; admin section tabs show only below 1024px.
+
+**Components added.** `AppSidebar`, `AppHeader` (signed-in header for phones and tablets), `PageHeading`, `Select` (native, styled like Input), `VerificationStatus` (icon + words, never colour alone), organization-type radio rows (selected row: ice tint + 3px sprint-deep bar), two-step remove (Remove, then "Yes, remove" / "Keep").
 
 **Copy rules.** Plain sentences from the user's side: audit entries say "Verified Lagos Athletics Club", details show "Verified: empty, then 14 Dec 2026, 17:25:43" with names instead of ids. Buttons say what happens ("Register organization", "Grant role"). No em dashes in UI copy, no all-caps labels, no "A · B" strings, no arrows on buttons, no monospace.
 
