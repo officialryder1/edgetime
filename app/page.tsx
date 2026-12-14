@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { Wordmark } from '@/components/site/wordmark'
 
 const ACCESS_MAILTO = 'mailto:premauxedgetime@gmail.com?subject=Early%20access%20-%20EdgeTime'
 
@@ -35,18 +36,6 @@ const MEET_DAY = [
   { title: 'Search by region', text: 'Find meets by country, state or region, and see who each athlete represents.' },
   { title: 'Careful with young athletes', text: 'Many athletes are minors. We collect only what a meet needs and follow the data protection law where it takes place.' },
 ]
-
-function Wordmark({ tone = 'blue' }: { tone?: 'blue' | 'white' }) {
-  return (
-    <Link href="/" className="flex items-center gap-2.5" aria-label="EdgeTime home">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/brand/edgetime-mark-${tone}.png`} alt="" width="52" height="33" className="h-[33px] w-auto" />
-      <span className={`text-[22px] font-extrabold italic leading-none tracking-tight ${tone === 'blue' ? 'text-sprint' : 'text-line'}`}>
-        EDGETIME
-      </span>
-    </Link>
-  )
-}
 
 function ResultsBoard() {
   return (
@@ -101,6 +90,7 @@ export default function Home() {
         <nav aria-label="Main" className="flex items-center gap-2 sm:gap-6">
           <a href="#how-it-works" className="hidden text-[15px] font-medium text-night/80 hover:text-night sm:inline">How it works</a>
           <a href="#meet-day" className="hidden text-[15px] font-medium text-night/80 hover:text-night sm:inline">Meet day</a>
+          <Link href="/sign-in" className="text-[15px] font-medium text-night/80 hover:text-night">Sign in</Link>
           <Button asChild size="sm">
             <a href={ACCESS_MAILTO}>Request early access</a>
           </Button>

@@ -26,9 +26,10 @@
   2. [x] `20261214000300_fk_indexes` (performance advisor). Security advisors 0 on both projects; dev and prod schema fingerprints identical.
   3. [x] `supabase/tests/001_auth_rbac_audit.sql`: 33 permission tests, all pass on dev.
   4. [x] `lib/supabase/database.types.ts` generated; both clients typed with `Database`. Regenerate after every migration.
-  5. [ ] **Bootstrap first platform admin** (owner action, once, after signing up): `insert into public.role_assignments (user_id, role) values ('<auth user id>', 'platform_admin');` run in the Supabase SQL editor of the prod project.
+  5. [ ] **Bootstrap first platform admin** (once, after the owner signs up on edgetime.ng; prod has 0 users as of 2026-12-14): `insert into public.role_assignments (user_id, role) values ('<auth user id>', 'platform_admin');` run in the Supabase SQL editor of the prod project.
   6. [ ] Supabase Auth settings: site URL `https://edgetime.ng`, redirect URLs (prod + `http://localhost:3000`), email confirmation on, password min length ≥ 10; custom SMTP before launch (free-tier email is rate-limited).
-  7. [ ] Proxy (Next 16 `proxy.ts`, formerly middleware) refreshing the session; auth pages: sign up, sign in, sign out, password reset, email-confirm callback.
+  7. [x] `proxy.ts` (Next 16, formerly middleware): refreshes the session (`getClaims`), sends signed-out visitors from `/account`, `/admin`, `/organizations/new` to `/sign-in?next=…`, signed-in users away from sign-in/up. Fails safe (public pages still load) if Supabase env vars are missing. Pages: `/sign-up`, `/sign-in`, `/forgot-password`, `/reset-password`, `/auth/callback` (PKCE `code` and `token_hash` links), `/account` (edit name/phone, roles, sign out). Server actions validate input (`lib/auth/validation.ts`, no extra dependency), safe `next` redirects, no account-enumeration in sign-up/reset messages. Tested in the browser against dev with a temporary confirmed test user (deleted afterwards).
+  7b. [?] **Before pushing auth to production** (owner): Hostinger env vars `NEXT_PUBLIC_SUPABASE_URL=https://qlnecpfnzbxvcvhbtwmb.supabase.co`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<prod publishable key>`, `NEXT_PUBLIC_SITE_URL=https://edgetime.ng` (NEXT_PUBLIC values are baked in at build time, so set them first, then push/rebuild). The connector call to set them was blocked by the permission classifier on 2026-12-14.
   8. [ ] Account page (edit name/phone); organization create + list; platform-admin screen to verify organizations and grant roles; audit log viewer.
   9. [ ] Competition-scoped role grants by competition managers — when `competitions` exists (Phase 3), add the FK on `role_assignments.competition_id` and widen the grant policy.
 - **Deploy:** RESOLVED 2026-12-14. edgetime.ng runs as a Node.js app (Hostinger settings: Node 24, app type `next`, output `.next`, `npm run build`; Git auto-deploy on push to `main`). Hostinger detects Next.js standalone output and restarts the server. The Hostinger connector is available for logs/settings.
@@ -126,6 +127,8 @@
 - [ ] Multi-sport support; multi-language (Hausa/Yoruba/Igbo)
 
 ## Handoff log (append newest at top)
+
+- **2026-12-14 (12)** — Auth UI + session proxy + account page built and browser-tested on dev. Committed but NOT pushed: production needs Hostinger env vars and Supabase Auth URL settings first (items 6, 7b). Then push, owner signs up, run item 5.
 
 - **2026-12-14 (11)** — Phase 1 database: profiles, organizations, scoped role assignments, permission helpers, append-only audit log; applied to dev, 33/33 permission tests pass, then applied to prod; advisors clean; types generated. Next: auth settings + sign-up/sign-in pages + session proxy, then org/admin screens. Owner must bootstrap the first platform admin (item 5).
 
