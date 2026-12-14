@@ -87,3 +87,22 @@ Alignment: left-aligned throughout (start lists and results are read left to rig
 - Previous page used a near-black (`#0a0d12`) background with an all-caps "WHAT EDGETIME DOES" eyebrow and an all-caps tracked wordmark — both on the avoid list. **Changed** to a chalk page with a green-tinted results board, sentence-case labels, and a normal-case wordmark.
 - A red-orange accent risks the "cream + terracotta" cluster. **Kept**, because tartan is literally the track surface, but paired with a cool chalk (not cream) and a condensed sans (not serif) so it reads as stadium, not editorial.
 - Considered a "big number + stats" hero. **Rejected:** we have no real numbers yet, and the results board is more truthful to the product.
+
+## Signed-in screens (account, organizations, admin)
+
+Built 2026-12-14 with three guides together: `frontend-design`, DesignFIT Craft (workflow, rules, screenshot review at 375 / 1440 px) and the anti-slop designer. Use all three for every new screen.
+
+**Brief.** Organizers, club and school admins, and EdgeTime staff, often on phones. Tool screens are scanned, not read: compact density, one primary action per view.
+
+**Signature pattern: the start list.** Lists read like a heat sheet. Rows are separated by hairlines (lane lines); a narrow left column in Barlow Condensed with tabular figures holds the date or time, then the name in bold, then muted detail. Section titles are bold italic with a 2px sprint rule underneath and, where useful, a condensed count beside them. The current nav item or tab carries a 3px sprint bar, like an assigned lane.
+
+**Components added.** `AppHeader` (signed-in header), `PageHeading`, `Select` (native, styled like Input), `VerificationStatus` (icon + words, never colour alone), organization-type radio rows (selected row: ice tint + 3px sprint-deep bar), two-step remove (Remove, then "Yes, remove" / "Keep").
+
+**Copy rules.** Plain sentences from the user's side: audit entries say "Verified Lagos Athletics Club", details show "Verified: empty, then 14 Dec 2026, 17:25:43" with names instead of ids. Buttons say what happens ("Register organization", "Grant role"). No em dashes in UI copy, no all-caps labels, no "A · B" strings, no arrows on buttons, no monospace.
+
+**Avoided on purpose.** Card grids and shadows (lists use hairlines), gradients, eyebrow labels, number-plus-stat hero blocks. Amber stays reserved for timing digits.
+
+**Dates and times** are shown in West Africa Time (`lib/format.ts`) until users can choose a time zone.
+
+**Form behaviour.** React clears a form after each server action; forms remount from the returned values (`key={JSON.stringify(state)}`) so choices survive an error.
+

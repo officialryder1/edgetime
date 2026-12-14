@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/proxy'
 
 // Pages that need a signed-in user. Pages still check the user themselves; this only saves a round trip.
-const PRIVATE_PREFIXES = ['/account', '/admin', '/organizations/new']
+const PRIVATE_PREFIXES = ['/account', '/admin', '/organizations']
 // Pages a signed-in user has no reason to see.
 const GUEST_ONLY = ['/sign-in', '/sign-up']
 

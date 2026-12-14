@@ -1,0 +1,35 @@
+// Who is signed in, for Server Components and Server Actions. Pages still rely on RLS for
+// what data a user may see; these helpers only decide which pages and controls to show.
+import 'server-only'
+import { notFound, redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+
+export async function getViewer() {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getUser()
+  const user = data.user
+  if (!user) return { supabase, user: null, isPlatformAdmin: false } as const
+
+  const { data: adminRow } = await supabase
+    .from('role_assignments')
+    .select('id')
+    .eq('user_id', user.id)
+    .eq('role', 'platform_admin')
+    .maybeSingle()
+
+  return { supabase, user, isPlatformAdmin: Boolean(adminRow) } as const
+}
+
+/** For signed-in pages: sends visitors to sign-in, then back to `path`. */
+export async function requireViewer(path: string) {
+  const viewer = await getViewer()
+  if (!viewer.user) redirect(`/sign-in?next=${encodeURIComponent(path)}`)
+  return viewer as typeof viewer & { user: NonNullable<typeof viewer.user> }
+}
+
+/** For platform-admin pages: anyone else gets a plain 404, so the page's existence is not advertised. */
+export async function requirePlatformAdmin(path: string) {
+  const viewer = await requireViewer(path)
+  if (!viewer.isPlatformAdmin) notFound()
+  return viewer
+}

@@ -1,32 +1,17 @@
 import type { Metadata } from 'next'
-import { redirect } from 'next/navigation'
-import { signOut } from '@/app/(auth)/actions'
-import { Wordmark } from '@/components/site/wordmark'
-import { Button } from '@/components/ui/button'
+import Link from 'next/link'
+import { AppHeader } from '@/components/site/app-header'
+import { PageHeading } from '@/components/site/page-heading'
+import { buttonVariants } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
-import type { Enums } from '@/lib/supabase/database.types'
-import { createClient } from '@/lib/supabase/server'
+import { requireViewer } from '@/lib/auth/session'
+import { ROLE_LABELS } from '@/lib/orgs'
 import { ProfileForm } from './profile-form'
 
 export const metadata: Metadata = { title: 'Your account — EdgeTime' }
 
-const ROLE_LABELS: Record<Enums<'app_role'>, string> = {
-  platform_admin: 'Platform admin',
-  org_admin: 'Organization admin',
-  club_manager: 'Club manager',
-  school_manager: 'School manager',
-  coach: 'Coach',
-  competition_manager: 'Competition manager',
-  integration_operator: 'Timing integration operator',
-  results_official: 'Results official',
-  referee: 'Referee',
-}
-
 export default async function AccountPage({ searchParams }: PageProps<'/account'>) {
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  const user = userData.user
-  if (!user) redirect('/sign-in?next=/account')
+  const { supabase, user, isPlatformAdmin } = await requireViewer('/account')
 
   const [{ data: profile }, { data: roles }, params] = await Promise.all([
     supabase.from('profiles').select('full_name, phone').eq('id', user.id).single(),
@@ -40,18 +25,10 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
-        <Wordmark />
-        <form action={signOut}>
-          <Button type="submit" variant="outline" size="sm">
-            Sign out
-          </Button>
-        </form>
-      </header>
+      <AppHeader current="account" isPlatformAdmin={isPlatformAdmin} />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-20 pt-6 sm:px-8 sm:pt-10">
-        <h1 className="text-[36px] font-extrabold italic leading-[1.02] tracking-tight sm:text-[44px]">Your account</h1>
-        <p className="mt-2 text-[17px] text-muted-foreground">Signed in as {user.email}</p>
+        <PageHeading title="Your account">Signed in as {user.email}</PageHeading>
 
         {params.notice === 'password-updated' && (
           <div className="mt-6">
@@ -59,8 +36,8 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
           </div>
         )}
 
-        <section aria-labelledby="details" className="mt-10 border-t-2 border-sprint pt-6">
-          <h2 id="details" className="text-[22px] font-bold italic">
+        <section aria-labelledby="details" className="mt-10">
+          <h2 id="details" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
             Your details
           </h2>
           <div className="mt-5 max-w-md">
@@ -68,27 +45,37 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
           </div>
         </section>
 
-        <section aria-labelledby="roles" className="mt-12 border-t-2 border-sprint pt-6">
-          <h2 id="roles" className="text-[22px] font-bold italic">
+        <section aria-labelledby="roles" className="mt-12">
+          <h2 id="roles" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
             Your roles
           </h2>
           {roles && roles.length > 0 ? (
-            <ul className="mt-4 divide-y divide-border border-y border-border">
+            <ul className="divide-y divide-border border-b border-border">
               {roles.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
                   <span className="font-semibold">{ROLE_LABELS[r.role]}</span>
-                  <span className="text-muted-foreground">
-                    {r.organizations?.name ?? (r.competition_id ? 'Competition' : 'All of EdgeTime')}
-                  </span>
+                  {r.organization_id ? (
+                    <Link
+                      href={`/organizations/${r.organization_id}`}
+                      className="text-sprint-deep underline-offset-4 hover:underline"
+                    >
+                      {r.organizations?.name ?? 'Organization'}
+                    </Link>
+                  ) : (
+                    <span className="text-muted-foreground">{r.competition_id ? 'A competition' : 'All of EdgeTime'}</span>
+                  )}
                 </li>
               ))}
             </ul>
           ) : (
             <p className="mt-3 max-w-[60ch] text-muted-foreground">
-              You don’t have any roles yet. An organization admin adds you to their club, school or federation, or you
-              can register your own organization (coming next).
+              You don’t have any roles yet. An organization admin can add you to their club, school or federation, or
+              you can register your own.
             </p>
           )}
+          <Link href="/organizations/new" className={buttonVariants({ variant: 'outline', className: 'mt-6' })}>
+            Register an organization
+          </Link>
         </section>
       </main>
     </div>

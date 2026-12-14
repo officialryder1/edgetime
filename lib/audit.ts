@@ -1,0 +1,134 @@
+// Turns raw audit_log rows into sentences a person can read ("Verified Lagos Athletics Club").
+import type { Json, Tables } from '@/lib/supabase/database.types'
+import { formatDate, formatTime } from '@/lib/format'
+import { countryName, ORG_KIND_LABEL, ROLE_LABELS, type AppRole, type OrgKind } from '@/lib/orgs'
+
+export type AuditRow = Pick<Tables<'audit_log'>, 'id' | 'occurred_at' | 'actor_id' | 'action' | 'table_name' | 'row_id' | 'old_data' | 'new_data'>
+
+export type Lookup = {
+  person: (id: string | null | undefined) => string
+  org: (id: string | null | undefined) => string
+}
+
+export const AUDIT_FILTERS = [
+  { value: '', label: 'Everything', table: null },
+  { value: 'organizations', label: 'Organizations', table: 'public.organizations' },
+  { value: 'roles', label: 'Roles', table: 'public.role_assignments' },
+  { value: 'profiles', label: 'Accounts', table: 'public.profiles' },
+] as const
+
+type Rec = Record<string, Json | undefined>
+const rec = (j: Json | null): Rec => (j && typeof j === 'object' && !Array.isArray(j) ? (j as Rec) : {})
+const str = (v: Json | undefined): string | null => (typeof v === 'string' ? v : null)
+
+// Fields that change on every write and say nothing to a reader.
+const NOISE = new Set(['updated_at'])
+
+/** Plain-language names for database columns shown in entry details. */
+const FIELD_LABELS: Record<string, string> = {
+  id: 'Record ID',
+  name: 'Name',
+  slug: 'Web address',
+  kind: 'Type',
+  country_code: 'Country',
+  region: 'State or region',
+  verified_at: 'Verified',
+  created_by: 'Registered by',
+  created_at: 'Created',
+  full_name: 'Full name',
+  phone: 'Phone',
+  role: 'Role',
+  user_id: 'Person',
+  organization_id: 'Organization',
+  competition_id: 'Competition',
+  granted_by: 'Granted by',
+}
+
+const PERSON_FIELDS = new Set(['user_id', 'created_by', 'granted_by'])
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
+
+export function fieldLabel(field: string): string {
+  return FIELD_LABELS[field] ?? field.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
+}
+
+/** A stored value as a person would say it: names instead of ids, dates instead of ISO strings. */
+export function displayValue(field: string, value: Json | undefined, look: Lookup): string {
+  if (value === null || value === undefined || value === '') return 'empty'
+  if (typeof value !== 'string') return JSON.stringify(value)
+  if (PERSON_FIELDS.has(field)) return look.person(value)
+  if (field === 'organization_id') return look.org(value)
+  if (field === 'role') return ROLE_LABELS[value as AppRole] ?? value
+  if (field === 'kind') return ORG_KIND_LABEL[value as OrgKind] ?? value
+  if (field === 'country_code') return countryName(value)
+  if (ISO_TIME.test(value)) return `${formatDate(value)}, ${formatTime(value)}`
+  return value
+}
+
+/** Fields that differ between old and new, for UPDATE entries. */
+export function changedFields(row: AuditRow, look: Lookup): { field: string; from: string; to: string }[] {
+  const before = rec(row.old_data)
+  const after = rec(row.new_data)
+  return Object.keys(after)
+    .filter((k) => !NOISE.has(k) && JSON.stringify(before[k]) !== JSON.stringify(after[k]))
+    .map((k) => ({ field: fieldLabel(k), from: displayValue(k, before[k], look), to: displayValue(k, after[k], look) }))
+}
+
+/** The record's fields, for INSERT and DELETE entries. */
+export function recordFields(row: AuditRow, look: Lookup): { field: string; value: string }[] {
+  const data = rec(row.action === 'DELETE' ? row.old_data : row.new_data)
+  return Object.keys(data)
+    .filter((k) => !NOISE.has(k) && data[k] !== null && data[k] !== '')
+    .map((k) => ({ field: fieldLabel(k), value: displayValue(k, data[k], look) }))
+}
+
+export function describe(row: AuditRow, look: Lookup): string {
+  const data = rec(row.action === 'DELETE' ? row.old_data : row.new_data)
+  const before = rec(row.old_data)
+
+  switch (row.table_name) {
+    case 'public.organizations': {
+      const name = str(data.name) ?? 'an organization'
+      if (row.action === 'INSERT') return `Registered ${name}`
+      if (row.action === 'DELETE') return `Deleted ${name}`
+      const wasVerified = Boolean(before.verified_at)
+      const isVerified = Boolean(data.verified_at)
+      if (!wasVerified && isVerified) return `Verified ${name}`
+      if (wasVerified && !isVerified) return `Removed verification from ${name}`
+      return `Edited ${name}`
+    }
+    case 'public.role_assignments': {
+      const role = ROLE_LABELS[str(data.role) as AppRole] ?? 'a role'
+      const who = look.person(str(data.user_id))
+      const where = str(data.organization_id) ? ` at ${look.org(str(data.organization_id))}` : ''
+      if (row.action === 'INSERT') return `Granted ${role} to ${who}${where}`
+      if (row.action === 'DELETE') return `Removed ${role} from ${who}${where}`
+      return `Changed a role of ${who}`
+    }
+    case 'public.profiles': {
+      const who = look.person(row.row_id)
+      if (row.action === 'INSERT') return `${who} created an account`
+      if (row.action === 'DELETE') return `Account of ${who} was deleted`
+      return row.actor_id === row.row_id ? `${who} updated their details` : `Updated the details of ${who}`
+    }
+    default:
+      return `${row.action.toLowerCase()} on ${row.table_name}`
+  }
+}
+
+/** Every user and organization id an entry mentions, so names can be fetched in one go. */
+export function referencedIds(rows: AuditRow[]): { people: string[]; orgs: string[] } {
+  const people = new Set<string>()
+  const orgs = new Set<string>()
+  for (const r of rows) {
+    if (r.actor_id) people.add(r.actor_id)
+    const data = rec(r.action === 'DELETE' ? r.old_data : r.new_data)
+    if (r.table_name === 'public.profiles' && r.row_id) people.add(r.row_id)
+    for (const f of PERSON_FIELDS) {
+      const id = str(data[f])
+      if (id) people.add(id)
+    }
+    const o = str(data.organization_id)
+    if (o) orgs.add(o)
+  }
+  return { people: [...people], orgs: [...orgs] }
+}

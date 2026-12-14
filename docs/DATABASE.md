@@ -9,6 +9,7 @@ Status: **in progress.** Projects: prod `qlnecpfnzbxvcvhbtwmb`, dev `sdmoktbvviq
 | `20261214000000_harden_rls_auto_enable` / `…000100_ensure_rls_event_trigger` | RLS auto-enabled on every new `public` table; helper not callable over the API |
 | `20261214000200_auth_rbac_audit` | `profiles`, `organizations`, `role_assignments` (scoped roles replace the `platform_role` column and `organization_members` table below), `private.*` permission helpers, append-only `audit_log` |
 | `20261214000300_fk_indexes` | indexes on `created_by` / `granted_by` |
+| `20261214000400_admin_user_lookup` | `admin_find_user(email)`, `admin_user_emails(ids[])`: SECURITY DEFINER, platform admins only (others get 42501, anon has no EXECUTE). Advisor warning 0029 accepted for these two. Tests: `supabase/tests/002_admin_user_lookup.sql` |
 
 Roles (`app_role`): platform `platform_admin`; organization `org_admin`, `club_manager`, `school_manager`, `coach`; competition `competition_manager`, `integration_operator`, `results_official`, `referee`. Organization kinds: `federation`, `sports_council`, `school`, `university`, `club`, `private_organizer`; location is `country_code` + free-text `region` until the reference tables exist. Tests: `supabase/tests/`.
 
