@@ -14,7 +14,7 @@
   3. Create Supabase project in Frankfurt (dev + prod); add Supabase CLI (vetted) and migrations folder.
   4. [~] Lint (ESLint 9 + eslint-config-next), type-check (TS 6.0.3, strict), unit tests (Vitest 5) added and in CI via `npm run check`. RLS test harness still to do (needs Supabase).
   5. [x] Hostinger reconfigured to a Node.js app and deployed (build 01a274d9, commit 0320725).
-  6. [ ] ESLint 9.39.5 is reported deprecated by npm: upgrade to ESLint 10 (supported by eslint-config-next 16.4+), observing the 7-day rule.
+  6. [?] ESLint 9.39.5 is reported deprecated by npm (dev-only, 0 vulns). ESLint 10.16.0 was tried 2026-12-14 and reverted: eslint-plugin-import, eslint-plugin-jsx-a11y and eslint-plugin-react (inside eslint-config-next 16.5.1) do not yet list ESLint 10 as a peer, so installs need forced peer overrides that could break Hostinger's `npm install`. Retry when eslint-config-next ships plugins that accept ESLint 10.
 - **Deploy:** RESOLVED 2026-12-14. edgetime.ng runs as a Node.js app (Hostinger settings: Node 24, app type `next`, output `.next`, `npm run build`; Git auto-deploy on push to `main`). Hostinger detects Next.js standalone output and restarts the server. The Hostinger connector is available for logs/settings.
 
 ## Done
@@ -110,6 +110,8 @@
 - [ ] Multi-sport support; multi-language (Hausa/Yoruba/Igbo)
 
 ## Handoff log (append newest at top)
+
+- **2026-12-14 (9)** — Deploy of 26d9a81 failed at Hostinger's clone step (repo public, commit on main: transient Hostinger-side failure, no code issue). Redeployed by pushing this commit. ESLint 10 attempt reverted (see Phase 0 item 6).
 
 - **2026-12-14 (8)** — Hostinger connector installed. Build settings changed (vite/Node 22/out → next/Node 24/.next) and TypeScript commits pushed; deploy completed, Next.js server running, security headers live. Old-design reports earlier were browser cache: the new design had been live since 13:42.
 
