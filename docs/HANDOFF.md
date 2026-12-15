@@ -1,6 +1,6 @@
 # EdgeTime handoff (last updated 2026-12-15, relays part 1)
 
-**Latest (2026-12-15, entry 40):** relays part 1. Organizers enter teams on the Entries page (team name, four runners and two reserves), seed them, enter their times, and the public board and timing files show them. Migration `20261224000000_relay_teams` is on dev only; prod waits for the owner's approval. Next: relays part 2 (coaches enter teams from the Register page), bibs for relay-only runners on the Participants page.
+**Latest (2026-12-15, entry 40):** relays part 1. Organizers enter teams on the Entries page (team name, four runners and two reserves), seed them, enter their times, and the public board and timing files show them. Migration `20261224000000_relay_teams` is on dev and prod (owner approved 2026-12-15; 75 items match). Next: relays part 2 (coaches enter teams from the Register page), bibs for relay-only runners on the Participants page.
 
 **Latest (2026-12-15, entry 36):** coaches enter their own athletes (`/my-athletes`, Register page "Entering as"), country flags wherever athletes are listed, and competition banners (upload on the competition edit page). Migration `20261223000000_coach_athletes_flags_banners` applied to prod with owner approval 2026-12-15; dev and prod match on 74 items except one comment line in register_for_events.
 
