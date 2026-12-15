@@ -573,7 +573,7 @@ export type Database = {
       }
       entries: {
         Row: {
-          athlete_id: string
+          athlete_id: string | null
           competition_event_id: string
           competition_id: string
           created_at: string
@@ -581,11 +581,12 @@ export type Database = {
           entry_mark: string | null
           id: string
           status: Database["public"]["Enums"]["entry_status"]
+          team_name: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          athlete_id: string
+          athlete_id?: string | null
           competition_event_id: string
           competition_id: string
           created_at?: string
@@ -593,10 +594,11 @@ export type Database = {
           entry_mark?: string | null
           id?: string
           status?: Database["public"]["Enums"]["entry_status"]
+          team_name?: string | null
           updated_at?: string
         }
         Update: {
-          athlete_id?: string
+          athlete_id?: string | null
           competition_event_id?: string
           competition_id?: string
           created_at?: string
@@ -604,6 +606,7 @@ export type Database = {
           entry_mark?: string | null
           id?: string
           status?: Database["public"]["Enums"]["entry_status"]
+          team_name?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -973,6 +976,46 @@ export type Database = {
           },
         ]
       }
+      relay_members: {
+        Row: {
+          athlete_id: string
+          created_at: string
+          entry_id: string
+          id: string
+          leg: number
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          created_at?: string
+          entry_id: string
+          id?: string
+          leg: number
+        }
+        Update: {
+          athlete_id?: string
+          created_at?: string
+          entry_id?: string
+          id?: string
+          leg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "relay_members_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relay_members_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       result_revisions: {
         Row: {
           created_at: string
@@ -1172,6 +1215,8 @@ export type Database = {
           last_name: string
           club: string | null
           country_code: string | null
+          team_name: string | null
+          runners: string | null
           scratched: boolean
           status: Database["public"]["Enums"]["result_status"] | null
           mark: number | null
@@ -1189,6 +1234,10 @@ export type Database = {
       save_heat_results: {
         Args: { p_heat: string; p_reason: string | null; p_results: Json; p_wind: number | null }
         Returns: number
+      }
+      save_relay_members: {
+        Args: { p_athletes: string[]; p_entry: string }
+        Returns: undefined
       }
       save_start_list: {
         Args: { p_heats: Json; p_lanes: number | null; p_round: string }

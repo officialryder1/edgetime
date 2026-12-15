@@ -1,5 +1,4 @@
 import { Flag } from '@/components/ui/flag'
-import { listName } from '@/lib/athletes'
 import { formatCompetitionTime } from '@/lib/competitions'
 import type { BoardAthlete, BoardHeat, HeatState } from '@/lib/results-board'
 import { STATUS_LABEL, STATUS_MEANING, formatMark, formatWind, type ResultKind } from '@/lib/results'
@@ -73,7 +72,7 @@ function StartList({ heat, unitWord, placeWord }: Props) {
               <td className="py-2.5 pr-4 sm:pr-5">
                 <span className={cn('flex items-center gap-2 font-semibold leading-tight', a.scratched ? 'text-muted-foreground line-through' : 'text-night')}>
                   <Flag code={a.countryCode} />
-                  {listName(a.firstName, a.lastName)}
+                  {a.name}
                 </span>
                 <span className="block text-[15px] text-muted-foreground">
                   {athleteLine(a)}
@@ -146,7 +145,7 @@ function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone }:
                 <td className="py-2.5 pr-2">
                   <span className="flex items-center gap-2 font-semibold leading-tight">
                     <Flag code={a.countryCode} className="shadow-[0_0_0_1px_rgb(255_255_255/0.3)]" />
-                    {listName(a.firstName, a.lastName)}
+                    {a.name}
                   </span>
                   <span className="block text-[14px] text-line/60">
                     <span className="sm:hidden">

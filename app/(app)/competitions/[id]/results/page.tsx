@@ -9,7 +9,7 @@ import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
 import { ForgetNotice } from '@/components/ui/forget-notice'
-import { listName } from '@/lib/athletes'
+import { entrant } from '@/lib/entrants'
 import { getViewer } from '@/lib/auth/session'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
@@ -110,7 +110,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
     loadRoundResults(supabase, selected.id),
     supabase
       .from('entries')
-      .select('id, status, athlete_id, athletes(first_name, last_name, clubs(name))')
+      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
       .eq('competition_event_id', selected.eventId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     supabase
@@ -129,10 +129,13 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   const who = (pid: string | null) => (pid === user?.id ? 'you' : (pid && nameOf.get(pid)) || 'another official')
 
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
-  const entryOf = new Map((entries ?? []).flatMap((e) => (e.athletes ? [[e.id, { ...e, athlete: e.athletes }] as const] : [])))
+  const entryOf = new Map((entries ?? []).flatMap((e) => {
+    const who = entrant(e)
+    return who ? [[e.id, { ...e, who }] as const] : []
+  }))
   const athleteName = (entryId: string) => {
     const e = entryOf.get(entryId)
-    return e ? listName(e.athlete.first_name, e.athlete.last_name) : 'An athlete'
+    return e ? e.who.name : 'An athlete'
   }
   const qualification = roundQualification(heats, kind, selected.advanceByPlace, selected.advanceByTime)
   const showMark = (status: string, mark: number | null) =>
@@ -174,9 +177,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
             </span>
           </h2>
 
-          {selected.def.category === 'relay' ? (
-            <p className="mt-4 max-w-[60ch] text-muted-foreground">Relays take teams rather than single athletes. Relay teams come in a later update.</p>
-          ) : heats.length === 0 ? (
+          {heats.length === 0 ? (
             <p className="mt-4 max-w-[60ch] text-muted-foreground">
               There is no start list for this round yet.{' '}
               <Link href={`/competitions/${c.id}/start-lists?round=${selected.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
@@ -199,9 +200,9 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                   return {
                     entryId: a.entry_id,
                     position: a.position,
-                    bib: e ? (bibOf.get(e.athlete_id) ?? null) : null,
+                    bib: e?.athlete_id ? (bibOf.get(e.athlete_id) ?? null) : null,
                     name: athleteName(a.entry_id),
-                    club: e?.athlete.clubs?.name ?? 'No club',
+                    club: e?.who.detail ?? 'No club',
                     scratched: e?.status === 'scratched',
                     saved: r
                       ? {

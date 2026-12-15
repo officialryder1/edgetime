@@ -1,5 +1,5 @@
 import 'server-only'
-import { listName } from '@/lib/athletes'
+import { entrant } from '@/lib/entrants'
 import { ROUND_LABEL, SEX_LABEL, type EventSex } from '@/lib/events'
 import { loadRounds } from '@/lib/rounds'
 import { ROUND_NUMBER, raceName, type StartListPlace, type TimingAthlete, type TimingRace } from '@/lib/timing'
@@ -41,7 +41,7 @@ export async function loadTimingRaces(supabase: Client, competitionId: string) {
       .order('number'),
     supabase
       .from('entries')
-      .select('id, status, athlete_id, athletes(first_name, last_name, clubs(name))')
+      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
       .eq('competition_id', competitionId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', competitionId),
     supabase.from('heat_approvals').select('heat_id').in('event_round_id', roundIds).is('revoked_at', null),
@@ -50,23 +50,26 @@ export async function loadTimingRaces(supabase: Client, competitionId: string) {
   const eventOf = new Map((events ?? []).map((e) => [e.id, e]))
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
   const official = new Set((approvals ?? []).map((a) => a.heat_id))
+  // A relay team goes to the timing system under its name, without a bib; its result is matched by lane.
   const entryOf = new Map(
-    (entries ?? []).flatMap((e) =>
-      e.athletes
-        ? [
-            [
-              e.id,
-              {
-                scratched: e.status === 'scratched',
-                bib: bibOf.get(e.athlete_id) ?? null,
-                lastName: e.athletes.last_name,
-                firstName: e.athletes.first_name,
-                club: e.athletes.clubs?.name ?? null,
-              },
-            ] as const,
-          ]
-        : [],
-    ),
+    (entries ?? []).flatMap((e) => {
+      const who = entrant(e)
+      if (!who) return []
+      return [
+        [
+          e.id,
+          {
+            scratched: e.status === 'scratched',
+            bib: who.athleteId ? (bibOf.get(who.athleteId) ?? null) : null,
+            lastName: who.lastName,
+            firstName: who.firstName,
+            club: who.athleteId ? who.detail : null,
+            team: !who.athleteId,
+            name: who.name,
+          },
+        ] as const,
+      ]
+    }),
   )
 
   const races: CompetitionRace[] = []
@@ -105,12 +108,12 @@ export async function loadTimingRaces(supabase: Client, competitionId: string) {
         windMeasured: round.def.wind_measured,
         currentWind: heat.wind,
         official: official.has(heat.id),
-        startList: placed.map((p) => ({ entryId: p.entryId, bib: p.bib, position: p.position, name: listName(p.firstName, p.lastName) })),
+        startList: placed.map((p) => ({ entryId: p.entryId, bib: p.bib, position: p.position, name: p.name })),
       })
     }
   }
 
-  const athletes = [...new Map(races.flatMap((r) => r.athletes).map((a) => [`${a.bib}-${a.lastName}-${a.firstName}`, a])).values()]
-  const withoutBib = new Set(races.flatMap((r) => r.athletes.filter((a) => a.bib === null).map((a) => `${a.lastName}-${a.firstName}`))).size
+  const athletes = [...new Map(races.flatMap((r) => r.athletes.filter((a) => !a.team)).map((a) => [`${a.bib}-${a.lastName}-${a.firstName}`, a])).values()]
+  const withoutBib = new Set(races.flatMap((r) => r.athletes.filter((a) => a.bib === null && !a.team).map((a) => `${a.lastName}-${a.firstName}`))).size
   return { races, athletes, withoutBib }
 }

@@ -45,7 +45,7 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
   const def = event?.event_definitions
   if (!round || !event || !def || event.competition_id !== competitionId) return { status: 'error', message: NOT_ALLOWED, values }
   const first = Math.min(...event.event_rounds.map((r) => roundOrder(r.kind)))
-  if (roundOrder(round.kind) !== first || def.category === 'relay') return { status: 'error', message: NOT_ALLOWED, values }
+  if (roundOrder(round.kind) !== first) return { status: 'error', message: NOT_ALLOWED, values }
 
   const heats = wholeNumber(values.heats)
   const lanes = def.uses_lanes ? wholeNumber(values.lanes) : null
@@ -174,7 +174,7 @@ export async function seedFromResults(_prev: FormState, form: FormData): Promise
     .maybeSingle()
   const event = round?.competition_events
   const def = event?.event_definitions
-  if (!round || !event || !def || event.competition_id !== competitionId || def.category === 'relay') {
+  if (!round || !event || !def || event.competition_id !== competitionId) {
     return { status: 'error', message: NOT_ALLOWED, values }
   }
   const previous = event.event_rounds

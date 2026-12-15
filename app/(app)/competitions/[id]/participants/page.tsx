@@ -53,16 +53,18 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
   for (const e of entries ?? []) {
     const a = e.athletes
     const ev = e.competition_events
-    if (!a || !ev?.event_definitions) continue
-    const p = people.get(e.athlete_id) ?? {
-      id: e.athlete_id,
+    // shortcut: relay teams are left out, so runners who only run relays are not listed (nor numbered); add them with relay part 2.
+    const athleteId = e.athlete_id
+    if (!a || !athleteId || !ev?.event_definitions) continue
+    const p = people.get(athleteId) ?? {
+      id: athleteId,
       name: listName(a.first_name, a.last_name),
       lastName: a.last_name,
       countryCode: a.country_code,
       sex: a.sex,
       club: a.clubs?.name ?? null,
       clubId: a.club_id,
-      bib: bibOf.get(e.athlete_id) ?? null,
+      bib: bibOf.get(athleteId) ?? null,
       events: [],
     }
     p.events.push({
@@ -71,7 +73,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
       scratched: e.status === 'scratched',
       order: [categoryOrder(ev.event_definitions.category), ev.event_definitions.sort_order, ev.age_groups?.sort_order ?? -1],
     })
-    people.set(e.athlete_id, p)
+    people.set(athleteId, p)
   }
   for (const p of people.values()) {
     p.events.sort((x, y) => (x.order[0]! - y.order[0]!) || (x.order[1]! - y.order[1]!) || (x.order[2]! - y.order[2]!))

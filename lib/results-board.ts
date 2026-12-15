@@ -1,5 +1,6 @@
 // The public results board: a round's heats, each as a start list until results arrive, then in finishing order.
 // Built from public.public_round_heats rows (migration 20261219000000_public_results). Pure, so it is unit-tested.
+import { listName } from '@/lib/athletes'
 import { placeResults, qualify, type ResultKind, type ResultStatus } from '@/lib/results'
 
 export type BoardRow = {
@@ -13,10 +14,13 @@ export type BoardRow = {
   entry_id: string
   position: number
   bib: number | null
-  first_name: string
-  last_name: string
+  first_name: string | null
+  last_name: string | null
   club: string | null
   country_code: string | null
+  /** Relay teams: the team name and its four runners (migration 20261224000000). */
+  team_name?: string | null
+  runners?: string | null
   scratched: boolean
   status: ResultStatus | null
   mark: number | null
@@ -33,8 +37,9 @@ export type BoardAthlete = {
   entryId: string
   position: number
   bib: number | null
-  firstName: string
-  lastName: string
+  /** "OKON, Ada" or the relay team name. */
+  name: string
+  /** The club, or a relay team's runners. */
   club: string | null
   countryCode: string | null
   scratched: boolean
@@ -88,9 +93,8 @@ export function buildBoard(rows: BoardRow[], kind: ResultKind, byPlace: number |
           entryId: r.entry_id,
           position: r.position,
           bib: r.bib,
-          firstName: r.first_name,
-          lastName: r.last_name,
-          club: r.club,
+          name: r.team_name ?? listName(r.first_name ?? '', r.last_name ?? ''),
+          club: r.team_name ? (r.runners ?? 'Runners to be confirmed') : r.club,
           countryCode: r.country_code,
           scratched: r.scratched,
           status: r.status,

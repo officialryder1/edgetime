@@ -1,11 +1,12 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { addEntries, allocateBibs, setBib, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
+import { addEntries, addRelayTeam, allocateBibs, saveRelayTeam, setBib, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
 import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { RELAY_LEGS, TEAM_NAME_MAX } from '@/lib/athletes'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
 
 function Message({ state }: { state: FormState }) {
@@ -72,6 +73,83 @@ export function AddEntriesForm({
       </fieldset>
       <Button type="submit" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
         {pending ? 'Entering…' : 'Enter ticked athletes'}
+      </Button>
+    </form>
+  )
+}
+
+/** Enters a relay team by name. Club names are offered as suggestions. */
+export function AddRelayTeamForm({ competitionId, eventId, clubs }: { competitionId: string; eventId: string; clubs: string[] }) {
+  const [state, action, pending] = useActionState(addRelayTeam, IDLE)
+  return (
+    <form key={JSON.stringify(state)} action={action} className="grid gap-4" noValidate>
+      <input type="hidden" name="competition_id" value={competitionId} />
+      <input type="hidden" name="competition_event_id" value={eventId} />
+      <Message state={state} />
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,22rem)_auto] sm:items-end">
+        <Field
+          name="team_name"
+          label="Team name"
+          hint="Usually the club or school, with A or B for a second team."
+          maxLength={TEAM_NAME_MAX}
+          list="team-clubs"
+          autoComplete="off"
+          defaultValue={state.status === 'error' ? state.values?.team_name : ''}
+          error={state.fieldErrors?.team_name}
+        />
+        <Button type="submit" disabled={pending} className="sm:justify-self-start">
+          {pending ? 'Entering…' : 'Enter team'}
+        </Button>
+      </div>
+      <datalist id="team-clubs">
+        {clubs.map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
+    </form>
+  )
+}
+
+/** A relay team's runners: four legs in running order, then up to two reserves. */
+export function RelayTeamEditor({
+  id,
+  competitionId,
+  name,
+  legs,
+  candidates,
+}: {
+  id: string
+  competitionId: string
+  name: string
+  legs: (string | null)[]
+  candidates: Candidate[]
+}) {
+  const [state, action, pending] = useActionState(saveRelayTeam, IDLE)
+  const value = (i: number) => state.values?.[`leg${i + 1}`] ?? legs[i] ?? ''
+  return (
+    <form key={JSON.stringify(state)} action={action} className="grid gap-4" noValidate>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="competition_id" value={competitionId} />
+      <Message state={state} />
+      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+        {RELAY_LEGS.map((label, i) => (
+          <div key={i} className="grid gap-1.5">
+            <label htmlFor={`${id}-leg${i + 1}`} className="text-[15px] font-semibold text-night">
+              {label}
+            </label>
+            <Select id={`${id}-leg${i + 1}`} name={`leg${i + 1}`} defaultValue={value(i)} aria-label={`${label} of ${name}`}>
+              <option value="">Nobody yet</option>
+              {candidates.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.club ? `${c.name} (${c.club})` : c.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+        ))}
+      </div>
+      <Button type="submit" size="sm" disabled={pending} className="justify-self-start">
+        {pending ? 'Saving…' : 'Save runners'}
       </Button>
     </form>
   )

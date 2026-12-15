@@ -10,7 +10,7 @@ import { ConfirmAction } from '@/components/ui/confirm-action'
 import { Flag } from '@/components/ui/flag'
 import { FormMessage } from '@/components/ui/field'
 import { ForgetNotice } from '@/components/ui/forget-notice'
-import { listName } from '@/lib/athletes'
+import { entrant } from '@/lib/entrants'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { ROUND_LABEL } from '@/lib/events'
@@ -84,7 +84,8 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const unit: Unit = unitOf(selected)
   const unitWord = unit === 'heat' ? 'Heat' : 'Group'
   const placeWord = usesLanes ? 'Lane' : 'Order'
-  const isRelay = selected.def.category === 'relay'
+  // Relays seed teams; every other event seeds athletes.
+  const [one, many] = selected.def.category === 'relay' ? ['team', 'teams'] : ['athlete', 'athletes']
 
   const previousRound = selected.previous ? rounds.find((r) => r.id === selected.previous!.id) : undefined
   const [{ data: heatRows }, { data: entries }, { data: bibs }, thisRound, prevRound] = await Promise.all([
@@ -95,7 +96,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
       .order('number'),
     supabase
       .from('entries')
-      .select('id, status, entry_mark, athlete_id, athletes(first_name, last_name, country_code, clubs(name, short_name))')
+      .select('id, status, entry_mark, athlete_id, team_name, athletes(first_name, last_name, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
       .eq('competition_event_id', selected.eventId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     loadRoundResults(supabase, selected.id),
@@ -121,23 +122,25 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const prevLabel = previousRound ? ROUND_LABEL[previousRound.kind].toLowerCase() : 'round before'
 
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
-  const entryOf = new Map((entries ?? []).flatMap((e) => (e.athletes ? [[e.id, { ...e, athlete: e.athletes }] as const] : [])))
+  const entryOf = new Map((entries ?? []).flatMap((e) => {
+    const who = entrant(e)
+    return who ? [[e.id, { ...e, who }] as const] : []
+  }))
   const heats = (heatRows ?? []).map((h) => ({
     ...h,
     rows: [...h.heat_assignments].sort((a, b) => a.position - b.position).flatMap((a) => {
       const e = entryOf.get(a.entry_id)
-      return e ? [{ ...a, entry: e, name: listName(e.athlete.first_name, e.athlete.last_name) }] : []
+      return e ? [{ ...a, entry: e, name: e.who.name }] : []
     }),
   }))
   const placed = new Set(heats.flatMap((h) => h.rows.map((r) => r.entry_id)))
   const entered = (entries ?? []).filter((e) => e.status === 'entered')
   const scratched = (entries ?? []).length - entered.length
   const notPlaced = entered
-    .filter((e) => !placed.has(e.id) && e.athletes)
-    .map((e) => ({
-      id: e.id,
-      label: `${listName(e.athletes!.first_name, e.athletes!.last_name)}${e.entry_mark ? ` (${e.entry_mark})` : ''}`,
-    }))
+    .flatMap((e) => {
+      const who = entryOf.get(e.id)?.who
+      return who && !placed.has(e.id) ? [{ id: e.id, label: `${who.name}${e.entry_mark ? ` (${e.entry_mark})` : ''}` }] : []
+    })
     .sort((a, b) => a.label.localeCompare(b.label))
   const heatOptions = heats.map((h) => ({ id: h.id, number: h.number }))
   const hasList = heats.length > 0
@@ -163,9 +166,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
             </span>
           </h2>
 
-          {isRelay ? (
-            <p className="mt-4 max-w-[60ch] text-muted-foreground">Relays take teams rather than single athletes. Relay teams come in a later update.</p>
-          ) : !selected.isFirst && !hasList ? (
+          {!selected.isFirst && !hasList ? (
             !hasRules ? (
               <p className="mt-4 max-w-[60ch] text-muted-foreground">
                 This round fills from the results of the {prevLabel}, but the {prevLabel} has no rule for who goes through.{' '}
@@ -217,7 +218,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                   Seed the start list
                 </h3>
                 <p className="mb-5 mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
-                  {entered.length} {entered.length === 1 ? 'athlete is' : 'athletes are'} entered
+                  {entered.length} {entered.length === 1 ? `${one} is` : `${many} are`} entered
                   {scratched > 0 && `; ${scratched} scratched ${scratched === 1 ? 'is' : 'are'} left out`}. Athletes are ranked by entry
                   mark and spread across {unit === 'heat' ? 'heats' : 'groups'} so each is equally strong; those without a mark are drawn by lot.
                   {usesLanes
@@ -242,14 +243,14 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                   <h3 id={`heat-${h.number}`} className="flex items-baseline gap-3 text-[20px] font-bold italic text-night">
                     {unitWord} {h.number}
                     <span className="font-display text-[16px] font-semibold not-italic tabular-nums text-muted-foreground">
-                      {h.rows.length} {h.rows.length === 1 ? 'athlete' : 'athletes'}
+                      {h.rows.length} {h.rows.length === 1 ? one : many}
                       {h.lanes ? `, ${h.lanes} lanes` : ''}
                     </span>
                   </h3>
                   <ol className="mt-3 divide-y divide-border border-y border-border">
                     {h.rows.map((r) => {
                       const out = r.entry.status === 'scratched'
-                      const bib = bibOf.get(r.entry.athlete_id)
+                      const bib = r.entry.athlete_id ? bibOf.get(r.entry.athlete_id) : undefined
                       return (
                         <li
                           key={r.id}
@@ -266,12 +267,12 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                           </span>
                           <span className="min-w-0">
                             <span className={cn('flex items-center gap-2 font-semibold', out ? 'text-muted-foreground line-through' : 'text-night')}>
-                              <Flag code={r.entry.athlete.country_code} />
+                              <Flag code={r.entry.who.countryCode} />
                               <span className="truncate">{r.name}</span>
                             </span>
                             <span className="block truncate text-[15px] text-muted-foreground">
                               <span className="sm:hidden">{bib ? `Bib ${bib}, ` : ''}</span>
-                              {r.entry.athlete.clubs?.name ?? 'No club'}
+                              {r.entry.who.detail ?? 'No club'}
                               <span className="sm:hidden">, {markShown(r.entry_id, r.entry.entry_mark, true)}</span>
                               {out && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
                             </span>
@@ -328,7 +329,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                     Entered but not on the start list
                   </h3>
                   <p className="mb-4 mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
-                    {notPlaced.length} {notPlaced.length === 1 ? 'athlete' : 'athletes'}, usually late entries.{' '}
+                    {notPlaced.length} {notPlaced.length === 1 ? one : many}, usually late entries.{' '}
                     {usesLanes ? 'Each goes into the free lane nearest the middle.' : 'Each goes to the end of the order.'}
                   </p>
                   <AddToStartListForm competitionId={c.id} roundId={selected.id} candidates={notPlaced} heats={heatOptions} unit={unit} />
@@ -341,7 +342,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                   <p className="mb-5 mt-3 max-w-[65ch] text-[15px] text-muted-foreground">
                     Replaces this start list, including any changes made by hand, with a new seeding of{' '}
                     {selected.isFirst
-                      ? `the ${entered.length} entered ${entered.length === 1 ? 'athlete' : 'athletes'}`
+                      ? `the ${entered.length} entered ${entered.length === 1 ? one : many}`
                       : `the ${qualifiers} qualifiers from the ${prevLabel}`}
                     .
                   </p>

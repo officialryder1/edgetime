@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { text } from '@/lib/auth/validation'
-import { BIB_MAX, ENTRY_ERRORS, parseEntryMark } from '@/lib/athletes'
+import { BIB_MAX, ENTRY_ERRORS, RELAY_LEGS, TEAM_NAME_MAX, parseEntryMark } from '@/lib/athletes'
 import { createClient } from '@/lib/supabase/server'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -43,6 +43,41 @@ export async function addEntries(_prev: FormState, form: FormData): Promise<Form
 
   refresh(competitionId)
   return { status: 'success', message: `Entered ${athletes.length} ${athletes.length === 1 ? 'athlete' : 'athletes'}.` }
+}
+
+/** Enters a relay team by name; its runners are added next (saveRelayTeam). */
+export async function addRelayTeam(_prev: FormState, form: FormData): Promise<FormState> {
+  const competitionId = text(form, 'competition_id')
+  const eventId = text(form, 'competition_event_id')
+  const name = text(form, 'team_name').replace(/s+/g, ' ')
+  if (!UUID.test(competitionId) || !UUID.test(eventId)) return { status: 'error', message: NOT_ALLOWED }
+  if (!name) return { status: 'error', fieldErrors: { team_name: 'Give the team a name, for example Kings College A.' } }
+  if (name.length > TEAM_NAME_MAX) return { status: 'error', fieldErrors: { team_name: `Use at most ${TEAM_NAME_MAX} characters.` }, values: { team_name: name } }
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('entries').insert({ competition_id: competitionId, competition_event_id: eventId, team_name: name })
+  if (error?.code === '23505') return { status: 'error', fieldErrors: { team_name: 'A team with that name is already in this relay.' }, values: { team_name: name } }
+  if (error) return { status: 'error', message: entryError(error.message), values: { team_name: name } }
+  refresh(competitionId)
+  return { status: 'success', message: `${name} entered. Pick its runners below.` }
+}
+
+/** Saves a team's runners: legs 1 to 4 in running order, then up to two reserves. Empty legs stay empty. */
+export async function saveRelayTeam(_prev: FormState, form: FormData): Promise<FormState> {
+  const id = text(form, 'id')
+  const competitionId = text(form, 'competition_id')
+  const legs = RELAY_LEGS.map((_, i) => text(form, `leg${i + 1}`))
+  const values = Object.fromEntries(legs.map((v, i) => [`leg${i + 1}`, v]))
+  if (!UUID.test(id) || !UUID.test(competitionId) || legs.some((v) => v && !UUID.test(v))) return { status: 'error', message: NOT_ALLOWED, values }
+  const chosen = legs.filter(Boolean)
+  if (new Set(chosen).size !== chosen.length) return { status: 'error', message: 'Each athlete can only be picked once.', values }
+
+  const supabase = await createClient()
+  // Nulls keep each runner on their leg; the database checks sex, age group and other teams.
+  const { error } = await supabase.rpc('save_relay_members', { p_entry: id, p_athletes: legs.map((v) => v || null) as string[] })
+  if (error) return { status: 'error', message: entryError(error.message), values }
+  refresh(competitionId)
+  return { status: 'success', message: 'Team saved.', values }
 }
 
 /** Saves one entry's seed mark (empty clears it). */

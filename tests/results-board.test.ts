@@ -25,6 +25,22 @@ const row = (heat: number, entry: string, position: number, status: ResultStatus
 })
 
 describe('results board', () => {
+  it('names relay teams by team, with their runners on the second line', () => {
+    const [heat] = buildBoard(
+      [
+        row(1, 't1', 4, null, null, { first_name: null, last_name: null, team_name: 'Kings College A', runners: 'Ada Okon, Bisi Bello' }),
+        row(1, 't2', 5, null, null, { first_name: null, last_name: null, team_name: 'Kings College B', runners: null }),
+        row(1, 'a', 6, null, null, { first_name: 'Ada', last_name: 'Okon', club: 'Edo' }),
+      ],
+      'time', null, null,
+    )
+    expect(heat!.athletes.map((a) => [a.name, a.club])).toEqual([
+      ['Kings College A', 'Ada Okon, Bisi Bello'],
+      ['Kings College B', 'Runners to be confirmed'],
+      ['OKON, Ada', 'Edo'],
+    ])
+  })
+
   it('shows a start list in lane order until results arrive', () => {
     const [heat] = buildBoard([row(1, 'b', 5), row(1, 'a', 3)], 'time', 1, null)
     expect(heat!.state).toBe('start-list')

@@ -28,7 +28,7 @@ function field(value: string | number | null | undefined, max = TEXT_MAX): strin
 
 const lines = (rows: string[]) => rows.map((r) => `${r}\r\n`).join('')
 
-export type TimingAthlete = { bib: number | null; lastName: string; firstName: string; club: string | null }
+export type TimingAthlete = { bib: number | null; lastName: string; firstName: string; club: string | null; team?: boolean }
 export type TimingRace = {
   event: number
   round: number

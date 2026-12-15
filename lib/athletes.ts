@@ -44,7 +44,8 @@ export function eligibility(
   event: { sex: EventSex; isRelay: boolean; minAge: number | null; maxAge: number | null; hasAgeGroup: boolean },
   competitionYear: number,
 ): Eligibility {
-  if (event.isRelay) return { ok: false, reason: 'Relay teams come in a later update.' }
+  // Relay members are checked as single athletes (isRelay false); a relay itself takes teams.
+  if (event.isRelay) return { ok: false, reason: 'Relays take teams.' }
   if ((event.sex === 'women' && athlete.sex !== 'female') || (event.sex === 'men' && athlete.sex !== 'male')) {
     return { ok: false, reason: `This event is for ${event.sex}.` }
   }
@@ -56,6 +57,10 @@ export function eligibility(
   }
   return { ok: true }
 }
+
+/** A relay team: four legs in running order, then two reserves. */
+export const RELAY_LEGS = ['Leg 1', 'Leg 2', 'Leg 3', 'Leg 4', 'Reserve', 'Reserve'] as const
+export const TEAM_NAME_MAX = 60
 
 /** Entry marks as officials write them: 10.45, 1:52.30, 2:10:05, 7.82, 8234. Same pattern as the database. */
 export const ENTRY_MARK = /^[0-9]{1,5}(:[0-9]{2}){0,2}(\.[0-9]{1,2})?$/
@@ -71,7 +76,13 @@ export const ENTRY_ERRORS: Record<string, string> = {
   wrong_sex_for_event: 'That athlete cannot enter this event: it is for the other sex.',
   outside_age_group: 'That athlete is outside this event’s age group.',
   date_of_birth_required: 'Add a date of birth to that athlete before entering an age-group event.',
-  relays_need_teams: 'Relays take teams, which come in a later update.',
+  relays_need_teams: 'Relays take teams, not single athletes.',
+  teams_only_in_relays: 'Only relays take teams.',
+  members_only_in_relays: 'Team members only run in relays.',
+  already_in_another_team: 'One of those athletes already runs for another team in this relay.',
+  mixed_two_each: 'A mixed relay runs two women and two men.',
+  not_a_team: 'That entry is not a relay team.',
+  too_many_members: 'A team has four runners and at most two reserves.',
   athlete_other_organization: 'That athlete belongs to another organization.',
 }
 

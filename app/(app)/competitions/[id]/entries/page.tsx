@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { decideRegistration, removeEntry, setEntryStatus } from '@/app/(app)/competitions/entry-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
-import { AddEntriesForm, EntryMarkEditor } from '@/components/competitions/entry-forms'
+import { AddEntriesForm, AddRelayTeamForm, EntryMarkEditor, RelayTeamEditor } from '@/components/competitions/entry-forms'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
@@ -11,7 +11,7 @@ import { FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { eligibility, listName } from '@/lib/athletes'
+import { RELAY_LEGS, eligibility, listName } from '@/lib/athletes'
 import { loadCompetition } from '@/lib/competition-access'
 import { utcToLocal } from '@/lib/competitions'
 import { categoryOrder, eventFor } from '@/lib/events'
@@ -152,28 +152,32 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   }
 
   const isRelay = selected.def.category === 'relay'
-  const [{ data: entries }, { data: bibs }, { data: athletes }] = await Promise.all([
+  const [{ data: entries }, { data: bibs }, { data: athletes }, { data: clubs }] = await Promise.all([
     supabase
       .from('entries')
-      .select('id, entry_mark, status, athlete_id, athletes(first_name, last_name, country_code, clubs(name, short_name))')
+      .select(
+        'id, entry_mark, status, athlete_id, team_name, athletes(first_name, last_name, country_code, clubs(name, short_name)), relay_members(leg, athlete_id, athletes(first_name, last_name))',
+      )
       .eq('competition_event_id', selected.id),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
-    isRelay
-      ? Promise.resolve({ data: [] })
-      : supabase
-          .from('athletes')
-          .select('id, first_name, last_name, sex, date_of_birth, clubs(name, short_name)')
-          .eq('organization_id', org.id)
-          .order('last_name')
-          .order('first_name')
-          .limit(3000),
+    supabase
+      .from('athletes')
+      .select('id, first_name, last_name, sex, date_of_birth, clubs(name, short_name)')
+      .eq('organization_id', org.id)
+      .order('last_name')
+      .order('first_name')
+      .limit(3000),
+    isRelay ? supabase.from('clubs').select('name').eq('organization_id', org.id).order('name') : Promise.resolve({ data: [] }),
   ])
 
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
   const rows = (entries ?? [])
-    .flatMap((e) => (e.athletes ? [{ ...e, athlete: e.athletes }] : []))
+    .flatMap((e) => (e.athletes && e.athlete_id ? [{ ...e, athlete: e.athletes, athleteId: e.athlete_id }] : []))
     .sort((a, b) => a.athlete.last_name.localeCompare(b.athlete.last_name) || a.athlete.first_name.localeCompare(b.athlete.first_name))
-  const enteredIds = new Set(rows.map((r) => r.athlete_id))
+  const enteredIds = new Set(rows.map((r) => r.athleteId))
+  const teams = (entries ?? [])
+    .flatMap((e) => (e.team_name ? [{ ...e, name: e.team_name, members: [...e.relay_members].sort((a, b) => a.leg - b.leg) }] : []))
+    .sort((a, b) => a.name.localeCompare(b.name))
 
   const year = Number(utcToLocal(c.starts_at, c.timezone).date.slice(0, 4))
   const rule = {
@@ -183,6 +187,19 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     minAge: selected.age_groups?.min_age ?? null,
     maxAge: selected.age_groups?.max_age ?? null,
   }
+  // Relay runners are checked one by one, like single entries (the database does the same).
+  const memberRule = { ...rule, isRelay: false }
+  const fitsRelay = (athletes ?? []).filter((a) => isRelay && eligibility({ sex: a.sex, dateOfBirth: a.date_of_birth }, memberRule, year).ok)
+  const teamOf = new Map(teams.flatMap((t) => t.members.map((m) => [m.athlete_id, t.id] as const)))
+  // A team's choices: everyone who fits and is not running for another team in this relay.
+  const runnersFor = (teamId: string) =>
+    fitsRelay
+      .filter((a) => (teamOf.get(a.id) ?? teamId) === teamId)
+      .map((a) => ({
+        id: a.id,
+        name: listName(a.first_name, a.last_name),
+        club: [a.clubs?.short_name ?? a.clubs?.name, selected.sex === 'mixed' ? (a.sex === 'female' ? 'woman' : 'man') : null].filter(Boolean).join(', ') || null,
+      }))
   const notEntered = (athletes ?? []).filter((a) => !enteredIds.has(a.id))
   const candidates = notEntered
     .filter((a) => eligibility({ sex: a.sex, dateOfBirth: a.date_of_birth }, rule, year).ok)
@@ -250,14 +267,69 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
             </span>
           </h2>
 
-          {rows.length === 0 ? (
+          {isRelay ? (
+            teams.length === 0 ? (
+              <p className="mt-4 text-muted-foreground">No teams are entered yet.</p>
+            ) : (
+              <ol className="divide-y divide-border border-b border-border">
+                {teams.map((t) => {
+                  const scratched = t.status === 'scratched'
+                  const legs = RELAY_LEGS.map((_, i) => t.members.find((m) => m.leg === i + 1)?.athlete_id ?? null)
+                  const runners = t.members.filter((m) => m.leg <= 4)
+                  const reserves = t.members.filter((m) => m.leg > 4)
+                  const named = (list: typeof t.members) =>
+                    list.map((m) => (m.athletes ? `${m.athletes.first_name} ${m.athletes.last_name}` : '')).join(', ')
+                  return (
+                    <li key={t.id} className="grid gap-3 py-4">
+                      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
+                        <span className="min-w-0">
+                          <span className={cn('block font-semibold', scratched ? 'text-muted-foreground line-through' : 'text-night')}>{t.name}</span>
+                          <span className="block text-[15px] text-muted-foreground">
+                            {runners.length === 0 ? 'No runners yet' : `Running: ${named(runners)}`}
+                            {runners.length > 0 && runners.length < 4 && ` (${4 - runners.length} to pick)`}
+                            {reserves.length > 0 && `. Reserves: ${named(reserves)}`}
+                            {scratched && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
+                          </span>
+                        </span>
+                        <EntryMarkEditor id={t.id} competitionId={c.id} mark={t.entry_mark ?? ''} label={t.name} />
+                        <div className="flex items-center gap-1">
+                          <form action={setEntryStatus}>
+                            <input type="hidden" name="id" value={t.id} />
+                            <input type="hidden" name="competition_id" value={c.id} />
+                            <input type="hidden" name="competition_event_id" value={selected.id} />
+                            <input type="hidden" name="status" value={scratched ? 'entered' : 'scratched'} />
+                            <Button type="submit" size="sm" variant="ghost" aria-label={`${scratched ? 'Restore' : 'Scratch'} ${t.name}`}>
+                              {scratched ? 'Restore' : 'Scratch'}
+                            </Button>
+                          </form>
+                          <ConfirmAction
+                            action={removeEntry}
+                            fields={{ id: t.id, competition_id: c.id, competition_event_id: selected.id }}
+                            label="Remove"
+                            question="Remove team?"
+                            confirmLabel="Yes, remove"
+                            pendingLabel="Removing…"
+                            summary={`${t.name} from ${selected.label}`}
+                          />
+                        </div>
+                      </div>
+                      <details open={runners.length < 4} className="rounded-md border border-border bg-line/40 px-4 py-3 [&[open]>summary]:mb-3">
+                        <summary className="cursor-pointer text-[15px] font-semibold text-sprint-deep">Runners of {t.name}</summary>
+                        <RelayTeamEditor id={t.id} competitionId={c.id} name={t.name} legs={legs} candidates={runnersFor(t.id)} />
+                      </details>
+                    </li>
+                  )
+                })}
+              </ol>
+            )
+          ) : rows.length === 0 ? (
             <p className="mt-4 text-muted-foreground">Nobody is entered yet.</p>
           ) : (
             <ol className="divide-y divide-border border-b border-border">
               {rows.map((r) => {
                 const name = listName(r.athlete.first_name, r.athlete.last_name)
                 const scratched = r.status === 'scratched'
-                const bib = bibOf.get(r.athlete_id)
+                const bib = bibOf.get(r.athleteId)
                 return (
                   <li key={r.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 py-3.5 sm:grid-cols-[3.5rem_minmax(0,1fr)_auto_auto] sm:items-center">
                     <span className="font-display text-[22px] font-bold tabular-nums leading-none text-night">
@@ -301,7 +373,14 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
               })}
             </ol>
           )}
-          {rows.length > 0 && (
+          {isRelay && teams.length > 0 && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              The entry mark is the team’s best time for seeding. Runners must fit the event
+              {rule.hasAgeGroup ? ' and its age group' : ''}
+              {selected.sex === 'mixed' ? '; a mixed relay runs two women and two men' : ''}. Each athlete runs for one team.
+            </p>
+          )}
+          {!isRelay && rows.length > 0 && (
             <p className="mt-3 text-sm text-muted-foreground">
               Entry marks are the athlete’s best for seeding: 10.45, 1:52.30 or 7.82. Scratch an athlete who will not start.
             </p>
@@ -309,12 +388,12 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
 
           <section aria-labelledby="add-entries" className="mt-12">
             <h3 id="add-entries" className="text-[20px] font-bold italic text-night">
-              Enter athletes
+              {isRelay ? 'Enter a team' : 'Enter athletes'}
             </h3>
             {isRelay ? (
-              <p className="mt-3 max-w-[60ch] text-muted-foreground">
-                Relays take teams rather than single athletes. Relay teams come in a later update.
-              </p>
+              <div className="mt-3">
+                <AddRelayTeamForm competitionId={c.id} eventId={selected.id} clubs={(clubs ?? []).map((cl) => cl.name)} />
+              </div>
             ) : candidates.length === 0 ? (
               <p className="mt-3 max-w-[60ch] text-muted-foreground">
                 {(athletes ?? []).length === 0 ? 'The athlete list is empty. ' : 'Everyone who can enter this event is entered. '}
