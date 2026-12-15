@@ -1,8 +1,11 @@
-# EdgeTime handoff (last updated 2026-12-15, step 4b results entry)
+# EdgeTime handoff (last updated 2026-12-15, athlete registration)
 
-**Where we stopped:** steps 1–3, 4a (start lists) and 4b (results entry) are live on edgetime.ng. Public results
-(`/results`, `/results/[id]`) are live too; migration `20261219000000_public_results` is on dev and prod. Nothing is
-uncommitted. Email through Resend is live.
+**Where we stopped (break, 2026-12-15):** everything below is live on edgetime.ng and nothing is uncommitted.
+Latest: two hosts (athletes on edgetime.ng, organizers only on admin.edgetime.ng), Argus timing files, athlete
+onboarding with demo terms, and athlete registration with organizer approval (migrations `20261221000000` and
+`20261222000000` on dev and prod). Waiting on the owner: a live test of sign-up → onboarding → Register → organizer
+accepts. Next: coaches and schools adding their own athletes, then fees and relays. Small open item: after onboarding
+the athlete lands on the feed instead of returning to the registration page.
 
 Start here in a new session, then read `PROJECT.md`, `TODO.md` (detailed log), `docs/ARCHITECTURE.md`,
 `docs/DATABASE.md`, `docs/DESIGN.md` and `docs/REFERENCE-ORGANIZER-CONSOLE.md`.
