@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Wordmark } from '@/components/site/wordmark'
+import { SignInMenu } from '@/components/site/sign-in-menu'
 import { Button } from '@/components/ui/button'
 
 /** Header for public pages: the way home, to every competition's results, and to sign in or the console. */
@@ -12,18 +13,16 @@ export function PublicHeader({ signedIn }: { signedIn: boolean }) {
           <Link href="/results" className="rounded-md px-2.5 py-2 text-[15px] font-semibold text-night hover:bg-ice">
             Results
           </Link>
-          <Button asChild variant="outline" size="sm" className="border-night/25 text-[15px] font-semibold text-night">
-            <Link href={signedIn ? '/account' : '/sign-in'}>
-              {signedIn ? (
-                <>
-                  <span className="sm:hidden">Account</span>
-                  <span className="hidden sm:inline">Your account</span>
-                </>
-              ) : (
-                'Sign in'
-              )}
-            </Link>
-          </Button>
+          {signedIn ? (
+            <Button asChild variant="outline" size="sm" className="border-night/25 text-[15px] font-semibold text-night">
+              <a href="/account">
+                <span className="sm:hidden">Account</span>
+                <span className="hidden sm:inline">Your account</span>
+              </a>
+            </Button>
+          ) : (
+            <SignInMenu />
+          )}
         </nav>
       </div>
     </header>

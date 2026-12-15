@@ -4,6 +4,7 @@ import { Menu, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useId, useState } from 'react'
 import { Wordmark } from '@/components/site/wordmark'
+import { SignInMenu } from '@/components/site/sign-in-menu'
 import { Button } from '@/components/ui/button'
 
 const SECTIONS = [
@@ -47,9 +48,7 @@ export function SiteHeader() {
           <Link href="/results" className="hidden rounded-md px-2.5 py-2 text-[15px] font-semibold text-night hover:bg-ice md:inline-block">
             Results
           </Link>
-          <Button asChild variant="outline" size="sm" className="border-night/25 text-[15px] font-semibold text-night">
-            <Link href="/sign-in">Sign in</Link>
-          </Button>
+          <SignInMenu />
           <Button asChild size="sm" className="hidden text-[15px] font-semibold md:inline-flex">
             <Link href={REGISTER_HREF}>Register your organization</Link>
           </Button>
