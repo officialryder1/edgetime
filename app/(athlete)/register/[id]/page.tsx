@@ -8,7 +8,7 @@ import { Flag } from '@/components/ui/flag'
 import { eligibility } from '@/lib/athletes'
 import { requireViewer } from '@/lib/auth/session'
 import { formatCompetitionDay, formatCompetitionTime, utcToLocal, zoneName } from '@/lib/competitions'
-import { categoryOrder, eventFor } from '@/lib/events'
+import { bornIn, categoryOrder, eventFor } from '@/lib/events'
 import { refusalMessage } from '@/lib/registration'
 import { cn } from '@/lib/utils'
 import { requestEntries, withdrawRequest } from './actions'
@@ -189,7 +189,10 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                 const label = (
                   <span className="min-w-0">
                     <span className="block font-semibold text-night">{e.def.name}</span>
-                    <span className="block text-[15px] text-muted-foreground">{eventFor(e.sex, e.age_groups?.name ?? null)}</span>
+                    <span className="block text-[15px] text-muted-foreground">
+                      {eventFor(e.sex, e.age_groups?.name ?? null)}
+                      {e.age_groups && `, ${bornIn(e.age_groups.min_age, e.age_groups.max_age, year).toLowerCase()}`}
+                    </span>
                   </span>
                 )
                 return (

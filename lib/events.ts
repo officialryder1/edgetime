@@ -81,6 +81,14 @@ export function describeAgeRange(minAge: number | null, maxAge: number | null): 
   return `${minAge} to ${maxAge} on 31 December`
 }
 
+/** "Born 2007 or later": the birth years an age group admits in a competition year (age on 31 December). */
+export function bornIn(minAge: number | null, maxAge: number | null, year: number): string {
+  if (minAge === null && maxAge === null) return 'Any age'
+  if (minAge === null) return `Born ${year - maxAge!} or later`
+  if (maxAge === null) return `Born ${year - minAge} or earlier`
+  return `Born ${year - maxAge} to ${year - minAge}`
+}
+
 /** "Women, U20" or "Men, all ages": who an event is for. */
 export function eventFor(sex: EventSex, ageGroup: string | null): string {
   return `${SEX_LABEL[sex]}, ${ageGroup ?? 'all ages'}`
