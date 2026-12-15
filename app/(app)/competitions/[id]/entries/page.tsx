@@ -23,8 +23,10 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   scratched: { tone: 'success', text: 'Marked as scratched. The entry stays on record and can be restored.' },
   restored: { tone: 'success', text: 'Entry restored.' },
   'entry-removed': { tone: 'success', text: 'Entry removed.' },
-  'request-accepted': { tone: 'success', text: 'Request accepted. The athlete is entered and added to your athletes.' },
+  'request-accepted': { tone: 'success', text: 'Request accepted. The entry is made and its athletes are added to yours.' },
   'request-declined': { tone: 'success', text: 'Request declined. The athlete sees your note.' },
+  team_name_taken: { tone: 'error', text: 'This relay already has a team with that name. Decline the request with a note, or rename the existing team.' },
+  already_in_another_team: { tone: 'error', text: 'One of the runners is already in another team in this relay. Decline the request with a note, or change the other team first.' },
   'already-decided': { tone: 'error', text: 'Someone already decided that request.' },
   'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission to change this competition.' },
 }
@@ -58,22 +60,36 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   const selected = events.find((e) => e.id === query.event) ?? events[0]
 
   // Requests to enter, waiting for a decision (registration on the public site): an athlete for themselves,
-  // or a coach for one of their athletes (managed_athletes).
+  // a coach for one of their athletes (managed_athletes), or a coach's relay team (team_name, team_members).
   const { data: pending } = await supabase
     .from('registrations')
-    .select('id, user_id, competition_event_id, created_at, managed_athletes(first_name, last_name, date_of_birth, club, country_code)')
+    .select('id, user_id, competition_event_id, created_at, team_name, team_members, managed_athletes(first_name, last_name, date_of_birth, club, country_code)')
     .eq('competition_id', c.id)
     .eq('status', 'pending')
     .order('created_at')
-  const selfIds = [...new Set((pending ?? []).filter((p) => !p.managed_athletes).map((p) => p.user_id))]
-  const { data: requesters } = selfIds.length
-    ? await supabase.from('athlete_profiles').select('user_id, first_name, last_name, date_of_birth, club, country_code').in('user_id', selfIds)
-    : { data: [] }
+  const selfIds = [...new Set((pending ?? []).filter((p) => !p.managed_athletes && !p.team_name).map((p) => p.user_id))]
+  const runnerIds = [...new Set((pending ?? []).flatMap((p) => p.team_members ?? []))]
+  const [{ data: requesters }, { data: runners }] = await Promise.all([
+    selfIds.length
+      ? supabase.from('athlete_profiles').select('user_id, first_name, last_name, date_of_birth, club, country_code').in('user_id', selfIds)
+      : Promise.resolve({ data: [] }),
+    runnerIds.length
+      ? supabase.from('managed_athletes').select('id, first_name, last_name, date_of_birth').in('id', runnerIds)
+      : Promise.resolve({ data: [] }),
+  ])
+  const runnerOf = new Map((runners ?? []).map((m) => [m.id, `${m.first_name} ${m.last_name} (${m.date_of_birth.slice(0, 4)})`]))
   const requesterOf = new Map((requesters ?? []).map((p) => [p.user_id, p]))
   const eventLabel = new Map(events.map((e) => [e.id, e.label]))
-  const requests = (pending ?? []).flatMap((r) => {
+  const requests = (pending ?? []).flatMap((r): { id: string; name: string; countryCode: string | null; detail: string }[] => {
+    const event = eventLabel.get(r.competition_event_id) ?? 'Event'
+    if (r.team_name) {
+      const legs = (r.team_members ?? []).map((m, i) => `${i < 4 ? '' : 'reserve '}${runnerOf.get(m) ?? 'unknown'}`)
+      return [{ id: r.id, name: r.team_name, countryCode: null, detail: `${event}. Runners, born: ${legs.join(', ')}. Entered by their coach` }]
+    }
     const p = r.managed_athletes ?? requesterOf.get(r.user_id)
-    return p ? [{ ...r, person: p, byCoach: Boolean(r.managed_athletes), event: eventLabel.get(r.competition_event_id) ?? 'Event' }] : []
+    if (!p) return []
+    const detail = `${event}. Born ${p.date_of_birth.slice(0, 4)}${p.club ? `, ${p.club}` : ''}${r.managed_athletes ? '. Entered by their coach' : ''}`
+    return [{ id: r.id, name: listName(p.first_name, p.last_name), countryCode: p.country_code, detail }]
   })
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
 
@@ -97,10 +113,10 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
             Requests to enter
             <span className="ml-2 font-display text-[16px] font-semibold not-italic tabular-nums text-muted-foreground">{requests.length}</span>
           </h2>
-          <p className="mt-1 text-[15px] text-muted-foreground">Athletes and coaches asked on the public site. Accepting enters the athlete and adds them to your athletes.</p>
+          <p className="mt-1 text-[15px] text-muted-foreground">Athletes and coaches asked on the public site. Accepting enters the athlete or team and adds the athletes to yours.</p>
           <ul className="mt-4 divide-y divide-border border-y border-border">
             {requests.map((r) => {
-              const name = listName(r.person.first_name, r.person.last_name)
+              const name = r.name
               return (
                 <li key={r.id}>
                   <form action={decideRegistration} className="grid gap-3 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto] md:items-center">
@@ -109,14 +125,10 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                     <input type="hidden" name="competition_event_id" value={selected?.id ?? ''} />
                     <span className="min-w-0">
                       <span className="flex items-center gap-2 font-semibold text-night">
-                        <Flag code={r.person.country_code} />
+                        <Flag code={r.countryCode} />
                         {name}
                       </span>
-                      <span className="block text-[15px] text-muted-foreground">
-                        {r.event}. Born {r.person.date_of_birth.slice(0, 4)}
-                        {r.person.club && `, ${r.person.club}`}
-                        {r.byCoach && '. Entered by their coach'}
-                      </span>
+                      <span className="block text-[15px] text-muted-foreground">{r.detail}</span>
                     </span>
                     <Input name="note" maxLength={200} placeholder="Reason, if you decline" aria-label={`Reason for declining ${name} (optional)`} className="h-10" />
                     <span className="flex gap-2">

@@ -216,7 +216,10 @@ export async function decideRegistration(form: FormData) {
   const { error } = await supabase.rpc('decide_registration', { p_id: id, p_accept: decision === 'accept', p_note: note || undefined })
   const back = entriesPath(competitionId, text(form, 'competition_event_id'))
   const sep = back.includes('?') ? '&' : '?'
-  if (error) redirect(`${back}${sep}notice=${error.message === 'already_decided' ? 'already-decided' : 'not-allowed'}`)
+  if (error) {
+    const known: Record<string, string> = { already_decided: 'already-decided', team_name_taken: 'team_name_taken', already_in_another_team: 'already_in_another_team' }
+    redirect(`${back}${sep}notice=${known[error.message] ?? 'not-allowed'}`)
+  }
   refresh(competitionId)
   redirect(`${back}${sep}notice=${decision === 'accept' ? 'request-accepted' : 'request-declined'}`)
 }
