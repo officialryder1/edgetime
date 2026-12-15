@@ -38,8 +38,8 @@ export default async function TimingPage({ params }: PageProps<'/competitions/[i
           Send start lists to the timing system
         </h2>
         <p className="mt-2 max-w-[65ch] text-muted-foreground">
-          FinishLynx: save the three lynx files into the folder it reads its event files from. Argus: unzip the start lists into its
-          start list folder (parfilesdir). Download again whenever a start list changes; each race keeps its numbers.
+          FinishLynx: save the three lynx files into the folder it reads its event files from. Argus: empty its start list folder
+          (parfilesdir), then unzip the start lists into it, so no outdated copy of a race is left behind. Download again whenever a start list changes; each race keeps its numbers.
         </p>
 
         {races.length === 0 ? (
