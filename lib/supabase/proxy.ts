@@ -4,6 +4,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { publicEnv } from '@/lib/env'
+import { authCookieOptions } from '@/lib/hosts'
 import type { Database } from '@/lib/supabase/database.types'
 
 export async function updateSession(request: NextRequest) {
@@ -17,6 +18,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   const supabase = createServerClient<Database>(publicEnv.supabaseUrl(), publicEnv.supabasePublishableKey(), {
+    cookieOptions: authCookieOptions(),
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list, headers) => {

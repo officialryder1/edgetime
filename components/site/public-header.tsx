@@ -15,10 +15,10 @@ export function PublicHeader({ signedIn }: { signedIn: boolean }) {
           </Link>
           {signedIn ? (
             <Button asChild variant="outline" size="sm" className="border-night/25 text-[15px] font-semibold text-night">
-              <a href="/account">
-                <span className="sm:hidden">Account</span>
-                <span className="hidden sm:inline">Your account</span>
-              </a>
+              <Link href="/feed">
+                <span className="sm:hidden">Feed</span>
+                <span className="hidden sm:inline">Your feed</span>
+              </Link>
             </Button>
           ) : (
             <SignInMenu />

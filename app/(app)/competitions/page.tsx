@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { CompetitionList } from '@/components/competitions/competition-list'
-import { ConsoleWelcome } from '@/components/console/console-welcome'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { requireViewer } from '@/lib/auth/session'
@@ -16,8 +15,7 @@ const yearOf = (iso: string, tz: string) => new Intl.DateTimeFormat('en-GB', { y
 /** Every competition the person runs, newest first, with search and filters. Opening one makes it the current one. */
 export default async function CompetitionsPage({ searchParams }: PageProps<'/competitions'>) {
   await requireViewer('/competitions')
-  const [query, { competitions, organizations, isPlatformAdmin, isOrganizer }] = await Promise.all([searchParams, loadConsole()])
-  if (!isOrganizer) return <ConsoleWelcome />
+  const [query, { competitions, organizations, isPlatformAdmin }] = await Promise.all([searchParams, loadConsole()])
   const q = typeof query.q === 'string' ? query.q.trim().slice(0, 100) : ''
   const status = typeof query.status === 'string' && (STATUSES as string[]).includes(query.status) ? query.status : ''
   const years = [...new Set(competitions.map((c) => yearOf(c.starts_at, c.timezone)))]

@@ -3,11 +3,13 @@ import 'server-only'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { publicEnv } from '@/lib/env'
+import { authCookieOptions } from '@/lib/hosts'
 import type { Database } from '@/lib/supabase/database.types'
 
 export async function createClient() {
   const cookieStore = await cookies()
   return createServerClient<Database>(publicEnv.supabaseUrl(), publicEnv.supabasePublishableKey(), {
+    cookieOptions: authCookieOptions(),
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (list) => {

@@ -25,5 +25,6 @@ export async function updateProfile(_prev: FormState, form: FormData): Promise<F
   if (error) return { status: 'error', message: 'Your details could not be saved. Try again.', values }
 
   revalidatePath('/account')
+  revalidatePath('/profile')
   return { status: 'success', message: 'Saved.', values }
 }

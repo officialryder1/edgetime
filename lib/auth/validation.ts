@@ -34,8 +34,11 @@ export function validatePhone(phone: string): string | undefined {
   if (phone && !PHONE.test(phone)) return 'Enter a phone number with digits only, for example +234 803 000 0000.'
 }
 
-/** Only same-site paths are allowed as a post-login destination (prevents open redirects). */
-export function safeNextPath(value: unknown, fallback = '/competitions'): string {
+/**
+ * Only same-site paths are allowed as a post-login destination (prevents open redirects). '' means none was given:
+ * the landing page then depends on the person and the address.
+ */
+export function safeNextPath(value: unknown, fallback = ''): string {
   if (typeof value !== 'string') return fallback
   if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return fallback
   return value

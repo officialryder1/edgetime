@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { AuthHeading } from '@/components/site/auth-heading'
 import { FormMessage } from '@/components/ui/field'
 import { safeNextPath } from '@/lib/auth/validation'
+import { publicHref, publicSiteUrl } from '@/lib/hosts'
+import { onConsoleHost } from '@/lib/site-origin'
 import { SignInForm } from './sign-in-form'
 
 export const metadata: Metadata = { title: 'Sign in — EdgeTime' }
@@ -12,11 +14,15 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
   const next = safeNextPath(params.next)
   const linkExpired = params.notice === 'link-expired'
   const sessionEnded = params.notice === 'session-ended'
-  const carry = next === '/competitions' ? '' : `?next=${encodeURIComponent(next)}`
+  const carry = next ? `?next=${encodeURIComponent(next)}` : ''
+  const organizers = await onConsoleHost()
+  const linkClass = 'font-semibold text-sprint-deep underline-offset-4 hover:underline'
 
   return (
     <>
-      <AuthHeading title="Sign in" />
+      <AuthHeading title={organizers ? 'Organizer login' : 'Sign in'}>
+        {organizers ? 'For the clubs, schools and federations that run competitions on EdgeTime.' : undefined}
+      </AuthHeading>
       {linkExpired && (
         <div className="mb-6">
           <FormMessage tone="error">
@@ -34,12 +40,29 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
         </div>
       )}
       <SignInForm next={next} />
-      <p className="mt-8 text-[15px] text-muted-foreground">
-        New to EdgeTime?{' '}
-        <Link href={`/sign-up${carry}`} className="font-semibold text-sprint-deep underline-offset-4 hover:underline">
-          Create an account
-        </Link>
-      </p>
+      {organizers ? (
+        <div className="mt-8 grid gap-2 text-[15px] text-muted-foreground">
+          <p>
+            New organization?{' '}
+            <Link href={publicHref('/sign-up?next=/organizations/new')} className={linkClass}>
+              Register it
+            </Link>
+          </p>
+          <p>
+            Athlete or coach?{' '}
+            <Link href={publicHref('/sign-in')} className={linkClass}>
+              Sign in on {publicSiteUrl()?.host ?? 'the public site'}
+            </Link>
+          </p>
+        </div>
+      ) : (
+        <p className="mt-8 text-[15px] text-muted-foreground">
+          New to EdgeTime?{' '}
+          <Link href={`/sign-up${carry}`} className={linkClass}>
+            Create an account
+          </Link>
+        </p>
+      )}
     </>
   )
 }

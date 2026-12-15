@@ -4,11 +4,11 @@ import { ChevronDown } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 
-// Signing in happens on the console address; these paths are sent there by the proxy. Plain links, not client
-// navigation, because the answer is a redirect to another address.
+// Athletes and coaches sign in here on the public site; organizers on the console's own address. Plain links, not
+// client navigation, because the organizer link answers with a redirect to another address.
 export const SIGN_IN_CHOICES = [
-  { href: '/sign-in?next=/account', title: 'Sign in', detail: 'Athletes and coaches' },
-  { href: '/sign-in', title: 'Organizer login', detail: 'Run competitions in the console' },
+  { href: '/sign-in', title: 'Sign in', detail: 'Athletes and coaches' },
+  { href: '/organizer-login', title: 'Organizer login', detail: 'Run competitions in the console' },
 ] as const
 
 /** The header's Sign in button: opens a short list of the two ways in. Closes on Escape or a click elsewhere. */

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { ConsoleShell } from '@/components/console/console-shell'
 import { GuestShell } from '@/components/console/guest-shell'
+import { NotOrganizer } from '@/components/console/not-organizer'
 import { getViewer } from '@/lib/auth/session'
 import { loadConsole } from '@/lib/console'
 import { REMEMBERED_COMPETITION } from '@/lib/hosts'
@@ -23,8 +24,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     cookies(),
   ])
   const remembered = jar.get(REMEMBERED_COMPETITION)?.value ?? null
-  // No part in running competitions yet: a plain header, no organizer sidebar.
-  if (!console_.isOrganizer) return <GuestShell name={profile?.full_name ?? ''}>{children}</GuestShell>
+  // The console is for organizers only: an account with no role gets an explanation instead of the page it asked for.
+  if (!console_.isOrganizer) {
+    return (
+      <GuestShell name={profile?.full_name ?? ''}>
+        <NotOrganizer email={user.email ?? ''} />
+      </GuestShell>
+    )
+  }
 
   return (
     <ConsoleShell

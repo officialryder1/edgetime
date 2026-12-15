@@ -9,11 +9,13 @@ export const metadata: Metadata = { title: 'Create an account — EdgeTime' }
 export default async function SignUpPage({ searchParams }: PageProps<'/sign-up'>) {
   const params = await searchParams
   const next = safeNextPath(params.next)
-  const carry = next === '/competitions' ? '' : `?next=${encodeURIComponent(next)}`
+  const carry = next ? `?next=${encodeURIComponent(next)}` : ''
   return (
     <>
       <AuthHeading title="Create your account">
-        One account for organizers, officials, coaches and athletes. You can join or register an organization after signing up.
+        {next === '/organizations/new'
+          ? 'First your account, then your club, school or federation.'
+          : 'For athletes and coaches: follow competitions and enter them online.'}
       </AuthHeading>
       <SignUpForm next={next} />
       <p className="mt-8 text-[15px] text-muted-foreground">

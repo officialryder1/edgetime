@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation'
 import type { NextRequest } from 'next/server'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import { safeNextPath } from '@/lib/auth/validation'
+import { hasOrganizerRole } from '@/lib/auth/session'
+import { landingPath } from '@/lib/site-origin'
 import { createClient } from '@/lib/supabase/server'
 
 const OTP_TYPES: readonly EmailOtpType[] = ['signup', 'invite', 'magiclink', 'recovery', 'email_change', 'email']
@@ -26,5 +28,8 @@ export async function GET(request: NextRequest) {
   }
 
   if (!ok) redirect('/sign-in?notice=link-expired')
-  redirect(type === 'recovery' ? '/reset-password' : next)
+  if (type === 'recovery') redirect('/reset-password')
+  if (next) redirect(next)
+  const { data } = await supabase.auth.getUser()
+  redirect(await landingPath(data.user ? await hasOrganizerRole(supabase, data.user.id) : false))
 }

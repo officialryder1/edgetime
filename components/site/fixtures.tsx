@@ -9,12 +9,13 @@ const month = (f: Fixture) => new Intl.DateTimeFormat('en-GB', { month: 'short',
  * The home page's fixtures: meets on right now as dark results-board rows that lead to their live results, then the
  * next ones with the date set large, the way a fixtures card reads. Hidden when nothing is published.
  */
-export function Fixtures({ onNow, upcoming, now }: { onNow: Fixture[]; upcoming: Fixture[]; now: Date }) {
+export function Fixtures({ onNow, upcoming, now, bare = false }: { onNow: Fixture[]; upcoming: Fixture[]; now: Date; bare?: boolean }) {
   if (onNow.length === 0 && upcoming.length === 0) return null
+  // `bare`: just the lists, for a page that has its own heading (the athlete feed).
   return (
-    <section aria-labelledby="fixtures" className="border-y border-border bg-line">
-      <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:py-16">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+    <section aria-labelledby={bare ? undefined : 'fixtures'} aria-label={bare ? 'Competitions' : undefined} className={bare ? '' : 'border-y border-border bg-line'}>
+      <div className={bare ? '' : 'mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:py-16'}>
+        <div className={bare ? 'hidden' : 'flex flex-wrap items-end justify-between gap-x-6 gap-y-2'}>
           <h2 id="fixtures" className="text-[34px] font-extrabold italic leading-[1.02] tracking-tight sm:text-[44px]">
             Competitions
           </h2>
@@ -24,7 +25,7 @@ export function Fixtures({ onNow, upcoming, now }: { onNow: Fixture[]; upcoming:
         </div>
 
         {onNow.length > 0 && (
-          <ul className="mt-8 grid gap-3" aria-label="On now">
+          <ul className={bare ? 'grid gap-3' : 'mt-8 grid gap-3'} aria-label="On now">
             {onNow.map((f) => {
               const count = dayOf(f, now)
               return (
@@ -56,8 +57,8 @@ export function Fixtures({ onNow, upcoming, now }: { onNow: Fixture[]; upcoming:
         )}
 
         {upcoming.length > 0 && (
-          <div className="mt-10">
-            <h3 className="text-[22px] font-bold italic leading-tight text-night">Coming up</h3>
+          <div className={bare && onNow.length === 0 ? '' : 'mt-10'}>
+            <h3 className={bare && onNow.length === 0 ? 'sr-only' : 'text-[22px] font-bold italic leading-tight text-night'}>Coming up</h3>
             <ul className="mt-3 grid border-t border-border md:grid-cols-2 md:gap-x-10">
               {upcoming.map((f) => (
                 <li key={f.id} className="border-b border-border">

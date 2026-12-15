@@ -1,7 +1,8 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { siteOrigin } from '@/lib/site-origin'
+import { publicSiteUrl } from '@/lib/hosts'
+import { landingPath, onConsoleHost, siteOrigin } from '@/lib/site-origin'
 import type { AuthError } from '@supabase/supabase-js'
 import type { FormState } from '@/lib/auth/form-state'
 import {
@@ -11,6 +12,7 @@ import {
   validateFullName,
   validateNewPassword,
 } from '@/lib/auth/validation'
+import { hasOrganizerRole } from '@/lib/auth/session'
 import { createClient } from '@/lib/supabase/server'
 
 function friendly(error: AuthError): string {
@@ -53,13 +55,13 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
     password,
     options: {
       data: { full_name: fullName },
-      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
+      emailRedirectTo: `${await siteOrigin()}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ''}`,
     },
   })
   if (error) return { status: 'error', message: friendly(error), values }
 
   // Email confirmation off (e.g. local testing): already signed in.
-  if (data.session) redirect(next)
+  if (data.session) redirect(next || (await landingPath(false)))
 
   // Same answer whether or not the address already had an account, so the form can't be used to
   // find out who is registered.
@@ -82,10 +84,21 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   }
 
   const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) return { status: 'error', message: friendly(error), values }
 
-  redirect(next)
+  const isOrganizer = await hasOrganizerRole(supabase, data.user.id)
+  // The console is for organizers only. Anyone else is signed straight out again and pointed to the public site.
+  if (!isOrganizer && (await onConsoleHost())) {
+    await supabase.auth.signOut()
+    const site = publicSiteUrl()?.host ?? 'the public site'
+    return {
+      status: 'error',
+      message: `This account isn't linked to an organizer. Athletes and coaches sign in on ${site}.`,
+      values,
+    }
+  }
+  redirect(next || (await landingPath(isOrganizer)))
 }
 
 export async function requestPasswordReset(_prev: FormState, form: FormData): Promise<FormState> {
@@ -118,11 +131,12 @@ export async function updatePassword(_prev: FormState, form: FormData): Promise<
   const { error } = await supabase.auth.updateUser({ password })
   if (error) return { status: 'error', message: friendly(error) }
 
-  redirect('/account?notice=password-updated')
+  const home = await landingPath(await hasOrganizerRole(supabase, userData.user.id))
+  redirect(home === '/competitions' ? '/account?notice=password-updated' : '/profile?notice=password-updated')
 }
 
 export async function signOut(): Promise<void> {
   const supabase = await createClient()
   await supabase.auth.signOut()
-  redirect('/')
+  redirect((await onConsoleHost()) ? '/sign-in' : '/')
 }

@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { REMEMBERED_COMPETITION, consoleUrl, isConsolePath, publicSiteUrl } from '@/lib/hosts'
+import { ATHLETE_HOME, CONSOLE_HOME, REMEMBERED_COMPETITION, consoleUrl, isConsolePath, isSharedPath, publicSiteUrl } from '@/lib/hosts'
 import { updateSession } from '@/lib/supabase/proxy'
 
 // Pages that need a signed-in user. Pages still check the user themselves; this only saves a round trip.
-const PRIVATE_PREFIXES = ['/account', '/admin', '/organizations', '/competitions']
+const PRIVATE_PREFIXES = ['/account', '/admin', '/organizations', '/competitions', '/feed', '/profile']
 // Pages a signed-in user has no reason to see.
 const GUEST_ONLY = ['/sign-in', '/sign-up']
 
@@ -18,10 +18,10 @@ export async function proxy(request: NextRequest) {
       return goTo(new URL(pathname + search, consoleAt.origin))
     }
     if (onConsole && pathname === '/') {
-      return goTo(new URL('/competitions', consoleAt.origin))
+      return goTo(new URL(CONSOLE_HOME, consoleAt.origin))
     }
     const site = publicSiteUrl()
-    if (onConsole && site && !isConsolePath(pathname)) {
+    if (onConsole && site && !isConsolePath(pathname) && !isSharedPath(pathname)) {
       return goTo(new URL(pathname + search, site.origin))
     }
   }
@@ -62,7 +62,7 @@ export async function proxy(request: NextRequest) {
   }
   if (userId && GUEST_ONLY.includes(pathname)) {
     const url = request.nextUrl.clone()
-    url.pathname = '/competitions'
+    url.pathname = onConsole ? CONSOLE_HOME : ATHLETE_HOME
     url.search = ''
     return withCookies(NextResponse.redirect(url), response)
   }

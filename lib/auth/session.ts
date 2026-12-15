@@ -35,3 +35,9 @@ export async function requirePlatformAdmin(path: string) {
   if (!viewer.isPlatformAdmin) notFound()
   return viewer
 }
+
+/** Any role at all (organization admin, competition manager, official, EdgeTime staff) makes an organizer. */
+export async function hasOrganizerRole(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
+  const { count } = await supabase.from('role_assignments').select('id', { count: 'exact', head: true }).eq('user_id', userId)
+  return (count ?? 0) > 0
+}

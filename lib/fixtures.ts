@@ -41,12 +41,12 @@ function toFixture(r: Row): Fixture {
 }
 
 /** Published competitions of verified organizations (the anon rules decide), on now and coming up. */
-export async function loadFixtures(now: Date) {
+export async function loadFixtures(now: Date, upcomingLimit = 6) {
   const supabase = createPublicClient()
   const at = now.toISOString()
   const [{ data: onNow }, { data: upcoming }] = await Promise.all([
     supabase.from('competitions').select(COLUMNS).eq('status', 'published').lte('starts_at', at).gte('ends_at', at).order('starts_at').limit(3),
-    supabase.from('competitions').select(COLUMNS).in('status', ['published', 'cancelled']).gt('starts_at', at).order('starts_at').limit(6),
+    supabase.from('competitions').select(COLUMNS).in('status', ['published', 'cancelled']).gt('starts_at', at).order('starts_at').limit(upcomingLimit),
   ])
   return { onNow: (onNow ?? []).map(toFixture), upcoming: (upcoming ?? []).map(toFixture) }
 }
