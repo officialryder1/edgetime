@@ -56,6 +56,46 @@ export type Database = {
           },
         ]
       }
+      athlete_profiles: {
+        Row: {
+          club: string | null
+          created_at: string
+          date_of_birth: string
+          first_name: string
+          last_name: string
+          sex: Database["public"]["Enums"]["athlete_sex"]
+          terms_accepted_at: string
+          terms_version: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          club?: string | null
+          created_at?: string
+          date_of_birth: string
+          first_name: string
+          last_name: string
+          sex: Database["public"]["Enums"]["athlete_sex"]
+          terms_accepted_at?: string
+          terms_version: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          club?: string | null
+          created_at?: string
+          date_of_birth?: string
+          first_name?: string
+          last_name?: string
+          sex?: Database["public"]["Enums"]["athlete_sex"]
+          terms_accepted_at?: string
+          terms_version?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       athletes: {
         Row: {
           club_id: string | null
