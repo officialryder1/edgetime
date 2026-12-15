@@ -53,8 +53,11 @@ Page `/competitions/[id]/results` (competition managers), actions `app/(app)/com
 ## Home page feed
 Under the hero: competitions on now and coming up (`components/site/fixtures.tsx`, `lib/fixtures.ts`), read with the cookie-less anon client `lib/supabase/public.ts`; `/` revalidates every 60 s. Because of that, the homepage `age` header no longer shows when a deploy finished: check a new route or new content instead.
 
+## Timing files (FinishLynx)
+Timing tab `/competitions/[id]/timing` (managers): downloads `lynx.evt`, `lynx.ppl`, `lynx.sch` (route `app/(app)/competitions/[id]/timing/[file]/route.ts`), then brings `.lif` results in two steps (`app/(app)/competitions/timing-actions.ts`, `components/competitions/timing-import.tsx`): check shows every result matched to the start list, save writes through `save_heat_results`. Formats and matching in `lib/timing.ts`, races in `lib/timing-races.ts`. Races are numbered event-round-heat: `competition_events.timing_number` (permanent), round by kind (heats 1, QF 2, SF 3, final 4, final B 5, qualification 6), heat number. The `.lif` layout is from public sources, not a vendor spec: check it against real files from the client's meets. TimeTronics Argus waits for the client's sample `.par`/`.txt` files.
+
 ## Next
-Step 5 timing file import/export, PDF/CSV exports. Open items: the database already lets results officials and referees enter results, but the page is for managers only until a role-aware console exists; field-event attempt-by-attempt entry and high-jump/pole-vault progression are not built (one best mark per athlete for now).
+admin.edgetime.ng (platform admin on its own subdomain, modelled on the client's reference console), then PDF/CSV exports. Open items: the database already lets results officials and referees enter results, but the page is for managers only until a role-aware console exists; field-event attempt-by-attempt entry and high-jump/pole-vault progression are not built (one best mark per athlete for now).
 
 ## Step 3 (live)
 Registry `/organizations/[id]/athletes` (+ `/[athleteId]`), competition tabs Entries and Participants (managers only). Actions: `app/(app)/organizations/[id]/athletes/actions.ts`, `app/(app)/competitions/entry-actions.ts`; rules in `lib/athletes.ts`; access in `lib/registry-access.ts`.
@@ -65,7 +68,7 @@ Owner approved the order in `docs/REFERENCE-ORGANIZER-CONSOLE.md`:
 2. ~~Events and schedule~~ (done): event catalogue (sprints, hurdles, relays, distance, race walk, steeplechase, road, cross country, jumps, throws, combined) per sex and age group; rounds (heat, semifinal, final, final A/B) with date/time; advancement rules Q (place) and q (time). Road-race profile shows only road/XC/trail events.
 3. **Athletes, clubs, entries, bib numbers, participants list (live).** Later in this area: relay teams, CSV import of athletes, bib sheet/CSV export.
 4. Start lists and seeding (**4a live**), then results entry (4b: wind, records, finished status, approval, next round from results).
-5. Timing file export/import (FinishLynx, ALGE, EagleEye, TimeTronics).
+5. Timing files: FinishLynx done; TimeTronics Argus waits for sample files.
 6. Later: team scoring, announcements, PDFs, payments (last).
 
 ## Open items

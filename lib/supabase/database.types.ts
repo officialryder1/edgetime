@@ -364,6 +364,7 @@ export type Database = {
           event_code: string
           id: string
           sex: Database["public"]["Enums"]["event_sex"]
+          timing_number: number
         }
         ComputedFields: never
         Insert: {
@@ -374,6 +375,7 @@ export type Database = {
           event_code: string
           id?: string
           sex: Database["public"]["Enums"]["event_sex"]
+          timing_number?: number
         }
         Update: {
           age_group_id?: string | null
@@ -383,6 +385,7 @@ export type Database = {
           event_code?: string
           id?: string
           sex?: Database["public"]["Enums"]["event_sex"]
+          timing_number?: number
         }
         Relationships: [
           {

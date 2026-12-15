@@ -9,6 +9,7 @@ const TABS = [
   { key: 'participants', label: 'Participants', path: '/participants', managersOnly: true },
   { key: 'start-lists', label: 'Start lists', path: '/start-lists', managersOnly: true },
   { key: 'results', label: 'Results', path: '/results', managersOnly: true },
+  { key: 'timing', label: 'Timing', path: '/timing', managersOnly: true },
 ] as const
 
 export type CompetitionTab = (typeof TABS)[number]['key']
