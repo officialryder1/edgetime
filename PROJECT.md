@@ -48,7 +48,7 @@ EdgeTime delivers the same core loop, localized for Nigeria.
 4. Organizer console: create/edit competition, events, age groups, entry fees, registration windows, publish.
 5. Athlete registration and payment, entry limits, deadlines, entry confirmation.
 6. Start lists, heat/lane seeding from entry marks, schedule builder.
-7. Result entry (track, field, combined events later), publishing, live updates, athlete and event result pages.
+7. Result entry (track, field, combined events later), publishing, live updates, athlete and event result pages. *Entry, approval (two-person by default), corrections with history and seeding later rounds from results are built (step 4b); publishing and live results are next.*
 8. Notifications and exports (CSV/PDF start lists and results).
 
 Post-MVP: records and rankings, multi-sport, officials management, ticketing/spectators, API for timing hardware (photo-finish import), mobile app/PWA with offline.

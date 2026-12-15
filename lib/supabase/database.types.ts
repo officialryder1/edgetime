@@ -192,6 +192,48 @@ export type Database = {
           },
         ]
       }
+      heat_approvals: {
+        Row: {
+          approved_at: string
+          approved_by: string | null
+          event_round_id: string
+          heat_id: string
+          id: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string
+          approved_by?: string | null
+          event_round_id: string
+          heat_id: string
+          id?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+        }
+        Update: {
+          approved_at?: string
+          approved_by?: string | null
+          event_round_id?: string
+          heat_id?: string
+          id?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "heat_approvals_heat_same_round"
+            columns: ["event_round_id", "heat_id"]
+            isOneToOne: false
+            referencedRelation: "heats"
+            referencedColumns: ["event_round_id", "id"]
+          },
+        ]
+      }
       heat_assignments: {
         Row: {
           created_at: string
@@ -245,6 +287,7 @@ export type Database = {
           id: string
           lanes: number | null
           number: number
+          wind: number | null
         }
         ComputedFields: never
         Insert: {
@@ -253,6 +296,7 @@ export type Database = {
           id?: string
           lanes?: number | null
           number: number
+          wind?: number | null
         }
         Update: {
           created_at?: string
@@ -260,6 +304,7 @@ export type Database = {
           id?: string
           lanes?: number | null
           number?: number
+          wind?: number | null
         }
         Relationships: [
           {
@@ -391,6 +436,7 @@ export type Database = {
           starts_at: string
           status: Database["public"]["Enums"]["competition_status"]
           timezone: string
+          two_person_approval: boolean
           updated_at: string
           venue_name: string | null
         }
@@ -415,6 +461,7 @@ export type Database = {
           starts_at: string
           status?: Database["public"]["Enums"]["competition_status"]
           timezone?: string
+          two_person_approval?: boolean
           updated_at?: string
           venue_name?: string | null
         }
@@ -438,6 +485,7 @@ export type Database = {
           starts_at?: string
           status?: Database["public"]["Enums"]["competition_status"]
           timezone?: string
+          two_person_approval?: boolean
           updated_at?: string
           venue_name?: string | null
         }
@@ -741,6 +789,67 @@ export type Database = {
         }
         Relationships: []
       }
+      result_revisions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          entry_id: string
+          event_round_id: string
+          heat_id: string
+          id: string
+          mark: number | null
+          note: string | null
+          reason: string | null
+          revision_no: number
+          status: Database["public"]["Enums"]["result_status"]
+          wind: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          entry_id: string
+          event_round_id: string
+          heat_id: string
+          id?: string
+          mark?: number | null
+          note?: string | null
+          reason?: string | null
+          revision_no: number
+          status: Database["public"]["Enums"]["result_status"]
+          wind?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          entry_id?: string
+          event_round_id?: string
+          heat_id?: string
+          id?: string
+          mark?: number | null
+          note?: string | null
+          reason?: string | null
+          revision_no?: number
+          status?: Database["public"]["Enums"]["result_status"]
+          wind?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "result_revisions_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "result_revisions_heat_same_round"
+            columns: ["event_round_id", "heat_id"]
+            isOneToOne: false
+            referencedRelation: "heats"
+            referencedColumns: ["event_round_id", "id"]
+          },
+        ]
+      }
       role_assignments: {
         Row: {
           competition_id: string | null
@@ -803,7 +912,39 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      current_results: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          entry_id: string | null
+          event_round_id: string | null
+          heat_id: string | null
+          id: string | null
+          mark: number | null
+          note: string | null
+          reason: string | null
+          revision_no: number | null
+          status: Database["public"]["Enums"]["result_status"] | null
+          wind: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "result_revisions_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "result_revisions_heat_same_round"
+            columns: ["event_round_id", "heat_id"]
+            isOneToOne: false
+            referencedRelation: "heats"
+            referencedColumns: ["event_round_id", "id"]
+          },
+        ]
+      }
     }
     Functions: {
       accept_invitation: { Args: { p_token: string }; Returns: string }
@@ -829,6 +970,10 @@ export type Database = {
       move_start_list_place: {
         Args: { p_assignment: string; p_heat: string; p_position: number }
         Returns: undefined
+      }
+      save_heat_results: {
+        Args: { p_heat: string; p_reason: string | null; p_results: Json; p_wind: number | null }
+        Returns: number
       }
       save_start_list: {
         Args: { p_heats: Json; p_lanes: number | null; p_round: string }
@@ -889,6 +1034,7 @@ export type Database = {
         | "university"
         | "club"
         | "private_organizer"
+      result_status: "ok" | "dns" | "dnf" | "dq" | "nm"
       result_type: "time" | "distance" | "height" | "points"
       round_kind:
         | "heat"
@@ -1070,6 +1216,7 @@ export const Constants = {
         "club",
         "private_organizer",
       ],
+      result_status: ["ok", "dns", "dnf", "dq", "nm"],
       result_type: ["time", "distance", "height", "points"],
       round_kind: [
         "heat",

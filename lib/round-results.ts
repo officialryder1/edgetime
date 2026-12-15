@@ -1,0 +1,88 @@
+import 'server-only'
+import { qualify, type Result, type ResultKind, type ResultStatus } from '@/lib/results'
+import type { createClient } from '@/lib/supabase/server'
+
+type Client = Awaited<ReturnType<typeof createClient>>
+
+export type CurrentResult = Result & {
+  id: string
+  heatId: string
+  revisionNo: number
+  wind: number | null
+  note: string | null
+  createdBy: string | null
+  createdAt: string
+}
+
+/** A round's heats with their start lists, current results and approvals. RLS limits it to results staff. */
+export async function loadRoundResults(supabase: Client, roundId: string) {
+  const [{ data: heats }, { data: results }, { data: approvals }] = await Promise.all([
+    supabase
+      .from('heats')
+      .select('id, number, lanes, wind, heat_assignments(id, position, entry_id)')
+      .eq('event_round_id', roundId)
+      .order('number'),
+    supabase
+      .from('current_results')
+      .select('id, heat_id, entry_id, revision_no, status, mark, wind, note, created_by, created_at')
+      .eq('event_round_id', roundId),
+    supabase
+      .from('heat_approvals')
+      .select('id, heat_id, approved_by, approved_at, revoked_at, revoked_by, revoke_reason')
+      .eq('event_round_id', roundId)
+      .order('approved_at'),
+  ])
+
+  const current: CurrentResult[] = (results ?? []).flatMap((r) =>
+    r.id && r.heat_id && r.entry_id && r.status && r.revision_no && r.created_at
+      ? [
+          {
+            id: r.id,
+            heatId: r.heat_id,
+            entryId: r.entry_id,
+            status: r.status as ResultStatus,
+            mark: r.mark,
+            revisionNo: r.revision_no,
+            wind: r.wind,
+            note: r.note,
+            createdBy: r.created_by,
+            createdAt: r.created_at,
+          },
+        ]
+      : [],
+  )
+
+  return (heats ?? []).map((h) => {
+    const heatResults = current.filter((r) => r.heatId === h.id)
+    const history = (approvals ?? []).filter((a) => a.heat_id === h.id)
+    const approval = history.find((a) => a.revoked_at === null) ?? null
+    const assigned = [...h.heat_assignments].sort((a, b) => a.position - b.position)
+    const missing = assigned.filter((a) => !heatResults.some((r) => r.entryId === a.entry_id)).length
+    return {
+      id: h.id,
+      number: h.number,
+      lanes: h.lanes,
+      wind: h.wind,
+      assigned,
+      results: heatResults,
+      approval,
+      approvals: history,
+      missing,
+      complete: assigned.length > 0 && missing === 0,
+      official: approval !== null,
+      hasResults: heatResults.length > 0,
+    }
+  })
+}
+
+export type HeatResults = Awaited<ReturnType<typeof loadRoundResults>>[number]
+
+/** Q and q for a round, from its current results. */
+export function roundQualification(heats: HeatResults[], kind: ResultKind, byPlace: number | null, byTime: number | null) {
+  return qualify(
+    heats.map((h) => h.results),
+    kind,
+    byPlace,
+    byTime,
+  )
+}

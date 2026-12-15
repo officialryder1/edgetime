@@ -22,6 +22,8 @@ export const AUDIT_FILTERS = [
   { value: 'athletes', label: 'Athletes', table: 'public.athletes' },
   { value: 'entries', label: 'Entries', table: 'public.entries' },
   { value: 'start-lists', label: 'Start lists', table: 'public.heat_assignments' },
+  { value: 'results', label: 'Results', table: 'public.result_revisions' },
+  { value: 'approvals', label: 'Result approvals', table: 'public.heat_approvals' },
 ] as const
 
 type Rec = Record<string, Json | undefined>
@@ -74,10 +76,15 @@ const FIELD_LABELS: Record<string, string> = {
   entry_mark: 'Entry mark',
   position: 'Lane or order',
   lanes: 'Lanes',
+  wind: 'Wind',
+  mark: 'Result',
+  reason: 'Reason',
+  revoke_reason: 'Reason withdrawn',
+  two_person_approval: 'Two-person approval',
   number: 'Bib',
 }
 
-const PERSON_FIELDS = new Set(['user_id', 'created_by', 'granted_by', 'invited_by', 'accepted_by'])
+const PERSON_FIELDS = new Set(['user_id', 'created_by', 'granted_by', 'invited_by', 'accepted_by', 'approved_by', 'revoked_by'])
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
 
 export function fieldLabel(field: string): string {
@@ -210,6 +217,7 @@ export function describe(row: AuditRow, look: Lookup): string {
       const n = data.number === undefined || data.number === null ? '' : ` ${String(data.number)}`
       if (row.action === 'INSERT') return `Set up heat${n}`
       if (row.action === 'DELETE') return `Removed heat${n}`
+      if (before.wind !== data.wind) return `Set the wind of heat${n}`
       return `Changed heat${n}`
     }
     case 'public.heat_assignments': {
@@ -218,6 +226,13 @@ export function describe(row: AuditRow, look: Lookup): string {
       if (row.action === 'DELETE') return 'Took an athlete off a start list'
       return `Moved an athlete on a start list to place${p}`
     }
+    case 'public.result_revisions': {
+      const status = str(data.status)
+      const what = status && status !== 'ok' ? ` (${status.toUpperCase()})` : ''
+      return Number(data.revision_no) > 1 ? `Corrected a result${what}` : `Entered a result${what}`
+    }
+    case 'public.heat_approvals':
+      return row.action === 'INSERT' ? 'Approved a heat’s results' : 'Withdrew the approval of a heat’s results'
     default:
       return `${row.action.toLowerCase()} on ${row.table_name}`
   }

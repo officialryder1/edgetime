@@ -92,11 +92,22 @@ export function suggestHeats(athletes: number, lanes: number | null): number {
   return athletes <= 20 ? 1 : Math.ceil(athletes / 16)
 }
 
-export function seed(
-  athletes: SeedAthlete[],
-  plan: SeedPlan,
-  rng: () => number = Math.random,
-): { ok: true; heats: Placement[][] } | { ok: false; field: 'heats' | 'lanes'; message: string } {
+type SeedResult = { ok: true; heats: Placement[][] } | { ok: false; field: 'heats' | 'lanes'; message: string }
+
+export function seed(athletes: SeedAthlete[], plan: SeedPlan, rng: () => number = Math.random): SeedResult {
+  return placeRanking(athletes, rank(athletes, plan.result, rng), plan, rng)
+}
+
+/**
+ * Seeds a later round from a ranking already made (entry ids, best first), such as the qualifiers of the round
+ * before: spread across heats the same way, then lanes or order as for the first round.
+ */
+export function seedRanking(ranked: string[], plan: Omit<SeedPlan, 'result'>, rng: () => number = Math.random): SeedResult {
+  const athletes = ranked.map((entryId) => ({ entryId, mark: null }))
+  return placeRanking(athletes, athletes, plan, rng)
+}
+
+function placeRanking(athletes: SeedAthlete[], ranked: SeedAthlete[], plan: Omit<SeedPlan, 'result'>, rng: () => number): SeedResult {
   const n = athletes.length
   if (!Number.isInteger(plan.heats) || plan.heats < 1 || plan.heats > MAX_HEATS) {
     return { ok: false, field: 'heats', message: `Use a whole number from 1 to ${MAX_HEATS}.` }
@@ -117,7 +128,7 @@ export function seed(
     }
   }
 
-  const groups = serpentine(rank(athletes, plan.result, rng), plan.heats)
+  const groups = serpentine(ranked, plan.heats)
   const heats = groups.map((heat) => {
     if (plan.lanes === null) return draw(heat, heat.map((_, i) => i + 1), rng)
     const lanes = middleLanes(plan.lanes, heat.length)

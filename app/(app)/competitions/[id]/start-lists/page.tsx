@@ -3,16 +3,19 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { clearStartList, removeFromStartList } from '@/app/(app)/competitions/start-list-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
+import { RoundPicker } from '@/components/competitions/round-picker'
 import { AddToStartListForm, MoveForm, SeedForm, type Unit } from '@/components/competitions/start-list-forms'
 import { PageHeading } from '@/components/site/page-heading'
-import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
-import { Select } from '@/components/ui/select'
+import { ForgetNotice } from '@/components/ui/forget-notice'
 import { listName } from '@/lib/athletes'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
-import { ROUND_LABEL, categoryOrder, eventFor, roundOrder } from '@/lib/events'
+import { ROUND_LABEL } from '@/lib/events'
+import { loadRoundResults, roundQualification } from '@/lib/round-results'
+import { formatMark, type ResultKind } from '@/lib/results'
+import { loadRounds, unitOf } from '@/lib/rounds'
 import { suggestHeats } from '@/lib/seeding'
 import { cn } from '@/lib/utils'
 
@@ -21,50 +24,16 @@ export const metadata: Metadata = { title: 'Start lists — EdgeTime' }
 const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   cleared: { tone: 'success', text: 'Start list cleared.' },
   removed: { tone: 'success', text: 'Taken off the start list. The entry itself stays.' },
+  locked: { tone: 'error', text: 'That heat has results, so its start list is locked.' },
   'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission to change this competition.' },
 }
-
-const SEX_ORDER = { women: 0, men: 1, mixed: 2 } as const
-const FIELD = new Set(['jump', 'throw', 'combined'])
 
 export default async function StartListsPage({ params, searchParams }: PageProps<'/competitions/[id]/start-lists'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
   const { supabase, competition: c, org, canManage } = await loadCompetition(id, `/competitions/${id}/start-lists`)
   if (!canManage) notFound()
 
-  const { data: eventRows } = await supabase
-    .from('competition_events')
-    .select(
-      'id, sex, age_groups(name, sort_order), event_definitions(name, category, sort_order, uses_lanes, result_type), event_rounds(id, kind, starts_at)',
-    )
-    .eq('competition_id', c.id)
-
-  // Every round, in the order the day runs: by start time, then by programme order.
-  const rounds = (eventRows ?? [])
-    .flatMap((e) => {
-      const def = e.event_definitions
-      if (!def) return []
-      const first = Math.min(...e.event_rounds.map((r) => roundOrder(r.kind)))
-      const kinds = [...e.event_rounds].sort((a, b) => roundOrder(a.kind) - roundOrder(b.kind))
-      return e.event_rounds.map((r) => ({
-        id: r.id,
-        kind: r.kind,
-        startsAt: r.starts_at,
-        eventId: e.id,
-        label: `${def.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`,
-        def,
-        isFirst: roundOrder(r.kind) === first,
-        previous: kinds.filter((k) => roundOrder(k.kind) < roundOrder(r.kind)).at(-1)?.kind ?? null,
-        order: [categoryOrder(def.category), def.sort_order, e.age_groups?.sort_order ?? -1, SEX_ORDER[e.sex], roundOrder(r.kind)],
-      }))
-    })
-    .sort((a, b) => {
-      if (a.startsAt && b.startsAt && a.startsAt !== b.startsAt) return a.startsAt.localeCompare(b.startsAt)
-      if (a.startsAt && !b.startsAt) return -1
-      if (!a.startsAt && b.startsAt) return 1
-      for (let i = 0; i < a.order.length; i++) if (a.order[i] !== b.order[i]) return a.order[i]! - b.order[i]!
-      return 0
-    })
+  const rounds = await loadRounds(supabase, c.id)
 
   const ids = rounds.map((r) => r.id)
   const { data: placedRows } = ids.length
@@ -86,6 +55,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
       {notice && (
         <div className="mb-8">
           <FormMessage tone={notice.tone}>{notice.text}</FormMessage>
+          <ForgetNotice />
         </div>
       )}
       <PageHeading title={c.name} />
@@ -110,12 +80,13 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const when = (iso: string | null) => (iso ? `${formatCompetitionDay(iso, c.timezone)}, ${formatCompetitionTime(iso, c.timezone)}` : 'Time not set')
   const shortWhen = (iso: string | null) => (iso ? formatCompetitionTime(iso, c.timezone) : 'No time')
   const usesLanes = selected.def.uses_lanes
-  const unit: Unit = FIELD.has(selected.def.category) ? 'group' : 'heat'
+  const unit: Unit = unitOf(selected)
   const unitWord = unit === 'heat' ? 'Heat' : 'Group'
   const placeWord = usesLanes ? 'Lane' : 'Order'
   const isRelay = selected.def.category === 'relay'
 
-  const [{ data: heatRows }, { data: entries }, { data: bibs }] = await Promise.all([
+  const previousRound = selected.previous ? rounds.find((r) => r.id === selected.previous!.id) : undefined
+  const [{ data: heatRows }, { data: entries }, { data: bibs }, thisRound, prevRound] = await Promise.all([
     supabase
       .from('heats')
       .select('id, number, lanes, heat_assignments(id, position, entry_id)')
@@ -126,7 +97,27 @@ export default async function StartListsPage({ params, searchParams }: PageProps
       .select('id, status, entry_mark, athlete_id, athletes(first_name, last_name, clubs(name, short_name))')
       .eq('competition_event_id', selected.eventId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
+    loadRoundResults(supabase, selected.id),
+    previousRound ? loadRoundResults(supabase, previousRound.id) : Promise.resolve([]),
   ])
+  // A heat with results keeps its start list; the database refuses changes too.
+  const locked = thisRound.some((h) => h.hasResults)
+  const hasRules = Boolean(previousRound && (previousRound.advanceByPlace || previousRound.advanceByTime))
+  const prevOfficial = prevRound.length > 0 && prevRound.every((h) => h.official)
+  const kind = selected.def.result_type as ResultKind
+  const prevQualification =
+    previousRound && prevOfficial ? roundQualification(prevRound, kind, previousRound.advanceByPlace, previousRound.advanceByTime) : null
+  const qualifiers = prevQualification?.ranking.length ?? 0
+  // In later rounds the figure beside each athlete is how they got there: their result and Q or q.
+  const prevResult = new Map(prevRound.flatMap((h) => h.results).map((r) => [r.entryId, r]))
+  const markShown = (entryId: string, entryMark: string | null, short: boolean) => {
+    if (selected.isFirst) return entryMark ?? (short ? 'no mark' : 'No mark')
+    const r = prevResult.get(entryId)
+    if (!r || r.mark === null) return '—'
+    const q = prevQualification?.marks.get(entryId)
+    return `${formatMark(r.mark, kind, { road: selected.def.road_race_profile })}${q ? ` ${q}` : ''}`
+  }
+  const prevLabel = previousRound ? ROUND_LABEL[previousRound.kind].toLowerCase() : 'round before'
 
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
   const entryOf = new Map((entries ?? []).flatMap((e) => (e.athletes ? [[e.id, { ...e, athlete: e.athletes }] as const] : [])))
@@ -150,58 +141,18 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const heatOptions = heats.map((h) => ({ id: h.id, number: h.number }))
   const hasList = heats.length > 0
   const defaultLaneDraw = selected.kind === 'final' || selected.kind === 'final_b' ? 'ranked' : 'lot'
-  const roundLink = (roundId: string) => `/competitions/${c.id}/start-lists?round=${roundId}`
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
       {header}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
-        {/* Round picker: the day's running order on wide screens, a menu on phones. */}
-        <nav aria-label="Rounds" className="hidden lg:block">
-          <ul className="sticky top-6 grid max-h-[calc(100vh-3rem)] gap-0.5 overflow-y-auto pr-1">
-            {rounds.map((r) => {
-              const active = r.id === selected.id
-              const n = placedCount.get(r.id) ?? 0
-              return (
-                <li key={r.id}>
-                  <Link
-                    href={roundLink(r.id)}
-                    aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      'grid grid-cols-[3rem_minmax(0,1fr)_auto] items-baseline gap-2 rounded-sm border-l-[3px] px-3 py-2 text-[15px] transition-colors',
-                      active ? 'border-sprint bg-ice text-night' : 'border-transparent text-muted-foreground hover:bg-ice/50 hover:text-night',
-                    )}
-                  >
-                    <span className="font-display font-semibold tabular-nums">{shortWhen(r.startsAt)}</span>
-                    <span className="min-w-0">
-                      <span className={cn('block', active && 'font-semibold')}>{r.label}</span>
-                      <span className="block text-sm">{ROUND_LABEL[r.kind]}</span>
-                    </span>
-                    <span className="font-display font-semibold tabular-nums">{n > 0 ? n : '—'}</span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
-        <form className="flex items-end gap-3 lg:hidden" action={`/competitions/${c.id}/start-lists`}>
-          <div className="grid min-w-0 flex-1 gap-1.5">
-            <label htmlFor="round" className="text-[15px] font-semibold text-night">
-              Round
-            </label>
-            <Select id="round" name="round" defaultValue={selected.id}>
-              {rounds.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {shortWhen(r.startsAt)} {r.label}, {ROUND_LABEL[r.kind]}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <Button type="submit" variant="outline">
-            Show
-          </Button>
-        </form>
+        <RoundPicker
+          rounds={rounds.map((r) => ({ id: r.id, kind: r.kind, label: r.label, time: shortWhen(r.startsAt) }))}
+          selectedId={selected.id}
+          path={`/competitions/${c.id}/start-lists`}
+          aside={(rid) => placedCount.get(rid) || '—'}
+        />
 
         <div className="min-w-0">
           <h2 className="border-b-2 border-sprint pb-2 text-[24px] font-bold italic leading-tight">
@@ -214,10 +165,43 @@ export default async function StartListsPage({ params, searchParams }: PageProps
           {isRelay ? (
             <p className="mt-4 max-w-[60ch] text-muted-foreground">Relays take teams rather than single athletes. Relay teams come in a later update.</p>
           ) : !selected.isFirst && !hasList ? (
-            <p className="mt-4 max-w-[60ch] text-muted-foreground">
-              This round fills from the results of the {selected.previous ? ROUND_LABEL[selected.previous].toLowerCase() : 'earlier round'}. Results
-              entry comes in the next update.
-            </p>
+            !hasRules ? (
+              <p className="mt-4 max-w-[60ch] text-muted-foreground">
+                This round fills from the results of the {prevLabel}, but the {prevLabel} has no rule for who goes through.{' '}
+                <Link href={`/competitions/${c.id}/events`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                  Set Q and q on the Events page.
+                </Link>
+              </p>
+            ) : !prevOfficial ? (
+              <p className="mt-4 max-w-[60ch] text-muted-foreground">
+                This round fills from the results of the {prevLabel} once every heat is official.{' '}
+                <Link href={`/competitions/${c.id}/results?round=${previousRound!.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                  Go to the {prevLabel} results.
+                </Link>
+              </p>
+            ) : (
+              <section aria-labelledby="seed" className="mt-6">
+                <h3 id="seed" className="text-[20px] font-bold italic text-night">
+                  Seed from the results of the {prevLabel}
+                </h3>
+                <p className="mb-5 mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
+                  {qualifiers} {qualifiers === 1 ? 'athlete goes' : 'athletes go'} through: those through on place (Q) are ranked by place then
+                  mark, then those through on {selected.def.result_type === 'time' ? 'time' : 'mark'} (q). They are spread across{' '}
+                  {unit === 'heat' ? 'heats' : 'groups'} so each is equally strong.
+                  {usesLanes && ' With “Best in lanes 3–6” the four best of each heat are drawn into the middle lanes.'}
+                </p>
+                <SeedForm
+                  competitionId={c.id}
+                  roundId={selected.id}
+                  usesLanes={usesLanes}
+                  unit={unit}
+                  defaultHeats={suggestHeats(qualifiers, usesLanes ? 8 : null)}
+                  defaultLaneDraw={defaultLaneDraw}
+                  submitLabel="Seed start list"
+                  from="results"
+                />
+              </section>
+            )
           ) : !hasList ? (
             entered.length === 0 ? (
               <p className="mt-4 max-w-[60ch] text-muted-foreground">
@@ -286,13 +270,14 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                             <span className="block truncate text-[15px] text-muted-foreground">
                               <span className="sm:hidden">{bib ? `Bib ${bib}, ` : ''}</span>
                               {r.entry.athlete.clubs?.name ?? 'No club'}
-                              <span className="sm:hidden">, {r.entry.entry_mark ?? 'no mark'}</span>
+                              <span className="sm:hidden">, {markShown(r.entry_id, r.entry.entry_mark, true)}</span>
                               {out && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
                             </span>
                           </span>
                           <span className="hidden text-[15px] tabular-nums text-muted-foreground sm:block">
-                            {r.entry.entry_mark ?? 'No mark'}
+                            {markShown(r.entry_id, r.entry.entry_mark, false)}
                           </span>
+                          {!locked && (
                           <div className="col-start-2 flex flex-wrap items-center gap-x-2 gap-y-1 sm:contents">
                             <MoveForm
                               competitionId={c.id}
@@ -314,18 +299,28 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                               summary={`${r.name} from ${unitWord.toLowerCase()} ${h.number}`}
                             />
                           </div>
+                          )}
                         </li>
                       )
                     })}
                   </ol>
                 </section>
               ))}
-              <p className="mt-3 text-sm text-muted-foreground">
-                To move an athlete, change the {heats.length > 1 ? `${unitWord.toLowerCase()} or ` : ''}
-                {placeWord.toLowerCase()} and press Move. If the place is taken, the two athletes swap.
-              </p>
+              {locked ? (
+                <p className="mt-4 max-w-[65ch] text-[15px] text-muted-foreground">
+                  Results have been entered for this round, so its start list is locked.{' '}
+                  <Link href={`/competitions/${c.id}/results?round=${selected.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                    See the results.
+                  </Link>
+                </p>
+              ) : (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  To move an athlete, change the {heats.length > 1 ? `${unitWord.toLowerCase()} or ` : ''}
+                  {placeWord.toLowerCase()} and press Move. If the place is taken, the two athletes swap.
+                </p>
+              )}
 
-              {selected.isFirst && notPlaced.length > 0 && (
+              {!locked && selected.isFirst && notPlaced.length > 0 && (
                 <section aria-labelledby="late" className="mt-12">
                   <h3 id="late" className="text-[20px] font-bold italic text-night">
                     Entered but not on the start list
@@ -338,12 +333,15 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                 </section>
               )}
 
-              {selected.isFirst && (
+              {!locked && (selected.isFirst || prevOfficial) && (
                 <details className="group mt-12 rounded-md border border-border p-5">
                   <summary className="cursor-pointer text-[17px] font-bold italic text-night marker:text-sprint-deep">Seed again</summary>
                   <p className="mb-5 mt-3 max-w-[65ch] text-[15px] text-muted-foreground">
-                    Replaces this start list, including any changes made by hand, with a new seeding of the {entered.length} entered{' '}
-                    {entered.length === 1 ? 'athlete' : 'athletes'}.
+                    Replaces this start list, including any changes made by hand, with a new seeding of{' '}
+                    {selected.isFirst
+                      ? `the ${entered.length} entered ${entered.length === 1 ? 'athlete' : 'athletes'}`
+                      : `the ${qualifiers} qualifiers from the ${prevLabel}`}
+                    .
                   </p>
                   <SeedForm
                     competitionId={c.id}
@@ -354,9 +352,11 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                     defaultLaneDraw={defaultLaneDraw}
                     defaultLanes={heats[0]?.lanes ?? 8}
                     submitLabel="Seed again"
+                    from={selected.isFirst ? 'entries' : 'results'}
                   />
                 </details>
               )}
+              {!locked && (
               <div className="mt-6">
                 <ConfirmAction
                   action={clearStartList}
@@ -368,6 +368,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                   summary={`the start list of ${selected.label}, ${ROUND_LABEL[selected.kind]}`}
                 />
               </div>
+              )}
             </>
           )}
         </div>

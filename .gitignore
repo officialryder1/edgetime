@@ -8,3 +8,6 @@ _old-vite
 .env*
 !.env.example
 *.tsbuildinfo
+
+# Local preview config (per machine)
+.claude/launch.json

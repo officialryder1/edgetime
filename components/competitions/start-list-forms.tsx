@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { addToStartList, moveAthlete, seedRound } from '@/app/(app)/competitions/start-list-actions'
+import { addToStartList, moveAthlete, seedFromResults, seedRound } from '@/app/(app)/competitions/start-list-actions'
 import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
@@ -28,6 +28,7 @@ export function SeedForm({
   defaultLaneDraw,
   defaultLanes = 8,
   submitLabel,
+  from = 'entries',
 }: {
   competitionId: string
   roundId: string
@@ -37,8 +38,10 @@ export function SeedForm({
   defaultLaneDraw: 'lot' | 'ranked'
   defaultLanes?: number
   submitLabel: string
+  /** Seed from entry marks (first round) or from the official results of the round before. */
+  from?: 'entries' | 'results'
 }) {
-  const [state, action, pending] = useActionState(seedRound, IDLE)
+  const [state, action, pending] = useActionState(from === 'results' ? seedFromResults : seedRound, IDLE)
   const values = state.values ?? {}
   const errors = state.fieldErrors ?? {}
   return (
