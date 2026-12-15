@@ -50,6 +50,9 @@ Page `/competitions/[id]/results` (competition managers), actions `app/(app)/com
 ## Public results
 `app/(public)/` (layout with `components/site/public-header.tsx`): `/results` lists published competitions, `/results/[id]` shows rounds and heats as results boards (`components/results/heat-board.tsx`, logic in `lib/results-board.ts`). Data only through `public_round_heats` and `public_round_progress`. `components/ui/live-refresh.tsx` refreshes every 30 s during the competition days.
 
+## Home page feed
+Under the hero: competitions on now and coming up (`components/site/fixtures.tsx`, `lib/fixtures.ts`), read with the cookie-less anon client `lib/supabase/public.ts`; `/` revalidates every 60 s. Because of that, the homepage `age` header no longer shows when a deploy finished: check a new route or new content instead.
+
 ## Next
 Step 5 timing file import/export, PDF/CSV exports. Open items: the database already lets results officials and referees enter results, but the page is for managers only until a role-aware console exists; field-event attempt-by-attempt entry and high-jump/pole-vault progression are not built (one best mark per athlete for now).
 

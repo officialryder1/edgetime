@@ -1,0 +1,25 @@
+// Dates for competition listings, counted in the venue's own calendar.
+
+type Span = { startsAt: string; endsAt: string; timeZone: string }
+
+const localDate = (iso: string, tz: string) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(iso))
+const dayNumber = (ymd: string) => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10))) / 86_400_000
+
+/** "Day 2 of 3" for a competition that is on, counted in the venue's own calendar; null for a one-day meet. */
+export function dayOf(f: Span, now: Date): string | null {
+  const first = dayNumber(localDate(f.startsAt, f.timeZone))
+  const total = dayNumber(localDate(f.endsAt, f.timeZone)) - first + 1
+  if (total <= 1) return null
+  const today = dayNumber(localDate(now.toISOString(), f.timeZone)) - first + 1
+  return `Day ${Math.min(Math.max(today, 1), total)} of ${total}`
+}
+
+/** "6 Mar" or "6 to 7 Mar" or "30 Mar to 2 Apr", in the venue's time zone. */
+export function dateSpan(f: Span): string {
+  const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...o, timeZone: f.timeZone }).format(new Date(iso))
+  const a = localDate(f.startsAt, f.timeZone)
+  const b = localDate(f.endsAt, f.timeZone)
+  if (a === b) return fmt(f.startsAt, { day: 'numeric', month: 'short' })
+  if (a.slice(0, 7) === b.slice(0, 7)) return `${fmt(f.startsAt, { day: 'numeric' })} to ${fmt(f.endsAt, { day: 'numeric', month: 'short' })}`
+  return `${fmt(f.startsAt, { day: 'numeric', month: 'short' })} to ${fmt(f.endsAt, { day: 'numeric', month: 'short' })}`
+}

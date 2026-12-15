@@ -1,7 +1,12 @@
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { Fixtures } from '@/components/site/fixtures'
 import { REGISTER_HREF, SiteHeader } from '@/components/site/site-header'
+import { loadFixtures } from '@/lib/fixtures'
+
+// The competitions list is refreshed at most once a minute and shared by every visitor.
+export const revalidate = 60
 
 const CONTACT_EMAIL = 'premauxedgetime@gmail.com'
 const CONTACT_MAILTO = `mailto:${CONTACT_EMAIL}?subject=EdgeTime%20for%20our%20meet`
@@ -53,22 +58,19 @@ const ROADMAP = [
   {
     stage: 'Open now',
     items: [
-      'Accounts for organizers, officials, coaches and athletes',
-      'Registering an organization, checked and verified by our team',
-      'A permanent record of every change',
+      'Organizations verified by our team, with staff invited by email',
+      'Competitions, events, schedule, entries and bib numbers',
+      'Start lists and seeding, results with two-person approval',
+      'Live public results, provisional until approved',
     ],
   },
   {
     stage: 'Being built',
-    items: [
-      'Inviting staff and coaches to your organization',
-      'Competitions, events, entries, heats and start lists',
-      'Connecting timing systems, and the officials’ review screen',
-    ],
+    items: ['Importing results files from timing systems', 'Start lists and results as PDF and CSV'],
   },
   {
     stage: 'After that',
-    items: ['Live public results and standings', 'Entry fees paid online', 'Records, rankings and notifications'],
+    items: ['Entry fees paid online', 'Records, rankings and notifications'],
   },
 ]
 
@@ -95,7 +97,7 @@ const QUESTIONS = [
   },
   {
     q: 'Can we start using it now?',
-    a: 'Yes. Create an account and register your organization today. Competitions and entries are next, and the first organizers help shape them: email us about your meet.',
+    a: 'Yes. Create an account and register your organization. Once we have verified it, you can set up competitions, take entries, publish start lists and post results. Email us about your meet and we will help you set it up.',
   },
 ]
 
@@ -178,7 +180,9 @@ function ResultJourney() {
 const H2 = 'text-[34px] font-extrabold italic leading-[1.02] tracking-tight sm:text-[44px]'
 const H3 = 'text-[22px] font-bold italic leading-tight'
 
-export default function Home() {
+export default async function Home() {
+  const now = new Date()
+  const { onNow, upcoming } = await loadFixtures(now)
   return (
     <>
       <SiteHeader />
@@ -216,6 +220,8 @@ export default function Home() {
           </div>
           <ResultsBoard />
         </section>
+
+        <Fixtures onNow={onNow} upcoming={upcoming} now={now} />
 
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
