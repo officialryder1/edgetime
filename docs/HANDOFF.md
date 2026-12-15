@@ -1,5 +1,7 @@
 # EdgeTime handoff (last updated 2026-12-15, relays part 2)
 
+**Session end (2026-12-15, night):** client explainer video made and sent to the owner (Remotion project outside the repo: `../edgetime-video`, MP4 in `out/`, captions in `src/Tour.tsx`, `WALKTHROUGH.md`, `CLIENT-MESSAGE.md`). **Dev still holds the video's demo data** in competition `616be094-533c-43fc-88b7-daa192e1f66a` (Benin Open 2027): the organizer account's coach athletes (Amaka Obi, Funke Adeyemi, Zainab Musa, Ngozi Eze, Efe Okoro, Chidi Nwosu), their accepted registrations and the registry athletes/entries made on accept, relay teams Lagos Sprint Academy A and Edo Track Academy with members, the women's relay heat and its approved results, and the athlete_profile Tunde Bakare. Delete once the owner no longer needs new shots (ask first). The competition banner was set to null; its storage file remains. Next TODO: bibs for relay-only runners (Participants), public board header says "Athlete" for relays, coaches editing a waiting team.
+
 **Latest (2026-12-15, entry 42):** console rows on Entries, Start lists and Results no longer collapse at laptop widths (one-line layout from 1280 px). No database change.
 
 **Latest (2026-12-15, entry 41):** relays part 2. Coaches ask to enter relay teams of their athletes on the Register page ("Relay teams"); organizers accept them under "Requests to enter". Migration `20261225000000_relay_registration` is on dev and prod (owner approved 2026-12-15).
