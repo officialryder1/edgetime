@@ -1,10 +1,11 @@
 'use server'
 
-// Bringing FinishLynx results in. Step one reads the .lif files and shows what they would change; step two saves the
+// Bringing timing results in (FinishLynx .lif or Argus .txt). Step one reads the .lif files and shows what they would change; step two saves the
 // files the official confirmed, matching them again against the start lists as they are at that moment.
 import { revalidatePath } from 'next/cache'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatMark, formatWind, STATUS_LABEL, type ResultStatus } from '@/lib/results'
+import { parseArgusTxt } from '@/lib/argus'
 import { matchLif, parseLif } from '@/lib/timing'
 import { loadTimingRaces, raceKey, type CompetitionRace } from '@/lib/timing-races'
 
@@ -39,7 +40,7 @@ function check(files: { name: string; text: string }[], races: CompetitionRace[]
   const byKey = new Map(races.map((r) => [r.key, r]))
   return files.map(({ name, text }) => {
     const empty = { fileName: name, race: null, wind: null, rows: [], warnings: [], missing: [], canSave: false }
-    const parsed = parseLif(text)
+    const parsed = /\.txt$/i.test(name) ? parseArgusTxt(text, name) : parseLif(text)
     if (!parsed.ok) return { fileName: name, text, race: null, results: [], wind: null, preview: { ...empty, problems: [parsed.message] } }
     const f = parsed.file
     const race = byKey.get(raceKey(f.event, f.round, f.heat)) ?? null
@@ -83,9 +84,9 @@ function check(files: { name: string; text: string }[], races: CompetitionRace[]
 
 async function readUploads(form: FormData) {
   const uploads = form.getAll('files').filter((v): v is File => typeof v === 'object' && v !== null && 'text' in v && v.size > 0)
-  if (uploads.length === 0) return { error: 'Choose one or more .lif files first.' }
+  if (uploads.length === 0) return { error: 'Choose one or more results files first (.lif or .txt).' }
   if (uploads.length > MAX_FILES) return { error: `Bring in at most ${MAX_FILES} files at a time.` }
-  if (uploads.some((f) => f.size > MAX_BYTES)) return { error: 'One of the files is too large to be a FinishLynx results file.' }
+  if (uploads.some((f) => f.size > MAX_BYTES)) return { error: 'One of the files is too large to be a timing results file.' }
   if (uploads.reduce((n, f) => n + f.size, 0) > MAX_TOTAL) return { error: 'These files are too large together. Bring them in a few at a time.' }
   return { files: await Promise.all(uploads.map(async (f) => ({ name: f.name.slice(0, 120), text: await f.text() }))) }
 }

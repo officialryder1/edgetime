@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 
-/** FinishLynx results in two steps: check the .lif files against the start lists, then save what checked out. */
+/** Timing results in two steps: check the .lif (FinishLynx) or .txt (Argus) files against the start lists, then save what checked out. */
 export function TimingImport({ competitionId }: { competitionId: string }) {
   const [round, setRound] = useState(0)
   return <ImportSteps key={round} competitionId={competitionId} onReset={() => setRound((n) => n + 1)} />
@@ -70,7 +70,7 @@ function ImportSteps({ competitionId, onReset }: { competitionId: string; onRese
             Choose other files
           </Button>
           {ready.length < checked.previews.length && (
-            <p className="text-sm text-muted-foreground">Files with problems are left out. Fix them in FinishLynx and bring them in again.</p>
+            <p className="text-sm text-muted-foreground">Files with problems are left out. Fix them in the timing system and bring them in again.</p>
           )}
         </div>
       </form>
@@ -82,16 +82,16 @@ function ImportSteps({ competitionId, onReset }: { competitionId: string; onRese
       <input type="hidden" name="competition_id" value={competitionId} />
       {'message' in checked && checked.message && <FormMessage tone="error">{checked.message}</FormMessage>}
       <label className="grid max-w-xl gap-2">
-        <span className="text-[15px] font-semibold">FinishLynx results files</span>
+        <span className="text-[15px] font-semibold">Results files</span>
         <input
           type="file"
           name="files"
-          accept=".lif,.LIF,text/plain"
+          accept=".lif,.LIF,.txt,.TXT,text/plain"
           multiple
           required
           className="block w-full rounded-md border border-input bg-background text-[15px] file:mr-4 file:border-0 file:border-r file:border-input file:bg-muted file:px-4 file:py-2.5 file:font-semibold file:text-night"
         />
-        <span className="text-sm text-muted-foreground">One .lif file per race, as FinishLynx saves them. Several at once is fine.</span>
+        <span className="text-sm text-muted-foreground">One file per race: .lif from FinishLynx or .txt from Argus. Several at once is fine.</span>
       </label>
       <Button type="submit" disabled={checking} className="justify-self-start">
         {checking ? 'Checking…' : 'Check the files'}

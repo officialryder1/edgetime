@@ -10,12 +10,13 @@ import { loadTimingRaces } from '@/lib/timing-races'
 export const metadata: Metadata = { title: 'Timing — EdgeTime' }
 
 const DOWNLOADS = [
-  { file: 'lynx.evt', what: 'Races and who is in each, with lanes' },
-  { file: 'lynx.ppl', what: 'Athletes by bib number' },
-  { file: 'lynx.sch', what: 'Running order of the races' },
+  { file: 'lynx.evt', what: 'FinishLynx: races and who is in each, with lanes' },
+  { file: 'lynx.ppl', what: 'FinishLynx: athletes by bib number' },
+  { file: 'lynx.sch', what: 'FinishLynx: running order of the races' },
+  { file: 'argus-start-lists.zip', what: 'Argus: one .par start list per race' },
 ] as const
 
-/** Start lists out to FinishLynx and results back in, for the people running the competition. */
+/** Start lists out to FinishLynx or Argus and results back in, for the people running the competition. */
 export default async function TimingPage({ params }: PageProps<'/competitions/[id]/timing'>) {
   const { id } = await params
   const { supabase, competition: c, org, canManage } = await loadCompetition(id, `/competitions/${id}/timing`)
@@ -34,11 +35,11 @@ export default async function TimingPage({ params }: PageProps<'/competitions/[i
 
       <section aria-labelledby="send" className="mt-10">
         <h2 id="send" className="font-display text-2xl font-bold text-night">
-          Send start lists to FinishLynx
+          Send start lists to the timing system
         </h2>
         <p className="mt-2 max-w-[65ch] text-muted-foreground">
-          Save these three files into the folder FinishLynx reads its event files from, then open the races there. Download them again
-          whenever a start list changes; each race keeps its numbers.
+          FinishLynx: save the three lynx files into the folder it reads its event files from. Argus: unzip the start lists into its
+          start list folder (parfilesdir). Download again whenever a start list changes; each race keeps its numbers.
         </p>
 
         {races.length === 0 ? (
@@ -51,7 +52,7 @@ export default async function TimingPage({ params }: PageProps<'/competitions/[i
           </p>
         ) : (
           <>
-            <ul className="mt-6 grid gap-3 sm:grid-cols-3">
+            <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {DOWNLOADS.map((d) => (
                 <li key={d.file}>
                   <a
@@ -67,7 +68,7 @@ export default async function TimingPage({ params }: PageProps<'/competitions/[i
             </ul>
             {withoutBib > 0 && (
               <p className="mt-4 max-w-[65ch] text-[15px] text-amber-800">
-                {withoutBib === 1 ? 'One athlete has' : `${withoutBib} athletes have`} no bib number. FinishLynx gets no ID for them, so
+                {withoutBib === 1 ? 'One athlete has' : `${withoutBib} athletes have`} no bib number. The timing system gets no ID for them, so
                 their results can only come back by lane, and not at all in races without lanes. Give bibs on the Participants page.
               </p>
             )}
@@ -77,7 +78,7 @@ export default async function TimingPage({ params }: PageProps<'/competitions/[i
                 Race numbers ({races.length} {races.length === 1 ? 'race' : 'races'})
               </summary>
               <p className="mt-2 max-w-[65ch] text-sm text-muted-foreground">
-                FinishLynx knows each race by event, round and heat. Round numbers are fixed: heats 1, quarterfinals 2, semifinals 3,
+                The timing system knows each race by event, round and heat. Round numbers are fixed: heats 1, quarterfinals 2, semifinals 3,
                 final 4, final B 5.
               </p>
               <table className="mt-3 w-full max-w-3xl text-[15px]">
@@ -114,7 +115,7 @@ export default async function TimingPage({ params }: PageProps<'/competitions/[i
           Bring in results
         </h2>
         <p className="mt-2 mb-6 max-w-[65ch] text-muted-foreground">
-          Choose the .lif files FinishLynx saved. You see every result before anything is saved, and saved results stay provisional until
+          Choose the .lif files FinishLynx saved or the .txt files Argus saved (resfilesdir). You see every result before anything is saved, and saved results stay provisional until
           they are approved.
         </p>
         <TimingImport competitionId={c.id} />
