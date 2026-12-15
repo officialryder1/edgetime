@@ -3,7 +3,7 @@ import { readOnboarding } from '@/lib/athlete-profile'
 
 const form = (over: Record<string, string> = {}) => {
   const f = new FormData()
-  const base = { first_name: ' Ada ', last_name: 'Okon', dob_day: '14', dob_month: '5', dob_year: '2008', sex: 'female', club: '' }
+  const base = { first_name: ' Ada ', last_name: 'Okon', dob_day: '14', dob_month: '5', dob_year: '2008', sex: 'female', club: '', country: 'ng' }
   Object.entries({ ...base, ...over }).forEach(([k, v]) => f.set(k, v))
   return f
 }
@@ -12,7 +12,7 @@ const today = new Date('2026-12-15T12:00:00Z')
 describe('onboarding form', () => {
   it('gives the row to save', () => {
     const r = readOnboarding(form({ club: '  Lagos   Striders ' }), today)
-    expect(r.ok && r.row).toEqual({ first_name: 'Ada', last_name: 'Okon', date_of_birth: '2008-05-14', sex: 'female', club: 'Lagos Striders' })
+    expect(r.ok && r.row).toEqual({ first_name: 'Ada', last_name: 'Okon', date_of_birth: '2008-05-14', sex: 'female', club: 'Lagos Striders', country_code: 'NG' })
   })
 
   it('keeps an empty club as none', () => {
@@ -40,5 +40,10 @@ describe('onboarding form', () => {
     if (r.ok) return
     expect(r.fieldErrors.first_name).toBe('Enter this name.')
     expect(r.fieldErrors.sex).toBe('Choose one.')
+  })
+
+  it('needs a country it knows', () => {
+    const r = readOnboarding(form({ country: 'XX' }), today)
+    expect(r.ok ? 'ok' : r.fieldErrors.country).toBe('Choose a country.')
   })
 })

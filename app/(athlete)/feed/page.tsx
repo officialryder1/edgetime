@@ -12,7 +12,13 @@ export default async function FeedPage() {
   const { onNow, upcoming } = await loadFixtures(now, 30)
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
-      <PageHeading title="Competitions coming up">Open one to see its events, start lists and results.</PageHeading>
+      <PageHeading title="Competitions coming up">
+        Open one to see its events, start lists and results. Coaching athletes?{' '}
+        <Link href="/my-athletes" className="font-semibold text-sprint-deep underline-offset-4 hover:underline">
+          Add them to My athletes
+        </Link>{' '}
+        and enter them yourself.
+      </PageHeading>
       <div className="mt-8">
         {onNow.length === 0 && upcoming.length === 0 ? (
           <p className="max-w-[60ch] text-muted-foreground">

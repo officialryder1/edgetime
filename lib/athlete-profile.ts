@@ -1,5 +1,7 @@
-// Reading the onboarding form: names, date of birth from three selects, sex and an optional club or school.
+// Reading an athlete's details (onboarding, and the athletes a coach adds): names, date of birth from three selects,
+// sex, an optional club or school, and the country they represent.
 import type { FieldErrors } from '@/lib/auth/validation'
+import { COUNTRY_CODE_SET } from '@/lib/orgs'
 
 export const NAME_MAX = 60
 export const CLUB_MAX = 100
@@ -12,6 +14,7 @@ export type OnboardingValues = {
   dob_year: string
   sex: string
   club: string
+  country: string
 }
 
 const get = (form: FormData, key: string) => {
@@ -29,6 +32,7 @@ export function readOnboarding(form: FormData, today = new Date()) {
     dob_year: get(form, 'dob_year'),
     sex: get(form, 'sex'),
     club: get(form, 'club'),
+    country: get(form, 'country').toUpperCase(),
   }
   const name = (v: string) => (!v ? 'Enter this name.' : v.length > NAME_MAX ? `Use at most ${NAME_MAX} characters.` : undefined)
   const [d, m, y] = [values.dob_day, values.dob_month, values.dob_year].map(Number)
@@ -49,6 +53,7 @@ export function readOnboarding(form: FormData, today = new Date()) {
     dob,
     sex: values.sex === 'female' || values.sex === 'male' ? undefined : 'Choose one.',
     club: values.club.length > CLUB_MAX ? `Use at most ${CLUB_MAX} characters.` : undefined,
+    country: COUNTRY_CODE_SET.has(values.country) ? undefined : 'Choose a country.',
   }
   if (Object.values(fieldErrors).some(Boolean)) return { ok: false as const, fieldErrors, values }
   return {
@@ -60,6 +65,7 @@ export function readOnboarding(form: FormData, today = new Date()) {
       date_of_birth: date.toISOString().slice(0, 10),
       sex: values.sex as 'female' | 'male',
       club: values.club || null,
+      country_code: values.country,
     },
   }
 }

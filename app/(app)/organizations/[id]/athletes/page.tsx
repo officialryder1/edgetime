@@ -4,6 +4,7 @@ import { AthleteForm, ClubForm } from '@/components/athletes/athlete-forms'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
+import { Flag } from '@/components/ui/flag'
 import { FormMessage } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -39,7 +40,7 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
 
   let athleteQuery = supabase
     .from('athletes')
-    .select('id, first_name, last_name, sex, date_of_birth, club_id', { count: 'exact' })
+    .select('id, first_name, last_name, sex, date_of_birth, club_id, country_code', { count: 'exact' })
     .eq('organization_id', org.id)
     .order('last_name')
     .order('first_name')
@@ -131,7 +132,10 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
                     href={`/organizations/${org.id}/athletes/${a.id}`}
                     className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-0.5 px-1 py-3 transition-colors hover:bg-ice/50 sm:grid-cols-[minmax(0,1fr)_6rem_9rem_minmax(0,10rem)]"
                   >
-                    <span className="truncate font-semibold text-night">{listName(a.first_name, a.last_name)}</span>
+                    <span className="flex min-w-0 items-center gap-2 font-semibold text-night">
+                      <Flag code={a.country_code} />
+                      <span className="truncate">{listName(a.first_name, a.last_name)}</span>
+                    </span>
                     <span className="text-[15px] text-muted-foreground sm:text-night">{ATHLETE_SEX_LABEL[a.sex]}</span>
                     <span className="text-[15px] tabular-nums text-muted-foreground">
                       {a.date_of_birth ? formatBirth(a.date_of_birth) : 'No birth date'}

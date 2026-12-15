@@ -1,0 +1,35 @@
+// Competition banners: image files in the public Storage bucket competition-banners, one folder per competition.
+import { publicEnv } from '@/lib/env'
+
+export const BANNER_BUCKET = 'competition-banners'
+export const BANNER_MAX_BYTES = 2 * 1024 * 1024
+
+const KINDS = [
+  { ext: 'jpg', type: 'image/jpeg', starts: [0xff, 0xd8, 0xff] },
+  { ext: 'png', type: 'image/png', starts: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
+] as const
+
+/** Why a banner was refused, by the code the upload passes back to the page. */
+export const BANNER_ERRORS = {
+  empty: 'Choose an image file.',
+  size: 'Use an image of at most 2 MB.',
+  type: 'Use a JPEG, PNG or WebP image.',
+  upload: 'The banner could not be uploaded. Try again.',
+  denied: 'Only the organization’s admins and this competition’s managers can change the banner.',
+} as const
+export type BannerError = keyof typeof BANNER_ERRORS
+
+/** What the file really is, from its first bytes (the browser's stated type is not trusted), or why it is refused. */
+export function checkBanner(bytes: Uint8Array): { ok: true; ext: string; type: string } | { ok: false; error: BannerError } {
+  if (bytes.length === 0) return { ok: false, error: 'empty' }
+  if (bytes.length > BANNER_MAX_BYTES) return { ok: false, error: 'size' }
+  for (const k of KINDS) if (k.starts.every((b, i) => bytes[i] === b)) return { ok: true, ext: k.ext, type: k.type }
+  // WebP: "RIFF", four bytes of size, then "WEBP".
+  const ascii = (from: number, to: number) => String.fromCharCode(...bytes.slice(from, to))
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return { ok: true, ext: 'webp', type: 'image/webp' }
+  return { ok: false, error: 'type' }
+}
+
+export function bannerUrl(path: string): string {
+  return `${publicEnv.supabaseUrl()}/storage/v1/object/public/${BANNER_BUCKET}/${path}`
+}

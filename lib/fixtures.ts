@@ -11,9 +11,11 @@ export type Fixture = {
   timeZone: string
   place: string
   organization: string | null
+  countryCode: string
+  bannerPath: string | null
 }
 
-const COLUMNS = 'id, name, status, starts_at, ends_at, timezone, venue_name, city, organizations(name)'
+const COLUMNS = 'id, name, status, starts_at, ends_at, timezone, venue_name, city, country_code, banner_path, organizations(name)'
 
 type Row = {
   id: string
@@ -24,6 +26,8 @@ type Row = {
   timezone: string
   venue_name: string | null
   city: string | null
+  country_code: string
+  banner_path: string | null
   organizations: { name: string } | null
 }
 
@@ -37,6 +41,8 @@ function toFixture(r: Row): Fixture {
     timeZone: r.timezone,
     place: [r.venue_name, r.city].filter(Boolean).join(', '),
     organization: r.organizations?.name ?? null,
+    countryCode: r.country_code,
+    bannerPath: r.banner_path,
   }
 }
 

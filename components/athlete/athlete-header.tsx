@@ -14,7 +14,10 @@ export function AthleteHeader({ name }: { name: string }) {
           <Link href="/feed" className={item}>
             Feed
           </Link>
-          <Link href="/results" className={`hidden sm:inline-block ${item}`}>
+          <Link href="/my-athletes" className={`hidden md:inline-block ${item}`}>
+            My athletes
+          </Link>
+          <Link href="/results" className={`hidden lg:inline-block ${item}`}>
             Results
           </Link>
           <Link href="/profile" className={`sm:max-w-[12rem] sm:truncate ${item}`}>

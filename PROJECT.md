@@ -71,6 +71,7 @@ Each phase ends with: working deployed increment, passing CI (including `npm aud
 ## 6. Technical context (current state)
 
 - **Chosen stack:** Next.js + **Supabase** (Postgres, Auth, Storage, Realtime, Edge Functions) + **shadcn/ui** on Tailwind v4. See `docs/DATABASE.md` and `docs/DESIGN.md`.
+- **Images and flags (2026-12-15):** competition banners in the public Supabase Storage bucket `competition-banners`, served through next/image; country flags are SVG files in `public/flags` copied from flag-icons 7.6.0 (MIT), not a package. Coaches, parents and schools enter their own athletes from `/my-athletes` (see `docs/HANDOFF.md`).
 - **Stack today:** Next.js 16.5.1 (App Router, JavaScript), React 19.3.1, exact-pinned dependencies, **static export** (`output: 'export'` in `next.config.mjs`) producing `out/`.
 - **Repo:** https://github.com/officialryder1/edgetime (branch `main`). CI: `.github/workflows/security-audit.yml` runs `npm ci`, `npm audit --audit-level=moderate`, `npm run build` on push, PR and daily. Dependabot is enabled.
 - **Live site:** https://edgetime.ng (Hostinger). Currently a one-page marketing landing page.

@@ -7,6 +7,7 @@ import { BibAllocationForm, BibEditor } from '@/components/competitions/entry-fo
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
+import { Flag } from '@/components/ui/flag'
 import { FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { ATHLETE_SEX_LABEL, listName, type AthleteSex } from '@/lib/athletes'
@@ -24,6 +25,7 @@ type Participant = {
   id: string
   name: string
   lastName: string
+  countryCode: string | null
   sex: AthleteSex
   club: string | null
   clubId: string | null
@@ -40,7 +42,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
     supabase
       .from('entries')
       .select(
-        'status, athlete_id, competition_event_id, athletes(first_name, last_name, sex, club_id, clubs(name, short_name)), competition_events(sex, age_groups(name, sort_order), event_definitions(name, category, sort_order))',
+        'status, athlete_id, competition_event_id, athletes(first_name, last_name, sex, club_id, country_code, clubs(name, short_name)), competition_events(sex, age_groups(name, sort_order), event_definitions(name, category, sort_order))',
       )
       .eq('competition_id', c.id),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
@@ -56,6 +58,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
       id: e.athlete_id,
       name: listName(a.first_name, a.last_name),
       lastName: a.last_name,
+      countryCode: a.country_code,
       sex: a.sex,
       club: a.clubs?.name ?? null,
       clubId: a.club_id,
@@ -227,7 +230,10 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
                   <li key={p.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-1 py-3 sm:grid-cols-[9.5rem_minmax(0,16rem)_minmax(0,1fr)]">
                     <BibEditor competitionId={c.id} athleteId={p.id} number={p.bib} label={p.name} />
                     <span className="min-w-0 pt-1.5">
-                      <span className="block truncate font-semibold text-night">{p.name}</span>
+                      <span className="flex items-center gap-2 font-semibold text-night">
+                        <Flag code={p.countryCode} />
+                        <span className="truncate">{p.name}</span>
+                      </span>
                       <span className="block truncate text-[15px] text-muted-foreground">
                         {ATHLETE_SEX_LABEL[p.sex]}
                         {p.club ? `, ${p.club}` : ''}

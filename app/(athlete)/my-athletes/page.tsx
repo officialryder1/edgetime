@@ -1,0 +1,118 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { PageHeading } from '@/components/site/page-heading'
+import { ConfirmAction } from '@/components/ui/confirm-action'
+import { FormMessage } from '@/components/ui/field'
+import { Flag } from '@/components/ui/flag'
+import { requireViewer } from '@/lib/auth/session'
+import { safeNextPath } from '@/lib/auth/validation'
+import { countryOptions } from '@/lib/orgs'
+import { removeManagedAthlete } from './actions'
+import { ManagedAthleteForm } from './managed-athlete-form'
+
+export const metadata: Metadata = { title: 'My athletes — EdgeTime' }
+
+const EMPTY = { first_name: '', last_name: '', dob_day: '', dob_month: '', dob_year: '', sex: '', club: '', country: 'NG' }
+
+/** Coaches, parents and schools keep the athletes they enter here, once, and enter them into any competition. */
+export default async function MyAthletesPage({ searchParams }: PageProps<'/my-athletes'>) {
+  const [{ supabase, user }, query] = await Promise.all([requireViewer('/my-athletes'), searchParams])
+  const { data } = await supabase
+    .from('managed_athletes')
+    .select('id, first_name, last_name, sex, date_of_birth, club, country_code')
+    .eq('manager_id', user.id)
+    .order('last_name')
+    .order('first_name')
+  const athletes = data ?? []
+  const next = safeNextPath(query.next)
+  const backToRegistration = next.startsWith('/register/') ? next : ''
+
+  const notice = query.added
+    ? 'Athlete added.'
+    : query.saved
+      ? 'Changes saved.'
+      : query.removed
+        ? 'Athlete removed.'
+        : null
+
+  return (
+    <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
+      {(notice || query.error) && (
+        <div className="mb-8">
+          {query.error ? (
+            <FormMessage tone="error">This athlete has been entered in a competition, so they stay on your list.</FormMessage>
+          ) : (
+            <FormMessage tone="success">
+              {notice}
+              {backToRegistration && (
+                <>
+                  {' '}
+                  <Link href={backToRegistration} className="font-semibold underline underline-offset-4">
+                    Back to registration
+                  </Link>
+                </>
+              )}
+            </FormMessage>
+          )}
+        </div>
+      )}
+      <PageHeading title="My athletes">
+        Coaches, parents and schools: add each athlete once, then enter them into any competition from its Register button.
+      </PageHeading>
+
+      <section aria-labelledby="list" className="mt-10">
+        <h2 id="list" className="flex items-baseline justify-between border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
+          On your list
+          <span className="text-[15px] font-semibold not-italic text-muted-foreground tabular-nums">{athletes.length}</span>
+        </h2>
+        {athletes.length === 0 ? (
+          <p className="mt-4 max-w-[60ch] text-[17px] text-muted-foreground">No athletes yet. Add the first one below.</p>
+        ) : (
+          <ul className="divide-y divide-border border-b border-border">
+            {athletes.map((a) => (
+              <li key={a.id} className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 font-semibold text-night">
+                    <Flag code={a.country_code} />
+                    {a.first_name} {a.last_name}
+                  </span>
+                  <span className="block text-[15px] text-muted-foreground">
+                    {a.sex === 'female' ? 'Women' : 'Men'}, born {a.date_of_birth.slice(0, 4)}
+                    {a.club && `, ${a.club}`}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1">
+                  <Link
+                    href={`/my-athletes/${a.id}`}
+                    aria-label={`Edit ${a.first_name} ${a.last_name}`}
+                    className="rounded-md px-3 py-2 text-[15px] font-semibold text-sprint-deep hover:bg-ice"
+                  >
+                    Edit
+                  </Link>
+                  <ConfirmAction
+                    action={removeManagedAthlete}
+                    fields={{ id: a.id }}
+                    label="Remove"
+                    question="Remove from your list?"
+                    confirmLabel="Remove"
+                    pendingLabel="Removing…"
+                    summary={`${a.first_name} ${a.last_name}`}
+                  />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="add" className="mt-12">
+        <h2 id="add" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
+          Add an athlete
+        </h2>
+        <div className="mt-6">
+          <ManagedAthleteForm values={EMPTY} countries={countryOptions()} next={backToRegistration || undefined} />
+        </div>
+      </section>
+    </main>
+  )
+}

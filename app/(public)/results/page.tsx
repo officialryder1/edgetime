@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: 'Start lists and results of athletics competitions run on EdgeTime, live on the day.',
 }
 
-const COLUMNS = 'id, name, status, starts_at, ends_at, timezone, venue_name, city'
+const COLUMNS = 'id, name, status, starts_at, ends_at, timezone, venue_name, city, country_code, banner_path'
 
 export default async function ResultsIndexPage() {
   const supabase = await createClient()

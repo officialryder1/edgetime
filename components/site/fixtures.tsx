@@ -1,4 +1,7 @@
+import Image from 'next/image'
 import Link from 'next/link'
+import { Flag } from '@/components/ui/flag'
+import { bannerUrl } from '@/lib/banners'
 import { dateSpan, dayOf } from '@/lib/fixture-dates'
 import type { Fixture } from '@/lib/fixtures'
 
@@ -32,8 +35,14 @@ export function Fixtures({ onNow, upcoming, now, bare = false }: { onNow: Fixtur
                 <li key={f.id}>
                   <Link
                     href={`/results/${f.id}`}
-                    className="group grid gap-x-6 gap-y-3 rounded-lg bg-night px-5 py-5 text-line transition-colors hover:bg-[#13304b] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6"
+                    className="group relative isolate grid gap-x-6 gap-y-3 overflow-hidden rounded-lg bg-night px-5 py-5 text-line transition-colors hover:bg-[#13304b] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6"
                   >
+                    {f.bannerPath && (
+                      <>
+                        <Image src={bannerUrl(f.bannerPath)} alt="" fill sizes="(min-width: 1152px) 1088px, 100vw" className="-z-20 object-cover" />
+                        <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-night via-night/85 to-night/40" />
+                      </>
+                    )}
                     <span className="min-w-0">
                       <span className="flex items-center gap-2 text-[14px] font-bold text-amber">
                         <span aria-hidden="true" className="size-2 rounded-full bg-amber" />
@@ -42,8 +51,9 @@ export function Fixtures({ onNow, upcoming, now, bare = false }: { onNow: Fixtur
                         </span>
                       </span>
                       <span className="mt-1.5 block text-[24px] font-bold italic leading-tight sm:text-[28px]">{f.name}</span>
-                      <span className="mt-1 block text-[15px] text-line/65">
-                        {[f.place, f.organization && `organized by ${f.organization}`].filter(Boolean).join(', ')}
+                      <span className="mt-1 flex items-center gap-2 text-[15px] text-line/70">
+                        <Flag code={f.countryCode} className="shadow-[0_0_0_1px_rgb(255_255_255/0.3)]" />
+                        <span>{[f.place, f.organization && `organized by ${f.organization}`].filter(Boolean).join(', ')}</span>
                       </span>
                     </span>
                     <span className="justify-self-start rounded-md border border-line/30 px-4 py-2 text-[15px] font-semibold group-hover:border-amber group-hover:text-amber sm:justify-self-end">
@@ -62,19 +72,30 @@ export function Fixtures({ onNow, upcoming, now, bare = false }: { onNow: Fixtur
             <ul className="mt-3 grid border-t border-border md:grid-cols-2 md:gap-x-10">
               {upcoming.map((f) => (
                 <li key={f.id} className="border-b border-border">
-                  <Link href={`/results/${f.id}`} className="group grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 py-4 hover:bg-ice/50">
+                  <Link
+                    href={`/results/${f.id}`}
+                    className="group grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-4 py-4 hover:bg-ice/50"
+                  >
                     <span className="grid justify-items-center leading-none" aria-hidden="true">
                       <span className="font-display text-[32px] font-bold tabular-nums text-night">{day(f)}</span>
                       <span className="mt-1 text-[13px] font-semibold text-muted-foreground">{month(f)}</span>
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate font-semibold text-night group-hover:text-sprint-deep">{f.name}</span>
-                      <span className="block truncate text-[15px] text-muted-foreground">
-                        {dateSpan(f)}
-                        {f.place && `, ${f.place}`}
+                      <span className="flex items-center gap-1.5 text-[15px] text-muted-foreground">
+                        <Flag code={f.countryCode} />
+                        <span className="truncate">
+                          {dateSpan(f)}
+                          {f.place && `, ${f.place}`}
+                        </span>
                       </span>
                       {f.status === 'cancelled' && <span className="block text-[15px] font-semibold text-destructive">Cancelled</span>}
                     </span>
+                    {f.bannerPath ? (
+                      <Image src={bannerUrl(f.bannerPath)} alt="" width={64} height={64} className="aspect-square w-14 rounded-md object-cover sm:w-16" />
+                    ) : (
+                      <span aria-hidden="true" />
+                    )}
                   </Link>
                 </li>
               ))}

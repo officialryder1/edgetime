@@ -59,6 +59,7 @@ export type Database = {
       athlete_profiles: {
         Row: {
           club: string | null
+          country_code: string
           created_at: string
           date_of_birth: string
           first_name: string
@@ -72,6 +73,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           club?: string | null
+          country_code?: string
           created_at?: string
           date_of_birth: string
           first_name: string
@@ -84,6 +86,7 @@ export type Database = {
         }
         Update: {
           club?: string | null
+          country_code?: string
           created_at?: string
           date_of_birth?: string
           first_name?: string
@@ -106,6 +109,7 @@ export type Database = {
           first_name: string
           id: string
           last_name: string
+          managed_athlete_id: string | null
           organization_id: string
           sex: Database["public"]["Enums"]["athlete_sex"]
           updated_at: string
@@ -121,6 +125,7 @@ export type Database = {
           first_name: string
           id?: string
           last_name: string
+          managed_athlete_id?: string | null
           organization_id: string
           sex: Database["public"]["Enums"]["athlete_sex"]
           updated_at?: string
@@ -135,12 +140,20 @@ export type Database = {
           first_name?: string
           id?: string
           last_name?: string
+          managed_athlete_id?: string | null
           organization_id?: string
           sex?: Database["public"]["Enums"]["athlete_sex"]
           updated_at?: string
           user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "athletes_managed_athlete_id_fkey"
+            columns: ["managed_athlete_id"]
+            isOneToOne: false
+            referencedRelation: "managed_athletes"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "athletes_club_same_org"
             columns: ["organization_id", "club_id"]
@@ -464,6 +477,7 @@ export type Database = {
       competitions: {
         Row: {
           about: string | null
+          banner_path: string | null
           city: string | null
           contact_email: string | null
           contact_phone: string | null
@@ -490,6 +504,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           about?: string | null
+          banner_path?: string | null
           city?: string | null
           contact_email?: string | null
           contact_phone?: string | null
@@ -515,6 +530,7 @@ export type Database = {
         }
         Update: {
           about?: string | null
+          banner_path?: string | null
           city?: string | null
           contact_email?: string | null
           contact_phone?: string | null
@@ -765,6 +781,46 @@ export type Database = {
           },
         ]
       }
+      managed_athletes: {
+        Row: {
+          club: string | null
+          country_code: string
+          created_at: string
+          date_of_birth: string
+          first_name: string
+          id: string
+          last_name: string
+          manager_id: string
+          sex: Database["public"]["Enums"]["athlete_sex"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          club?: string | null
+          country_code?: string
+          created_at?: string
+          date_of_birth: string
+          first_name: string
+          id?: string
+          last_name: string
+          manager_id?: string
+          sex: Database["public"]["Enums"]["athlete_sex"]
+          updated_at?: string
+        }
+        Update: {
+          club?: string | null
+          country_code?: string
+          created_at?: string
+          date_of_birth?: string
+          first_name?: string
+          id?: string
+          last_name?: string
+          manager_id?: string
+          sex?: Database["public"]["Enums"]["athlete_sex"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       organizations: {
         Row: {
           country_code: string
@@ -846,6 +902,7 @@ export type Database = {
           decided_by: string | null
           entry_id: string | null
           id: string
+          managed_athlete_id: string | null
           note: string | null
           status: Database["public"]["Enums"]["registration_status"]
           updated_at: string
@@ -859,6 +916,7 @@ export type Database = {
           decided_by?: string | null
           entry_id?: string | null
           id?: string
+          managed_athlete_id?: string | null
           note?: string | null
           status?: Database["public"]["Enums"]["registration_status"]
           updated_at?: string
@@ -871,12 +929,20 @@ export type Database = {
           decided_by?: string | null
           entry_id?: string | null
           id?: string
+          managed_athlete_id?: string | null
           note?: string | null
           status?: Database["public"]["Enums"]["registration_status"]
           updated_at?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "registrations_managed_athlete_id_fkey"
+            columns: ["managed_athlete_id"]
+            isOneToOne: false
+            referencedRelation: "managed_athletes"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "registrations_competition_id_fkey"
             columns: ["competition_id"]
@@ -1117,7 +1183,7 @@ export type Database = {
         Returns: { event_round_id: string; heats: number; started: number; official: number }[]
       }
       register_for_events: {
-        Args: { p_competition: string; p_events: string[] }
+        Args: { p_competition: string; p_events: string[]; p_athlete?: string }
         Returns: number
       }
       save_heat_results: {

@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { RoundPicker } from '@/components/competitions/round-picker'
 import { HeatBoard } from '@/components/results/heat-board'
 import { buttonVariants } from '@/components/ui/button'
+import { Flag } from '@/components/ui/flag'
 import { LiveRefresh } from '@/components/ui/live-refresh'
+import { bannerUrl } from '@/lib/banners'
 import { formatCompetitionDay, formatCompetitionTime, zoneName } from '@/lib/competitions'
 import { ROUND_LABEL, advanceRule, roundAdvances } from '@/lib/events'
 import { buildBoard, roundState } from '@/lib/results-board'
@@ -21,7 +24,7 @@ const loadPublicCompetition = cache(async (id: string) => {
   const supabase = await createClient()
   const { data } = await supabase
     .from('competitions')
-    .select('id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, published_at, organizations(name)')
+    .select('id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, country_code, banner_path, published_at, organizations(name)')
     .eq('id', id)
     .maybeSingle()
   return data ? { supabase, competition: data } : null
@@ -125,10 +128,16 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
           All results
         </Link>
       </p>
+      {c.banner_path && (
+        <div className="relative mt-4 aspect-[2/1] overflow-hidden rounded-lg bg-night sm:aspect-[3/1]">
+          <Image src={bannerUrl(c.banner_path)} alt="" fill priority sizes="(min-width: 1152px) 1088px, 100vw" className="object-cover" />
+        </div>
+      )}
       <h1 className="mt-3 max-w-[30ch] text-[36px] font-extrabold italic leading-[1.02] tracking-tight text-balance sm:text-[48px]">
         {c.name}
       </h1>
       <p className="mt-3 text-[17px] text-muted-foreground">
+        <Flag code={c.country_code} className="mr-2" />
         {days === lastDay ? days : `${days} to ${lastDay}`}
         {place && `, ${place}`}. Organized by {c.organizations?.name ?? 'an EdgeTime organization'}.
       </p>

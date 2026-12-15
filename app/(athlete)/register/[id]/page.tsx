@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
+import { Flag } from '@/components/ui/flag'
 import { eligibility } from '@/lib/athletes'
 import { requireViewer } from '@/lib/auth/session'
 import { formatCompetitionDay, formatCompetitionTime, utcToLocal, zoneName } from '@/lib/competitions'
@@ -22,26 +23,40 @@ const STATUS = {
   declined: { text: 'Declined', tone: 'bg-destructive/5 text-destructive' },
 } as const
 
-/** An athlete asks to enter the events of a competition that fit them, and sees what the organizer decided. */
+/**
+ * An athlete asks to enter the events of a competition that fit them, and sees what the organizer decided.
+ * A coach does the same for each of their athletes (?for=<athlete>), one athlete at a time.
+ */
 export default async function RegisterPage({ params, searchParams }: PageProps<'/register/[id]'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
   if (!UUID.test(id)) notFound()
   const { supabase, user } = await requireViewer(`/register/${id}`)
+  const forId = typeof query.for === 'string' && UUID.test(query.for) ? query.for : null
+  const requestsOf = supabase
+    .from('registrations')
+    .select('id, competition_event_id, status, note')
+    .eq('competition_id', id)
+    .eq('user_id', user.id)
 
-  const [{ data: c }, { data: me }, { data: eventRows }, { data: requests }] = await Promise.all([
+  const [{ data: c }, { data: me }, { data: eventRows }, { data: requests }, { data: mine }] = await Promise.all([
     supabase
       .from('competitions')
       .select('id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, organizations(name)')
       .eq('id', id)
       .maybeSingle(),
-    supabase.from('athlete_profiles').select('first_name, last_name, sex, date_of_birth').eq('user_id', user.id).maybeSingle(),
+    supabase.from('athlete_profiles').select('first_name, last_name, sex, date_of_birth, country_code').eq('user_id', user.id).maybeSingle(),
     supabase
       .from('competition_events')
       .select('id, sex, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order)')
       .eq('competition_id', id),
-    supabase.from('registrations').select('id, competition_event_id, status, note').eq('competition_id', id).eq('user_id', user.id),
+    forId ? requestsOf.eq('managed_athlete_id', forId) : requestsOf.is('managed_athlete_id', null),
+    supabase.from('managed_athletes').select('id, first_name, last_name, sex, date_of_birth, country_code').eq('manager_id', user.id).order('last_name'),
   ])
   if (!c || c.status === 'draft' || !me) notFound()
+  const athletes = mine ?? []
+  const chosen = forId ? athletes.find((a) => a.id === forId) : me
+  if (!chosen) notFound()
+  const own = !forId
 
   const tz = c.timezone
   const year = Number(utcToLocal(c.starts_at, tz).date.slice(0, 4))
@@ -55,7 +70,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
       (e) =>
         requestOf.has(e.id) ||
         eligibility(
-          { sex: me.sex, dateOfBirth: me.date_of_birth },
+          { sex: chosen.sex, dateOfBirth: chosen.date_of_birth },
           {
             sex: e.sex,
             isRelay: e.def.category === 'relay',
@@ -82,7 +97,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
       : query.withdrawn
         ? { tone: 'success' as const, text: 'Request withdrawn.' }
         : Number.isInteger(sent) && query.sent !== undefined
-          ? { tone: 'success' as const, text: sent === 0 ? 'You had already asked for those events.' : `Request sent for ${sent} ${sent === 1 ? 'event' : 'events'}. The organizer will accept or decline it.` }
+          ? { tone: 'success' as const, text: sent === 0 ? 'Those events were already asked for.' : `Request sent for ${sent} ${sent === 1 ? 'event' : 'events'}. The organizer will accept or decline it.` }
           : null
 
   const days = formatCompetitionDay(c.starts_at, tz)
@@ -118,23 +133,55 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
         <h2 id="you" className="border-b-2 border-sprint pb-2 text-[20px] font-bold italic text-night">
           Entering as
         </h2>
-        <p className="mt-3 text-[17px] text-night">
+        {athletes.length > 0 && (
+          <ul aria-label="Who to enter" className="mt-4 flex flex-wrap gap-2">
+            {[{ id: null, first_name: 'Myself', last_name: '', country_code: me.country_code }, ...athletes].map((a) => {
+              const current = (a.id ?? null) === forId
+              return (
+                <li key={a.id ?? 'me'}>
+                  <Link
+                    href={a.id ? `/register/${c.id}?for=${a.id}` : `/register/${c.id}`}
+                    aria-current={current ? 'page' : undefined}
+                    className={cn(
+                      'flex h-11 items-center gap-2 rounded-md border px-3 text-[16px] text-night',
+                      current ? 'border-sprint-deep bg-ice font-semibold' : 'border-input bg-line hover:border-sprint-deep',
+                    )}
+                  >
+                    <Flag code={a.country_code} />
+                    {a.first_name} {a.last_name}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <p className="mt-4 text-[17px] text-night">
+          <Flag code={chosen.country_code} className="mr-2" />
           <span className="font-semibold">
-            {me.first_name} {me.last_name}
+            {chosen.first_name} {chosen.last_name}
           </span>
-          , {me.sex === 'female' ? 'women’s' : 'men’s'} events, {year - Number(me.date_of_birth.slice(0, 4))} on 31 December {year}.
+          , {chosen.sex === 'female' ? 'women’s' : 'men’s'} events, {year - Number(chosen.date_of_birth.slice(0, 4))} on 31 December {year}.
         </p>
-        <p className="mt-1 text-[15px] text-muted-foreground">
-          Only events that fit you are listed. Your name, date of birth and events category are locked once you ask to enter.
+        <p className="mt-1 max-w-[65ch] text-[15px] text-muted-foreground">
+          {own
+            ? 'Only events that fit you are listed. Your name, date of birth and events category are locked once you ask to enter.'
+            : 'Only events that fit this athlete are listed. Their name, date of birth and events category are locked once you ask to enter.'}{' '}
+          <Link href={`/my-athletes?next=/register/${c.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+            {athletes.length > 0 ? 'Add another athlete' : 'Entering athletes you coach? Add them first'}
+          </Link>
+          .
         </p>
       </section>
 
       <form action={requestEntries} className="mt-10">
         <input type="hidden" name="competition_id" value={c.id} />
+        {forId && <input type="hidden" name="athlete" value={forId} />}
         <fieldset>
           <legend className="w-full border-b-2 border-sprint pb-2 text-[20px] font-bold italic text-night">Events</legend>
           {events.length === 0 ? (
-            <p className="mt-4 max-w-[60ch] text-[17px] text-muted-foreground">No events in this competition fit your age and category.</p>
+            <p className="mt-4 max-w-[60ch] text-[17px] text-muted-foreground">
+              No events in this competition fit {own ? 'your' : 'this athlete’s'} age and category.
+            </p>
           ) : (
             <ul className="divide-y divide-border border-b border-border">
               {events.map((e) => {

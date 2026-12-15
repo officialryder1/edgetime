@@ -6,6 +6,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Lets the dev server answer on admin.localhost, the local stand-in for admin.edgetime.ng.
   allowedDevOrigins: ['admin.localhost', 'site.localhost'],
+  // Competition banners live in the public Supabase Storage bucket; the image optimizer resizes them.
+  images: {
+    remotePatterns: process.env.NEXT_PUBLIC_SUPABASE_URL
+      ? [new URL(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/competition-banners/**`)]
+      : [],
+  },
+  // Banner uploads go through a server action: up to 2 MB of image plus the rest of the form.
+  experimental: { serverActions: { bodySizeLimit: '3mb' } },
   async headers() {
     return [
       {

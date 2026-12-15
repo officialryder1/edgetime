@@ -5,10 +5,11 @@ const REFUSALS: Record<string, string> = {
   registration_closed: 'Registration for this competition has closed.',
   competition_not_open: 'This competition is not taking registrations.',
   profile_required: 'Fill in your details first.',
-  wrong_sex_for_event: 'One of the events is not for you. Reload the page and choose again.',
-  outside_age_group: 'One of the events is not for your age group. Reload the page and choose again.',
+  wrong_sex_for_event: 'One of the events does not fit. Reload the page and choose again.',
+  outside_age_group: 'One of the events is outside the age group. Reload the page and choose again.',
   relays_need_teams: 'Relays are entered by teams, not here.',
   choose_events: 'Choose at least one event.',
+  athlete_not_yours: 'That athlete is not on your list.',
 }
 
 export function refusalMessage(code: string | undefined): string {

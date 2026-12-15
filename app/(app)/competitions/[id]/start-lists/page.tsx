@@ -7,6 +7,7 @@ import { RoundPicker } from '@/components/competitions/round-picker'
 import { AddToStartListForm, MoveForm, SeedForm, type Unit } from '@/components/competitions/start-list-forms'
 import { PageHeading } from '@/components/site/page-heading'
 import { ConfirmAction } from '@/components/ui/confirm-action'
+import { Flag } from '@/components/ui/flag'
 import { FormMessage } from '@/components/ui/field'
 import { ForgetNotice } from '@/components/ui/forget-notice'
 import { listName } from '@/lib/athletes'
@@ -94,7 +95,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
       .order('number'),
     supabase
       .from('entries')
-      .select('id, status, entry_mark, athlete_id, athletes(first_name, last_name, clubs(name, short_name))')
+      .select('id, status, entry_mark, athlete_id, athletes(first_name, last_name, country_code, clubs(name, short_name))')
       .eq('competition_event_id', selected.eventId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     loadRoundResults(supabase, selected.id),
@@ -264,8 +265,9 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                             {bib ?? <span className="text-muted-foreground">—</span>}
                           </span>
                           <span className="min-w-0">
-                            <span className={cn('block truncate font-semibold', out ? 'text-muted-foreground line-through' : 'text-night')}>
-                              {r.name}
+                            <span className={cn('flex items-center gap-2 font-semibold', out ? 'text-muted-foreground line-through' : 'text-night')}>
+                              <Flag code={r.entry.athlete.country_code} />
+                              <span className="truncate">{r.name}</span>
                             </span>
                             <span className="block truncate text-[15px] text-muted-foreground">
                               <span className="sm:hidden">{bib ? `Bib ${bib}, ` : ''}</span>
