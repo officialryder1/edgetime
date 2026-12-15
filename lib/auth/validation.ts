@@ -35,7 +35,7 @@ export function validatePhone(phone: string): string | undefined {
 }
 
 /** Only same-site paths are allowed as a post-login destination (prevents open redirects). */
-export function safeNextPath(value: unknown, fallback = '/account'): string {
+export function safeNextPath(value: unknown, fallback = '/competitions'): string {
   if (typeof value !== 'string') return fallback
   if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return fallback
   return value

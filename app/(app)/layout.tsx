@@ -1,50 +1,41 @@
 import type { ReactNode } from 'react'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { AppHeader } from '@/components/site/app-header'
-import { AppSidebar } from '@/components/site/app-sidebar'
+import { ConsoleShell } from '@/components/console/console-shell'
 import { getViewer } from '@/lib/auth/session'
+import { loadConsole } from '@/lib/console'
+import { REMEMBERED_COMPETITION } from '@/lib/hosts'
 
-/** Shell for every signed-in page: sidebar on desktop, top header on phones and tablets. */
+/** Shell for every signed-in page: the organizer console. */
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const { supabase, user, isPlatformAdmin } = await getViewer()
   // proxy.ts already sends signed-out visitors to sign-in. Reaching here without a user means the
   // cookie outlived the account or session, so say so (and let the proxy show sign-in).
   if (!user) redirect('/sign-in?notice=session-ended')
 
-  const [{ data: profile }, { data: memberships }, pending] = await Promise.all([
+  const [{ data: profile }, console_, pending, jar] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
-    supabase
-      .from('role_assignments')
-      .select('organization_id, organizations(id, name)')
-      .eq('user_id', user.id)
-      .not('organization_id', 'is', null),
+    loadConsole(),
     isPlatformAdmin
       ? supabase.from('organizations').select('id', { count: 'exact', head: true }).is('verified_at', null)
       : Promise.resolve({ count: 0 }),
+    cookies(),
   ])
-
-  // One entry per organization, even when the person holds several roles in it.
-  const organizations = [
-    ...new Map(
-      (memberships ?? []).flatMap((m) => (m.organizations ? [[m.organizations.id, m.organizations] as const] : [])),
-    ).values(),
-  ].sort((a, b) => a.name.localeCompare(b.name))
+  const remembered = jar.get(REMEMBERED_COMPETITION)?.value ?? null
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
-      <AppSidebar
-        data={{
-          name: profile?.full_name ?? '',
-          email: user.email ?? '',
-          organizations,
-          isPlatformAdmin,
-          pendingVerifications: pending.count ?? 0,
-        }}
-      />
-      <div className="flex min-h-dvh min-w-0 flex-col">
-        <AppHeader isPlatformAdmin={isPlatformAdmin} />
-        {children}
-      </div>
-    </div>
+    <ConsoleShell
+      data={{
+        name: profile?.full_name ?? '',
+        email: user.email ?? '',
+        competitions: console_.competitions,
+        organizations: console_.organizations,
+        isPlatformAdmin,
+        pendingVerifications: pending.count ?? 0,
+        rememberedId: console_.competitions.some((c) => c.id === remembered) ? remembered : null,
+      }}
+    >
+      {children}
+    </ConsoleShell>
   )
 }

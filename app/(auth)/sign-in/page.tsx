@@ -12,7 +12,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
   const next = safeNextPath(params.next)
   const linkExpired = params.notice === 'link-expired'
   const sessionEnded = params.notice === 'session-ended'
-  const carry = next === '/account' ? '' : `?next=${encodeURIComponent(next)}`
+  const carry = next === '/competitions' ? '' : `?next=${encodeURIComponent(next)}`
 
   return (
     <>

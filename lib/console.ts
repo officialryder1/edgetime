@@ -1,0 +1,72 @@
+import 'server-only'
+import { cache } from 'react'
+import { getViewer } from '@/lib/auth/session'
+import type { CompetitionStatus } from '@/lib/competitions'
+
+export type ConsoleCompetition = {
+  id: string
+  name: string
+  status: CompetitionStatus
+  starts_at: string
+  ends_at: string
+  timezone: string
+  venue_name: string | null
+  city: string | null
+  organizationId: string
+  organizationName: string
+}
+
+export type ConsoleOrganization = { id: string; name: string; isAdmin: boolean }
+
+const LIMIT = 500
+
+/**
+ * What the console is about for this person: the competitions they run (every one for EdgeTime staff) and the
+ * organizations they belong to. Cached per request, so the layout and the page share it.
+ */
+export const loadConsole = cache(async () => {
+  const { supabase, user, isPlatformAdmin } = await getViewer()
+  if (!user) return { competitions: [] as ConsoleCompetition[], organizations: [] as ConsoleOrganization[], isPlatformAdmin }
+
+  const { data: roles } = await supabase
+    .from('role_assignments')
+    .select('role, organization_id, competition_id, organizations(id, name)')
+    .eq('user_id', user.id)
+
+  const orgs = new Map<string, ConsoleOrganization>()
+  for (const r of roles ?? []) {
+    if (!r.organizations) continue
+    const known = orgs.get(r.organizations.id)
+    orgs.set(r.organizations.id, { id: r.organizations.id, name: r.organizations.name, isAdmin: Boolean(known?.isAdmin) || r.role === 'org_admin' })
+  }
+  const adminOrgs = (roles ?? []).filter((r) => r.role === 'org_admin' && r.organization_id).map((r) => r.organization_id!)
+  const managed = (roles ?? []).filter((r) => r.role === 'competition_manager' && r.competition_id).map((r) => r.competition_id!)
+
+  const select = 'id, name, status, starts_at, ends_at, timezone, venue_name, city, organization_id, organizations(name)'
+  let query = supabase.from('competitions').select(select).order('starts_at', { ascending: false }).limit(LIMIT)
+  if (!isPlatformAdmin) {
+    const parts = [
+      adminOrgs.length ? `organization_id.in.(${adminOrgs.join(',')})` : null,
+      managed.length ? `id.in.(${managed.join(',')})` : null,
+    ].filter(Boolean)
+    if (parts.length === 0) return { competitions: [], organizations: sortByName([...orgs.values()]), isPlatformAdmin }
+    query = query.or(parts.join(','))
+  }
+  const { data } = await query
+
+  const competitions: ConsoleCompetition[] = (data ?? []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    status: c.status,
+    starts_at: c.starts_at,
+    ends_at: c.ends_at,
+    timezone: c.timezone,
+    venue_name: c.venue_name,
+    city: c.city,
+    organizationId: c.organization_id,
+    organizationName: c.organizations?.name ?? '',
+  }))
+  return { competitions, organizations: sortByName([...orgs.values()]), isPlatformAdmin }
+})
+
+const sortByName = <T extends { name: string }>(list: T[]) => list.sort((a, b) => a.name.localeCompare(b.name))

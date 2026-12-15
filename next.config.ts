@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   // Runs as a Node.js server on Hostinger (`next start`). No static export:
   // the ingest API, server-side auth and SSR results pages need a server.
   poweredByHeader: false,
+  // Lets the dev server answer on admin.localhost, the local stand-in for admin.edgetime.ng.
+  allowedDevOrigins: ['admin.localhost', 'site.localhost'],
   async headers() {
     return [
       {

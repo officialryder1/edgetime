@@ -1,8 +1,12 @@
 import 'server-only'
 import { headers } from 'next/headers'
 
-/** The site's public origin, for links that leave the app (emails, shared invite links). */
+/**
+ * Where links in emails and shared invites point: the console when it has its own address (sign-in, invites and
+ * password resets all happen there), otherwise this site.
+ */
 export async function siteOrigin(): Promise<string> {
+  if (process.env.CONSOLE_ORIGIN) return process.env.CONSOLE_ORIGIN.replace(/\/$/, '')
   if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')
   const h = await headers()
   const origin = h.get('origin')

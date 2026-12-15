@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Create an account — EdgeTime' }
 export default async function SignUpPage({ searchParams }: PageProps<'/sign-up'>) {
   const params = await searchParams
   const next = safeNextPath(params.next)
-  const carry = next === '/account' ? '' : `?next=${encodeURIComponent(next)}`
+  const carry = next === '/competitions' ? '' : `?next=${encodeURIComponent(next)}`
   return (
     <>
       <AuthHeading title="Create your account">

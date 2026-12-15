@@ -19,7 +19,7 @@ export function CompetitionTabs({ id, current, manage }: { id: string; current: 
   // Entries hold athletes' personal details, so only the people running the competition see those tabs.
   const tabs = TABS.filter((tab) => manage || !('managersOnly' in tab))
   return (
-    <nav aria-label="Competition sections" className="mt-6 border-b border-border">
+    <nav aria-label="Competition sections" className="mt-6 border-b border-border lg:hidden">
       <ul className="-mb-px flex flex-wrap gap-x-1">
         {tabs.map((tab) => {
           const active = tab.key === current

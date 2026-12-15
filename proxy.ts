@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { REMEMBERED_COMPETITION, consoleUrl, isConsolePath, publicSiteUrl } from '@/lib/hosts'
 import { updateSession } from '@/lib/supabase/proxy'
 
 // Pages that need a signed-in user. Pages still check the user themselves; this only saves a round trip.
@@ -7,8 +8,38 @@ const PRIVATE_PREFIXES = ['/account', '/admin', '/organizations', '/competitions
 const GUEST_ONLY = ['/sign-in', '/sign-up']
 
 export async function proxy(request: NextRequest) {
-  const { response, userId } = await updateSession(request)
   const { pathname, search } = request.nextUrl
+
+  // With the console on its own address, every path is served from the address it belongs to.
+  const consoleAt = consoleUrl()
+  const onConsole = consoleAt !== null && requestHost(request) === consoleAt.host
+  if (consoleAt && !pathname.startsWith('/api/')) {
+    if (!onConsole && isConsolePath(pathname)) {
+      return goTo(new URL(pathname + search, consoleAt.origin))
+    }
+    if (onConsole && pathname === '/') {
+      return goTo(new URL('/competitions', consoleAt.origin))
+    }
+    const site = publicSiteUrl()
+    if (onConsole && site && !isConsolePath(pathname)) {
+      return goTo(new URL(pathname + search, site.origin))
+    }
+  }
+
+  const { response, userId } = await updateSession(request)
+  // Remember the competition last opened, so the console keeps its sections at hand on every page.
+  const opened = /^\/competitions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i.exec(pathname)
+  if (opened && userId && request.cookies.get(REMEMBERED_COMPETITION)?.value !== opened[1]) {
+    response.cookies.set(REMEMBERED_COMPETITION, opened[1]!.toLowerCase(), {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: request.nextUrl.protocol === 'https:',
+      maxAge: 60 * 60 * 24 * 180,
+    })
+  }
+  // The console is a tool for organizers, not something to find through a search engine.
+  if (onConsole) response.headers.set('X-Robots-Tag', 'noindex, nofollow')
 
   if (!userId && PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     const url = request.nextUrl.clone()
@@ -31,12 +62,23 @@ export async function proxy(request: NextRequest) {
   }
   if (userId && GUEST_ONLY.includes(pathname)) {
     const url = request.nextUrl.clone()
-    url.pathname = '/account'
+    url.pathname = '/competitions'
     url.search = ''
     return withCookies(NextResponse.redirect(url), response)
   }
 
   return response
+}
+
+// A plain redirect to another address. NextResponse.redirect rewrites localhost URLs to the current host, which
+// would break the local stand-in for the two addresses.
+function goTo(url: URL) {
+  return new NextResponse(null, { status: 307, headers: { Location: url.toString() } })
+}
+
+// Hostinger's proxy passes the address the visitor used in x-forwarded-host.
+function requestHost(request: NextRequest) {
+  return (request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? '').split(',')[0]!.trim()
 }
 
 // Carry refreshed auth cookies over to a redirect, so the session is not lost.
