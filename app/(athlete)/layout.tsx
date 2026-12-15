@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { AthleteHeader } from '@/components/athlete/athlete-header'
 import { requireViewer } from '@/lib/auth/session'
+import { PATH_HEADER, safeNextPath } from '@/lib/auth/validation'
 import { TERMS_VERSION } from '@/lib/terms'
 
 /** An athlete's or coach's own pages on the public site: their feed of competitions and their profile. */
@@ -12,7 +14,11 @@ export default async function AthleteLayout({ children }: { children: ReactNode 
     supabase.from('athlete_profiles').select('terms_version').eq('user_id', user.id).maybeSingle(),
   ])
   // First visit, or terms that changed since they last accepted: details and terms first.
-  if (athlete?.terms_version !== TERMS_VERSION) redirect('/onboarding')
+  // Back to the page they opened (a Register link, say) once that is done.
+  if (athlete?.terms_version !== TERMS_VERSION) {
+    const back = safeNextPath((await headers()).get(PATH_HEADER))
+    redirect(back ? `/onboarding?next=${encodeURIComponent(back)}` : '/onboarding')
+  }
   return (
     <div className="flex min-h-dvh flex-col">
       <AthleteHeader name={profile?.full_name ?? ''} />

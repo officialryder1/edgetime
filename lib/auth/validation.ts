@@ -43,3 +43,6 @@ export function safeNextPath(value: unknown, fallback = ''): string {
   if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return fallback
   return value
 }
+
+/** Request header the proxy fills with the page's path and query, for layouts that cannot see the address. */
+export const PATH_HEADER = 'x-edgetime-path'

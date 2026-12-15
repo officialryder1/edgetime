@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { ATHLETE_HOME, CONSOLE_HOME, REMEMBERED_COMPETITION, consoleUrl, isConsolePath, isSharedPath, publicSiteUrl } from '@/lib/hosts'
+import { PATH_HEADER } from '@/lib/auth/validation'
 import { updateSession } from '@/lib/supabase/proxy'
 
 // Pages that need a signed-in user. Pages still check the user themselves; this only saves a round trip.
@@ -26,6 +27,8 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // Layouts cannot see the address; the athlete layout uses this to send onboarding back to it.
+  request.headers.set(PATH_HEADER, pathname + search)
   const { response, userId } = await updateSession(request)
   // Remember the competition last opened, so the console keeps its sections at hand on every page.
   const opened = /^\/competitions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i.exec(pathname)
