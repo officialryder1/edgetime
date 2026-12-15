@@ -10,7 +10,8 @@ export const metadata: Metadata = { title: 'Create a competition — EdgeTime' }
 /** Competitions belong to an organization: with one to choose from, go straight to the form; otherwise pick one. */
 export default async function NewCompetitionPickerPage() {
   const { supabase, isPlatformAdmin } = await requireViewer('/competitions/new')
-  const { organizations } = await loadConsole()
+  const { organizations, isOrganizer } = await loadConsole()
+  if (!isOrganizer) redirect('/competitions')
   let choices = organizations.filter((o) => o.isAdmin).map((o) => ({ id: o.id, name: o.name }))
   if (isPlatformAdmin) {
     const { data } = await supabase.from('organizations').select('id, name').order('name').limit(200)

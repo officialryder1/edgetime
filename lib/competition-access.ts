@@ -1,5 +1,5 @@
 import 'server-only'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { requireViewer } from '@/lib/auth/session'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -22,6 +22,8 @@ export async function loadCompetition(id: string, returnPath: string) {
       .maybeSingle(),
     supabase.from('role_assignments').select('role, organization_id, competition_id').eq('user_id', user.id),
   ])
+  // Someone with no part in any competition belongs on the welcome page, not inside a meet's console.
+  if (!isPlatformAdmin && (roles ?? []).length === 0) redirect('/competitions')
   if (!competition || !competition.organizations) notFound()
 
   const isOrgAdmin = (roles ?? []).some((r) => r.role === 'org_admin' && r.organization_id === competition.organization_id)

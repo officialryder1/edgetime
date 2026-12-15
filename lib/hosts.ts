@@ -32,5 +32,11 @@ export const consoleUrl = () => origin(process.env.CONSOLE_ORIGIN)
 /** The public site's origin, e.g. https://edgetime.ng. */
 export const publicSiteUrl = () => origin(process.env.PUBLIC_SITE_ORIGIN)
 
+/** The public results list, on the public site's address when the console has its own. */
+export function resultsHref() {
+  const site = publicSiteUrl()
+  return site ? new URL('/results', site).toString() : '/results'
+}
+
 /** Cookie holding the id of the competition last opened in the console. */
 export const REMEMBERED_COMPETITION = 'et_competition'

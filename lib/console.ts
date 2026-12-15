@@ -26,12 +26,16 @@ const LIMIT = 500
  */
 export const loadConsole = cache(async () => {
   const { supabase, user, isPlatformAdmin } = await getViewer()
-  if (!user) return { competitions: [] as ConsoleCompetition[], organizations: [] as ConsoleOrganization[], isPlatformAdmin }
+  if (!user) return { competitions: [] as ConsoleCompetition[], organizations: [] as ConsoleOrganization[], isPlatformAdmin, isOrganizer: false }
 
   const { data: roles } = await supabase
     .from('role_assignments')
     .select('role, organization_id, competition_id, organizations(id, name)')
     .eq('user_id', user.id)
+
+  // The console is for people with a part in running competitions: any role, or EdgeTime staff. Everyone else
+  // (athletes, coaches, people who have just signed up) gets the welcome page instead.
+  const isOrganizer = isPlatformAdmin || (roles ?? []).length > 0
 
   const orgs = new Map<string, ConsoleOrganization>()
   for (const r of roles ?? []) {
@@ -49,7 +53,7 @@ export const loadConsole = cache(async () => {
       adminOrgs.length ? `organization_id.in.(${adminOrgs.join(',')})` : null,
       managed.length ? `id.in.(${managed.join(',')})` : null,
     ].filter(Boolean)
-    if (parts.length === 0) return { competitions: [], organizations: sortByName([...orgs.values()]), isPlatformAdmin }
+    if (parts.length === 0) return { competitions: [], organizations: sortByName([...orgs.values()]), isPlatformAdmin, isOrganizer }
     query = query.or(parts.join(','))
   }
   const { data } = await query
@@ -66,7 +70,7 @@ export const loadConsole = cache(async () => {
     organizationId: c.organization_id,
     organizationName: c.organizations?.name ?? '',
   }))
-  return { competitions, organizations: sortByName([...orgs.values()]), isPlatformAdmin }
+  return { competitions, organizations: sortByName([...orgs.values()]), isPlatformAdmin, isOrganizer }
 })
 
 const sortByName = <T extends { name: string }>(list: T[]) => list.sort((a, b) => a.name.localeCompare(b.name))
