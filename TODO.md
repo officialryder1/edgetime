@@ -122,7 +122,8 @@
 - [ ] Seeding: heats and lanes from entry marks; manual override
 - [ ] Schedule builder and public schedule view; publish changes with notifications
 - [ ] Mobile-first result entry for officials (track times, field attempts, DNS/DNF/DQ), offline queue + sync
-- [ ] Live results page (auto-refresh/SSE), final results, PDF/CSV exports
+- [x] Live results page: `/results` and `/results/[id]` (see log 26). PDF/CSV exports still to do.
+- [ ] PDF/CSV exports of start lists and results
 - [ ] Combined events scoring (decathlon/heptathlon) — may move later
 
 ## Phase 6 — Records, rankings & athlete history
@@ -140,6 +141,8 @@
 - [ ] Multi-sport support; multi-language (Hausa/Yoruba/Igbo)
 
 ## Handoff log (append newest at top)
+
+- **2026-12-15 (26)** — Public results. Migration `20261219000000_public_results` (dev and prod, owner approved; function bodies identical, prod lacks only the known dev-only `service_role` grant): `public_round_heats(round)` and `public_round_progress(competition)`, SECURITY DEFINER, read-only, granted to anon; they return name, club, bib, heat and current result only (no date of birth, authors or correction reasons) and follow `private.can_view_competition` (published + verified, or a draft for its own organization). DB tests `009_public_results.sql` 17/17. `lib/results-board.ts` (heat states start list / provisional / under review / official / official corrected; finishing order; Q at once, q once the round is complete), unit tests 72/72. Public layout `app/(public)` with `PublicHeader`; `/results` lists published competitions (today and coming up, past); `/results/[id]` shows rounds (rail or menu, Live / Official) and each heat as a start list or a night results board (white marks while provisional, amber once official). `LiveRefresh` refreshes every 30 s while visible during the competition days and says when it last updated. Links: Results in the landing header (menu on phones) and a public page link on the competition overview. Browser-tested at 1440 and 375 px, signed out via curl (results shown, no birth dates, unknown id 404), auto-refresh checked by moving the dev competition to today and back.
 
 - **2026-12-15 (25)** — Step 4b, results entry. Migration `20261218000000_results` (dev and prod, owner approved; fingerprints identical), DB tests 008 33/33 and 007 17/17 rerun. Results page with two-person approval, corrections with reasons, history; seeding the next round from official results (`seedFromResults`, `seedRanking`); start lists locked once results exist. `ForgetNotice` clears `?notice=` after it is shown. Browser-tested: validation, save, two-person block, one-person approve, correction without and with reason (approval withdrawn), final seeded from heats (11.381 shown as 11.39 Q), long jump tie and wind at 375 px, locked heats start list. `.claude/launch.json` untracked again and ignored.
 

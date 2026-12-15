@@ -85,6 +85,24 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
                 ? `Only people in ${org.name} can see it. Publish it when the details are right.`
                 : `Only people in ${org.name} can see it. Publishing opens once EdgeTime has verified ${org.name}.`)}
             {c.status === 'published' && `Anyone can find it on EdgeTime. Published ${formatDate(c.published_at ?? c.updated_at)}.`}
+            {c.status !== 'draft' && (
+              <>
+                {' '}
+                <Link href={`/results/${c.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                  Open the public results page
+                </Link>
+                , to share with athletes and fans.
+              </>
+            )}
+            {c.status === 'draft' && (
+              <>
+                {' '}
+                <Link href={`/results/${c.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                  Preview the public results page
+                </Link>
+                .
+              </>
+            )}
             {c.status === 'cancelled' && 'It is not going ahead. It stays listed so athletes and coaches know.'}
           </p>
         </div>

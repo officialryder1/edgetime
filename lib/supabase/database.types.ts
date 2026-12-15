@@ -971,6 +971,33 @@ export type Database = {
         Args: { p_assignment: string; p_heat: string; p_position: number }
         Returns: undefined
       }
+      public_round_heats: {
+        Args: { p_round: string }
+        Returns: {
+          heat_id: string
+          heat_number: number
+          lanes: number | null
+          heat_wind: number | null
+          official: boolean
+          corrected: boolean
+          official_at: string | null
+          entry_id: string
+          position: number
+          bib: number | null
+          first_name: string
+          last_name: string
+          club: string | null
+          country_code: string | null
+          scratched: boolean
+          status: Database["public"]["Enums"]["result_status"] | null
+          mark: number | null
+          wind: number | null
+        }[]
+      }
+      public_round_progress: {
+        Args: { p_competition: string }
+        Returns: { event_round_id: string; heats: number; started: number; official: number }[]
+      }
       save_heat_results: {
         Args: { p_heat: string; p_reason: string | null; p_results: Json; p_wind: number | null }
         Returns: number

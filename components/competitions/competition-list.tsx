@@ -17,7 +17,16 @@ export type CompetitionListItem = {
  * Competitions grouped under month headings. Each row opens with the day, set large in the
  * display face like a lane number, so the list scans by date the way a fixtures card does.
  */
-export function CompetitionList({ items }: { items: CompetitionListItem[] }) {
+export function CompetitionList({
+  items,
+  basePath = '/competitions',
+  publicView = false,
+}: {
+  items: CompetitionListItem[]
+  basePath?: string
+  /** On public pages every competition is public, so only a cancellation is worth saying. */
+  publicView?: boolean
+}) {
   const groups = new Map<string, CompetitionListItem[]>()
   for (const item of items) {
     const month = formatMonth(item.starts_at, item.timezone)
@@ -36,7 +45,7 @@ export function CompetitionList({ items }: { items: CompetitionListItem[] }) {
               return (
                 <li key={c.id}>
                   <Link
-                    href={`/competitions/${c.id}`}
+                    href={`${basePath}/${c.id}`}
                     className="group grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-x-4 gap-y-1 py-3.5 transition-colors hover:bg-ice/60 sm:grid-cols-[3.25rem_minmax(0,1fr)_auto] sm:pr-3"
                   >
                     <span className="grid justify-items-center leading-none" aria-hidden="true">
@@ -48,7 +57,9 @@ export function CompetitionList({ items }: { items: CompetitionListItem[] }) {
                       <span className="sr-only">, {weekday} {day} {month}</span>
                       {place && <span className="block truncate text-[15px] text-muted-foreground">{place}</span>}
                     </span>
-                    <CompetitionStatusLabel status={c.status} className="col-start-2 text-[15px] sm:col-start-auto" />
+                    {(!publicView || c.status === 'cancelled') && (
+                      <CompetitionStatusLabel status={c.status} className="col-start-2 text-[15px] sm:col-start-auto" />
+                    )}
                   </Link>
                 </li>
               )

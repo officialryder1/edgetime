@@ -44,6 +44,9 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          <Link href="/results" className="hidden rounded-md px-2.5 py-2 text-[15px] font-semibold text-night hover:bg-ice md:inline-block">
+            Results
+          </Link>
           <Button asChild variant="outline" size="sm" className="border-night/25 text-[15px] font-semibold text-night">
             <Link href="/sign-in">Sign in</Link>
           </Button>
@@ -70,6 +73,11 @@ export function SiteHeader() {
       >
         <nav aria-label="Sections" className="px-5 pb-6 pt-2">
           <ul>
+            <li className="border-b border-border">
+              <Link href="/results" onClick={() => setOpen(false)} className="block py-3.5 text-[18px] font-bold italic text-night">
+                Results
+              </Link>
+            </li>
             {SECTIONS.map((s) => (
               <li key={s.href} className="border-b border-border">
                 <a

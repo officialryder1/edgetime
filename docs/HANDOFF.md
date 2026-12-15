@@ -1,9 +1,8 @@
 # EdgeTime handoff (last updated 2026-12-15, step 4b results entry)
 
-**Where we stopped:** steps 1–3, 4a (start lists) and 4b (results entry) are live on edgetime.ng.
-4b's migration `20261218000000_results` is on dev and prod (fingerprints of columns, policies, functions, triggers,
-grants, indexes and constraints identical). Nothing is uncommitted.
-Email through Resend is live (invitations, and Supabase auth emails via custom SMTP).
+**Where we stopped:** steps 1–3, 4a (start lists) and 4b (results entry) are live on edgetime.ng. Public results
+(`/results`, `/results/[id]`) are live too; migration `20261219000000_public_results` is on dev and prod. Nothing is
+uncommitted. Email through Resend is live.
 
 Start here in a new session, then read `PROJECT.md`, `TODO.md` (detailed log), `docs/ARCHITECTURE.md`,
 `docs/DATABASE.md`, `docs/DESIGN.md` and `docs/REFERENCE-ORGANIZER-CONSOLE.md`.
@@ -43,13 +42,16 @@ Roster Athletics; their organizer console was reviewed read-only and summarized 
 
 ## Migrations (all applied to dev and prod)
 `000000` harden RLS auto-enable · `000100` ensure RLS trigger · `000200` auth, roles, audit · `000300` FK indexes ·
-`000400` admin user lookup · `000500` audit skips no-op updates · `000600` invitations · `20261215000000` competitions. · `20261215000100` events and schedule · `20261215000200` tidy competition policies. · `20261216000000` athletes, clubs, entries, bibs. · `20261217000000` start lists. · `20261218000000` results.
+`000400` admin user lookup · `000500` audit skips no-op updates · `000600` invitations · `20261215000000` competitions. · `20261215000100` events and schedule · `20261215000200` tidy competition policies. · `20261216000000` athletes, clubs, entries, bibs. · `20261217000000` start lists. · `20261218000000` results. · `20261219000000` public results.
 
 ## Step 4b, results entry
 Page `/competitions/[id]/results` (competition managers), actions `app/(app)/competitions/result-actions.ts`, forms `components/competitions/result-forms.tsx`, rules `lib/results.ts` (unit-tested), loaders `lib/rounds.ts` and `lib/round-results.ts`, rail `components/competitions/round-picker.tsx`. Every save is a new revision; approval is two-person unless the competition switches it off; correcting official results needs a reason. Later rounds seed from official results on the start-lists page.
 
+## Public results
+`app/(public)/` (layout with `components/site/public-header.tsx`): `/results` lists published competitions, `/results/[id]` shows rounds and heats as results boards (`components/results/heat-board.tsx`, logic in `lib/results-board.ts`). Data only through `public_round_heats` and `public_round_progress`. `components/ui/live-refresh.tsx` refreshes every 30 s during the competition days.
+
 ## Next
-Public results (published competitions: results per round, live refresh), then step 5 timing file import/export. Open items: the database already lets results officials and referees enter results, but the page is for managers only until a role-aware console exists; field-event attempt-by-attempt entry and high-jump/pole-vault progression are not built (one best mark per athlete for now).
+Step 5 timing file import/export, PDF/CSV exports. Open items: the database already lets results officials and referees enter results, but the page is for managers only until a role-aware console exists; field-event attempt-by-attempt entry and high-jump/pole-vault progression are not built (one best mark per athlete for now).
 
 ## Step 3 (live)
 Registry `/organizations/[id]/athletes` (+ `/[athleteId]`), competition tabs Entries and Participants (managers only). Actions: `app/(app)/organizations/[id]/athletes/actions.ts`, `app/(app)/competitions/entry-actions.ts`; rules in `lib/athletes.ts`; access in `lib/registry-access.ts`.

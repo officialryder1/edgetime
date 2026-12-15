@@ -1,0 +1,126 @@
+// The public results board: a round's heats, each as a start list until results arrive, then in finishing order.
+// Built from public.public_round_heats rows (migration 20261219000000_public_results). Pure, so it is unit-tested.
+import { placeResults, qualify, type ResultKind, type ResultStatus } from '@/lib/results'
+
+export type BoardRow = {
+  heat_id: string
+  heat_number: number
+  lanes: number | null
+  heat_wind: number | null
+  official: boolean
+  corrected: boolean
+  official_at: string | null
+  entry_id: string
+  position: number
+  bib: number | null
+  first_name: string
+  last_name: string
+  club: string | null
+  country_code: string | null
+  scratched: boolean
+  status: ResultStatus | null
+  mark: number | null
+  wind: number | null
+}
+
+/**
+ * start-list: no results yet. provisional: results in, not yet approved. review: was official, changed since and
+ * waiting to be approved again. official: approved. corrected: approved again after a correction.
+ */
+export type HeatState = 'start-list' | 'provisional' | 'review' | 'official' | 'corrected'
+
+export type BoardAthlete = {
+  entryId: string
+  position: number
+  bib: number | null
+  firstName: string
+  lastName: string
+  club: string | null
+  countryCode: string | null
+  scratched: boolean
+  status: ResultStatus | null
+  mark: number | null
+  wind: number | null
+  place: number | null
+  qualifier: 'Q' | 'q' | null
+}
+
+export type BoardHeat = {
+  id: string
+  number: number
+  lanes: number | null
+  wind: number | null
+  state: HeatState
+  officialAt: string | null
+  athletes: BoardAthlete[]
+}
+
+const STATUS_ORDER: Record<ResultStatus, number> = { ok: 0, nm: 1, dnf: 2, dq: 3, dns: 4 }
+
+function stateOf(rows: BoardRow[]): HeatState {
+  const first = rows[0]!
+  if (first.official) return first.corrected ? 'corrected' : 'official'
+  if (!rows.some((r) => r.status !== null)) return 'start-list'
+  return first.corrected ? 'review' : 'provisional'
+}
+
+/**
+ * Groups rows into heats. Q (through on place) shows as soon as a heat has results; q (through on time or mark) only
+ * once every athlete in every heat of the round has a result, since until then it can still change.
+ */
+export function buildBoard(rows: BoardRow[], kind: ResultKind, byPlace: number | null, byTime: number | null): BoardHeat[] {
+  const byHeat = new Map<string, BoardRow[]>()
+  for (const r of rows) byHeat.set(r.heat_id, [...(byHeat.get(r.heat_id) ?? []), r])
+
+  const results = [...byHeat.values()].map((heat) =>
+    heat.flatMap((r) => (r.status ? [{ entryId: r.entry_id, status: r.status, mark: r.mark }] : [])),
+  )
+  const roundComplete = rows.length > 0 && rows.every((r) => r.status !== null)
+  const { marks } = qualify(results, kind, byPlace, byTime)
+
+  return [...byHeat.values()]
+    .map((heat, i) => {
+      const places = placeResults(results[i]!, kind)
+      const state = stateOf(heat)
+      const athletes: BoardAthlete[] = heat.map((r) => {
+        const q = marks.get(r.entry_id) ?? null
+        return {
+          entryId: r.entry_id,
+          position: r.position,
+          bib: r.bib,
+          firstName: r.first_name,
+          lastName: r.last_name,
+          club: r.club,
+          countryCode: r.country_code,
+          scratched: r.scratched,
+          status: r.status,
+          mark: r.mark,
+          wind: r.wind,
+          place: places.get(r.entry_id) ?? null,
+          qualifier: q === 'Q' || (q === 'q' && roundComplete) ? q : null,
+        }
+      })
+      // A start list runs in lane or order; results in finishing order, with athletes still to come after the placed ones.
+      const rank = (a: BoardAthlete) => (state === 'start-list' ? 0 : a.status === null ? 0.5 : STATUS_ORDER[a.status])
+      athletes.sort((a, b) => rank(a) - rank(b) || (a.place ?? 0) - (b.place ?? 0) || a.position - b.position)
+      const first = heat[0]!
+      return {
+        id: first.heat_id,
+        number: first.heat_number,
+        lanes: first.lanes,
+        wind: first.heat_wind,
+        state,
+        officialAt: first.official_at,
+        athletes,
+      }
+    })
+    .sort((a, b) => a.number - b.number)
+}
+
+/** How far a round has got, for the list of rounds. */
+export function roundState(p: { heats: number; started: number; official: number } | undefined): 'none' | 'start-list' | 'live' | 'official' {
+  if (!p || p.heats === 0) return 'none'
+  if (p.official === p.heats) return 'official'
+  if (p.started > 0) return 'live'
+  return 'start-list'
+}
