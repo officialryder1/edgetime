@@ -166,3 +166,22 @@ export async function clearBibs(form: FormData) {
   refresh(competitionId)
   redirect(`/competitions/${competitionId}/participants?notice=bibs-cleared`)
 }
+
+// ---------------------------------------------------------------- athletes' requests
+
+/** Accepts (adds the athlete and an entry) or declines an athlete's request; the database checks the manager. */
+export async function decideRegistration(form: FormData) {
+  const id = text(form, 'registration')
+  const competitionId = text(form, 'competition_id')
+  const decision = text(form, 'decision')
+  if (!UUID.test(id) || !UUID.test(competitionId) || (decision !== 'accept' && decision !== 'decline')) redirect('/account')
+  const note = text(form, 'note').slice(0, 200)
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('decide_registration', { p_id: id, p_accept: decision === 'accept', p_note: note || undefined })
+  const back = entriesPath(competitionId, text(form, 'competition_event_id'))
+  const sep = back.includes('?') ? '&' : '?'
+  if (error) redirect(`${back}${sep}notice=${error.message === 'already_decided' ? 'already-decided' : 'not-allowed'}`)
+  refresh(competitionId)
+  redirect(`${back}${sep}notice=${decision === 'accept' ? 'request-accepted' : 'request-declined'}`)
+}

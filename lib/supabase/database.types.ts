@@ -109,6 +109,7 @@ export type Database = {
           organization_id: string
           sex: Database["public"]["Enums"]["athlete_sex"]
           updated_at: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -123,6 +124,7 @@ export type Database = {
           organization_id: string
           sex: Database["public"]["Enums"]["athlete_sex"]
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           club_id?: string | null
@@ -136,6 +138,7 @@ export type Database = {
           organization_id?: string
           sex?: Database["public"]["Enums"]["athlete_sex"]
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -468,6 +471,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           ends_at: string
+          entries_close_at: string | null
           id: string
           level: Database["public"]["Enums"]["competition_level"]
           name: string
@@ -493,6 +497,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           ends_at: string
+          entries_close_at?: string | null
           id?: string
           level: Database["public"]["Enums"]["competition_level"]
           name: string
@@ -517,6 +522,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           ends_at?: string
+          entries_close_at?: string | null
           id?: string
           level?: Database["public"]["Enums"]["competition_level"]
           name?: string
@@ -832,6 +838,75 @@ export type Database = {
         }
         Relationships: []
       }
+      registrations: {
+        Row: {
+          competition_event_id: string
+          competition_id: string
+          created_at: string
+          decided_by: string | null
+          entry_id: string | null
+          id: string
+          note: string | null
+          status: Database["public"]["Enums"]["registration_status"]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          competition_event_id: string
+          competition_id: string
+          created_at?: string
+          decided_by?: string | null
+          entry_id?: string | null
+          id?: string
+          note?: string | null
+          status?: Database["public"]["Enums"]["registration_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          competition_event_id?: string
+          competition_id?: string
+          created_at?: string
+          decided_by?: string | null
+          entry_id?: string | null
+          id?: string
+          note?: string | null
+          status?: Database["public"]["Enums"]["registration_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "registrations_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registrations_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registrations_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registrations_event_same_competition"
+            columns: ["competition_id", "competition_event_id"]
+            isOneToOne: false
+            referencedRelation: "competition_events"
+            referencedColumns: ["competition_id", "id"]
+          },
+        ]
+      }
       result_revisions: {
         Row: {
           created_at: string
@@ -1041,6 +1116,10 @@ export type Database = {
         Args: { p_competition: string }
         Returns: { event_round_id: string; heats: number; started: number; official: number }[]
       }
+      register_for_events: {
+        Args: { p_competition: string; p_events: string[] }
+        Returns: number
+      }
       save_heat_results: {
         Args: { p_heat: string; p_reason: string | null; p_results: Json; p_wind: number | null }
         Returns: number
@@ -1048,6 +1127,10 @@ export type Database = {
       save_start_list: {
         Args: { p_heats: Json; p_lanes: number | null; p_round: string }
         Returns: number
+      }
+      decide_registration: {
+        Args: { p_accept: boolean; p_id: string; p_note?: string }
+        Returns: undefined
       }
       invitation_preview: {
         Args: { p_token: string }
@@ -1104,6 +1187,7 @@ export type Database = {
         | "university"
         | "club"
         | "private_organizer"
+      registration_status: "pending" | "accepted" | "declined"
       result_status: "ok" | "dns" | "dnf" | "dq" | "nm"
       result_type: "time" | "distance" | "height" | "points"
       round_kind:
@@ -1286,6 +1370,7 @@ export const Constants = {
         "club",
         "private_organizer",
       ],
+      registration_status: ["pending", "accepted", "declined"],
       result_status: ["ok", "dns", "dnf", "dq", "nm"],
       result_type: ["time", "distance", "height", "points"],
       round_kind: [

@@ -24,6 +24,8 @@ const base: CompetitionInput = {
   about: '',
   contactEmail: '',
   contactPhone: '',
+  closeDate: '',
+  closeTime: '',
 }
 
 describe('venue local time', () => {
@@ -65,6 +67,15 @@ describe('competition validation', () => {
       expect(r.row.ends_at).toBe('2027-03-07T17:00:00.000Z')
       expect(r.row.about).toBeNull()
     }
+  })
+
+  it('keeps registration open until the start, or closes it before', () => {
+    const open = validateCompetition(base)
+    expect(open.ok && open.row.entries_close_at).toBe(null)
+    const closes = validateCompetition({ ...base, closeDate: '2027-03-01', closeTime: '' })
+    expect(closes.ok && closes.row.entries_close_at).toBe('2027-03-01T22:59:00.000Z')
+    const late = validateCompetition({ ...base, closeDate: '2027-03-07', closeTime: '10:00' })
+    expect(!late.ok && late.fieldErrors.closeDate).toBe('Registration must close before the competition starts.')
   })
 
   it('uses the start day when the finish day is left empty', () => {

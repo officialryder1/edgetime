@@ -138,6 +138,19 @@ function Fields({
             hint="Leave the day empty for a one-day competition."
           />
         </div>
+        {withDetails && (
+          <div className="sm:max-w-[calc(50%-0.625rem)]">
+            <DateTime
+              label="Registration closes (optional)"
+              dateName="closeDate"
+              timeName="closeTime"
+              date={values.closeDate}
+              time={values.closeTime || '23:59'}
+              error={errors.closeDate}
+              hint="Athletes can ask to enter until then. Leave the day empty to keep it open until the competition starts."
+            />
+          </div>
+        )}
         <div className="sm:max-w-sm">
           <SelectField label="Time zone" name="timezone" defaultValue={values.timezone || timeZones[0]} error={errors.timezone}>
             {timeZones.map((tz) => (

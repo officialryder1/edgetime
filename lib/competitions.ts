@@ -159,6 +159,8 @@ export type CompetitionInput = {
   startTime: string
   endDate: string
   endTime: string
+  closeDate: string
+  closeTime: string
   timezone: string
   venue: string
   city: string
@@ -175,6 +177,7 @@ export type CompetitionRow = {
   level: CompetitionLevel
   starts_at: string
   ends_at: string
+  entries_close_at: string | null
   timezone: string
   venue_name: string | null
   city: string | null
@@ -203,6 +206,10 @@ export function validateCompetition(
   if (!starts) e.startDate = 'Enter the first day and the time things start.'
   if (!ends) e.endDate = 'Enter the last day and the time things finish.'
   if (starts && ends && ends < starts) e.endDate = 'The competition must finish after it starts.'
+  // Empty: registration stays open until the competition starts.
+  const closes = input.closeDate ? localToUtc(input.closeDate, input.closeTime || '23:59', tz) : null
+  if (input.closeDate && !closes) e.closeDate = 'Enter the day and time registration closes.'
+  else if (closes && starts && closes > starts) e.closeDate = 'Registration must close before the competition starts.'
 
   if (input.venue.length > VENUE_MAX) e.venue = `Use at most ${VENUE_MAX} characters.`
   if (input.city.length > CITY_MAX) e.city = `Use at most ${CITY_MAX} characters.`
@@ -227,6 +234,7 @@ export function validateCompetition(
       level: input.level,
       starts_at: starts.toISOString(),
       ends_at: ends.toISOString(),
+      entries_close_at: closes ? closes.toISOString() : null,
       timezone: tz,
       venue_name: input.venue || null,
       city: input.city || null,

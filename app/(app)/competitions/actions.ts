@@ -21,6 +21,8 @@ function readInput(form: FormData): CompetitionInput {
     startTime: text(form, 'startTime'),
     endDate: text(form, 'endDate'),
     endTime: text(form, 'endTime'),
+    closeDate: text(form, 'closeDate'),
+    closeTime: text(form, 'closeTime'),
     timezone: text(form, 'timezone'),
     venue: text(form, 'venue'),
     city: text(form, 'city'),

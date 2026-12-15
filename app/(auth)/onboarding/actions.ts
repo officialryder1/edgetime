@@ -26,7 +26,13 @@ export async function saveOnboarding(_prev: FormState, form: FormData): Promise<
   const { error } = existing
     ? await supabase.from('athlete_profiles').update(row).eq('user_id', userId)
     : await supabase.from('athlete_profiles').insert({ user_id: userId, ...row })
-  if (error) return { status: 'error', message: 'Your details could not be saved. Try again.', values: read.values }
+  if (error) {
+    const message =
+      error.message === 'details_locked'
+        ? 'Your name, date of birth and category are locked because you have asked to enter a competition. Ask the organizer to correct them.'
+        : 'Your details could not be saved. Try again.'
+    return { status: 'error', message, values: read.values }
+  }
 
   await supabase.from('profiles').update({ full_name: `${row.first_name} ${row.last_name}` }).eq('id', userId)
   redirect(safeNextPath(form.get('next')) || ATHLETE_HOME)

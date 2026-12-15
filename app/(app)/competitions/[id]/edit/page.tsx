@@ -21,7 +21,7 @@ export default async function EditCompetitionPage({ params }: PageProps<'/compet
     supabase
       .from('competitions')
       .select(
-        'id, name, profile, level, starts_at, ends_at, timezone, venue_name, city, region, country_code, about, contact_email, contact_phone, organization_id',
+        'id, name, profile, level, starts_at, ends_at, entries_close_at, timezone, venue_name, city, region, country_code, about, contact_email, contact_phone, organization_id',
       )
       .eq('id', id)
       .maybeSingle(),
@@ -39,6 +39,7 @@ export default async function EditCompetitionPage({ params }: PageProps<'/compet
 
   const start = utcToLocal(c.starts_at, c.timezone)
   const end = utcToLocal(c.ends_at, c.timezone)
+  const close = c.entries_close_at ? utcToLocal(c.entries_close_at, c.timezone) : null
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
@@ -62,6 +63,8 @@ export default async function EditCompetitionPage({ params }: PageProps<'/compet
               startTime: start.time,
               endDate: end.date,
               endTime: end.time,
+              closeDate: close?.date ?? '',
+              closeTime: close?.time ?? '',
               timezone: c.timezone,
               venue: c.venue_name ?? '',
               city: c.city ?? '',

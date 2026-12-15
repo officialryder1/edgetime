@@ -4,8 +4,9 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { RoundPicker } from '@/components/competitions/round-picker'
 import { HeatBoard } from '@/components/results/heat-board'
+import { buttonVariants } from '@/components/ui/button'
 import { LiveRefresh } from '@/components/ui/live-refresh'
-import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
+import { formatCompetitionDay, formatCompetitionTime, zoneName } from '@/lib/competitions'
 import { ROUND_LABEL, advanceRule, roundAdvances } from '@/lib/events'
 import { buildBoard, roundState } from '@/lib/results-board'
 import type { ResultKind } from '@/lib/results'
@@ -20,7 +21,7 @@ const loadPublicCompetition = cache(async (id: string) => {
   const supabase = await createClient()
   const { data } = await supabase
     .from('competitions')
-    .select('id, name, status, starts_at, ends_at, timezone, venue_name, city, published_at, organizations(name)')
+    .select('id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, published_at, organizations(name)')
     .eq('id', id)
     .maybeSingle()
   return data ? { supabase, competition: data } : null
@@ -60,6 +61,8 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
   const lastDay = formatCompetitionDay(c.ends_at, tz)
   const place = [c.venue_name, c.city].filter(Boolean).join(', ')
   const renderedAt = new Date().toISOString()
+  const closesAt = c.entries_close_at ?? c.starts_at
+  const registrationOpen = c.status === 'published' && new Date(renderedAt) < new Date(closesAt)
 
   let board = null
   if (selected) {
@@ -130,6 +133,16 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
         {place && `, ${place}`}. Organized by {c.organizations?.name ?? 'an EdgeTime organization'}.
       </p>
       {c.status === 'cancelled' && <p className="mt-4 text-[17px] font-semibold text-destructive">This competition was cancelled.</p>}
+      {registrationOpen && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <Link href={`/register/${c.id}`} className={buttonVariants({ size: 'lg' })}>
+            Register
+          </Link>
+          <p className="text-[15px] text-muted-foreground">
+            Registration closes {formatCompetitionDay(closesAt, tz)} at {formatCompetitionTime(closesAt, tz)} ({zoneName(tz)}).
+          </p>
+        </div>
+      )}
 
       {selected ? (
         <div className="mt-10 grid gap-8 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-10">

@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { removeEntry, setEntryStatus } from '@/app/(app)/competitions/entry-actions'
+import { decideRegistration, removeEntry, setEntryStatus } from '@/app/(app)/competitions/entry-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { AddEntriesForm, EntryMarkEditor } from '@/components/competitions/entry-forms'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { eligibility, listName } from '@/lib/athletes'
 import { loadCompetition } from '@/lib/competition-access'
@@ -21,6 +22,9 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   scratched: { tone: 'success', text: 'Marked as scratched. The entry stays on record and can be restored.' },
   restored: { tone: 'success', text: 'Entry restored.' },
   'entry-removed': { tone: 'success', text: 'Entry removed.' },
+  'request-accepted': { tone: 'success', text: 'Request accepted. The athlete is entered and added to your athletes.' },
+  'request-declined': { tone: 'success', text: 'Request declined. The athlete sees your note.' },
+  'already-decided': { tone: 'error', text: 'Someone already decided that request.' },
   'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission to change this competition.' },
 }
 
@@ -51,6 +55,26 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     }))
 
   const selected = events.find((e) => e.id === query.event) ?? events[0]
+
+  // Athletes' requests to enter, waiting for a decision (registration on the public site).
+  const { data: pending } = await supabase
+    .from('registrations')
+    .select('id, user_id, competition_event_id, created_at')
+    .eq('competition_id', c.id)
+    .eq('status', 'pending')
+    .order('created_at')
+  const { data: requesters } = pending?.length
+    ? await supabase
+        .from('athlete_profiles')
+        .select('user_id, first_name, last_name, date_of_birth, club')
+        .in('user_id', [...new Set(pending.map((p) => p.user_id))])
+    : { data: [] }
+  const requesterOf = new Map((requesters ?? []).map((p) => [p.user_id, p]))
+  const eventLabel = new Map(events.map((e) => [e.id, e.label]))
+  const requests = (pending ?? []).flatMap((r) => {
+    const p = requesterOf.get(r.user_id)
+    return p ? [{ ...r, person: p, event: eventLabel.get(r.competition_event_id) ?? 'Event' }] : []
+  })
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
 
   const header = (
@@ -67,6 +91,45 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
       )}
       <PageHeading title={c.name} />
       <CompetitionTabs id={c.id} current="entries" manage={canManage} />
+      {requests.length > 0 && (
+        <section aria-labelledby="requests" className="mt-8 rounded-md border border-sprint/40 bg-ice/40 p-4 sm:p-6">
+          <h2 id="requests" className="text-[20px] font-bold italic text-night">
+            Requests to enter
+            <span className="ml-2 font-display text-[16px] font-semibold not-italic tabular-nums text-muted-foreground">{requests.length}</span>
+          </h2>
+          <p className="mt-1 text-[15px] text-muted-foreground">Athletes asked on the public site. Accepting enters them and adds them to your athletes.</p>
+          <ul className="mt-4 divide-y divide-border border-y border-border">
+            {requests.map((r) => {
+              const name = listName(r.person.first_name, r.person.last_name)
+              return (
+                <li key={r.id}>
+                  <form action={decideRegistration} className="grid gap-3 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto] md:items-center">
+                    <input type="hidden" name="registration" value={r.id} />
+                    <input type="hidden" name="competition_id" value={c.id} />
+                    <input type="hidden" name="competition_event_id" value={selected?.id ?? ''} />
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-night">{name}</span>
+                      <span className="block text-[15px] text-muted-foreground">
+                        {r.event}. Born {r.person.date_of_birth.slice(0, 4)}
+                        {r.person.club && `, ${r.person.club}`}
+                      </span>
+                    </span>
+                    <Input name="note" maxLength={200} placeholder="Reason, if you decline" aria-label={`Reason for declining ${name} (optional)`} className="h-10" />
+                    <span className="flex gap-2">
+                      <Button type="submit" name="decision" value="accept" size="sm">
+                        Accept
+                      </Button>
+                      <Button type="submit" name="decision" value="decline" size="sm" variant="outline">
+                        Decline
+                      </Button>
+                    </span>
+                  </form>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
     </>
   )
 
