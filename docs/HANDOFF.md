@@ -42,7 +42,7 @@ Roster Athletics; their organizer console was reviewed read-only and summarized 
 
 ## Migrations (all applied to dev and prod)
 `000000` harden RLS auto-enable · `000100` ensure RLS trigger · `000200` auth, roles, audit · `000300` FK indexes ·
-`000400` admin user lookup · `000500` audit skips no-op updates · `000600` invitations · `20261215000000` competitions. · `20261215000100` events and schedule · `20261215000200` tidy competition policies. · `20261216000000` athletes, clubs, entries, bibs. · `20261217000000` start lists. · `20261218000000` results. · `20261219000000` public results. · `20261220000000` timing numbers. · `20261221000000` athlete profiles (dev only until the owner approves prod).
+`000400` admin user lookup · `000500` audit skips no-op updates · `000600` invitations · `20261215000000` competitions. · `20261215000100` events and schedule · `20261215000200` tidy competition policies. · `20261216000000` athletes, clubs, entries, bibs. · `20261217000000` start lists. · `20261218000000` results. · `20261219000000` public results. · `20261220000000` timing numbers. · `20261221000000` athlete profiles (dev and prod, owner approved 2026-12-15; fingerprints identical, 46 items).
 
 ## Step 4b, results entry
 Page `/competitions/[id]/results` (competition managers), actions `app/(app)/competitions/result-actions.ts`, forms `components/competitions/result-forms.tsx`, rules `lib/results.ts` (unit-tested), loaders `lib/rounds.ts` and `lib/round-results.ts`, rail `components/competitions/round-picker.tsx`. Every save is a new revision; approval is two-person unless the competition switches it off; correcting official results needs a reason. Later rounds seed from official results on the start-lists page.
