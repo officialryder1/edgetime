@@ -254,7 +254,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                       return (
                         <li
                           key={r.id}
-                          className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4 gap-y-2 py-3 sm:grid-cols-[3rem_3.5rem_minmax(0,1fr)_4.5rem_auto_auto] sm:items-center"
+                          className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4 gap-y-2 py-3 xl:grid-cols-[3rem_3.5rem_minmax(0,1fr)_4.5rem_auto_auto] xl:items-center"
                         >
                           <span
                             aria-label={`${placeWord} ${r.position}`}
@@ -262,7 +262,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                           >
                             {r.position}
                           </span>
-                          <span className="hidden font-display text-[18px] font-bold tabular-nums text-night sm:block">
+                          <span className="hidden font-display text-[18px] font-bold tabular-nums text-night xl:block">
                             {bib ?? <span className="text-muted-foreground">—</span>}
                           </span>
                           <span className="min-w-0">
@@ -271,17 +271,17 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                               <span className="truncate">{r.name}</span>
                             </span>
                             <span className="block truncate text-[15px] text-muted-foreground">
-                              <span className="sm:hidden">{bib ? `Bib ${bib}, ` : ''}</span>
+                              <span className="xl:hidden">{bib ? `Bib ${bib}, ` : ''}</span>
                               {r.entry.who.detail ?? 'No club'}
-                              <span className="sm:hidden">, {markShown(r.entry_id, r.entry.entry_mark, true)}</span>
+                              <span className="xl:hidden">, {markShown(r.entry_id, r.entry.entry_mark, true)}</span>
                               {out && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
                             </span>
                           </span>
-                          <span className="hidden text-[15px] tabular-nums text-muted-foreground sm:block">
+                          <span className="hidden text-[15px] tabular-nums text-muted-foreground xl:block">
                             {markShown(r.entry_id, r.entry.entry_mark, false)}
                           </span>
                           {!locked && (
-                          <div className="col-start-2 flex flex-wrap items-center gap-x-2 gap-y-1 sm:contents">
+                          <div className="col-start-2 flex flex-wrap items-center gap-x-2 gap-y-1 xl:contents">
                             <MoveForm
                               competitionId={c.id}
                               id={r.id}

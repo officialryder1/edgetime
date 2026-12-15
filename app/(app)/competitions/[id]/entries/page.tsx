@@ -293,8 +293,9 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                     list.map((m) => (m.athletes ? `${m.athletes.first_name} ${m.athletes.last_name}` : '')).join(', ')
                   return (
                     <li key={t.id} className="grid gap-3 py-4">
-                      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
-                        <span className="min-w-0">
+                      {/* Side by side only on wide screens: beside the console sidebar and event list the name column has no room. */}
+                      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center xl:grid-cols-[minmax(0,1fr)_auto_auto]">
+                        <span className="min-w-0 sm:col-span-2 xl:col-span-1">
                           <span className={cn('block font-semibold', scratched ? 'text-muted-foreground line-through' : 'text-night')}>{t.name}</span>
                           <span className="block text-[15px] text-muted-foreground">
                             {runners.length === 0 ? 'No runners yet' : `Running: ${named(runners)}`}
@@ -343,7 +344,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                 const scratched = r.status === 'scratched'
                 const bib = bibOf.get(r.athleteId)
                 return (
-                  <li key={r.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 py-3.5 sm:grid-cols-[3.5rem_minmax(0,1fr)_auto_auto] sm:items-center">
+                  <li key={r.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 py-3.5 xl:grid-cols-[3.5rem_minmax(0,1fr)_auto_auto] xl:items-center">
                     <span className="font-display text-[22px] font-bold tabular-nums leading-none text-night">
                       {bib ?? <span className="text-muted-foreground">—</span>}
                     </span>
@@ -357,10 +358,10 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                         {scratched && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
                       </span>
                     </span>
-                    <div className="col-start-2 sm:col-start-auto">
+                    <div className="col-start-2 xl:col-start-auto">
                       <EntryMarkEditor id={r.id} competitionId={c.id} mark={r.entry_mark ?? ''} label={name} />
                     </div>
-                    <div className="col-start-2 flex items-center gap-1 sm:col-start-auto">
+                    <div className="col-start-2 flex items-center gap-1 xl:col-start-auto">
                       <form action={setEntryStatus}>
                         <input type="hidden" name="id" value={r.id} />
                         <input type="hidden" name="competition_id" value={c.id} />

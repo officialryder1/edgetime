@@ -88,8 +88,8 @@ export function HeatResultsForm({
               className={cn(
                 'grid grid-cols-[2.75rem_minmax(0,1fr)_auto] gap-x-3 gap-y-2 py-3',
                 athleteWind
-                  ? 'sm:grid-cols-[2.75rem_3.25rem_minmax(0,1fr)_7.5rem_6rem_5.5rem_4.5rem] sm:items-center'
-                  : 'sm:grid-cols-[2.75rem_3.25rem_minmax(0,1fr)_7.5rem_6rem_4.5rem] sm:items-center',
+                  ? 'xl:grid-cols-[2.75rem_3.25rem_minmax(0,1fr)_7.5rem_6rem_5.5rem_4.5rem] xl:items-center'
+                  : 'xl:grid-cols-[2.75rem_3.25rem_minmax(0,1fr)_7.5rem_6rem_4.5rem] xl:items-center',
               )}
             >
               <input type="hidden" name="entry" value={id} />
@@ -99,21 +99,21 @@ export function HeatResultsForm({
               >
                 {r.position}
               </span>
-              <span className="hidden font-display text-[18px] font-bold tabular-nums text-night sm:block">
+              <span className="hidden font-display text-[18px] font-bold tabular-nums text-night xl:block">
                 {r.bib ?? <span className="text-muted-foreground">—</span>}
               </span>
               <span className="min-w-0">
                 <span className={cn('block truncate font-semibold', r.scratched ? 'text-muted-foreground' : 'text-night')}>{r.name}</span>
                 <span className="block truncate text-[15px] text-muted-foreground">
-                  <span className="sm:hidden">{r.bib ? `Bib ${r.bib}, ` : ''}</span>
+                  <span className="xl:hidden">{r.bib ? `Bib ${r.bib}, ` : ''}</span>
                   {r.club}
                   {r.scratched && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
                 </span>
               </span>
 
-              <PlaceBadge place={r.place} qualifier={r.qualifier} official={official} className="sm:order-1" />
+              <PlaceBadge place={r.place} qualifier={r.qualifier} official={official} className="xl:order-1" />
 
-              <div className="col-span-3 grid grid-cols-[minmax(0,1fr)_6rem] gap-2 sm:contents">
+              <div className="col-span-3 grid grid-cols-[minmax(0,1fr)_6rem] gap-2 xl:contents">
                 <input
                   name={`mark:${id}`}
                   defaultValue={typed[`mark:${id}`] ?? r.saved?.mark ?? ''}
@@ -148,13 +148,13 @@ export function HeatResultsForm({
                     placeholder="Wind"
                     aria-label={`Wind for ${r.name}, metres per second`}
                     aria-invalid={windError ? true : undefined}
-                    className={cn(INPUT, 'col-span-2 w-full text-right sm:col-span-1')}
+                    className={cn(INPUT, 'col-span-2 w-full text-right xl:col-span-1')}
                   />
                 )}
                 <input type="hidden" name={`note:${id}`} value={typed[`note:${id}`] ?? r.saved?.note ?? ''} />
               </div>
               {(markError || windError) && (
-                <p role="alert" className="col-span-3 text-sm font-medium text-destructive sm:order-2 sm:col-start-3 sm:col-end-[-1]">
+                <p role="alert" className="col-span-3 text-sm font-medium text-destructive xl:order-2 xl:col-start-3 xl:col-end-[-1]">
                   {markError ?? windError}
                 </p>
               )}
