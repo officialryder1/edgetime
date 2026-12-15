@@ -37,7 +37,7 @@ EdgeTime delivers the same core loop, localized for Nigeria.
 - **Identity/eligibility:** athlete state of origin/representation, club, school/institution, date of birth for age-group eligibility; ID verification hooks (NIN is sensitive: only collect if legally justified and then store minimally).
 - **Federation structure:** support national federation, state associations, clubs; sanctioned-meet flag; records (national, state, meet).
 - **Compliance:** Nigeria Data Protection Act (NDPA) 2023: consent, minimal data, deletion/export on request. Many athletes are **minors**: parental consent, restricted public display of personal data.
-- **Notifications:** SMS and WhatsApp-friendly sharing alongside email (provider TBD).
+- **Notifications:** email through Resend (domain `edgetime.ng`; auth emails via Supabase custom SMTP, app emails via `lib/email.ts`); SMS and WhatsApp-friendly sharing alongside it (SMS provider TBD).
 - **Languages:** English first; keep strings externalizable for Hausa/Yoruba/Igbo later.
 
 ## 4. Core features (MVP scope = Phases 1–5)

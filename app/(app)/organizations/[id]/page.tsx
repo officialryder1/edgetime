@@ -8,6 +8,7 @@ import { VerificationStatus } from '@/components/site/verification-status'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { requireViewer } from '@/lib/auth/session'
+import { emailConfigured } from '@/lib/email'
 import { formatDate } from '@/lib/format'
 import { countryName, ORG_KIND_LABEL, ROLE_LABELS } from '@/lib/orgs'
 import { cancelInvitation, removeMember } from './actions'
@@ -215,10 +216,11 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
               Invite someone
             </h2>
             <p className="mb-6 mt-3 max-w-[60ch] text-muted-foreground">
-              Create a private link and send it to them by WhatsApp, email or text. They join when they open it, signed in
-              with the email you enter here.
+              {emailConfigured()
+                ? 'We email them a private link, which you can also share by WhatsApp or text. They join when they open it, signed in with the email you enter here.'
+                : 'Create a private link and send it to them by WhatsApp, email or text. They join when they open it, signed in with the email you enter here.'}
             </p>
-            <InviteForm organizationId={org.id} organizationName={org.name} />
+            <InviteForm organizationId={org.id} organizationName={org.name} emailEnabled={emailConfigured()} />
 
             {invites && invites.length > 0 && (
               <>

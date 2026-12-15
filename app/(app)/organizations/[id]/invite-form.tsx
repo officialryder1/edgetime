@@ -16,7 +16,15 @@ const ROLE_HINT: Partial<Record<AppRole, string>> = {
   coach: 'Enters and follows their own athletes.',
 }
 
-export function InviteForm({ organizationId, organizationName }: { organizationId: string; organizationName: string }) {
+export function InviteForm({
+  organizationId,
+  organizationName,
+  emailEnabled,
+}: {
+  organizationId: string
+  organizationName: string
+  emailEnabled: boolean
+}) {
   const [state, action, pending] = useActionState(createInvitation, IDLE)
   // The link last shown; once dismissed, the form comes back empty for the next person.
   const [dismissed, setDismissed] = useState<string | null>(null)
@@ -28,6 +36,7 @@ export function InviteForm({ organizationId, organizationName }: { organizationI
         link={link}
         email={state.values?.email ?? ''}
         role={state.values?.role as AppRole}
+        emailed={state.values?.emailed ?? 'no'}
         organizationName={organizationName}
         onAnother={() => setDismissed(link)}
       />
@@ -44,6 +53,7 @@ export function InviteForm({ organizationId, organizationName }: { organizationI
       pending={pending}
       organizationId={organizationId}
       focusEmail={Boolean(link)}
+      emailEnabled={emailEnabled}
     />
   )
 }
@@ -54,12 +64,14 @@ function InviteFields({
   pending,
   organizationId,
   focusEmail,
+  emailEnabled,
 }: {
   state: FormState
   action: (form: FormData) => void
   pending: boolean
   organizationId: string
   focusEmail: boolean
+  emailEnabled: boolean
 }) {
   const values = state.values ?? {}
   const [role, setRole] = useState<string>(values.role || 'coach')
@@ -101,7 +113,7 @@ function InviteFields({
       <p className="-mt-2 text-[15px] text-muted-foreground">{ROLE_HINT[role as AppRole]}</p>
 
       <Button type="submit" disabled={pending} className="sm:justify-self-start">
-        {pending ? 'Creating link…' : 'Create invite link'}
+        {emailEnabled ? (pending ? 'Sending…' : 'Send invitation') : pending ? 'Creating link…' : 'Create invite link'}
       </Button>
     </form>
   )
@@ -111,12 +123,14 @@ function InviteLink({
   link,
   email,
   role,
+  emailed,
   organizationName,
   onAnother,
 }: {
   link: string
   email: string
   role: AppRole
+  emailed: string
   organizationName: string
   onAnother: () => void
 }) {
@@ -137,11 +151,18 @@ function InviteLink({
     <div className="grid gap-4 border-l-[3px] border-sprint-deep bg-ice/60 px-5 py-5">
       <div>
         <p className="font-semibold text-night">
-          Invite link for {email}, as {ROLE_LABELS[role].toLowerCase()}
+          {emailed === 'yes'
+            ? `Invitation emailed to ${email}, as ${ROLE_LABELS[role].toLowerCase()}`
+            : `Invite link for ${email}, as ${ROLE_LABELS[role].toLowerCase()}`}
         </p>
         <p className="mt-1 text-[15px] text-muted-foreground">
-          Send it to them yourself. It works once, for 14 days, and only when they sign in with {email}. We show it only
-          now, so copy or share it before you leave this page.
+          {emailed === 'yes'
+            ? 'You can also share the link below on WhatsApp, in case the email lands in spam. '
+            : emailed === 'failed'
+              ? 'The email could not be sent, so send the link to them yourself. '
+              : 'Send it to them yourself. '}
+          It works once, for 14 days, and only when they sign in with {email}. We show it only now, so copy or share it
+          before you leave this page.
         </p>
       </div>
 

@@ -60,7 +60,7 @@ Owner approved the order in `docs/REFERENCE-ORGANIZER-CONSOLE.md`:
 6. Later: team scoring, announcements, PDFs, payments (last).
 
 ## Open items
-- Custom SMTP in Supabase (then send invitation emails automatically).
+- Email: Resend set up on 2026-12-15 (domain `edgetime.ng` verified; the app emails invitations when `RESEND_API_KEY` is set). Check that Supabase prod uses Resend as custom SMTP and Hostinger has `RESEND_API_KEY`.
 - Granting competition-scoped roles (competition manager, results official, referee) from the UI.
 - Option for organization members to see each other (today only admins see the people list).
 - Leaked-password protection is off on prod (dashboard setting, owner's call).

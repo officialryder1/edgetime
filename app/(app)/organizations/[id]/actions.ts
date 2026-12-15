@@ -5,15 +5,18 @@ import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { requireViewer } from '@/lib/auth/session'
 import { text, validateEmail } from '@/lib/auth/validation'
-import { newInviteToken } from '@/lib/invitations'
-import { ORG_ROLES, type AppRole } from '@/lib/orgs'
+import { sendEmail } from '@/lib/email'
+import { invitationEmail } from '@/lib/email-templates'
+import { INVITE_DAYS, newInviteToken } from '@/lib/invitations'
+import { ORG_ROLES, ROLE_LABELS, type AppRole } from '@/lib/orgs'
 import { siteOrigin } from '@/lib/site-origin'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
- * Creates an invitation and returns its link, once. The answer never depends on whether the email
- * already has an EdgeTime account, so the form cannot be used to find out who is registered.
+ * Creates an invitation, emails it when email is set up, and returns its link once. The answer never
+ * depends on whether the email already has an EdgeTime account, so the form cannot be used to find out
+ * who is registered. `emailed` is 'yes', 'no' (email not set up) or 'failed'.
  */
 export async function createInvitation(_prev: FormState, form: FormData): Promise<FormState> {
   const organizationId = text(form, 'organization_id')
@@ -49,10 +52,18 @@ export async function createInvitation(_prev: FormState, form: FormData): Promis
   }
   if (error) return { status: 'error', message: 'The invitation could not be created. Try again.', values }
 
+  const origin = await siteOrigin()
+  const link = `${origin}/invite/${token}`
+  const { data: org } = await supabase.from('organizations').select('name').eq('id', organizationId).maybeSingle()
+  const sent = await sendEmail(
+    email,
+    invitationEmail({ organizationName: org?.name ?? 'an organization', roleLabel: ROLE_LABELS[role], link, email, days: INVITE_DAYS, origin }),
+  )
+
   revalidatePath(path)
   return {
     status: 'success',
-    values: { email, role, link: `${await siteOrigin()}/invite/${token}` },
+    values: { email, role, link, emailed: sent.ok ? 'yes' : sent.reason === 'not_configured' ? 'no' : 'failed' },
   }
 }
 
