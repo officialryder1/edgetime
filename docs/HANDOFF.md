@@ -1,6 +1,8 @@
 # EdgeTime handoff (last updated 2026-12-16)
 
-**Latest (2026-12-16, entry 43):** public competition page tabs (Results, Schedule, Events, Participants with search, About). Migration `20261226000000_public_participants` is on dev and prod (owner approved 2026-12-16; function definitions match, prod lacks only the known dev-only `service_role` grant).
+**Latest (2026-12-16, entry 44):** live-site review fixes (Sign in wrap, About place and one-day dates). Next suggested: warn organizers about rounds outside the competition dates or out of order.
+
+**Entry 43:** public competition page tabs (Results, Schedule, Events, Participants with search, About). Migration `20261226000000_public_participants` is on dev and prod (owner approved 2026-12-16; function definitions match, prod lacks only the known dev-only `service_role` grant).
 
 **Where we stopped (break, 2026-12-16):** the UI redesign the owner asked for is finished and live on edgetime.ng (commits `ff9aac2`, `d957c86`, `ce01acc`, `c353224`, `7ac5da6`, `6d0a5c6`; nothing uncommitted). Last piece: banner upload on the competition edit page previews the banner in its two crops (2:1 cards, 4:1 competition page) with a clearer size hint. Not yet seen on live (needs the organizer login): the console changes, the athlete tab bar on a phone, the banner previews, and the dark "On now" card (Abuja meet starts 2026-12-17). Possible next steps: lighten the gradient over the photo in the landing page's closing section, a client-side preview of a banner before upload, then the product items listed in the session-end note below (bibs for relay-only runners, "Athlete" header on relay boards, coaches editing a waiting team) and clearing the video demo data on dev (ask the owner first).
 

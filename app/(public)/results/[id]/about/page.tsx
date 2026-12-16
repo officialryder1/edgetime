@@ -29,7 +29,9 @@ export default async function PublicAboutPage({ params }: PageProps<'/results/[i
   const tz = c.timezone
   const at = (iso: string) => `${formatCompetitionDay(iso, tz)}, ${formatCompetitionTime(iso, tz)}`
   const { closesAt, open } = registrationWindow(c)
-  const place = [c.venue_name, c.city, c.region, countryName(c.country_code)].filter(Boolean).join(', ')
+  // A city that is also its state (Abuja, Lagos) is named once.
+  const place = [...new Set([c.venue_name, c.city, c.region, countryName(c.country_code)].filter(Boolean))].join(', ')
+  const sameDay = formatCompetitionDay(c.starts_at, tz) === formatCompetitionDay(c.ends_at, tz)
 
   return (
     <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
@@ -39,7 +41,7 @@ export default async function PublicAboutPage({ params }: PageProps<'/results/[i
         </h2>
         <dl className="divide-y divide-border border-b border-border">
           <Item label="When">
-            {at(c.starts_at)} to {at(c.ends_at)}
+            {at(c.starts_at)} to {sameDay ? formatCompetitionTime(c.ends_at, tz) : at(c.ends_at)}
             <span className="block text-[15px] text-muted-foreground">{zoneName(tz)}</span>
           </Item>
           {place && <Item label="Where">{place}</Item>}
