@@ -84,6 +84,10 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
         Everyone {org.name} can enter in its competitions. Only the people who run its competitions can see this list.
       </PageHeading>
 
+      <div className="mt-8">
+        <CsvImportForm action={importAthletes} hidden={{ organization_id: org.id }} dateOfBirthNeeded={false} title="Add a whole squad at once" />
+      </div>
+
       <section aria-labelledby="athletes" className="mt-10">
         <h2 id="athletes" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
           Athletes
@@ -170,18 +174,6 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
             countries={countries}
             clubs={clubOptions}
           />
-        </div>
-      </section>
-
-      <section aria-labelledby="import-athletes" className="mt-14">
-        <h2 id="import-athletes" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
-          Add many at once
-        </h2>
-        <p className="mt-3 max-w-[60ch] text-muted-foreground">
-          From a spreadsheet: a club&rsquo;s or school&rsquo;s whole squad in one go. Clubs not in the registry yet are added.
-        </p>
-        <div className="mt-6">
-          <CsvImportForm action={importAthletes} hidden={{ organization_id: org.id }} dateOfBirthNeeded={false} />
         </div>
       </section>
 

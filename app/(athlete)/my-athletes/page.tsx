@@ -61,6 +61,10 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
         Coaches, parents and schools: add each athlete once, then enter them into any competition from its Register button.
       </PageHeading>
 
+      <div className="mt-8">
+        <CsvImportForm action={importManagedAthletes} dateOfBirthNeeded title="Add your whole team at once" />
+      </div>
+
       <section aria-labelledby="list" className="mt-10">
         <h2 id="list" className="flex items-baseline justify-between border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
           On your list
@@ -112,16 +116,6 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
         </h2>
         <div className="mt-6">
           <ManagedAthleteForm values={EMPTY} countries={countryOptions()} next={backToRegistration || undefined} />
-        </div>
-      </section>
-
-      <section aria-labelledby="import" className="mt-12">
-        <h2 id="import" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
-          Add your whole team at once
-        </h2>
-        <p className="mt-3 max-w-[60ch] text-muted-foreground">From a spreadsheet, instead of one by one.</p>
-        <div className="mt-6">
-          <CsvImportForm action={importManagedAthletes} dateOfBirthNeeded />
         </div>
       </section>
     </main>
