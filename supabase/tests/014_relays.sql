@@ -140,6 +140,19 @@ select pg_temp.ok('signed-out visitors cannot change teams',
   not has_function_privilege('anon', 'public.save_relay_members(uuid, uuid[])', 'execute')
   and not has_table_privilege('anon', 'public.relay_members', 'select'));
 
+-- Migration 20261227000000: relay runners without an individual entry get a bib too.
+do $$
+begin
+  perform pg_temp.act_as('oa');
+  perform public.allocate_bibs(pg_temp.id('c1'), 1, 'name');
+  perform pg_temp.ok('bib numbering covers relay-only runners',
+    exists (select 1 from public.relay_members where entry_id = pg_temp.id('tA'))
+    and not exists (select 1 from public.relay_members rm
+                where rm.entry_id = pg_temp.id('tA')
+                  and not exists (select 1 from public.bibs b where b.competition_id = pg_temp.id('c1') and b.athlete_id = rm.athlete_id)));
+end $$;
+reset role;
+
 select count(*) filter (where pass) as passed, count(*) as total,
   string_agg(name || ': ' || coalesce(detail, ''), ' | ') filter (where not pass) as failures
 from t_results;

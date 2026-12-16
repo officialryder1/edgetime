@@ -2,11 +2,11 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { RoundPicker } from '@/components/competitions/round-picker'
-import { HeatBoard } from '@/components/results/heat-board'
+import { HeatBoard, RoundSummary } from '@/components/results/heat-board'
 import { LiveRefresh } from '@/components/ui/live-refresh'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { ROUND_LABEL, advanceRule, roundAdvances } from '@/lib/events'
-import { buildBoard, roundState } from '@/lib/results-board'
+import { buildBoard, roundState, roundSummary } from '@/lib/results-board'
 import type { ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
 import { loadPublicCompetition } from './competition'
@@ -49,6 +49,8 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
     const { data: rows } = await supabase.rpc('public_round_heats', { p_round: selected.id })
     const heats = buildBoard(rows ?? [], kind, selected.advanceByPlace, selected.advanceByTime)
     const unitWord = unitOf(selected) === 'heat' ? 'Heat' : 'Group'
+    const summary = heats.length > 1 ? roundSummary(heats, kind) : []
+    const relay = selected.def.category === 'relay'
     const state = roundState(progress.get(selected.id))
     const rule = roundAdvances(selected.kind) ? advanceRule(selected.advanceByPlace, selected.advanceByTime) : null
     // Refresh while results may still arrive: from the morning of the first day to the evening of the last.
@@ -84,8 +86,19 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
               road={selected.def.road_race_profile}
               athleteWind={selected.def.wind_measured && isJump}
               timeZone={tz}
+              relay={relay}
             />
           ))}
+          {summary.length > 0 && (
+            <RoundSummary
+              athletes={summary}
+              unitWord={unitWord}
+              kind={kind}
+              road={selected.def.road_race_profile}
+              official={state === 'official'}
+              relay={relay}
+            />
+          )}
         </div>
       </div>
     )

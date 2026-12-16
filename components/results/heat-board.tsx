@@ -1,6 +1,6 @@
 import { Flag } from '@/components/ui/flag'
 import { formatCompetitionTime } from '@/lib/competitions'
-import type { BoardAthlete, BoardHeat, HeatState } from '@/lib/results-board'
+import type { BoardAthlete, BoardHeat, HeatState, SummaryAthlete } from '@/lib/results-board'
 import { STATUS_LABEL, STATUS_MEANING, formatMark, formatWind, type ResultKind } from '@/lib/results'
 import { cn } from '@/lib/utils'
 
@@ -26,6 +26,8 @@ type Props = {
   road: boolean
   athleteWind: boolean
   timeZone: string
+  /** Relays list teams, not athletes. */
+  relay?: boolean
 }
 
 /**
@@ -40,7 +42,7 @@ function athleteLine(a: BoardAthlete) {
   return a.club ?? 'Unattached'
 }
 
-function StartList({ heat, unitWord, placeWord }: Props) {
+function StartList({ heat, unitWord, placeWord, relay }: Props) {
   return (
     <section aria-label={`${unitWord} ${heat.number}, start list`} className="rounded-lg border border-border bg-line">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3 sm:px-5">
@@ -57,7 +59,7 @@ function StartList({ heat, unitWord, placeWord }: Props) {
           <tr>
             <th scope="col">{placeWord}</th>
             <th scope="col">Bib</th>
-            <th scope="col">Athlete</th>
+            <th scope="col">{relay ? 'Team' : 'Athlete'}</th>
           </tr>
         </thead>
         <tbody>
@@ -87,7 +89,7 @@ function StartList({ heat, unitWord, placeWord }: Props) {
   )
 }
 
-function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone }: Props) {
+function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone, relay }: Props) {
   const official = heat.state === 'official' || heat.state === 'corrected'
   const state = heat.state as Exclude<HeatState, 'start-list'>
   const markLabel = kind === 'time' ? 'Time' : kind === 'points' ? 'Points' : 'Mark'
@@ -124,7 +126,7 @@ function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone }:
               {placeWord}
             </th>
             <th scope="col" className="py-2 pr-2 font-normal">
-              Athlete
+              {relay ? 'Team' : 'Athlete'}
             </th>
             <th scope="col" className="py-2 pr-4 text-right font-normal sm:pr-5">
               {markLabel}
@@ -196,3 +198,104 @@ function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone }:
     </section>
   )
 }
+
+/**
+ * Every heat of a round in one ranking. Light, so it reads as a summary beside the night heat boards; marks stay
+ * night because only the official heat boards carry the amber.
+ */
+export function RoundSummary({
+  athletes,
+  unitWord,
+  kind,
+  road,
+  official,
+  relay,
+}: {
+  athletes: SummaryAthlete[]
+  unitWord: string
+  kind: ResultKind
+  road: boolean
+  official: boolean
+  relay?: boolean
+}) {
+  const unit = unitWord.toLowerCase()
+  return (
+    <section aria-labelledby="round-summary" className="rounded-lg border border-border bg-line">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3 sm:px-5">
+        <h3 id="round-summary" className="text-[22px] font-bold italic leading-tight text-night">
+          All {unit}s, ranked
+        </h3>
+        <span className="text-[15px] font-medium text-muted-foreground">{official ? 'Official' : 'Can still change'}</span>
+      </header>
+      <table className="w-full border-collapse text-left">
+        <caption className="sr-only">
+          Every {unit} of the round in one ranking. {official ? 'All heats are official.' : 'Some results are not official yet.'}
+        </caption>
+        <thead>
+          <tr className="text-[13px] text-muted-foreground">
+            <th scope="col" className="py-2 pl-4 pr-2 font-normal sm:pl-5">
+              Rank
+            </th>
+            <th scope="col" className="py-2 pr-2 font-normal">
+              {relay ? 'Team' : 'Athlete'}
+            </th>
+            <th scope="col" className="hidden py-2 pr-2 font-normal sm:table-cell">
+              {unitWord}
+            </th>
+            <th scope="col" className="py-2 pr-4 text-right font-normal sm:pr-5">
+              {kind === 'time' ? 'Time' : kind === 'points' ? 'Points' : 'Mark'}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {athletes.map((a) => {
+            const mark = a.status === 'ok' && a.mark !== null ? formatMark(a.mark, kind, { road }) : null
+            return (
+              <tr key={a.entryId} className="border-t border-border">
+                <td className="w-12 py-2.5 pl-4 pr-2 align-top font-display text-[20px] font-bold tabular-nums text-night sm:w-14 sm:pl-5">
+                  {a.rank ?? <span className="text-muted-foreground">–</span>}
+                </td>
+                <td className="py-2.5 pr-2">
+                  <span className="flex items-center gap-2 font-semibold leading-tight text-night">
+                    <Flag code={a.countryCode} />
+                    {a.name}
+                  </span>
+                  <span className="block text-[14px] text-muted-foreground">
+                    <span className="sm:hidden">
+                      {unitWord} {a.heat},{' '}
+                    </span>
+                    {athleteLine(a)}
+                  </span>
+                </td>
+                <td className="hidden w-16 py-2.5 pr-2 align-top font-display text-[18px] tabular-nums text-muted-foreground sm:table-cell">{a.heat}</td>
+                <td className="py-2.5 pr-4 text-right align-top sm:pr-5">
+                  <span className="inline-flex items-baseline gap-2">
+                    {a.qualifier && (
+                      <span
+                        title={a.qualifier === 'Q' ? 'Through on place' : 'Through on time or mark'}
+                        className="self-center rounded-sm border border-sprint-deep/60 px-1.5 py-0.5 font-display text-[15px] font-bold leading-none text-sprint-deep"
+                      >
+                        {a.qualifier}
+                      </span>
+                    )}
+                    {mark ? (
+                      <span className="font-display text-[22px] font-bold leading-none tabular-nums text-night">{mark}</span>
+                    ) : (
+                      <abbr
+                        title={STATUS_MEANING[a.status as Exclude<typeof a.status, 'ok'>]}
+                        className="font-display text-[18px] font-semibold text-muted-foreground no-underline"
+                      >
+                        {STATUS_LABEL[a.status]}
+                      </abbr>
+                    )}
+                  </span>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </section>
+  )
+}
+

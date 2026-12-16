@@ -128,3 +128,17 @@ export function roundState(p: { heats: number; started: number; official: number
   if (p.started > 0) return 'live'
   return 'start-list'
 }
+
+export type SummaryAthlete = BoardAthlete & { status: ResultStatus; heat: number; rank: number | null }
+
+/**
+ * The round summary: everyone with a result, across all heats, ranked by mark (ties share a rank), then NM, DNF, DQ
+ * and DNS. Q and q come from the heats, so they stay what each heat earned.
+ */
+export function roundSummary(heats: BoardHeat[], kind: ResultKind): SummaryAthlete[] {
+  const all = heats.flatMap((h) => h.athletes.flatMap((a) => (a.status ? [{ ...a, status: a.status, heat: h.number }] : [])))
+  const ranks = placeResults(all.map((a) => ({ entryId: a.entryId, status: a.status, mark: a.mark })), kind)
+  return all
+    .map((a) => ({ ...a, rank: ranks.get(a.entryId) ?? null }))
+    .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (a.rank ?? 0) - (b.rank ?? 0) || a.heat - b.heat)
+}

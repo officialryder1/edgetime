@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildBoard, roundState, type BoardRow } from '@/lib/results-board'
+import { buildBoard, roundState, roundSummary, type BoardRow } from '@/lib/results-board'
 import type { ResultStatus } from '@/lib/results'
 
 const row = (heat: number, entry: string, position: number, status: ResultStatus | null = null, mark: number | null = null, extra: Partial<BoardRow> = {}): BoardRow => ({
@@ -91,5 +91,25 @@ describe('round state', () => {
     expect(roundState({ heats: 2, started: 0, official: 0 })).toBe('start-list')
     expect(roundState({ heats: 2, started: 1, official: 0 })).toBe('live')
     expect(roundState({ heats: 2, started: 2, official: 2 })).toBe('official')
+  })
+})
+
+describe('round summary', () => {
+  it('ranks everyone across heats by mark, keeps the Q and q from each heat, and puts non-finishers last', () => {
+    const heats = buildBoard(
+      [
+        row(1, 'a', 4, 'ok', 11480), row(1, 'b', 5, 'ok', 11620), row(1, 'c', 6, 'dnf'),
+        row(2, 'd', 4, 'ok', 11410), row(2, 'e', 5, 'ok', 11480), row(2, 'f', 6, 'ok', 11900), row(2, 'g', 3),
+      ],
+      'time', 1, 1,
+    )
+    expect(roundSummary(heats, 'time').map((x) => [x.entryId, x.rank, x.heat, x.qualifier])).toEqual([
+      ['d', 1, 2, 'Q'],
+      ['a', 2, 1, 'Q'],
+      ['e', 2, 2, null], // ties share a rank; q waits until every heat is in (g has no result)
+      ['b', 4, 1, null],
+      ['f', 5, 2, null],
+      ['c', null, 1, null],
+    ])
   })
 })

@@ -50,7 +50,7 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
   const when = sameDay
     ? `${formatCompetitionDay(c.starts_at, tz)}, ${formatCompetitionTime(c.starts_at, tz)} to ${formatCompetitionTime(c.ends_at, tz)}`
     : `${formatCompetitionDay(c.starts_at, tz)}, ${formatCompetitionTime(c.starts_at, tz)} to ${formatCompetitionDay(c.ends_at, tz)}, ${formatCompetitionTime(c.ends_at, tz)}`
-  const where = [c.venue_name, c.city, c.region, countryName(c.country_code)].filter(Boolean).join(', ')
+  const where = [...new Set([c.venue_name, c.city, c.region, countryName(c.country_code)].filter(Boolean))].join(', ')
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
 
   return (
