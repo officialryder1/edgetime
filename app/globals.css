@@ -78,6 +78,10 @@
   :focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
 }
 
+/* Back links above page titles and disclosure rows: a 44px tap target without moving the layout. */
+.crumb a { display: inline-block; padding-block: 0.875rem; margin-block: -0.875rem; }
+details > summary:not(.list-none) { padding-block: 0.625rem; }
+
 /* Results board: times fill in once, in finishing order */
 @keyframes board-in {
   from { opacity: 0; transform: translateY(4px); }

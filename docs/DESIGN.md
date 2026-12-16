@@ -131,3 +131,11 @@ Competitions are now cards, not hairline rows: `components/competitions/competit
 - **Who it's for** and **Built for real meet days** carry a Lucide icon each (stroke 1.75, in an ice chip); audiences are white cards on the ice band. **Where EdgeTime is today** marks each stage with an icon (check, clock, dashed circle) as well as its title, so status is never colour alone.
 - The standalone photo band is gone. `hero-track.jpg` is now the background of the closing call to action, under a night gradient, so the photo has a job.
 - Footer: wordmark, one line of what the product is, links with 44px tap height.
+
+## Console working screens (2026-12-16)
+
+Audited entries, start lists, results entry and timing on dev at 1440 and 375px: the screens were already sound (dense rows, rail on desktop and a menu on phones, no sideways scroll), so this pass fixed touch ergonomics instead of re-laying them out.
+- **Competition tabs** on phones are one row that scrolls sideways and opens centred on the current tab (they used to wrap onto three lines). Client component.
+- **Tap targets:** `Button size="sm"` is 44px tall below 768px and 36px from there up (Scratch, Remove, Keep, Require two people). Back links above page titles use the `.crumb` class and every `details > summary` has padding, both in `globals.css`, so they reach 44px without moving the layout.
+- Timing download cards carry a download icon.
+- **Left as is:** the 40px Save buttons beside the 40px mark inputs in entry, schedule and result rows (matched pairs; reaching 44 would make the dense rows taller), and inline links inside sentences.

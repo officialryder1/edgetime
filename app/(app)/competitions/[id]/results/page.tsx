@@ -67,7 +67,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
 
   const header = (
     <>
-      <p className="mb-4 text-[15px]">
+      <p className="crumb mb-4 text-[15px]">
         <Link href={`/organizations/${org.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
           {org.name}
         </Link>

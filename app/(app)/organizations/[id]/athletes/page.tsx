@@ -69,7 +69,7 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
-      <p className="mb-4 text-[15px]">
+      <p className="crumb mb-4 text-[15px]">
         <Link href={`/organizations/${org.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
           {org.name}
         </Link>

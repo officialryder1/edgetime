@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Download } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
@@ -25,7 +26,7 @@ export default async function TimingPage({ params }: PageProps<'/competitions/[i
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
-      <p className="mb-4 text-[15px]">
+      <p className="crumb mb-4 text-[15px]">
         <Link href={`/organizations/${org.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
           {org.name}
         </Link>
@@ -60,7 +61,10 @@ export default async function TimingPage({ params }: PageProps<'/competitions/[i
                     download
                     className="group flex h-full flex-col rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:border-sprint-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
-                    <span className="font-mono text-[17px] font-semibold text-sprint-deep group-hover:underline">{d.file}</span>
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[17px] font-semibold text-sprint-deep group-hover:underline">{d.file}</span>
+                      <Download aria-hidden="true" className="size-5 shrink-0 text-muted-foreground group-hover:text-sprint-deep" strokeWidth={1.75} />
+                    </span>
                     <span className="mt-1 text-sm text-muted-foreground">{d.what}</span>
                   </a>
                 </li>

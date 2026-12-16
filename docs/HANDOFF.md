@@ -1,4 +1,6 @@
-# EdgeTime handoff (last updated 2026-12-16, UI pass 3)
+# EdgeTime handoff (last updated 2026-12-16, UI pass 4)
+
+**Latest (2026-12-16, UI pass 4):** console working screens. Audit found them sound, so only touch ergonomics changed: scrolling single-row competition tabs on phones, 44px tap targets (`Button size="sm"` on phones, `.crumb` back links and `summary` padding in `globals.css`), download icon on the timing files. See `docs/DESIGN.md` ("Console working screens"). The redesign list from the owner's first request (homepage competitions, public results, console, athlete/auth, landing page) is now done.
 
 **Latest (2026-12-16, UI pass 3):** rest of the landing page (`app/page.tsx`): how-it-works as a lane-line track, icons on audience / meet-day / roadmap items, photo band moved into the closing CTA, new footer. See `docs/DESIGN.md` ("Landing page, second pass"). Remaining redesign candidate: the console's working screens (entries, start lists, results entry, timing).
 

@@ -211,3 +211,5 @@
 - **2026-12-16 athlete and auth UI pass:** athlete tab bar on phones (My athletes and Results were unreachable there) and active states in the header, split brand panel on the auth pages from 1024px, banner on the Register page. Console pages (competitions list and overview) seen in the browser on dev and fine. Not seen: the sign-in and sign-up pages themselves at 375/1440 (only forgot-password, which shares the layout) and onboarding.
 
 - **2026-12-16 landing page pass 2:** how-it-works track, icons on audiences / meet day / roadmap, photo moved into the closing CTA, new footer. Seen on dev at 1440 and 375, no overflow. Next candidate: the console's working screens (entries, start lists, results entry, timing).
+
+- **2026-12-16 console pass:** phone tab row scrolls, 44px tap targets for small buttons / back links / disclosure rows, download icon on timing files. No layout rewrite: the console screens already held up. Checked on dev only.

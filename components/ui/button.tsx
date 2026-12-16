@@ -16,7 +16,8 @@ const buttonVariants = cva(
       },
       size: {
         default: 'h-11 px-5 text-base',
-        sm: 'h-9 px-3 text-sm',
+        // 44px on touch screens, where Scratch, Remove and Keep sit side by side.
+        sm: 'h-11 px-3 text-[15px] md:h-9 md:text-sm',
         lg: 'h-12 px-6 text-[17px]',
       },
     },
