@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { saveHeatResults, withdrawApproval } from '@/app/(app)/competitions/result-actions'
 import { Button } from '@/components/ui/button'
+import { Flag } from '@/components/ui/flag'
 import { Field, FormMessage } from '@/components/ui/field'
 import { IDLE } from '@/lib/auth/form-state'
 import { MARK_EXAMPLE, STATUS_LABEL, STATUS_MEANING, type ResultKind, type ResultStatus } from '@/lib/results'
@@ -18,6 +19,7 @@ export type ResultRow = {
   bib: number | null
   name: string
   club: string
+  countryCode: string | null
   scratched: boolean
   /** What is saved now, written so it parses back unchanged. */
   saved: { status: ResultStatus; mark: string; wind: string; note: string } | null
@@ -103,7 +105,10 @@ export function HeatResultsForm({
                 {r.bib ?? <span className="text-muted-foreground">—</span>}
               </span>
               <span className="min-w-0">
-                <span className={cn('block truncate font-semibold', r.scratched ? 'text-muted-foreground' : 'text-night')}>{r.name}</span>
+                <span className={cn('flex items-center gap-2 font-semibold', r.scratched ? 'text-muted-foreground' : 'text-night')}>
+                  <Flag code={r.countryCode} />
+                  <span className="truncate">{r.name}</span>
+                </span>
                 <span className="block truncate text-[15px] text-muted-foreground">
                   <span className="xl:hidden">{r.bib ? `Bib ${r.bib}, ` : ''}</span>
                   {r.club}

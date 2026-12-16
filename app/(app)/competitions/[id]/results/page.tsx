@@ -112,7 +112,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
     loadRoundResults(supabase, selected.id),
     supabase
       .from('entries')
-      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
+      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, country_code, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
       .eq('competition_event_id', selected.eventId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     supabase
@@ -171,7 +171,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                   bib: null,
                   name: athleteName(a.entry_id),
                   club: e?.who.detail ?? null,
-                  countryCode: null,
+                  countryCode: e?.who.countryCode ?? null,
                   scratched: e?.status === 'scratched',
                   status: r?.status ?? null,
                   mark: r?.mark ?? null,
@@ -241,6 +241,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                     bib: e?.athlete_id ? (bibOf.get(e.athlete_id) ?? null) : null,
                     name: athleteName(a.entry_id),
                     club: e?.who.detail ?? 'No club',
+                    countryCode: e?.who.countryCode ?? null,
                     scratched: e?.status === 'scratched',
                     saved: r
                       ? {
