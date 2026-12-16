@@ -42,7 +42,7 @@ export function Fixtures({ onNow, upcoming, now, bare = false }: { onNow: Fixtur
         </div>
 
         {onNow.length > 0 && (
-          <ul className={cn(CARD_GRID, bare ? '' : 'mt-8')} aria-label="On now">
+          <ul className={cn(CARD_GRID, bare ? '' : 'mt-8')} aria-label="Live">
             {onNow.map((f, i) => (
               <li key={f.id}>
                 <FixtureCard f={f} live={dayOf(f, now) ?? true} action="Follow the results" priority={i === 0} />

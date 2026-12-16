@@ -21,7 +21,7 @@ export type CompetitionCardProps = {
   status: CompetitionStatus
   /** Say the status in words (console lists). Public pages only flag a cancellation. */
   showStatus?: boolean
-  /** On now: the dark card with a live marker. A string adds the day, e.g. "Day 2 of 3". */
+  /** Live: the dark card with a live marker. A string adds the day, e.g. "Day 2 of 3". */
   live?: string | true
   /** The line at the foot of the card, in the voice of what happens next. */
   action: string
@@ -90,7 +90,7 @@ export function CompetitionCard({
         {live ? (
           <span className="absolute right-3 top-3 flex items-center gap-2 rounded-full bg-amber px-3 py-1 text-[14px] font-bold text-night">
             <span aria-hidden="true" className="size-2 rounded-full bg-night" />
-            On now{typeof live === 'string' && <span className="font-semibold">, {live.toLowerCase()}</span>}
+            Live{typeof live === 'string' && <span className="font-semibold">, {live.toLowerCase()}</span>}
           </span>
         ) : cancelled ? (
           <span className="absolute right-3 top-3 rounded-full bg-line px-3 py-1 text-[14px] font-bold text-destructive">Cancelled</span>

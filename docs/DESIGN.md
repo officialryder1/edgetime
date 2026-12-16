@@ -112,8 +112,8 @@ Built 2026-12-14 with three guides together: `frontend-design`, DesignFIT Craft 
 ## Competition cards (2026-12-16, owner asked for card + image layout)
 
 Competitions are now cards, not hairline rows: `components/competitions/competition-card.tsx`, used by the home page and athlete feed (`Fixtures`), the public `/results` index, the console competitions page and the organization page (via `CompetitionList`).
-- **Media:** the banner at 2:1, or when there is none the sprint-deep track with white lane lines and the white mark. A white chip top-left carries the day and month in Barlow Condensed; top-right a pill says "On now, day 2 of 3" (amber), "Cancelled", or in the console the status in words.
-- **On now:** the card goes night with an amber action line. Everything else is white on the ice band (home) or chalk page.
+- **Media:** the banner at 2:1, or when there is none the sprint-deep track with white lane lines and the white mark. A white chip top-left carries the day and month in Barlow Condensed; top-right a pill says "Live, day 2 of 3" (amber), "Cancelled", or in the console the status in words.
+- **Live** (was "On now"; client asked 2026-12-16): the card goes night with an amber action line. Everything else is white on the ice band (home) or chalk page.
 - **Grid:** `CARD_GRID`, `auto-fill` at 18rem minimum, so it is one column on phones and as many as fit elsewhere. No breakpoints.
 - This knowingly relaxes principle 3 (no card grids) for competitions only; no heavy shadows, border-only at rest, a faint lift on hover (off under reduced motion). Results boards and start lists stay hairline/board.
 - Public competition page: banner (or lane lines) as a full-width night header with the name over it, organizer and the Register button in a strip beneath. The winner's row on a results board is tinted.
