@@ -15,6 +15,7 @@ import { buildBoard, roundState } from '@/lib/results-board'
 import type { ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
 import { createClient } from '@/lib/supabase/server'
+import { cn } from '@/lib/utils'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -180,30 +181,46 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
           All results
         </Link>
       </p>
-      {c.banner_path && (
-        <div className="relative mt-4 aspect-[2/1] overflow-hidden rounded-lg bg-night sm:aspect-[3/1]">
-          <Image src={bannerUrl(c.banner_path)} alt="" fill priority sizes="(min-width: 1152px) 1088px, 100vw" className="object-cover" />
+      <header className="mt-4 overflow-hidden rounded-xl bg-night text-line">
+        <div className="relative isolate flex min-h-[13rem] items-end bg-sprint-deep sm:min-h-[17rem]">
+          {c.banner_path ? (
+            <Image src={bannerUrl(c.banner_path)} alt="" fill priority sizes="(min-width: 1152px) 1088px, 100vw" className={cn('-z-20 object-cover', c.status === 'cancelled' && 'grayscale')} />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 -z-20"
+              style={{ backgroundImage: 'repeating-linear-gradient(180deg, rgb(255 255 255 / .22) 0 2px, transparent 2px 28px)' }}
+            />
+          )}
+          <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/55 to-night/5" />
+          <div className="w-full px-5 pb-5 pt-16 sm:px-8 sm:pb-7">
+            <p className="flex items-center gap-2 text-[16px] font-semibold text-line/90">
+              <Flag code={c.country_code} className="shadow-[0_0_0_1px_rgb(255_255_255/0.35)]" />
+              <span>
+                {days === lastDay ? days : `${days} to ${lastDay}`}
+                {place && `, ${place}`}
+              </span>
+            </p>
+            <h1 className="mt-2 max-w-[28ch] text-[34px] font-extrabold italic leading-[1.02] tracking-tight text-balance sm:text-[48px]">{c.name}</h1>
+          </div>
         </div>
-      )}
-      <h1 className="mt-3 max-w-[30ch] text-[36px] font-extrabold italic leading-[1.02] tracking-tight text-balance sm:text-[48px]">
-        {c.name}
-      </h1>
-      <p className="mt-3 text-[17px] text-muted-foreground">
-        <Flag code={c.country_code} className="mr-2" />
-        {days === lastDay ? days : `${days} to ${lastDay}`}
-        {place && `, ${place}`}. Organized by {c.organizations?.name ?? 'an EdgeTime organization'}.
-      </p>
-      {c.status === 'cancelled' && <p className="mt-4 text-[17px] font-semibold text-destructive">This competition was cancelled.</p>}
-      {registrationOpen && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Link href={`/register/${c.id}`} className={buttonVariants({ size: 'lg' })}>
-            Register
-          </Link>
-          <p className="text-[15px] text-muted-foreground">
-            Registration closes {formatCompetitionDay(closesAt, tz)} at {formatCompetitionTime(closesAt, tz)} ({zoneName(tz)}).
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line/15 px-5 py-4 sm:px-8">
+          <p className="text-[15px] text-line/75">
+            Organized by {c.organizations?.name ?? 'an EdgeTime organization'}
+            {c.status === 'cancelled' && <span className="ml-3 font-bold text-amber">This competition was cancelled.</span>}
           </p>
+          {registrationOpen && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <p className="text-[15px] text-line/75">
+                Registration closes {formatCompetitionDay(closesAt, tz)} at {formatCompetitionTime(closesAt, tz)} ({zoneName(tz)}).
+              </p>
+              <Link href={`/register/${c.id}`} className={buttonVariants({ size: 'lg', variant: 'inverse' })}>
+                Register
+              </Link>
+            </div>
+          )}
         </div>
-      )}
+      </header>
 
       {registrationOpen && eventsSection}
 

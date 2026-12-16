@@ -52,7 +52,7 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
     // Members see drafts too; others see only what is public (RLS).
     supabase
       .from('competitions')
-      .select('id, name, status, starts_at, ends_at, timezone, venue_name, city')
+      .select('id, name, status, starts_at, ends_at, timezone, venue_name, city, country_code, banner_path')
       .eq('organization_id', id)
       .order('starts_at'),
   ])

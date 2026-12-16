@@ -19,18 +19,18 @@ export default async function ResultsIndexPage() {
   ])
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-20 pt-10 sm:px-8 sm:pt-14">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-10 sm:px-8 sm:pt-14">
       <h1 className="text-[40px] font-extrabold italic leading-[1.02] tracking-tight sm:text-[52px]">Results</h1>
       <p className="mt-3 max-w-[56ch] text-[17px] text-muted-foreground">
         Start lists and results, heat by heat. Results show as soon as they are in, marked provisional until officials approve
         them.
       </p>
 
-      <section aria-labelledby="now" className="mt-12">
-        <h2 id="now" className="text-[24px] font-bold italic text-night">
+      <section aria-labelledby="now" className="mt-10">
+        <h2 id="now" className="border-b-2 border-sprint pb-2 text-[24px] font-bold italic text-night">
           Today and coming up
         </h2>
-        <div className="mt-4">
+        <div className="mt-6">
           {current?.length ? (
             <CompetitionList items={current} basePath="/results" publicView />
           ) : (
@@ -41,10 +41,10 @@ export default async function ResultsIndexPage() {
 
       {past && past.length > 0 && (
         <section aria-labelledby="past" className="mt-14">
-          <h2 id="past" className="text-[24px] font-bold italic text-night">
+          <h2 id="past" className="border-b-2 border-sprint pb-2 text-[24px] font-bold italic text-night">
             Past competitions
           </h2>
-          <div className="mt-4">
+          <div className="mt-6">
             <CompetitionList items={past} basePath="/results" publicView />
           </div>
         </section>

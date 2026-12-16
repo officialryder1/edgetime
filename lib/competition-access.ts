@@ -16,7 +16,7 @@ export async function loadCompetition(id: string, returnPath: string) {
     supabase
       .from('competitions')
       .select(
-        'id, name, profile, level, status, starts_at, ends_at, timezone, venue_name, city, region, country_code, about, contact_email, contact_phone, published_at, updated_at, organization_id, organizations(id, name, verified_at)',
+        'id, name, profile, level, status, starts_at, ends_at, timezone, venue_name, city, region, country_code, about, banner_path, contact_email, contact_phone, published_at, updated_at, organization_id, organizations(id, name, verified_at)',
       )
       .eq('id', id)
       .maybeSingle(),

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import { CompetitionStatusLabel } from '@/components/competitions/competition-status'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
@@ -6,6 +7,7 @@ import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
+import { bannerUrl } from '@/lib/banners'
 import { loadCompetition } from '@/lib/competition-access'
 import {
   formatCompetitionDay,
@@ -64,6 +66,11 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
         </div>
       )}
 
+      {c.banner_path && (
+        <div className="relative mb-6 aspect-[3/1] overflow-hidden rounded-xl bg-night">
+          <Image src={bannerUrl(c.banner_path)} alt="" fill priority sizes="(min-width: 896px) 832px, 100vw" className="object-cover" />
+        </div>
+      )}
       <PageHeading
         title={c.name}
         aside={
@@ -165,12 +172,12 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
         <h2 id="programme" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
           Programme
         </h2>
-        <dl className="mt-5 grid grid-cols-2 gap-x-10 gap-y-4 sm:max-w-md">
-          <div>
+        <dl className="mt-5 grid grid-cols-2 gap-3 sm:max-w-md">
+          <div className="rounded-lg border border-border bg-line px-4 py-3">
             <dt className="text-sm font-medium text-muted-foreground">Events</dt>
             <dd className="font-display text-[30px] font-bold tabular-nums leading-tight text-night">{eventCount}</dd>
           </div>
-          <div>
+          <div className="rounded-lg border border-border bg-line px-4 py-3">
             <dt className="text-sm font-medium text-muted-foreground">Rounds with a time</dt>
             <dd className="font-display text-[30px] font-bold tabular-nums leading-tight text-night">
               {scheduled}

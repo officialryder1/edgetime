@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { CompetitionList } from '@/components/competitions/competition-list'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import { requireViewer } from '@/lib/auth/session'
 import { STATUS_LABEL, type CompetitionStatus } from '@/lib/competitions'
 import { loadConsole } from '@/lib/console'
@@ -47,36 +49,31 @@ export default async function CompetitionsPage({ searchParams }: PageProps<'/com
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
-        <form method="get" className="grid content-start gap-3" role="search" aria-label="Filter competitions">
+        <form method="get" className="grid content-start gap-3 lg:sticky lg:top-8" role="search" aria-label="Filter competitions">
           <label className="grid gap-1.5">
             <span className="text-[15px] font-semibold">Search</span>
-            <input
-              name="q"
-              defaultValue={q}
-              placeholder="Name or city"
-              className="h-11 rounded-md border border-input bg-background px-3 text-[15px] focus-visible:outline-2 focus-visible:outline-ring"
-            />
+            <Input name="q" defaultValue={q} placeholder="Name or city" />
           </label>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
             <label className="grid gap-1.5">
               <span className="text-[15px] font-semibold">Season</span>
-              <select name="year" defaultValue={year} className="h-11 rounded-md border border-input bg-background px-2.5 text-[15px]">
+              <Select name="year" defaultValue={year}>
                 <option value="">All</option>
                 {years.map((y) => (
                   <option key={y}>{y}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="grid gap-1.5">
               <span className="text-[15px] font-semibold">Status</span>
-              <select name="status" defaultValue={status} className="h-11 rounded-md border border-input bg-background px-2.5 text-[15px]">
+              <Select name="status" defaultValue={status}>
                 <option value="">All</option>
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {STATUS_LABEL[s]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           <div className="flex items-center gap-4">

@@ -135,7 +135,7 @@ function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone }:
           {heat.athletes.map((a) => {
             const mark = a.status === 'ok' && a.mark !== null ? formatMark(a.mark, kind, { road }) : null
             return (
-              <tr key={a.entryId} className="border-t border-line/10">
+              <tr key={a.entryId} className={cn('border-t border-line/10', a.place === 1 && 'bg-line/[0.07]')}>
                 <td className="w-12 py-2.5 pl-4 pr-2 align-top font-display text-[20px] font-bold tabular-nums sm:w-14 sm:pl-5">
                   {a.place ?? <span className="text-line/40">–</span>}
                 </td>

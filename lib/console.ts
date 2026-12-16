@@ -12,6 +12,8 @@ export type ConsoleCompetition = {
   timezone: string
   venue_name: string | null
   city: string | null
+  country_code: string
+  banner_path: string | null
   organizationId: string
   organizationName: string
 }
@@ -46,7 +48,7 @@ export const loadConsole = cache(async () => {
   const adminOrgs = (roles ?? []).filter((r) => r.role === 'org_admin' && r.organization_id).map((r) => r.organization_id!)
   const managed = (roles ?? []).filter((r) => r.role === 'competition_manager' && r.competition_id).map((r) => r.competition_id!)
 
-  const select = 'id, name, status, starts_at, ends_at, timezone, venue_name, city, organization_id, organizations(name)'
+  const select = 'id, name, status, starts_at, ends_at, timezone, venue_name, city, country_code, banner_path, organization_id, organizations(name)'
   let query = supabase.from('competitions').select(select).order('starts_at', { ascending: false }).limit(LIMIT)
   if (!isPlatformAdmin) {
     const parts = [
@@ -67,6 +69,8 @@ export const loadConsole = cache(async () => {
     timezone: c.timezone,
     venue_name: c.venue_name,
     city: c.city,
+    country_code: c.country_code,
+    banner_path: c.banner_path,
     organizationId: c.organization_id,
     organizationName: c.organizations?.name ?? '',
   }))

@@ -23,3 +23,9 @@ export function dateSpan(f: Span): string {
   if (a.slice(0, 7) === b.slice(0, 7)) return `${fmt(f.startsAt, { day: 'numeric' })} to ${fmt(f.endsAt, { day: 'numeric', month: 'short' })}`
   return `${fmt(f.startsAt, { day: 'numeric', month: 'short' })} to ${fmt(f.endsAt, { day: 'numeric', month: 'short' })}`
 }
+
+/** The day of the month and the short month of the start, for the date chip on a card. */
+export function startDayMonth(f: Span): { day: string; month: string } {
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...o, timeZone: f.timeZone }).format(new Date(f.startsAt))
+  return { day: fmt({ day: 'numeric' }), month: fmt({ month: 'short' }) }
+}
