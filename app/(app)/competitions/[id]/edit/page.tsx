@@ -155,7 +155,6 @@ export default async function EditCompetitionPage({ params, searchParams }: Page
             }}
             countries={countryOptions()}
             timeZones={timeZoneOptions()}
-            withDetails
             submitLabel="Save changes"
             pendingLabel="Saving…"
           />

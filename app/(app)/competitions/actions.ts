@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { text } from '@/lib/auth/validation'
+import { BANNER_ERRORS, checkBanner, storeBanner } from '@/lib/banners'
 import { type CompetitionInput, validateCompetition } from '@/lib/competitions'
 import { slugify } from '@/lib/orgs'
 import { createClient } from '@/lib/supabase/server'
@@ -42,7 +43,14 @@ export async function createCompetition(_prev: FormState, form: FormData): Promi
   if (!UUID.test(organizationId)) return { status: 'error', message: 'This organization could not be found.', values }
 
   const checked = validateCompetition(input)
-  if (!checked.ok) return { status: 'error', fieldErrors: checked.fieldErrors, values }
+  // The banner is optional on create; a bad file is refused before anything is saved.
+  const file = form.get('banner')
+  const bytes = file instanceof File && file.size > 0 ? new Uint8Array(await file.arrayBuffer()) : null
+  const banner = bytes ? checkBanner(bytes) : null
+  const bannerError = banner && !banner.ok ? BANNER_ERRORS[banner.error] : undefined
+  if (!checked.ok || bannerError) {
+    return { status: 'error', fieldErrors: { ...(checked.ok ? {} : checked.fieldErrors), ...(bannerError && { banner: bannerError }) }, values }
+  }
 
   const supabase = await createClient()
   const { data: userData } = await supabase.auth.getUser()
@@ -68,6 +76,12 @@ export async function createCompetition(_prev: FormState, form: FormData): Promi
     }
   }
   if (!created) return { status: 'error', message: 'The competition could not be created. Try again.', values }
+
+  if (bytes && banner?.ok) {
+    // The competition exists now; a failed upload sends the organizer to the edit page to try again.
+    const failed = await storeBanner(supabase, created.id, bytes, banner, null)
+    if (failed) redirect(`/competitions/${created.id}/edit?banner=${failed}`)
+  }
 
   revalidatePath(`/organizations/${organizationId}`)
   redirect(`/competitions/${created.id}?notice=created`)

@@ -49,6 +49,7 @@ export default async function NewCompetitionPage({ params }: PageProps<'/organiz
             initial={{ country: org.country_code, region: org.region ?? '' }}
             countries={countryOptions()}
             timeZones={timeZoneOptions()}
+            withBanner
             submitLabel="Create competition"
             pendingLabel="Creating…"
             footnote={

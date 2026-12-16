@@ -23,8 +23,8 @@ type Props = {
   initial: Partial<CompetitionInput>
   countries: { code: string; name: string }[]
   timeZones: string[]
-  /** Edit mode adds the public description and contact details. */
-  withDetails?: boolean
+  /** Create mode adds a banner file field (the edit page has its own banner section). */
+  withBanner?: boolean
   submitLabel: string
   pendingLabel: string
   footnote?: ReactNode
@@ -44,7 +44,7 @@ function Fields({
   initial,
   countries,
   timeZones,
-  withDetails = false,
+  withBanner = false,
   submitLabel,
   pendingLabel,
   footnote,
@@ -138,19 +138,17 @@ function Fields({
             hint="Leave the day empty for a one-day competition."
           />
         </div>
-        {withDetails && (
-          <div className="sm:max-w-[calc(50%-0.625rem)]">
-            <DateTime
-              label="Registration closes (optional)"
-              dateName="closeDate"
-              timeName="closeTime"
-              date={values.closeDate}
-              time={values.closeTime || '23:59'}
-              error={errors.closeDate}
-              hint="Athletes can ask to enter until then. Leave the day empty to keep it open until the competition starts."
-            />
-          </div>
-        )}
+        <div className="sm:max-w-[calc(50%-0.625rem)]">
+          <DateTime
+            label="Registration closes (optional)"
+            dateName="closeDate"
+            timeName="closeTime"
+            date={values.closeDate}
+            time={values.closeTime || '23:59'}
+            error={errors.closeDate}
+            hint="Athletes can ask to enter until then. Leave the day empty to keep it open until the competition starts."
+          />
+        </div>
         <div className="sm:max-w-sm">
           <SelectField label="Time zone" name="timezone" defaultValue={values.timezone || timeZones[0]} error={errors.timezone}>
             {timeZones.map((tz) => (
@@ -190,8 +188,7 @@ function Fields({
         </datalist>
       </Section>
 
-      {withDetails && (
-        <Section title="About and contact" description="Shown on the public page once the competition is published.">
+      <Section title="About and contact" description="Shown on the public page once the competition is published.">
           <div className="grid gap-1.5">
             <label htmlFor="about" className="text-[15px] font-semibold text-night">
               About (optional)
@@ -219,8 +216,31 @@ function Fields({
             <Field name="contactEmail" type="email" label="Contact email (optional)" autoComplete="email" defaultValue={values.contactEmail} error={errors.contactEmail} />
             <Field name="contactPhone" type="tel" label="Contact phone (optional)" autoComplete="tel" defaultValue={values.contactPhone} error={errors.contactPhone} />
           </div>
+          {withBanner && (
+            <div className="grid gap-1.5">
+              <label htmlFor="banner" className="text-[15px] font-semibold text-night">
+                Banner (optional)
+              </label>
+              <p id="banner-hint" className="text-sm text-muted-foreground">
+                JPEG, PNG or WebP, at most 2 MB. Use a wide image of about 1600 × 800 pixels with the logo or name in the middle: a square logo or a tall poster gets cut off. You can add or change it later.
+              </p>
+              <input
+                id="banner"
+                name="banner"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-describedby={errors.banner ? 'banner-hint banner-error' : 'banner-hint'}
+                aria-invalid={errors.banner ? true : undefined}
+                className="min-h-11 w-full rounded-md border border-input bg-line px-3 py-2 text-[15px] text-night file:mr-3 file:rounded file:border-0 file:bg-ice file:px-3 file:py-1.5 file:font-semibold file:text-sprint-deep aria-invalid:border-destructive"
+              />
+              {errors.banner && (
+                <p id="banner-error" className="text-sm font-medium text-destructive">
+                  {errors.banner}
+                </p>
+              )}
+            </div>
+          )}
         </Section>
-      )}
 
       <div className="grid gap-4 border-t border-border pt-6">
         {footnote && <p className="max-w-[60ch] text-[15px] text-muted-foreground">{footnote}</p>}

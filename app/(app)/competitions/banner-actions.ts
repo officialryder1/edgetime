@@ -1,10 +1,9 @@
 'use server'
 
-import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { text } from '@/lib/auth/validation'
-import { BANNER_BUCKET, checkBanner } from '@/lib/banners'
+import { BANNER_BUCKET, checkBanner, storeBanner } from '@/lib/banners'
 import { createClient } from '@/lib/supabase/server'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -22,15 +21,8 @@ export async function uploadBanner(form: FormData) {
   const supabase = await createClient()
   const { data: c } = await supabase.from('competitions').select('banner_path').eq('id', id).maybeSingle()
   if (!c) redirect('/competitions')
-  const path = `${id}/${randomUUID()}.${checked.ext}`
-  const { error: upload } = await supabase.storage.from(BANNER_BUCKET).upload(path, bytes, { contentType: checked.type, cacheControl: '31536000' })
-  if (upload) redirect(`${back}?banner=upload`)
-  const { data: saved } = await supabase.from('competitions').update({ banner_path: path }).eq('id', id).select('id')
-  if (!saved?.length) {
-    await supabase.storage.from(BANNER_BUCKET).remove([path])
-    redirect(`${back}?banner=denied`)
-  }
-  if (c.banner_path) await supabase.storage.from(BANNER_BUCKET).remove([c.banner_path])
+  const failed = await storeBanner(supabase, id, bytes, checked, c.banner_path)
+  if (failed) redirect(`${back}?banner=${failed}`)
 
   revalidatePath('/', 'layout')
   redirect(`${back}?banner=saved`)
