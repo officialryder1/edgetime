@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { PageHeading } from '@/components/site/page-heading'
@@ -6,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
 import { Select } from '@/components/ui/select'
+import { bannerUrl } from '@/lib/banners'
 import { eligibility, RELAY_LEGS, TEAM_NAME_MAX } from '@/lib/athletes'
 import { requireViewer } from '@/lib/auth/session'
 import { formatCompetitionDay, formatCompetitionTime, utcToLocal, zoneName } from '@/lib/competitions'
@@ -44,7 +46,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
   const [{ data: c }, { data: me }, { data: eventRows }, { data: requests }, { data: mine }, { data: teamRequests }] = await Promise.all([
     supabase
       .from('competitions')
-      .select('id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, organizations(name)')
+      .select('id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, banner_path, organizations(name)')
       .eq('id', id)
       .maybeSingle(),
     supabase.from('athlete_profiles').select('first_name, last_name, sex, date_of_birth, country_code').eq('user_id', user.id).maybeSingle(),
@@ -146,6 +148,11 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
       {notice && !fromRelays && (
         <div className="mb-8">
           <FormMessage tone={notice.tone}>{notice.text}</FormMessage>
+        </div>
+      )}
+      {c.banner_path && (
+        <div className="relative mb-6 aspect-[3/1] overflow-hidden rounded-xl bg-night">
+          <Image src={bannerUrl(c.banner_path)} alt="" fill priority sizes="(min-width: 768px) 704px, 100vw" className="object-cover" />
         </div>
       )}
       <PageHeading title={c.name}>

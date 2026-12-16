@@ -20,7 +20,7 @@ export default async function AthleteLayout({ children }: { children: ReactNode 
     redirect(back ? `/onboarding?next=${encodeURIComponent(back)}` : '/onboarding')
   }
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col pb-16 md:pb-0">
       <AthleteHeader name={profile?.full_name ?? ''} />
       {children}
       <div aria-hidden="true" className="h-2 bg-sprint-deep" />

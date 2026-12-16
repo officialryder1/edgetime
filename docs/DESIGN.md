@@ -118,3 +118,9 @@ Competitions are now cards, not hairline rows: `components/competitions/competit
 - This knowingly relaxes principle 3 (no card grids) for competitions only; no heavy shadows, border-only at rest, a faint lift on hover (off under reduced motion). Results boards and start lists stay hairline/board.
 - Public competition page: banner (or lane lines) as a full-width night header with the name over it, organizer and the Register button in a strip beneath. The winner's row on a results board is tinted.
 - Console: competition overview shows the banner and the programme counts as tiles; filters use the shared `Input` and `Select`.
+
+## Athlete and auth screens (2026-12-16)
+
+- **Athlete navigation** (`components/athlete/athlete-header.tsx`, client): from 768px every link (Feed, My athletes, Results, your name) is in the header with a 3px sprint bar under the current one; Register pages keep Feed marked. On phones the four places are a fixed tab bar at the thumb (icon + word, 64px tall, 3px sprint-deep bar on top of the current one, safe-area padding) and the header keeps only the wordmark and Sign out. `app/(athlete)/layout.tsx` pads the page by the bar's height.
+- **Auth layout** (`app/(auth)/layout.tsx`): from 1024px a sprint-deep track panel (white lane lines, tagline, a static sample board with amber times, labelled Sample) sits beside the form, which is centred in the other column. Below 1024px it is the old single column with the wordmark on top. The panel is `aria-hidden`.
+- **Register page:** shows the competition banner (3:1) above the title when there is one.
