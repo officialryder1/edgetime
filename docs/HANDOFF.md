@@ -1,6 +1,8 @@
 # EdgeTime handoff (last updated 2026-12-16)
 
-**Latest (2026-12-16, entry 44):** live-site review fixes (Sign in wrap, About place and one-day dates). Next suggested: warn organizers about rounds outside the competition dates or out of order.
+**Latest (2026-12-16, entry 45):** console Schedule warns about rounds outside the competition dates or timed before the round that feeds them (warnings only).
+
+**Entry 44:** live-site review fixes (Sign in wrap, About place and one-day dates).
 
 **Entry 43:** public competition page tabs (Results, Schedule, Events, Participants with search, About). Migration `20261226000000_public_participants` is on dev and prod (owner approved 2026-12-16; function definitions match, prod lacks only the known dev-only `service_role` grant).
 

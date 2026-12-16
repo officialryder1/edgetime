@@ -127,3 +127,28 @@ export function validateAgeGroup(name: string, minRaw: string, maxRaw: string):
   if (Object.keys(errors).length || minAge === undefined || maxAge === undefined) return { ok: false, fieldErrors: errors }
   return { ok: true, name, minAge, maxAge }
 }
+
+export type TimedRound = { id: string; eventId: string; kind: RoundKind; startsAt: string | null }
+
+/**
+ * What an organizer should look at in their timetable, by round id: a round outside the competition's dates, or one
+ * timed no later than a round that feeds it (semifinals before quarterfinals). Warnings only; saving is never blocked.
+ */
+export function scheduleProblems(rounds: TimedRound[], competition: { starts_at: string; ends_at: string }) {
+  const problems = new Map<string, string[]>()
+  const start = Date.parse(competition.starts_at)
+  const end = Date.parse(competition.ends_at)
+  for (const r of rounds) {
+    if (!r.startsAt) continue
+    const at = Date.parse(r.startsAt)
+    const found: string[] = []
+    if (at < start || at > end) found.push('Outside the competition’s dates and times.')
+    // Final B does not feed the final, so only rounds that send athletes on count.
+    const feeder = rounds
+      .filter((f) => f.eventId === r.eventId && f.startsAt && roundAdvances(f.kind) && roundOrder(f.kind) < roundOrder(r.kind) && Date.parse(f.startsAt) >= at)
+      .sort((a, b) => roundOrder(b.kind) - roundOrder(a.kind))[0]
+    if (feeder) found.push(`Starts no later than the ${ROUND_LABEL[feeder.kind].toLowerCase()}, which must run first.`)
+    if (found.length) problems.set(r.id, found)
+  }
+  return problems
+}

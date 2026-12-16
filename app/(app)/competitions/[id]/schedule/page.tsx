@@ -8,7 +8,7 @@ import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime, utcToLocal, zoneName } from '@/lib/competitions'
-import { advanceRule, categoryOrder, eventFor, ROUND_LABEL, roundAdvances, roundOrder } from '@/lib/events'
+import { advanceRule, categoryOrder, eventFor, ROUND_LABEL, roundAdvances, roundOrder, scheduleProblems } from '@/lib/events'
 
 export const metadata: Metadata = { title: 'Schedule — EdgeTime' }
 
@@ -31,6 +31,7 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
 
   type Row = {
     roundId: string
+    eventId: string
     kind: Parameters<typeof roundAdvances>[0]
     startsAt: string | null
     place: number | null
@@ -46,6 +47,7 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
     const who = eventFor(e.sex, e.age_groups?.name ?? null)
     return e.event_rounds.map((r) => ({
       roundId: r.id,
+      eventId: e.id,
       kind: r.kind,
       startsAt: r.starts_at,
       place: r.advance_by_place,
@@ -64,6 +66,10 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
     return 0
   }
 
+  const problems = scheduleProblems(
+    rows.map((r) => ({ id: r.roundId, eventId: r.eventId, kind: r.kind, startsAt: r.startsAt })),
+    c,
+  )
   const timed = rows.filter((r) => r.startsAt).sort((a, b) => a.startsAt!.localeCompare(b.startsAt!) || byKey(a, b))
   const untimed = rows.filter((r) => !r.startsAt).sort(byKey)
   const days = new Map<string, Row[]>()
@@ -98,6 +104,11 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
             {r.eventFor}
             {rule && <span className="ml-2 font-semibold tabular-nums text-sprint-deep">{rule}</span>}
           </span>
+          {problems.get(r.roundId)?.map((p) => (
+            <span key={p} className="mt-1 block text-[15px] font-semibold text-destructive">
+              {p}
+            </span>
+          ))}
         </span>
         {canManage && r.kind !== 'final' ? (
           <span className="col-start-2 sm:col-start-3 sm:row-start-1 sm:justify-self-end">
@@ -159,6 +170,14 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
             All times are {zoneName(tz)}.
             {canManage && ' Q is how many go through on place in each heat; q is how many more go through on time.'}
           </p>
+          {problems.size > 0 && (
+            <div className="mt-6">
+              <FormMessage tone="error">
+                {problems.size === 1 ? '1 round needs' : `${problems.size} rounds need`} a look: marked in red below. You can still save and publish; the times
+                show publicly as set.
+              </FormMessage>
+            </div>
+          )}
 
           {canManage && (
             <section aria-labelledby="add-round" className="mt-8 rounded-md border border-border p-5">
