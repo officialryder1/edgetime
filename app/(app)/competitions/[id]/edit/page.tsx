@@ -75,15 +75,28 @@ export default async function EditCompetitionPage({ params, searchParams }: Page
               <FormMessage tone={bannerNotice.tone}>{bannerNotice.text}</FormMessage>
             </div>
           )}
-          <div className="relative mt-5 aspect-[3/1] overflow-hidden rounded-lg border border-border bg-night">
-            {c.banner_path ? (
-              <Image src={bannerUrl(c.banner_path)} alt="" fill sizes="(min-width: 768px) 704px, 100vw" className="object-cover" />
-            ) : (
+          {c.banner_path ? (
+            // The same image is cropped to different shapes, so show each one.
+            <div className="mt-5 grid gap-4 sm:grid-cols-[15rem_minmax(0,1fr)]">
+              {[
+                { shape: 'aspect-[2/1]', label: 'On the competition cards', sizes: '240px' },
+                { shape: 'aspect-[4/1]', label: 'Across the top of the competition page', sizes: '(min-width: 768px) 450px, 100vw' },
+              ].map((p) => (
+                <figure key={p.label}>
+                  <div className={`relative ${p.shape} overflow-hidden rounded-lg border border-border bg-night`}>
+                    <Image src={bannerUrl(c.banner_path!)} alt="" fill sizes={p.sizes} className="object-cover" />
+                  </div>
+                  <figcaption className="mt-1.5 text-sm text-muted-foreground">{p.label}</figcaption>
+                </figure>
+              ))}
+            </div>
+          ) : (
+            <div className="relative mt-5 aspect-[3/1] overflow-hidden rounded-lg border border-border bg-night">
               <p className="absolute inset-0 grid place-items-center px-6 text-center text-[15px] text-line/70">
                 No banner yet. Once added, it shows on the competition page and in the lists of competitions.
               </p>
-            )}
-          </div>
+            </div>
+          )}
           <form action={uploadBanner} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <input type="hidden" name="competition_id" value={c.id} />
             <div className="grid gap-1.5">
@@ -100,7 +113,7 @@ export default async function EditCompetitionPage({ params, searchParams }: Page
                 className="block w-full text-[15px] text-night file:mr-3 file:h-10 file:rounded-md file:border file:border-input file:bg-line file:px-3 file:font-semibold file:text-night hover:file:border-sprint-deep"
               />
               <p id="banner-hint" className="text-sm text-muted-foreground">
-                JPEG, PNG or WebP, at most 2 MB. Wide images work best, about 1500 × 500 pixels.
+                JPEG, PNG or WebP, at most 2 MB. Use a wide image of about 1600 × 800 pixels and keep the logo or name in the middle: the banner is cropped to a different shape on the cards and on the competition page, so a square logo or a tall poster gets cut off.
               </p>
             </div>
             <Button type="submit">Upload</Button>

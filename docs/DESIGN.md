@@ -139,3 +139,5 @@ Audited entries, start lists, results entry and timing on dev at 1440 and 375px:
 - **Tap targets:** `Button size="sm"` is 44px tall below 768px and 36px from there up (Scratch, Remove, Keep, Require two people). Back links above page titles use the `.crumb` class and every `details > summary` has padding, both in `globals.css`, so they reach 44px without moving the layout.
 - Timing download cards carry a download icon.
 - **Left as is:** the 40px Save buttons beside the 40px mark inputs in entry, schedule and result rows (matched pairs; reaching 44 would make the dense rows taller), and inline links inside sentences.
+
+- **Banner upload (edit page):** once a banner exists it is previewed in the two shapes it is cropped to (2:1 on cards, 4:1 across the competition page) and the hint asks for about 1600 × 800 px with the logo or name in the middle. The no-banner state is unchanged.

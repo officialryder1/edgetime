@@ -213,3 +213,5 @@
 - **2026-12-16 landing page pass 2:** how-it-works track, icons on audiences / meet day / roadmap, photo moved into the closing CTA, new footer. Seen on dev at 1440 and 375, no overflow. Next candidate: the console's working screens (entries, start lists, results entry, timing).
 
 - **2026-12-16 console pass:** phone tab row scrolls, 44px tap targets for small buttons / back links / disclosure rows, download icon on timing files. No layout rewrite: the console screens already held up. Checked on dev only.
+
+- **2026-12-16 banner hint:** crop previews and a clearer size hint on the competition edit page. Seen with no banner on dev; not seen with a banner (dev has none). Not done: a preview of a file before it is uploaded (needs client code).
