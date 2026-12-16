@@ -55,12 +55,20 @@ export function Fixtures({ onNow, upcoming, now, bare = false }: { onNow: Fixtur
           <div className={bare && onNow.length === 0 ? '' : 'mt-10'}>
             <h3 className={bare && onNow.length === 0 ? 'sr-only' : 'text-[22px] font-bold italic leading-tight text-night'}>Coming up</h3>
             <ul className={cn(CARD_GRID, 'mt-4')}>
-              {upcoming.map((f) => (
-                <li key={f.id}>
+              {upcoming.map((f, i) => (
+                // On the home page a phone shows the next three; the rest are a tap away on /results.
+                <li key={f.id} className={!bare && i >= 3 ? 'hidden sm:block' : undefined}>
                   <FixtureCard f={f} action="Events and start lists" />
                 </li>
               ))}
             </ul>
+            {!bare && upcoming.length > 3 && (
+              <p className="mt-5 sm:hidden">
+                <Link href="/results" className="font-semibold text-sprint-deep underline-offset-4 hover:underline">
+                  See all {upcoming.length} upcoming competitions
+                </Link>
+              </p>
+            )}
           </div>
         )}
       </div>
