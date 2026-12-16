@@ -7,11 +7,9 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
-- **Per-competition access (entry 49) is committed locally, NOT pushed.** Its migrations
-  `20261229000000_competition_viewer_role` and `20261229000100_competition_access` are on **dev only**. Order to
-  ship: owner says yes → apply both files, in order, to prod → compare function md5s → push. Do not push before the
-  prod migration (the code reads `invitations.competition_id` and the new preview columns).
-- Everything before entry 49 is live on https://edgetime.ng and https://admin.edgetime.ng.
+- Everything is committed, pushed and live on https://edgetime.ng and https://admin.edgetime.ng, including entry 49
+  (per-competition access). Prod and dev have every migration in `supabase/migrations/`, the last two being
+  `20261229000000_competition_viewer_role` and `20261229000100_competition_access` (43 items identical).
 - `npm run check` passes: 23 test files, 124 tests. DB tests `supabase/tests/001`–`018` pass on dev.
 
 ## 2. Done in the last session (2026-12-16, TODO.md entries 43–49)
@@ -42,7 +40,7 @@ the owner saying so.
   temporarily for checks and reset each time).
 
 ## 4. Next, in the owner-approved order (TODO.md, "Missing features compared with Roster")
-1. ~~Per-competition access~~ built (entry 49); only the prod migration and push remain (owner's yes).
+1. ~~Per-competition access~~ done (entry 49). Not yet seen live with real accounts: an org admin granting Manager, a referee approving.
 2. **PDFs and import/export** (start lists, results; CSV import of athletes, bib sheet export).
 3. **Team and individual scoring.**
 4. **Event visibility** (hide an event from the public).
