@@ -1204,6 +1204,22 @@ export type Database = {
         Args: { p_assignment: string; p_heat: string; p_position: number }
         Returns: undefined
       }
+      public_competition_participants: {
+        Args: { p_competition: string }
+        Returns: {
+          athlete_id: string | null
+          bib: number | null
+          club: string | null
+          competition_event_id: string
+          country_code: string | null
+          entry_id: string
+          first_name: string | null
+          last_name: string | null
+          runners: string | null
+          scratched: boolean
+          team_name: string | null
+        }[]
+      }
       public_round_heats: {
         Args: { p_round: string }
         Returns: {

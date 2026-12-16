@@ -1,0 +1,78 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import type { ReactNode } from 'react'
+import { formatCompetitionDay, formatCompetitionTime, zoneName } from '@/lib/competitions'
+import { countryName } from '@/lib/orgs'
+import { loadPublicCompetition, registrationWindow } from '../competition'
+
+export async function generateMetadata({ params }: PageProps<'/results/[id]/about'>): Promise<Metadata> {
+  const loaded = await loadPublicCompetition((await params).id)
+  return { title: loaded ? `${loaded.competition.name}: about — EdgeTime` : 'About — EdgeTime' }
+}
+
+function Item({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-1 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-6">
+      <dt className="text-[15px] font-semibold text-night/70">{label}</dt>
+      <dd className="text-[17px] text-night">{children}</dd>
+    </div>
+  )
+}
+
+const LINK = 'font-medium text-sprint-deep underline-offset-4 hover:underline'
+
+/** What, when, where and who to ask, with the organizer's own notes. */
+export default async function PublicAboutPage({ params }: PageProps<'/results/[id]/about'>) {
+  const loaded = await loadPublicCompetition((await params).id)
+  if (!loaded) notFound()
+  const c = loaded.competition
+  const tz = c.timezone
+  const at = (iso: string) => `${formatCompetitionDay(iso, tz)}, ${formatCompetitionTime(iso, tz)}`
+  const { closesAt, open } = registrationWindow(c)
+  const place = [c.venue_name, c.city, c.region, countryName(c.country_code)].filter(Boolean).join(', ')
+
+  return (
+    <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
+      <section aria-labelledby="details">
+        <h2 id="details" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic text-night">
+          Details
+        </h2>
+        <dl className="divide-y divide-border border-b border-border">
+          <Item label="When">
+            {at(c.starts_at)} to {at(c.ends_at)}
+            <span className="block text-[15px] text-muted-foreground">{zoneName(tz)}</span>
+          </Item>
+          {place && <Item label="Where">{place}</Item>}
+          <Item label="Organizer">{c.organizations?.name ?? 'An EdgeTime organization'}</Item>
+          <Item label="Registration">
+            {c.status === 'cancelled' ? 'Cancelled' : open ? `Open until ${at(closesAt)}` : `Closed ${at(closesAt)}`}
+          </Item>
+          {c.contact_email && (
+            <Item label="Email">
+              <a href={`mailto:${c.contact_email}`} className={LINK}>
+                {c.contact_email}
+              </a>
+            </Item>
+          )}
+          {c.contact_phone && (
+            <Item label="Phone">
+              <a href={`tel:${c.contact_phone.replace(/[^\d+]/g, '')}`} className={LINK}>
+                {c.contact_phone}
+              </a>
+            </Item>
+          )}
+        </dl>
+      </section>
+      <section aria-labelledby="notes">
+        <h2 id="notes" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic text-night">
+          From the organizers
+        </h2>
+        {c.about ? (
+          <p className="mt-4 max-w-[68ch] whitespace-pre-line text-[17px] leading-relaxed text-night">{c.about}</p>
+        ) : (
+          <p className="mt-4 text-[17px] text-muted-foreground">No notes yet.</p>
+        )}
+      </section>
+    </div>
+  )
+}
