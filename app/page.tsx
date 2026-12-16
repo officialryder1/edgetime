@@ -188,7 +188,7 @@ const H3 = 'text-[22px] font-bold italic leading-tight'
 
 export default async function Home() {
   const now = new Date()
-  const { onNow, upcoming } = await loadFixtures(now)
+  const { onNow, upcoming, past } = await loadFixtures(now)
   return (
     <>
       <SiteHeader />
@@ -227,7 +227,7 @@ export default async function Home() {
           <ResultsBoard />
         </section>
 
-        <Fixtures onNow={onNow} upcoming={upcoming} now={now} />
+        <Fixtures onNow={onNow} upcoming={upcoming} past={past} now={now} />
 
         <section id="how-it-works" className="scroll-mt-4 bg-sprint-deep text-line">
           <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">

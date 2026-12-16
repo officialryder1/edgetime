@@ -24,10 +24,23 @@ function FixtureCard({ f, ...rest }: { f: Fixture } & Pick<CompetitionCardProps,
 
 /**
  * The home page's fixtures: meets on right now as dark cards that lead to their live results, then the
- * next ones as banner cards with the date set large in a chip. Hidden when nothing is published.
+ * next ones as banner cards with the date set large in a chip, then the last finished ones (home page only).
+ * Hidden when nothing is published.
  */
-export function Fixtures({ onNow, upcoming, now, bare = false }: { onNow: Fixture[]; upcoming: Fixture[]; now: Date; bare?: boolean }) {
-  if (onNow.length === 0 && upcoming.length === 0) return null
+export function Fixtures({
+  onNow,
+  upcoming,
+  past = [],
+  now,
+  bare = false,
+}: {
+  onNow: Fixture[]
+  upcoming: Fixture[]
+  past?: Fixture[]
+  now: Date
+  bare?: boolean
+}) {
+  if (onNow.length === 0 && upcoming.length === 0 && past.length === 0) return null
   // `bare`: just the lists, for a page that has its own heading (the athlete feed).
   return (
     <section aria-labelledby={bare ? undefined : 'fixtures'} aria-label={bare ? 'Competitions' : undefined} className={bare ? '' : 'border-y border-border bg-ice/70'}>
@@ -69,6 +82,19 @@ export function Fixtures({ onNow, upcoming, now, bare = false }: { onNow: Fixtur
                 </Link>
               </p>
             )}
+          </div>
+        )}
+
+        {past.length > 0 && (
+          <div className="mt-10">
+            <h3 className="text-[22px] font-bold italic leading-tight text-night">Recent results</h3>
+            <ul className={cn(CARD_GRID, 'mt-4')}>
+              {past.map((f) => (
+                <li key={f.id}>
+                  <FixtureCard f={f} action="See the results" />
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </div>

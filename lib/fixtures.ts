@@ -1,4 +1,4 @@
-// Competitions for the home page: those happening now and the next ones coming up. Public data only.
+// Competitions for the home page: those happening now, the next ones coming up and the last ones finished. Public data only.
 import 'server-only'
 import { createPublicClient } from '@/lib/supabase/public'
 
@@ -46,13 +46,14 @@ function toFixture(r: Row): Fixture {
   }
 }
 
-/** Published competitions of verified organizations (the anon rules decide), on now and coming up. */
+/** Published competitions of verified organizations (the anon rules decide): on now, coming up, and the three that finished last. */
 export async function loadFixtures(now: Date, upcomingLimit = 6) {
   const supabase = createPublicClient()
   const at = now.toISOString()
-  const [{ data: onNow }, { data: upcoming }] = await Promise.all([
+  const [{ data: onNow }, { data: upcoming }, { data: past }] = await Promise.all([
     supabase.from('competitions').select(COLUMNS).eq('status', 'published').lte('starts_at', at).gte('ends_at', at).order('starts_at').limit(3),
     supabase.from('competitions').select(COLUMNS).in('status', ['published', 'cancelled']).gt('starts_at', at).order('starts_at').limit(upcomingLimit),
+    supabase.from('competitions').select(COLUMNS).eq('status', 'published').lt('ends_at', at).order('ends_at', { ascending: false }).limit(3),
   ])
-  return { onNow: (onNow ?? []).map(toFixture), upcoming: (upcoming ?? []).map(toFixture) }
+  return { onNow: (onNow ?? []).map(toFixture), upcoming: (upcoming ?? []).map(toFixture), past: (past ?? []).map(toFixture) }
 }
