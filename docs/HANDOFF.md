@@ -1,4 +1,11 @@
-# EdgeTime handoff (last updated 2026-12-16)
+# EdgeTime handoff (last updated 2026-12-16, break)
+
+**Where we stopped (break, 2026-12-16):** everything is pushed and live. Since the last break: public competition tabs (43), live-review fixes (44), console schedule warnings (45). Then, on prod through the owner's organizer account in the console:
+- Abuja Open Championships 2027 timetable fixed at the owner's request: 100m Men U23 quarterfinals 14:02, semifinals 15:51, final Thu 17 Dec 17:30 (was semis before quarters and final on 18 Dec). Quarterfinals Q3, semifinals Q1 were left as they were; owner to check.
+- **Demo meet for the client on prod:** "EdgeTime Demo Meet 2026" (`010b29fa-dab4-4f58-bf20-ef0c4af5b985`), public, https://edgetime.ng/results/010b29fa-dab4-4f58-bf20-ef0c4af5b985. 16 fictional athletes (8 women, 8 men; bibs 101–116) in Ryder Athletics Club's registry, new clubs Demo Sprint Academy (DSA) and Demo Track Club (DTC) plus existing Ryders; women's 100m heats (2×4, Q2+q2) → final, men's 100m final (one DNF), women's 4×100m relay (2 teams). All rounds official. About tab says the data is fictional. Approval switched to one person for this meet only. The owner's two real Ryders athletes were not entered. Remove or move back to draft once the client has seen it (ask the owner first).
+- Small bug seen: the create-competition form pre-fills State "Abuja", so the console Overview shows "Abuja, Abuja" (the public About tab already removes the repeat).
+
+**Next suggested:** clean up the demo meet and the dev demo data (both only with the owner's OK); console Overview place repeat; remaining TODO items (bibs for relay-only runners, round summary across heats, personal and season bests, team scoring, PDFs, payments).
 
 **Latest (2026-12-16, entry 45):** console Schedule warns about rounds outside the competition dates or timed before the round that feeds them (warnings only).
 
