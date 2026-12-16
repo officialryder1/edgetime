@@ -180,3 +180,21 @@ export function qualify(heats: Result[][], kind: ResultKind, byPlace: number | n
   }
   return { marks, ranking: [...byPlaceList.map((x) => x.entryId), ...timeList] }
 }
+
+/** An athlete's best marks before a round, from public.round_bests: all-time (pb) and this calendar year (sb). */
+export type Bests = { pb: number | null; sb: number | null }
+
+/** Faster than +2.0 m/s behind counts as wind-aided: such a mark is no PB or SB. */
+export const WIND_LIMIT = 2.0
+
+/**
+ * PB when a mark beats every earlier legal mark; SB when it beats this year's, or is the first of a year after earlier
+ * ones. Nothing for a first-ever mark (no earlier one to beat) or a wind-aided one.
+ */
+export function bestLabel(mark: number | null, bests: Bests | undefined, kind: ResultKind, aided = false): 'PB' | 'SB' | null {
+  if (mark === null || !bests || bests.pb === null || aided) return null
+  const beats = (other: number) => better(kind)(mark, other) < 0
+  if (beats(bests.pb)) return 'PB'
+  if (bests.sb === null || beats(bests.sb)) return 'SB'
+  return null
+}

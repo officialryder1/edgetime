@@ -46,8 +46,14 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
   if (selected) {
     const kind = selected.def.result_type as ResultKind
     const isJump = selected.def.category === 'jump'
-    const { data: rows } = await supabase.rpc('public_round_heats', { p_round: selected.id })
-    const heats = buildBoard(rows ?? [], kind, selected.advanceByPlace, selected.advanceByTime)
+    const [{ data: rows }, { data: bestRows }] = await Promise.all([
+      supabase.rpc('public_round_heats', { p_round: selected.id }),
+      supabase.rpc('round_bests', { p_round: selected.id }),
+    ])
+    const heats = buildBoard(rows ?? [], kind, selected.advanceByPlace, selected.advanceByTime, {
+      of: new Map((bestRows ?? []).map((b) => [b.entry_id, b])),
+      wind: selected.def.wind_measured ? (isJump ? 'athlete' : 'heat') : null,
+    })
     const unitWord = unitOf(selected) === 'heat' ? 'Heat' : 'Group'
     const summary = heats.length > 1 ? roundSummary(heats, kind) : []
     const relay = selected.def.category === 'relay'

@@ -20,6 +20,10 @@ export type ResultRow = {
   name: string
   club: string
   countryCode: string | null
+  /** Bests before this round, formatted, and a new best set here. */
+  pb: string | null
+  sb: string | null
+  best: 'PB' | 'SB' | null
   scratched: boolean
   /** What is saved now, written so it parses back unchanged. */
   saved: { status: ResultStatus; mark: string; wind: string; note: string } | null
@@ -108,10 +112,17 @@ export function HeatResultsForm({
                 <span className={cn('flex items-center gap-2 font-semibold', r.scratched ? 'text-muted-foreground' : 'text-night')}>
                   <Flag code={r.countryCode} />
                   <span className="truncate">{r.name}</span>
+                  {r.best && (
+                    <abbr title={r.best === 'PB' ? 'New personal best' : 'New season best'} className="text-[13px] font-bold text-sprint-deep no-underline">
+                      {r.best}
+                    </abbr>
+                  )}
                 </span>
                 <span className="block truncate text-[15px] text-muted-foreground">
                   <span className="xl:hidden">{r.bib ? `Bib ${r.bib}, ` : ''}</span>
                   {r.club}
+                  {r.pb && `, PB ${r.pb}`}
+                  {r.sb && `, SB ${r.sb}`}
                   {r.scratched && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
                 </span>
               </span>

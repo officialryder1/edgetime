@@ -1,7 +1,7 @@
 // The public results board: a round's heats, each as a start list until results arrive, then in finishing order.
 // Built from public.public_round_heats rows (migration 20261219000000_public_results). Pure, so it is unit-tested.
 import { listName } from '@/lib/athletes'
-import { placeResults, qualify, type ResultKind, type ResultStatus } from '@/lib/results'
+import { WIND_LIMIT, bestLabel, placeResults, qualify, type Bests, type ResultKind, type ResultStatus } from '@/lib/results'
 
 export type BoardRow = {
   heat_id: string
@@ -48,6 +48,10 @@ export type BoardAthlete = {
   wind: number | null
   place: number | null
   qualifier: 'Q' | 'q' | null
+  /** Bests before this round, and whether this round's mark is a new one. */
+  pb: number | null
+  sb: number | null
+  best: 'PB' | 'SB' | null
 }
 
 export type BoardHeat = {
@@ -73,7 +77,14 @@ function stateOf(rows: BoardRow[]): HeatState {
  * Groups rows into heats. Q (through on place) shows as soon as a heat has results; q (through on time or mark) only
  * once every athlete in every heat of the round has a result, since until then it can still change.
  */
-export function buildBoard(rows: BoardRow[], kind: ResultKind, byPlace: number | null, byTime: number | null): BoardHeat[] {
+export function buildBoard(
+  rows: BoardRow[],
+  kind: ResultKind,
+  byPlace: number | null,
+  byTime: number | null,
+  /** Bests per entry (public.round_bests), and where the wind reading lives for this event, if it is measured. */
+  bests: { of?: Map<string, Bests>; wind?: 'heat' | 'athlete' | null } = {},
+): BoardHeat[] {
   const byHeat = new Map<string, BoardRow[]>()
   for (const r of rows) byHeat.set(r.heat_id, [...(byHeat.get(r.heat_id) ?? []), r])
 
@@ -82,6 +93,7 @@ export function buildBoard(rows: BoardRow[], kind: ResultKind, byPlace: number |
   )
   const roundComplete = rows.length > 0 && rows.every((r) => r.status !== null)
   const { marks } = qualify(results, kind, byPlace, byTime)
+  const windOf = (r: BoardRow) => (bests.wind === 'heat' ? r.heat_wind : bests.wind === 'athlete' ? r.wind : null)
 
   return [...byHeat.values()]
     .map((heat, i) => {
@@ -89,6 +101,7 @@ export function buildBoard(rows: BoardRow[], kind: ResultKind, byPlace: number |
       const state = stateOf(heat)
       const athletes: BoardAthlete[] = heat.map((r) => {
         const q = marks.get(r.entry_id) ?? null
+        const b = bests.of?.get(r.entry_id)
         return {
           entryId: r.entry_id,
           position: r.position,
@@ -102,6 +115,9 @@ export function buildBoard(rows: BoardRow[], kind: ResultKind, byPlace: number |
           wind: r.wind,
           place: places.get(r.entry_id) ?? null,
           qualifier: q === 'Q' || (q === 'q' && roundComplete) ? q : null,
+          pb: b?.pb ?? null,
+          sb: b?.sb ?? null,
+          best: r.status === 'ok' ? bestLabel(r.mark, b, kind, (windOf(r) ?? 0) > WIND_LIMIT) : null,
         }
       })
       // A start list runs in lane or order; results in finishing order, with athletes still to come after the placed ones.

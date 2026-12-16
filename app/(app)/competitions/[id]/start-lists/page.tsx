@@ -88,7 +88,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const [one, many] = selected.def.category === 'relay' ? ['team', 'teams'] : ['athlete', 'athletes']
 
   const previousRound = selected.previous ? rounds.find((r) => r.id === selected.previous!.id) : undefined
-  const [{ data: heatRows }, { data: entries }, { data: bibs }, thisRound, prevRound] = await Promise.all([
+  const [{ data: heatRows }, { data: entries }, { data: bibs }, thisRound, prevRound, { data: bestRows }] = await Promise.all([
     supabase
       .from('heats')
       .select('id, number, lanes, heat_assignments(id, position, entry_id)')
@@ -101,6 +101,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     loadRoundResults(supabase, selected.id),
     previousRound ? loadRoundResults(supabase, previousRound.id) : Promise.resolve([]),
+    supabase.rpc('round_bests', { p_round: selected.id }),
   ])
   // A heat with results keeps its start list; the database refuses changes too.
   const locked = thisRound.some((h) => h.hasResults)
@@ -117,7 +118,13 @@ export default async function StartListsPage({ params, searchParams }: PageProps
     const r = prevResult.get(entryId)
     if (!r || r.mark === null) return '—'
     const q = prevQualification?.marks.get(entryId)
-    return `${formatMark(r.mark, kind, { road: selected.def.road_race_profile })}${q ? ` ${q}` : ''}`
+    return `${formatMark(r.mark, kind, { road: selected.def.road_race_profile })}${q ? ` ${q}` : ''}${short ? ` in ${prevLabel}` : ''}`
+  }
+  const bestsOf = new Map((bestRows ?? []).map((b) => [b.entry_id, b]))
+  const bestsShown = (entryId: string) => {
+    const b = bestsOf.get(entryId)
+    const f = (m: number | null) => (m === null ? null : formatMark(m, kind, { road: selected.def.road_race_profile }))
+    return [b && f(b.pb) && `PB ${f(b.pb)}`, b && b.sb !== b.pb && f(b.sb) && `SB ${f(b.sb)}`].filter(Boolean).map((t) => `, ${t}`).join('')
   }
   const prevLabel = previousRound ? ROUND_LABEL[previousRound.kind].toLowerCase() : 'round before'
 
@@ -273,6 +280,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                             <span className="block truncate text-[15px] text-muted-foreground">
                               <span className="xl:hidden">{bib ? `Bib ${bib}, ` : ''}</span>
                               {r.entry.who.detail ?? 'No club'}
+                              {bestsShown(r.entry_id)}
                               <span className="xl:hidden">, {markShown(r.entry_id, r.entry.entry_mark, true)}</span>
                               {out && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
                             </span>

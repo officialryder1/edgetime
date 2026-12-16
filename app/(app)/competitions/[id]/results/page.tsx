@@ -17,7 +17,7 @@ import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { ROUND_LABEL, advanceRule } from '@/lib/events'
 import { roundSummary } from '@/lib/results-board'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
-import { STATUS_LABEL, formatMark, placeResults, statusesFor, windInput, formatWind, type ResultKind } from '@/lib/results'
+import { STATUS_LABEL, WIND_LIMIT, bestLabel, formatMark, placeResults, statusesFor, windInput, formatWind, type ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
 import { cn } from '@/lib/utils'
 
@@ -108,7 +108,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   const heatWind = selected.def.wind_measured && !isJump
   const athleteWind = selected.def.wind_measured && isJump
 
-  const [heats, { data: entries }, { data: bibs }, { data: history }] = await Promise.all([
+  const [heats, { data: entries }, { data: bibs }, { data: history }, { data: bestRows }] = await Promise.all([
     loadRoundResults(supabase, selected.id),
     supabase
       .from('entries')
@@ -120,6 +120,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
       .select('heat_id, entry_id, revision_no, status, mark, reason, created_by, created_at')
       .eq('event_round_id', selected.id)
       .order('revision_no'),
+    supabase.rpc('round_bests', { p_round: selected.id }),
   ])
 
   // Names of whoever entered or approved results; people the viewer may not see are described instead.
@@ -138,6 +139,14 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   const athleteName = (entryId: string) => {
     const e = entryOf.get(entryId)
     return e ? e.who.name : 'An athlete'
+  }
+  const bestsOf = new Map((bestRows ?? []).map((b) => [b.entry_id, b]))
+  const showBest = (mark: number | null) => (mark === null ? null : formatMark(mark, kind, { road }))
+  // A new PB or SB for this heat's result; wind-aided marks do not count.
+  const newBest = (entryId: string, r: { status: string; mark: number | null; wind: number | null } | undefined, heatWindValue: number | null) => {
+    if (!r || r.status !== 'ok') return null
+    const wind = heatWind ? heatWindValue : athleteWind ? r.wind : null
+    return bestLabel(r.mark, bestsOf.get(entryId), kind, (wind ?? 0) > WIND_LIMIT)
   }
   const qualification = roundQualification(heats, kind, selected.advanceByPlace, selected.advanceByTime)
   const showMark = (status: string, mark: number | null) =>
@@ -178,6 +187,9 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                   wind: null,
                   place: null,
                   qualifier: qualification.marks.get(a.entry_id) ?? null,
+                  pb: bestsOf.get(a.entry_id)?.pb ?? null,
+                  sb: bestsOf.get(a.entry_id)?.sb ?? null,
+                  best: newBest(a.entry_id, r, h.wind),
                 }
               }),
             }
@@ -242,6 +254,9 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                     name: athleteName(a.entry_id),
                     club: e?.who.detail ?? 'No club',
                     countryCode: e?.who.countryCode ?? null,
+                    pb: showBest(bestsOf.get(a.entry_id)?.pb ?? null),
+                    sb: bestsOf.get(a.entry_id)?.sb === bestsOf.get(a.entry_id)?.pb ? null : showBest(bestsOf.get(a.entry_id)?.sb ?? null),
+                    best: newBest(a.entry_id, r, h.wind),
                     scratched: e?.status === 'scratched',
                     saved: r
                       ? {

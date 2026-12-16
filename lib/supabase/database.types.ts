@@ -1257,6 +1257,10 @@ export type Database = {
         Args: { p_athletes: string[]; p_competition: string; p_event: string; p_team_name: string }
         Returns: string
       }
+      round_bests: {
+        Args: { p_round: string }
+        Returns: { entry_id: string; pb: number | null; sb: number | null }[]
+      }
       save_heat_results: {
         Args: { p_heat: string; p_reason: string | null; p_results: Json; p_wind: number | null }
         Returns: number

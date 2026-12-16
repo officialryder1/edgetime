@@ -42,7 +42,39 @@ function athleteLine(a: BoardAthlete) {
   return a.club ?? 'Unattached'
 }
 
-function StartList({ heat, unitWord, placeWord, relay }: Props) {
+/** PB and SB before this round, stacked, for start lists. An SB equal to the PB is not repeated. */
+function BestMarks({ a, kind, road }: { a: BoardAthlete; kind: ResultKind; road: boolean }) {
+  if (a.pb === null) return null
+  const line = (label: string, mark: number) => (
+    <span className="block whitespace-nowrap leading-tight">
+      <abbr title={label === 'PB' ? 'Personal best' : 'Season best'} className="text-[13px] font-semibold text-muted-foreground no-underline">
+        {label}
+      </abbr>{' '}
+      <span className="font-display text-[16px] font-semibold tabular-nums text-night">{formatMark(mark, kind, { road })}</span>
+    </span>
+  )
+  return (
+    <>
+      {line('PB', a.pb)}
+      {a.sb !== null && a.sb !== a.pb && line('SB', a.sb)}
+    </>
+  )
+}
+
+/** A new personal or season best, beside the mark that set it. */
+function BestTag({ best, onDark }: { best: 'PB' | 'SB' | null; onDark?: boolean }) {
+  if (!best) return null
+  return (
+    <abbr
+      title={best === 'PB' ? 'New personal best' : 'New season best'}
+      className={cn('block text-[13px] font-bold no-underline', onDark ? 'text-sprint' : 'text-sprint-deep')}
+    >
+      {best}
+    </abbr>
+  )
+}
+
+function StartList({ heat, unitWord, placeWord, relay, kind, road }: Props) {
   return (
     <section aria-label={`${unitWord} ${heat.number}, start list`} className="rounded-lg border border-border bg-line">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3 sm:px-5">
@@ -60,6 +92,7 @@ function StartList({ heat, unitWord, placeWord, relay }: Props) {
             <th scope="col">{placeWord}</th>
             <th scope="col">Bib</th>
             <th scope="col">{relay ? 'Team' : 'Athlete'}</th>
+            <th scope="col">Personal and season best</th>
           </tr>
         </thead>
         <tbody>
@@ -80,6 +113,9 @@ function StartList({ heat, unitWord, placeWord, relay }: Props) {
                   {athleteLine(a)}
                   {a.scratched && <span className="ml-2 font-semibold text-destructive">Withdrawn</span>}
                 </span>
+              </td>
+              <td className="py-2.5 pr-4 text-right align-top sm:pr-5">
+                <BestMarks a={a} kind={kind} road={road} />
               </td>
             </tr>
           ))}
@@ -183,6 +219,7 @@ function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone, r
                       <span className="text-[14px] text-line/45">Waiting</span>
                     )}
                   </span>
+                  <BestTag best={a.best} onDark />
                   {athleteWind && a.wind !== null && <span className="block text-[13px] text-line/55">wind {formatWind(a.wind)}</span>}
                 </td>
               </tr>
@@ -289,6 +326,7 @@ export function RoundSummary({
                       </abbr>
                     )}
                   </span>
+                  <BestTag best={a.best} />
                 </td>
               </tr>
             )
