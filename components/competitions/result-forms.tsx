@@ -112,6 +112,8 @@ export function HeatResultsForm({
                 <span className={cn('flex items-center gap-2 font-semibold', r.scratched ? 'text-muted-foreground' : 'text-night')}>
                   <Flag code={r.countryCode} />
                   <span className="truncate">{r.name}</span>
+                  {r.pb && <span className="shrink-0 text-[13px] font-medium tabular-nums text-muted-foreground">PB {r.pb}</span>}
+                  {r.sb && <span className="shrink-0 text-[13px] font-medium tabular-nums text-muted-foreground">SB {r.sb}</span>}
                   {r.best && (
                     <abbr title={r.best === 'PB' ? 'New personal best' : 'New season best'} className="text-[13px] font-bold text-sprint-deep no-underline">
                       {r.best}
@@ -121,8 +123,6 @@ export function HeatResultsForm({
                 <span className="block truncate text-[15px] text-muted-foreground">
                   <span className="xl:hidden">{r.bib ? `Bib ${r.bib}, ` : ''}</span>
                   {r.club}
-                  {r.pb && `, PB ${r.pb}`}
-                  {r.sb && `, SB ${r.sb}`}
                   {r.scratched && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
                 </span>
               </span>

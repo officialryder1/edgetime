@@ -124,7 +124,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const bestsShown = (entryId: string) => {
     const b = bestsOf.get(entryId)
     const f = (m: number | null) => (m === null ? null : formatMark(m, kind, { road: selected.def.road_race_profile }))
-    return [b && f(b.pb) && `PB ${f(b.pb)}`, b && b.sb !== b.pb && f(b.sb) && `SB ${f(b.sb)}`].filter(Boolean).map((t) => `, ${t}`).join('')
+    return [b && f(b.pb) && `PB ${f(b.pb)}`, b && b.sb !== b.pb && f(b.sb) && `SB ${f(b.sb)}`].filter((t): t is string => Boolean(t))
   }
   const prevLabel = previousRound ? ROUND_LABEL[previousRound.kind].toLowerCase() : 'round before'
 
@@ -276,11 +276,15 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                             <span className={cn('flex items-center gap-2 font-semibold', out ? 'text-muted-foreground line-through' : 'text-night')}>
                               <Flag code={r.entry.who.countryCode} />
                               <span className="truncate">{r.name}</span>
+                              {bestsShown(r.entry_id).map((t) => (
+                                <span key={t} className="shrink-0 text-[13px] font-medium tabular-nums text-muted-foreground">
+                                  {t}
+                                </span>
+                              ))}
                             </span>
                             <span className="block truncate text-[15px] text-muted-foreground">
                               <span className="xl:hidden">{bib ? `Bib ${bib}, ` : ''}</span>
                               {r.entry.who.detail ?? 'No club'}
-                              {bestsShown(r.entry_id)}
                               <span className="xl:hidden">, {markShown(r.entry_id, r.entry.entry_mark, true)}</span>
                               {out && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
                             </span>
