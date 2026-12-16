@@ -94,3 +94,9 @@ details > summary:not(.list-none) { padding-block: 0.625rem; }
 @media (prefers-reduced-motion: reduce) {
   .board-time { animation: none; }
 }
+
+/* Printing (start lists, results, bib sheet): A4, black on white. The console chrome hides itself with print:hidden. */
+@page { size: A4; margin: 12mm; }
+@media print {
+  html, body { background: #fff !important; color: #000 !important; font-size: 13px; }
+}

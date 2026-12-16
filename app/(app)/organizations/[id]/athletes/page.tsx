@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AthleteForm, ClubForm } from '@/components/athletes/athlete-forms'
+import { CsvImportForm } from '@/components/athletes/csv-import-form'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
@@ -11,7 +12,7 @@ import { Select } from '@/components/ui/select'
 import { ATHLETE_SEX_LABEL, listName } from '@/lib/athletes'
 import { countryOptions } from '@/lib/orgs'
 import { loadRegistry } from '@/lib/registry-access'
-import { removeClub } from './actions'
+import { importAthletes, removeClub } from './actions'
 
 export const metadata: Metadata = { title: 'Athletes and clubs — EdgeTime' }
 
@@ -169,6 +170,18 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
             countries={countries}
             clubs={clubOptions}
           />
+        </div>
+      </section>
+
+      <section aria-labelledby="import-athletes" className="mt-14">
+        <h2 id="import-athletes" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
+          Add many at once
+        </h2>
+        <p className="mt-3 max-w-[60ch] text-muted-foreground">
+          From a spreadsheet: a club&rsquo;s or school&rsquo;s whole squad in one go. Clubs not in the registry yet are added.
+        </p>
+        <div className="mt-6">
+          <CsvImportForm action={importAthletes} hidden={{ organization_id: org.id }} dateOfBirthNeeded={false} />
         </div>
       </section>
 

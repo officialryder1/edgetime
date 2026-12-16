@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { text } from '@/lib/auth/validation'
 import { validateAthlete, validateClub } from '@/lib/athletes'
+import { athleteKey, readUpload, type ImportState } from '@/lib/athlete-import'
 import { createClient } from '@/lib/supabase/server'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -105,4 +106,56 @@ export async function removeClub(form: FormData) {
   if (error || !data?.length) redirect(`/organizations/${orgId}/athletes?notice=not-allowed`)
   revalidatePath(`/organizations/${orgId}/athletes`)
   redirect(`/organizations/${orgId}/athletes?notice=club-removed`)
+}
+
+/**
+ * Adds athletes from a CSV file to the registry. Nothing is saved if any row has a problem; athletes already
+ * in the registry (same name and date of birth) are skipped; clubs are matched by name or short name, and
+ * clubs not yet in the registry are created.
+ */
+export async function importAthletes(_prev: ImportState, form: FormData): Promise<ImportState> {
+  const orgId = text(form, 'organization_id')
+  if (!UUID.test(orgId)) return { status: 'error', message: NOT_ALLOWED }
+  const read = await readUpload(form, { today: today(), requireDateOfBirth: false })
+  if ('error' in read) return { status: 'error', message: read.error }
+  if (read.problems.length) return { status: 'error', message: 'Nothing was added. Fix these rows and choose the file again.', problems: read.problems }
+
+  const supabase = await createClient()
+  const [{ data: existing, error: readError }, { data: clubs }] = await Promise.all([
+    supabase.from('athletes').select('first_name, last_name, date_of_birth').eq('organization_id', orgId),
+    supabase.from('clubs').select('id, name, short_name').eq('organization_id', orgId),
+  ])
+  if (readError) return { status: 'error', message: NOT_ALLOWED }
+  const known = new Set((existing ?? []).map(athleteKey))
+  const fresh = read.athletes.filter((a) => !known.has(athleteKey(a)))
+
+  const clubId = new Map<string, string>()
+  for (const c of clubs ?? []) for (const n of [c.name, c.short_name]) if (n) clubId.set(n.toLowerCase(), c.id)
+  const missing = [...new Set(fresh.map((a) => a.club).filter((c): c is string => !!c && !clubId.has(c.toLowerCase())))]
+  if (missing.length) {
+    const { data: org } = await supabase.from('organizations').select('country_code').eq('id', orgId).maybeSingle()
+    const { data: made, error } = await supabase
+      .from('clubs')
+      .insert(missing.map((name) => ({ organization_id: orgId, name, country_code: org?.country_code ?? null })))
+      .select('id, name')
+    if (error) return { status: 'error', message: 'Nothing was added: a club name could not be saved (club names need 2 to 80 characters).' }
+    for (const c of made ?? []) clubId.set(c.name.toLowerCase(), c.id)
+  }
+
+  if (fresh.length) {
+    const { error } = await supabase.from('athletes').insert(
+      fresh.map(({ club, ...a }) => ({ ...a, organization_id: orgId, club_id: club ? (clubId.get(club.toLowerCase()) ?? null) : null })),
+    )
+    if (error) return { status: 'error', message: NOT_ALLOWED }
+  }
+
+  revalidatePath(`/organizations/${orgId}/athletes`)
+  const skipped = read.athletes.length - fresh.length
+  return {
+    status: 'success',
+    message:
+      `Added ${fresh.length} athlete${fresh.length === 1 ? '' : 's'}.` +
+      (skipped ? ` ${skipped} already in the registry ${skipped === 1 ? 'was' : 'were'} skipped.` : '') +
+      (missing.length ? ` New club${missing.length === 1 ? '' : 's'}: ${missing.join(', ')}.` : ''),
+  }
 }

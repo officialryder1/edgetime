@@ -229,6 +229,13 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
               {ROUND_LABEL[selected.kind]}, {when(selected.startsAt)}
             </span>
           </h2>
+          {heats.length > 0 && (
+            <p className="mt-2">
+              <Link href={`/competitions/${c.id}/results/print?round=${selected.id}`} className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
+                Print results
+              </Link>
+            </p>
+          )}
 
           {heats.length === 0 ? (
             <p className="mt-4 max-w-[60ch] text-muted-foreground">

@@ -178,6 +178,14 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
             <h2 id="everyone" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
               Everyone entered
             </h2>
+            <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+              <Link href={`/competitions/${c.id}/participants/print`} className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
+                Print bib list
+              </Link>
+              <a href={`/competitions/${c.id}/participants/bibs.csv`} download className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
+                Bib list (CSV)
+              </a>
+            </p>
             <form className="mt-5 flex flex-wrap items-end gap-3" action={`/competitions/${c.id}/participants`}>
               {clubOptions.length > 0 && (
                 <div className="grid min-w-0 basis-52 gap-1.5">

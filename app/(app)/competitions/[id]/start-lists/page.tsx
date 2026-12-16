@@ -173,6 +173,13 @@ export default async function StartListsPage({ params, searchParams }: PageProps
               {ROUND_LABEL[selected.kind]}, {when(selected.startsAt)}
             </span>
           </h2>
+          {hasList && (
+            <p className="mt-2">
+              <Link href={`/competitions/${c.id}/start-lists/print?round=${selected.id}`} className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
+                Print start list
+              </Link>
+            </p>
+          )}
 
           {!hasList && !canManage ? (
             <p className="mt-4 max-w-[60ch] text-muted-foreground">There is no start list for this round yet. Only the meet’s managers change the start lists.</p>

@@ -30,7 +30,7 @@ export function CompetitionTabs({ id, current, staff, manage }: { id: string; cu
   }, [current])
   const tabs = TABS.filter((tab) => ('managersOnly' in tab ? manage : 'staffOnly' in tab ? staff : true))
   return (
-    <nav aria-label="Competition sections" className="mt-6 border-b border-border lg:hidden">
+    <nav aria-label="Competition sections" className="mt-6 border-b border-border lg:hidden print:hidden">
       <ul ref={row} className="-mb-px flex gap-x-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => {
           const active = tab.key === current

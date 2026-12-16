@@ -41,7 +41,7 @@ export function ConsoleShell({ data, children }: { data: ConsoleData; children: 
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh flex-col bg-night lg:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col bg-night lg:flex print:hidden">
         <div className="px-6 pt-6">
           <Wordmark tone="white" />
         </div>
@@ -51,7 +51,7 @@ export function ConsoleShell({ data, children }: { data: ConsoleData; children: 
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-2 bg-night px-4 py-3 lg:hidden">
+        <header className="sticky top-0 z-20 flex items-center gap-2 bg-night px-4 py-3 lg:hidden print:hidden">
           <Wordmark tone="white" />
           <button
             type="button"
@@ -76,7 +76,7 @@ export function ConsoleShell({ data, children }: { data: ConsoleData; children: 
       </div>
 
       {menuOpen && (
-        <div id="console-menu" role="dialog" aria-modal="true" aria-label="Console menu" className="fixed inset-0 z-40 flex flex-col bg-night lg:hidden">
+        <div id="console-menu" role="dialog" aria-modal="true" aria-label="Console menu" className="fixed inset-0 z-40 flex flex-col bg-night lg:hidden print:hidden">
           <div className="flex items-center px-4 py-3">
             <Wordmark tone="white" />
             <button

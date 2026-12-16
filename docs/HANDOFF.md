@@ -13,6 +13,7 @@ the owner saying so.
 - `npm run check` passes: 23 test files, 124 tests. DB tests `supabase/tests/001`–`018` pass on dev.
 
 ## 2. Done in the last session (2026-12-16, TODO.md entries 43–49)
+- 50 Print/PDF start lists, results and bib list; bib CSV; CSV import of athletes for organizers and coaches (template in `public/templates/athletes.csv`).
 - 49 Per-competition access: Access tab, invite by link to one meet as Manager / Referee / Results official /
   Viewer; role-aware console (`competitionAccess` in `lib/competition-roles.ts`). Details in TODO.md and DATABASE.md.
 - 43 Public competition tabs: Results, Schedule, Events, Participants (search), About.
@@ -41,7 +42,7 @@ the owner saying so.
 
 ## 4. Next, in the owner-approved order (TODO.md, "Missing features compared with Roster")
 1. ~~Per-competition access~~ done (entry 49). Owner tested it live 2026-12-16: invited a second account of his as Viewer, it accepted (one `competition_viewer` row on prod). Not yet seen live: a referee approving, granting Manager.
-2. **PDFs and import/export** (start lists, results; CSV import of athletes, bib sheet export).
+2. ~~PDFs and import/export~~ done (entry 50): print/PDF pages for start lists, results and bibs, bib CSV, CSV import for organizers and coaches.
 3. **Team and individual scoring.**
 4. **Event visibility** (hide an event from the public).
 5. **Check-in**, then **payments last** (Paystack/Flutterwave; owner decision: payments last).
