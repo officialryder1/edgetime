@@ -5,6 +5,7 @@ import { approveHeat, setApprovalMode } from '@/app/(app)/competitions/result-ac
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { ApproveButton, HeatResultsForm, WithdrawApprovalForm, type ResultRow } from '@/components/competitions/result-forms'
 import { RoundPicker } from '@/components/competitions/round-picker'
+import { RoundSummary } from '@/components/results/heat-board'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
@@ -14,6 +15,7 @@ import { getViewer } from '@/lib/auth/session'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { ROUND_LABEL, advanceRule } from '@/lib/events'
+import { roundSummary } from '@/lib/results-board'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { STATUS_LABEL, formatMark, placeResults, statusesFor, windInput, formatWind, type ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
@@ -147,6 +149,42 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   const allOfficial = heats.length > 0 && officialCount === heats.length
   const rule = advanceRule(selected.advanceByPlace, selected.advanceByTime)
   const nextRound = selected.next ? rounds.find((r) => r.id === selected.next!.id) : undefined
+  // Every heat in one ranking, as on the public board; only worth showing when there is more than one heat.
+  const summary =
+    heats.length > 1
+      ? roundSummary(
+          heats.map((h) => {
+            const resultOf = new Map(h.results.map((r) => [r.entryId, r]))
+            return {
+              id: h.id,
+              number: h.number,
+              lanes: null,
+              wind: null,
+              state: 'provisional' as const,
+              officialAt: null,
+              athletes: h.assigned.map((a) => {
+                const e = entryOf.get(a.entry_id)
+                const r = resultOf.get(a.entry_id)
+                return {
+                  entryId: a.entry_id,
+                  position: a.position,
+                  bib: null,
+                  name: athleteName(a.entry_id),
+                  club: e?.who.detail ?? null,
+                  countryCode: null,
+                  scratched: e?.status === 'scratched',
+                  status: r?.status ?? null,
+                  mark: r?.mark ?? null,
+                  wind: null,
+                  place: null,
+                  qualifier: qualification.marks.get(a.entry_id) ?? null,
+                }
+              }),
+            }
+          }),
+          kind,
+        )
+      : []
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
@@ -308,6 +346,19 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                   </section>
                 )
               })}
+
+              {summary.length > 0 && (
+                <div className="mt-12">
+                  <RoundSummary
+                    athletes={summary}
+                    unitWord={unitWord}
+                    kind={kind}
+                    road={road}
+                    official={allOfficial}
+                    relay={selected.def.category === 'relay'}
+                  />
+                </div>
+              )}
 
               {allOfficial && nextRound && (
                 <div className="mt-10 border-l-[3px] border-sprint-deep bg-ice/60 px-5 py-4">

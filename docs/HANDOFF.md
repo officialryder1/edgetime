@@ -5,7 +5,7 @@
 - **Demo meet for the client on prod:** "EdgeTime Demo Meet 2026" (`010b29fa-dab4-4f58-bf20-ef0c4af5b985`), public, https://edgetime.ng/results/010b29fa-dab4-4f58-bf20-ef0c4af5b985. 16 fictional athletes (8 women, 8 men; bibs 101–116) in Ryder Athletics Club's registry, new clubs Demo Sprint Academy (DSA) and Demo Track Club (DTC) plus existing Ryders; women's 100m heats (2×4, Q2+q2) → final, men's 100m final (one DNF), women's 4×100m relay (2 teams). All rounds official. About tab says the data is fictional. Approval switched to one person for this meet only. The owner's two real Ryders athletes were not entered. Remove or move back to draft once the client has seen it (ask the owner first).
 - Small bug seen: the create-competition form pre-fills State "Abuja", so the console Overview shows "Abuja, Abuja" (the public About tab already removes the repeat).
 
-**Entry 46 (after the break):** console place repeat fixed, relay runners get bibs (migration `20261227000000_relay_runner_bibs` on dev and prod), relay boards say Team, public round summary across heats. Pushed.
+**Entry 46 (after the break):** console place repeat fixed, relay runners get bibs (migration `20261227000000_relay_runner_bibs` on dev and prod), relay boards say Team, public round summary across heats. Entry 47: the same summary on the console Results page. Pushed.
 
 **Next suggested:** clean up the demo meet and the dev demo data (both only with the owner's OK); console Overview place repeat; remaining TODO items (bibs for relay-only runners, round summary across heats, personal and season bests, team scoring, PDFs, payments).
 
