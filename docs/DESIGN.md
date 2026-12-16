@@ -124,3 +124,10 @@ Competitions are now cards, not hairline rows: `components/competitions/competit
 - **Athlete navigation** (`components/athlete/athlete-header.tsx`, client): from 768px every link (Feed, My athletes, Results, your name) is in the header with a 3px sprint bar under the current one; Register pages keep Feed marked. On phones the four places are a fixed tab bar at the thumb (icon + word, 64px tall, 3px sprint-deep bar on top of the current one, safe-area padding) and the header keeps only the wordmark and Sign out. `app/(athlete)/layout.tsx` pads the page by the bar's height.
 - **Auth layout** (`app/(auth)/layout.tsx`): from 1024px a sprint-deep track panel (white lane lines, tagline, a static sample board with amber times, labelled Sample) sits beside the form, which is centred in the other column. Below 1024px it is the old single column with the wordmark on top. The panel is `aria-hidden`.
 - **Register page:** shows the competition banner (3:1) above the title when there is one.
+
+## Landing page, second pass (2026-12-16)
+
+- **How it works** is a track: four numbered white discs joined by a lane line, horizontal from 1024px, vertical below. The numbers stay because it is a real sequence.
+- **Who it's for** and **Built for real meet days** carry a Lucide icon each (stroke 1.75, in an ice chip); audiences are white cards on the ice band. **Where EdgeTime is today** marks each stage with an icon (check, clock, dashed circle) as well as its title, so status is never colour alone.
+- The standalone photo band is gone. `hero-track.jpg` is now the background of the closing call to action, under a night gradient, so the photo has a job.
+- Footer: wordmark, one line of what the product is, links with 44px tap height.

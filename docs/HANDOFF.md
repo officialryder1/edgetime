@@ -1,4 +1,6 @@
-# EdgeTime handoff (last updated 2026-12-16, UI pass 2)
+# EdgeTime handoff (last updated 2026-12-16, UI pass 3)
+
+**Latest (2026-12-16, UI pass 3):** rest of the landing page (`app/page.tsx`): how-it-works as a lane-line track, icons on audience / meet-day / roadmap items, photo band moved into the closing CTA, new footer. See `docs/DESIGN.md` ("Landing page, second pass"). Remaining redesign candidate: the console's working screens (entries, start lists, results entry, timing).
 
 **Latest (2026-12-16, UI pass 2):** athlete and auth screens. The athlete header is now a client component with active states and, on phones, a fixed bottom tab bar (Feed, My athletes, Results, Profile); before this, My athletes and Results had no link on phones. Auth pages get a sprint-deep brand panel beside the form from 1024px (`app/(auth)/layout.tsx`). The Register page shows the competition banner. Details in `docs/DESIGN.md` ("Athlete and auth screens"). The console competitions list and overview were checked on dev this session. Remaining redesign candidates: the rest of the landing page (hero, how it works, timing, FAQ) and the console's working screens (entries, start lists, results entry, timing).
 
