@@ -5,7 +5,7 @@
 
 ## Current status (update every session)
 
-- **Last updated:** 2026-12-15
+- **Last updated:** 2026-12-16 (see docs/HANDOFF.md "START HERE" for the current state and plan)
 - **Current phase:** 1 — Identity & access (database done, UI next). Phase 0 done. Architecture **approved** (`docs/ARCHITECTURE.md`, decisions in §11). Roadmap = ARCHITECTURE.md §8; it supersedes the old phase checklists below (kept for reference, payments now last).
 - **Decisions:** host app on Hostinger (Node.js), vendor camera API (adapter can run cloud-side), two-person approval default on, Supabase Frankfurt, TypeScript, payments last.
 - **Next action (Phase 0):**

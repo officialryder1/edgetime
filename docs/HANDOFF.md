@@ -1,4 +1,104 @@
-# EdgeTime handoff (last updated 2026-12-16, break)
+# EdgeTime handoff (last updated 2026-12-16, end of session)
+
+# START HERE (new session)
+
+Read this section first. It is the current state and the plan; everything below "History" is older notes kept for
+reference (where they disagree with this section, this section wins). Do not change the plan or its order without
+the owner saying so.
+
+## 1. State right now
+- Everything is committed, pushed and live on https://edgetime.ng (public) and https://admin.edgetime.ng (console).
+  Last code commit `d0ed94e`, then docs commits. Nothing uncommitted (check with `git status`).
+- Prod and dev databases have every migration in `supabase/migrations/`, the last two being
+  `20261227000000_relay_runner_bibs` and `20261228000000_round_bests` (function definitions identical; prod lacks only
+  the known dev-only `service_role` grant).
+- `npm run check` passes: 22 test files, 120 tests. DB tests `supabase/tests/001`–`017` pass on dev.
+
+## 2. Done in the last session (2026-12-16, TODO.md entries 43–48)
+- 43 Public competition tabs: Results, Schedule, Events, Participants (search), About.
+- 44 Live review fixes (Sign in button on phones, About place and one-day dates).
+- 45 Console Schedule warnings (round outside the meet's dates, or timed before the round that feeds it).
+- 46 Console Overview names a city once ("Abuja, Abuja" fixed); bib numbering also covers relay-only runners;
+  relay boards say "Team"; public "All heats, ranked" round summary (`roundSummary` in `lib/results-board.ts`,
+  `RoundSummary` in `components/results/heat-board.tsx`).
+- 47 The same round summary on the console Results page; flags beside every athlete name there.
+- 48 Personal and season bests: `public.round_bests(round)` (rules in `docs/DATABASE.md`), `bestLabel` in
+  `lib/results.ts`. Public start lists show PB/SB in a right-hand column; public boards and the summary tag a new
+  "PB"/"SB" under the mark; console Start lists and Results show "PB …"/"SB …" beside the name (owner: the line
+  under the name was too crowded) and the tag after them.
+
+## 3. Live data to know about (do not delete without the owner's yes)
+- **Demo meet for the client** (prod): "EdgeTime Demo Meet 2026", id `010b29fa-dab4-4f58-bf20-ef0c4af5b985`,
+  https://edgetime.ng/results/010b29fa-dab4-4f58-bf20-ef0c4af5b985. Fictional athletes only; About tab says so;
+  one-person approval for this meet only. **Owner decision: keep it until development is finished.**
+- **Abuja Open Championships 2027** (prod, `8915aba6-7146-493d-b5c3-5f70d7c35a3f`): the owner's test meet. Its 100m Men
+  U23 times were fixed at the owner's request; qualifiers (quarterfinals Q3, semifinals Q1) left for the owner to check.
+- Real people on prod: the owner's athletes KENNETH Victor and MICHAEL James (club Ryders) must never be used as demo
+  data. Roster/Argus sample files from the client contain real personal data: use them only for structure.
+- **Dev demo data** in competition `616be094-533c-43fc-88b7-daa192e1f66a` (Benin Open 2027, used for the client video):
+  cleanup still waits for the owner's decision. Its 100m final (`8c2bb9e3-…`) must keep `starts_at` null (it was set
+  temporarily for checks and reset each time).
+
+## 4. Next, in the owner-approved order (TODO.md, "Missing features compared with Roster")
+1. **Per-competition access (Read / Update / Admin)**: grant a person rights to one meet. The database already has
+   competition-scoped roles (`role_assignments.competition_id`; roles `competition_manager`, `results_official`,
+   `referee`); what is missing is granting them from the console UI and a role-aware console (today results entry
+   is for managers only, although the database lets results officials and referees enter results).
+2. **PDFs and import/export** (start lists, results; CSV import of athletes, bib sheet export).
+3. **Team and individual scoring.**
+4. **Event visibility** (hide an event from the public).
+5. **Check-in**, then **payments last** (Paystack/Flutterwave; owner decision: payments last).
+Smaller open items: bests entered by hand (from other systems); hurdle heights and implement weights by age group
+are not told apart for bests; the public start list with PB/SB has not been seen in a browser yet (no round in that
+state); coaches editing a waiting relay team; field events attempt-by-attempt and high-jump progression not built.
+When starting item 1, propose the design to the owner first (it touches permissions).
+
+## 5. How to work (owner's standing rules)
+- **Ask before every push.** A push to `main` is a production deploy (Hostinger auto-build). Commit locally, report,
+  ask "push?". Pushing without the owner's explicit yes was blocked before.
+- **Migrations:** write `supabase/migrations/<timestamp>_<name>.sql` → apply to **dev** (`sdmoktbvviqkriynpelz`) →
+  write and run a DB test in `supabase/tests/NNN_*.sql` on dev (execute_sql; each file rolls back; it must end with
+  passed = total) → **ask the owner explicitly** → apply the identical SQL to **prod** (`qlnecpfnzbxvcvhbtwmb`) →
+  compare `md5(pg_get_functiondef(...))` (or schema fingerprints) on both → only then push code that needs it.
+  After a migration, add the function to `lib/supabase/database.types.ts` (hand-edit is fine) or regenerate.
+- **Docs in the same commit as the work:** TODO.md handoff log (newest at top, numbered entries), this file,
+  `docs/DATABASE.md` for migrations, `PROJECT.md` when scope changes.
+- **Packages:** exact versions, published more than 7 days ago, `npm audit` at 0; prefer no new dependency.
+- **Design:** distinctive, not templated; use the frontend-design and DesignFIT craft guidance. Brand: night
+  `#0c1e30`, sprint `#009bff`, sprint-deep `#0068b8`, ice `#e6f4ff`, amber only on official results boards; Barlow
+  italic headings, `font-display` for numbers. **Always show the country flag beside an athlete's name**
+  (`components/ui/flag.tsx`). Keep secondary lines under names short (they get crowded). Check every changed page
+  in the browser at **375 px and 1440 px** (no sideways scroll) before calling it done.
+- **Ponytail mode (full):** smallest complete change, reuse existing helpers, a test for new logic; end each reply
+  with one or two lines on what was not checked and any risk.
+- **Privacy and safety:** never type real passwords; the owner signs in himself in the browser pane when needed.
+  Do not read the scratchpad file with dev passwords, and do not set or reset passwords with SQL (both were refused
+  before). Use fictional names in tests and demo data.
+- **On "break":** update this file, commit and push (the owner's standing instruction for breaks).
+- Use the owner's live organizer account only for what he asks (for example the demo meet), through the console UI.
+
+## 6. Practical notes
+- Local dev server: `.claude/launch.json` has `edgetime-dev` (`npm run dev`, port 3000); start it with the browser
+  tool `preview_start` name `edgetime-dev`. Only one `next dev` can run from this folder. The dev session in the
+  browser pane is signed in as the dev organizer; the public site on dev is at `http://localhost:3000/results/...`
+  and console pages at `http://localhost:3000/competitions/...`.
+- After adding a route, run `npx next typegen` or tsc fails on `PageProps<'/route'>`.
+- **Hostinger build fails with "Failed to clone the repository":** a Hostinger hiccup, not the code. Rebuild the same
+  commit with the Hostinger tool `hosting_nodejs_start-build` (username `u848605843`, domain `edgetime.ng`,
+  node 24, app_type `next`, output `.next`, build_script `build`, package_manager `npm`, runtime `node`,
+  source_type `git`, owner `officialryder1`, repository `edgetime`, branch `main`, installation_uuid
+  `01a27074-29e8-7645-8596-f9ba888b4aa4`), then check `hosting_get-deployment`. Builds take about a minute.
+- Browser automation in the console: element refs change after each form submit; find them again each time.
+- Key files for recent work: public results `app/(public)/results/[id]/` (layout + tabs), console results
+  `app/(app)/competitions/[id]/results/page.tsx`, console start lists `app/(app)/competitions/[id]/start-lists/page.tsx`,
+  result rows `components/competitions/result-forms.tsx`, schedule checks `scheduleProblems` in `lib/events.ts`.
+
+Then read `PROJECT.md`, `TODO.md` (detailed log), `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/DESIGN.md` and
+`docs/REFERENCE-ORGANIZER-CONSOLE.md`.
+
+---
+
+# History (older notes, newest first)
 
 **Where we stopped (break, 2026-12-16):** everything is pushed and live. Since the last break: public competition tabs (43), live-review fixes (44), console schedule warnings (45). Then, on prod through the owner's organizer account in the console:
 - Abuja Open Championships 2027 timetable fixed at the owner's request: 100m Men U23 quarterfinals 14:02, semifinals 15:51, final Thu 17 Dec 17:30 (was semis before quarters and final on 18 Dec). Quarterfinals Q3, semifinals Q1 were left as they were; owner to check.
@@ -8,8 +108,6 @@
 **Entry 46 (after the break):** console place repeat fixed, relay runners get bibs (migration `20261227000000_relay_runner_bibs` on dev and prod), relay boards say Team, public round summary across heats. Entry 47: the same summary on the console Results page. Pushed.
 
 **Entry 48:** personal and season bests on start lists and results (migration `20261228000000_round_bests` on dev and prod).
-
-**Next suggested:** clean up the demo meet and the dev demo data (both only with the owner's OK); console Overview place repeat; remaining TODO items (bibs for relay-only runners, round summary across heats, personal and season bests, team scoring, PDFs, payments).
 
 **Latest (2026-12-16, entry 45):** console Schedule warns about rounds outside the competition dates or timed before the round that feeds them (warnings only).
 
@@ -127,5 +225,5 @@ Owner approved the order in `docs/REFERENCE-ORGANIZER-CONSOLE.md`:
 - Option for organization members to see each other (today only admins see the people list).
 - Leaked-password protection is off on prod (dashboard setting, owner's call).
 - Known harmless dev/prod difference: on dev `service_role` also has EXECUTE on the public functions (project default privileges); the app never uses `service_role`. Leave it out when comparing fingerprints.
-- Dev data for testing: organizer `organizer@devtest.edgetime.ng` (password only in the old session's scratchpad; reset it with SQL on dev if needed), organization "Benin Athletics Club" (verified) with one published competition.
+- Dev data for testing: organizer `organizer@devtest.edgetime.ng` (password only in the old session's scratchpad; do not reset it with SQL, ask the owner), organization "Benin Athletics Club" (verified) with one published competition.
 - `.claude/launch.json` (local dev server config) is untracked on purpose.
