@@ -7,7 +7,7 @@
 
 **Entry 46 (after the break):** console place repeat fixed, relay runners get bibs (migration `20261227000000_relay_runner_bibs` on dev and prod), relay boards say Team, public round summary across heats. Entry 47: the same summary on the console Results page. Pushed.
 
-**Entry 48:** personal and season bests on start lists and results (migration `20261228000000_round_bests`, dev only until the owner approves prod).
+**Entry 48:** personal and season bests on start lists and results (migration `20261228000000_round_bests` on dev and prod).
 
 **Next suggested:** clean up the demo meet and the dev demo data (both only with the owner's OK); console Overview place repeat; remaining TODO items (bibs for relay-only runners, round summary across heats, personal and season bests, team scoring, PDFs, payments).
 
