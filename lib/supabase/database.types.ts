@@ -723,6 +723,7 @@ export type Database = {
         Row: {
           accepted_at: string | null
           accepted_by: string | null
+          competition_id: string | null
           created_at: string
           email: string
           expires_at: string
@@ -737,6 +738,7 @@ export type Database = {
         Insert: {
           accepted_at?: string | null
           accepted_by?: string | null
+          competition_id?: string | null
           created_at?: string
           email: string
           expires_at?: string
@@ -750,6 +752,7 @@ export type Database = {
         Update: {
           accepted_at?: string | null
           accepted_by?: string | null
+          competition_id?: string | null
           created_at?: string
           email?: string
           expires_at?: string
@@ -1280,6 +1283,8 @@ export type Database = {
       invitation_preview: {
         Args: { p_token: string }
         Returns: {
+          competition_id: string | null
+          competition_name: string | null
           email_hint: string
           expires_at: string
           invited_by_name: string
@@ -1300,6 +1305,7 @@ export type Database = {
         | "integration_operator"
         | "results_official"
         | "referee"
+        | "competition_viewer"
       athlete_sex: "female" | "male"
       competition_level:
         | "school"
@@ -1479,6 +1485,7 @@ export const Constants = {
         "integration_operator",
         "results_official",
         "referee",
+        "competition_viewer",
       ],
       athlete_sex: ["female", "male"],
       competition_level: [

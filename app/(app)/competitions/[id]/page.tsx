@@ -35,7 +35,7 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
 
 export default async function CompetitionPage({ params, searchParams }: PageProps<'/competitions/[id]'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage, canDelete } = await loadCompetition(id, `/competitions/${id}`)
+  const { supabase, competition: c, org, canManage, canDelete, isStaff } = await loadCompetition(id, `/competitions/${id}`)
 
   const { data: events } = await supabase
     .from('competition_events')
@@ -81,7 +81,7 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
           ) : undefined
         }
       />
-      <CompetitionTabs id={c.id} current="overview" manage={canManage} />
+      <CompetitionTabs id={c.id} current="overview" staff={isStaff} manage={canManage} />
 
       <div className="mt-8 grid gap-x-10 gap-y-5 border-y border-border py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div className="grid gap-1">

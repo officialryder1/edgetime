@@ -16,6 +16,8 @@ export type ConsoleCompetition = {
   banner_path: string | null
   organizationId: string
   organizationName: string
+  /** Runs this meet (manager, org admin or EdgeTime staff); otherwise an official or viewer. */
+  canManage: boolean
 }
 
 export type ConsoleOrganization = { id: string; name: string; isAdmin: boolean }
@@ -46,7 +48,8 @@ export const loadConsole = cache(async () => {
     orgs.set(r.organizations.id, { id: r.organizations.id, name: r.organizations.name, isAdmin: Boolean(known?.isAdmin) || r.role === 'org_admin' })
   }
   const adminOrgs = (roles ?? []).filter((r) => r.role === 'org_admin' && r.organization_id).map((r) => r.organization_id!)
-  const managed = (roles ?? []).filter((r) => r.role === 'competition_manager' && r.competition_id).map((r) => r.competition_id!)
+  // Every competition the person has a role in: managers, officials and viewers.
+  const managed = [...new Set((roles ?? []).filter((r) => r.competition_id).map((r) => r.competition_id!))]
 
   const select = 'id, name, status, starts_at, ends_at, timezone, venue_name, city, country_code, banner_path, organization_id, organizations(name)'
   let query = supabase.from('competitions').select(select).order('starts_at', { ascending: false }).limit(LIMIT)
@@ -73,6 +76,10 @@ export const loadConsole = cache(async () => {
     banner_path: c.banner_path,
     organizationId: c.organization_id,
     organizationName: c.organizations?.name ?? '',
+    canManage:
+      isPlatformAdmin ||
+      adminOrgs.includes(c.organization_id) ||
+      (roles ?? []).some((r) => r.role === 'competition_manager' && r.competition_id === c.id),
   }))
   return { competitions, organizations: sortByName([...orgs.values()]), isPlatformAdmin, isOrganizer }
 })

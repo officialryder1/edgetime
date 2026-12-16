@@ -21,6 +21,7 @@ export const COMPETITION_SECTIONS = [
   { path: '/start-lists', label: 'Start lists' },
   { path: '/results', label: 'Results' },
   { path: '/timing', label: 'Timing' },
+  { path: '/access', label: 'Access', managersOnly: true },
 ] as const
 
 const COMPETITION_PATH = /^\/competitions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(\/[a-z-]+)?/i

@@ -39,8 +39,11 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
 
 export default async function ResultsPage({ params, searchParams }: PageProps<'/competitions/[id]/results'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage } = await loadCompetition(id, `/competitions/${id}/results`)
-  if (!canManage) notFound()
+  const { supabase, competition: c, org, canManage, canApprove, canEnterResults, isStaff } = await loadCompetition(
+    id,
+    `/competitions/${id}/results`,
+  )
+  if (!isStaff) notFound()
   const { user } = await getViewer()
 
   const [rounds, { data: approvalSetting }] = await Promise.all([
@@ -81,7 +84,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
         </div>
       )}
       <PageHeading title={c.name} />
-      <CompetitionTabs id={c.id} current="results" manage={canManage} />
+      <CompetitionTabs id={c.id} current="results" staff={isStaff} manage={canManage} />
     </>
   )
 
@@ -298,6 +301,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                       athleteWind={athleteWind}
                       official={h.official}
                       placeWord={placeWord}
+                      readOnly={!canEnterResults}
                     />
 
                     <div className="mt-5 rounded-md border border-border bg-line px-5 py-4">
@@ -307,12 +311,16 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                             <span className="font-semibold">Official.</span> Approved by {who(h.approval.approved_by)},{' '}
                             {formatCompetitionTime(h.approval.approved_at, c.timezone)}.
                           </p>
-                          <WithdrawApprovalForm competitionId={c.id} roundId={selected.id} heatId={h.id} />
+                          {canApprove && <WithdrawApprovalForm competitionId={c.id} roundId={selected.id} heatId={h.id} />}
                         </>
                       ) : !h.complete ? (
                         <p className="text-[15px] text-muted-foreground">
                           {h.missing} {h.missing === 1 ? 'athlete still needs' : 'athletes still need'} a result, or DNS, DNF, DQ or NM, before
                           this {unitWord.toLowerCase()} can be approved.
+                        </p>
+                      ) : !canApprove ? (
+                        <p className="text-[15px] text-muted-foreground">
+                          Ready to approve. A referee or one of the meet&rsquo;s managers makes these results official.
                         </p>
                       ) : twoPeople && mine ? (
                         <p className="text-[15px] text-muted-foreground">
@@ -383,9 +391,11 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                     {qualification.ranking.length} {qualification.ranking.length === 1 ? 'athlete goes' : 'athletes go'} through to the{' '}
                     {ROUND_LABEL[nextRound.kind].toLowerCase()}.
                   </p>
-                  <Button asChild className="mt-3">
-                    <Link href={`/competitions/${c.id}/start-lists?round=${nextRound.id}`}>Seed the {ROUND_LABEL[nextRound.kind].toLowerCase()}</Link>
-                  </Button>
+                  {canManage && (
+                    <Button asChild className="mt-3">
+                      <Link href={`/competitions/${c.id}/start-lists?round=${nextRound.id}`}>Seed the {ROUND_LABEL[nextRound.kind].toLowerCase()}</Link>
+                    </Button>
+                  )}
                 </div>
               )}
             </>
@@ -400,14 +410,14 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                 ? 'Two people: whoever enters results in a heat cannot approve it. Another manager or referee does. Every change is kept, and changing official results needs a reason.'
                 : 'One person: whoever enters results may also approve them. Every change is still kept, and changing official results needs a reason.'}
             </p>
-            <form action={setApprovalMode} className="mt-3">
+            {canManage && <form action={setApprovalMode} className="mt-3">
               <input type="hidden" name="competition_id" value={c.id} />
               <input type="hidden" name="round_id" value={selected.id} />
               <input type="hidden" name="two_person" value={twoPeople ? 'no' : 'yes'} />
               <Button type="submit" variant="outline" size="sm">
                 {twoPeople ? 'Let one person approve' : 'Require two people'}
               </Button>
-            </form>
+            </form>}
           </section>
         </div>
       </div>

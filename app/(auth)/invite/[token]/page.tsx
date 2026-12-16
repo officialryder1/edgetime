@@ -58,8 +58,9 @@ export default async function InvitePage({ params }: PageProps<'/invite/[token]'
 
   return (
     <>
-      <AuthHeading title={`Join ${invite.organization_name}`}>
-        {invite.invited_by_name ? `${invite.invited_by_name} invited you` : 'You’re invited'} to join as {role}.
+      <AuthHeading title={invite.competition_name ? `Help run ${invite.competition_name}` : `Join ${invite.organization_name}`}>
+        {invite.invited_by_name ? `${invite.invited_by_name} invited you` : 'You’re invited'}{' '}
+        {invite.competition_name ? `to ${invite.organization_name}’s competition as ${role}.` : `to join as ${role}.`}
       </AuthHeading>
 
       <dl className="mb-8 grid gap-3 border-y border-border py-4 text-[15px]">

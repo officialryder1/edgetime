@@ -42,6 +42,7 @@ export function HeatResultsForm({
   athleteWind,
   official,
   placeWord,
+  readOnly = false,
 }: {
   competitionId: string
   heatId: string
@@ -53,6 +54,8 @@ export function HeatResultsForm({
   athleteWind: boolean
   official: boolean
   placeWord: string
+  /** Viewers see the marks but cannot change them. */
+  readOnly?: boolean
 }) {
   const [state, action, pending] = useActionState(saveHeatResults, IDLE)
   // After an error the form keeps what was typed; after a save it shows what is stored.
@@ -68,6 +71,7 @@ export function HeatResultsForm({
       {state.status === 'error' && state.message && <FormMessage tone="error">{state.message}</FormMessage>}
       {state.status === 'success' && state.message && <FormMessage tone="success">{state.message}</FormMessage>}
 
+      <fieldset disabled={readOnly} className="contents">
       {heatWind !== undefined && (
         <div className="w-36">
           <Field
@@ -179,7 +183,9 @@ export function HeatResultsForm({
         })}
       </ol>
 
-      {official && (
+      </fieldset>
+
+      {official && !readOnly && (
         <div className="max-w-xl">
           <Field
             name="reason"
@@ -193,7 +199,7 @@ export function HeatResultsForm({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      {!readOnly && <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button type="submit" disabled={pending}>
           {pending ? 'Saving…' : official ? 'Save correction' : 'Save results'}
         </Button>
@@ -201,7 +207,7 @@ export function HeatResultsForm({
           {kind === 'time' ? 'Times like 10.85 or 1:52.34.' : kind === 'points' ? 'Whole points.' : 'Metres, like 7.45.'} Leave a
           row empty until there is a result.
         </p>
-      </div>
+      </div>}
     </form>
   )
 }

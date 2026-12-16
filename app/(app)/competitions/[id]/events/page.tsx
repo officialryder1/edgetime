@@ -22,7 +22,7 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
 
 export default async function EventsPage({ params, searchParams }: PageProps<'/competitions/[id]/events'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage } = await loadCompetition(id, `/competitions/${id}/events`)
+  const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/events`)
 
   const [{ data: ageGroups }, { data: events }, { data: catalogue }] = await Promise.all([
     supabase.from('age_groups').select('id, name, min_age, max_age, sort_order').eq('competition_id', c.id).order('sort_order'),
@@ -70,7 +70,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
         </div>
       )}
       <PageHeading title={c.name} />
-      <CompetitionTabs id={c.id} current="events" manage={canManage} />
+      <CompetitionTabs id={c.id} current="events" staff={isStaff} manage={canManage} />
 
       <section aria-labelledby="age-groups" className="mt-10">
         <h2 id="age-groups" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">

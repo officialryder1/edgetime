@@ -95,8 +95,8 @@ async function readUploads(form: FormData) {
 export async function checkLifFiles(_prev: TimingImportState, form: FormData): Promise<TimingImportState> {
   const competitionId = String(form.get('competition_id') ?? '')
   if (!UUID.test(competitionId)) return { step: 'idle', message: 'That competition was not found.' }
-  const { supabase, canManage } = await loadCompetition(competitionId, `/competitions/${competitionId}/timing`)
-  if (!canManage) return { step: 'idle', message: 'Only the people running this competition can bring in results.' }
+  const { supabase, canEnterResults } = await loadCompetition(competitionId, `/competitions/${competitionId}/timing`)
+  if (!canEnterResults) return { step: 'idle', message: 'Only the meet’s managers, referees and results officials can bring in results.' }
 
   const read = await readUploads(form)
   if ('error' in read) return { step: 'idle', message: read.error }
@@ -114,8 +114,8 @@ export async function checkLifFiles(_prev: TimingImportState, form: FormData): P
 export async function saveLifFiles(prev: TimingImportState, form: FormData): Promise<TimingImportState> {
   const competitionId = String(form.get('competition_id') ?? '')
   if (!UUID.test(competitionId) || prev.step !== 'preview') return { step: 'idle', message: 'Check the files again before saving.' }
-  const { supabase, canManage } = await loadCompetition(competitionId, `/competitions/${competitionId}/timing`)
-  if (!canManage) return { step: 'idle', message: 'Only the people running this competition can bring in results.' }
+  const { supabase, canEnterResults } = await loadCompetition(competitionId, `/competitions/${competitionId}/timing`)
+  if (!canEnterResults) return { step: 'idle', message: 'Only the meet’s managers, referees and results officials can bring in results.' }
 
   const reason = String(form.get('reason') ?? '').trim().slice(0, 300)
   const { races } = await loadTimingRaces(supabase, competitionId)

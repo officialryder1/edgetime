@@ -30,6 +30,7 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   integration_operator: 'Timing integration operator',
   results_official: 'Results official',
   referee: 'Referee',
+  competition_viewer: 'Viewer',
 }
 
 /** Roles an admin can grant inside an organization (the database enforces the same set). */

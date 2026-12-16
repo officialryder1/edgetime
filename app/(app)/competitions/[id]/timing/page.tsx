@@ -20,8 +20,8 @@ const DOWNLOADS = [
 /** Start lists out to FinishLynx or Argus and results back in, for the people running the competition. */
 export default async function TimingPage({ params }: PageProps<'/competitions/[id]/timing'>) {
   const { id } = await params
-  const { supabase, competition: c, org, canManage } = await loadCompetition(id, `/competitions/${id}/timing`)
-  if (!canManage) notFound()
+  const { supabase, competition: c, org, canManage, canEnterResults, isStaff } = await loadCompetition(id, `/competitions/${id}/timing`)
+  if (!isStaff) notFound()
   const { races, withoutBib } = await loadTimingRaces(supabase, c.id)
 
   return (
@@ -32,7 +32,7 @@ export default async function TimingPage({ params }: PageProps<'/competitions/[i
         </Link>
       </p>
       <PageHeading title={c.name} />
-      <CompetitionTabs id={c.id} current="timing" manage={canManage} />
+      <CompetitionTabs id={c.id} current="timing" staff={isStaff} manage={canManage} />
 
       <section aria-labelledby="send" className="mt-10">
         <h2 id="send" className="font-display text-2xl font-bold text-night">
@@ -114,6 +114,7 @@ export default async function TimingPage({ params }: PageProps<'/competitions/[i
         )}
       </section>
 
+      {canEnterResults && (
       <section aria-labelledby="bring" className="mt-14 border-t border-border pt-10">
         <h2 id="bring" className="font-display text-2xl font-bold text-night">
           Bring in results
@@ -124,6 +125,7 @@ export default async function TimingPage({ params }: PageProps<'/competitions/[i
         </p>
         <TimingImport competitionId={c.id} />
       </section>
+      )}
     </main>
   )
 }

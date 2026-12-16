@@ -30,7 +30,7 @@ export function CommandPalette({ data, currentId, open, onClose }: { data: Conso
   const current = data.competitions.find((c) => c.id === currentId)
   const pages: Hit[] = [
     ...(current
-      ? COMPETITION_SECTIONS.map((s) => ({ key: `s${s.path}`, label: s.label, detail: current.name, href: `/competitions/${current.id}${s.path}` }))
+      ? COMPETITION_SECTIONS.filter((s) => current.canManage || !('managersOnly' in s)).map((s) => ({ key: `s${s.path}`, label: s.label, detail: current.name, href: `/competitions/${current.id}${s.path}` }))
       : []),
     { key: 'browse', label: 'Browse competitions', detail: 'Competitions', href: '/competitions' },
     { key: 'create', label: 'Create a competition', detail: 'Competitions', href: '/competitions/new' },

@@ -35,8 +35,8 @@ type Participant = {
 
 export default async function ParticipantsPage({ params, searchParams }: PageProps<'/competitions/[id]/participants'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage } = await loadCompetition(id, `/competitions/${id}/participants`)
-  if (!canManage) notFound()
+  const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/participants`)
+  if (!isStaff) notFound()
 
   const [{ data: entries }, { data: bibs }] = await Promise.all([
     supabase
@@ -123,7 +123,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
         </div>
       )}
       <PageHeading title={c.name} />
-      <CompetitionTabs id={c.id} current="participants" manage={canManage} />
+      <CompetitionTabs id={c.id} current="participants" staff={isStaff} manage={canManage} />
 
       {all.length === 0 ? (
         <p className="mt-10 max-w-[60ch] text-muted-foreground">
@@ -152,6 +152,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
             </div>
           </dl>
 
+          {canManage && (
           <section aria-labelledby="bibs" className="mt-10 rounded-md border border-border p-5">
             <h2 id="bibs" className="mb-4 text-[18px] font-bold italic text-night">
               Bib numbers
@@ -171,6 +172,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
               </div>
             )}
           </section>
+          )}
 
           <section aria-labelledby="everyone" className="mt-12">
             <h2 id="everyone" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
@@ -230,7 +232,13 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
               <ul className="mt-5 divide-y divide-border border-y border-border">
                 {list.map((p) => (
                   <li key={p.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-1 py-3 sm:grid-cols-[9.5rem_minmax(0,16rem)_minmax(0,1fr)]">
-                    <BibEditor competitionId={c.id} athleteId={p.id} number={p.bib} label={p.name} />
+                    {canManage ? (
+                      <BibEditor competitionId={c.id} athleteId={p.id} number={p.bib} label={p.name} />
+                    ) : (
+                      <span className="pt-1.5 font-display text-[18px] font-bold tabular-nums text-night">
+                        {p.bib ?? <span className="text-muted-foreground">—</span>}
+                      </span>
+                    )}
                     <span className="min-w-0 pt-1.5">
                       <span className="flex items-center gap-2 font-semibold text-night">
                         <Flag code={p.countryCode} />

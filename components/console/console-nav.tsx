@@ -38,6 +38,7 @@ const SECTION_ICON: Record<string, LucideIcon> = {
   '/start-lists': Rows3,
   '/results': Trophy,
   '/timing': Timer,
+  '/access': KeyRound,
 }
 
 const ORG_LIMIT = 5
@@ -76,7 +77,7 @@ export function ConsoleNav({ data, onSearch, onNavigate }: { data: ConsoleData; 
       <nav aria-label="Console" className="flex-1 overflow-y-auto px-3 pb-6" onClick={onNavigate}>
         {current && (
           <ul aria-label={current.name} className="mt-2 grid gap-0.5 border-l border-white/10 pl-2 ml-3">
-            {COMPETITION_SECTIONS.map((s) => {
+            {COMPETITION_SECTIONS.filter((s) => current.canManage || !('managersOnly' in s)).map((s) => {
               const href = `/competitions/${current.id}${s.path}`
               return <Item key={s.path} href={href} icon={SECTION_ICON[s.path]!} label={s.label} active={here?.id === current.id && here.section === s.path} />
             })}

@@ -13,6 +13,7 @@ export async function acceptInvite(_prev: FormState, form: FormData): Promise<Fo
   }
 
   const supabase = await createClient()
+  const { data: preview } = await supabase.rpc('invitation_preview', { p_token: token })
   const { data: organizationId, error } = await supabase.rpc('accept_invitation', { p_token: token })
   if (error || !organizationId) {
     const key = error?.message ?? ''
@@ -24,5 +25,7 @@ export async function acceptInvite(_prev: FormState, form: FormData): Promise<Fo
   }
 
   revalidatePath('/', 'layout')
+  // For an invitation to one competition, accept_invitation returns the competition's id.
+  if (preview?.[0]?.competition_id) redirect(`/competitions/${organizationId}`)
   redirect(`/organizations/${organizationId}?notice=joined`)
 }

@@ -7,14 +7,16 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
-- Everything is committed, pushed and live on https://edgetime.ng (public) and https://admin.edgetime.ng (console).
-  Last code commit `d0ed94e`, then docs commits. Nothing uncommitted (check with `git status`).
-- Prod and dev databases have every migration in `supabase/migrations/`, the last two being
-  `20261227000000_relay_runner_bibs` and `20261228000000_round_bests` (function definitions identical; prod lacks only
-  the known dev-only `service_role` grant).
-- `npm run check` passes: 22 test files, 120 tests. DB tests `supabase/tests/001`–`017` pass on dev.
+- **Per-competition access (entry 49) is committed locally, NOT pushed.** Its migrations
+  `20261229000000_competition_viewer_role` and `20261229000100_competition_access` are on **dev only**. Order to
+  ship: owner says yes → apply both files, in order, to prod → compare function md5s → push. Do not push before the
+  prod migration (the code reads `invitations.competition_id` and the new preview columns).
+- Everything before entry 49 is live on https://edgetime.ng and https://admin.edgetime.ng.
+- `npm run check` passes: 23 test files, 124 tests. DB tests `supabase/tests/001`–`018` pass on dev.
 
-## 2. Done in the last session (2026-12-16, TODO.md entries 43–48)
+## 2. Done in the last session (2026-12-16, TODO.md entries 43–49)
+- 49 Per-competition access: Access tab, invite by link to one meet as Manager / Referee / Results official /
+  Viewer; role-aware console (`competitionAccess` in `lib/competition-roles.ts`). Details in TODO.md and DATABASE.md.
 - 43 Public competition tabs: Results, Schedule, Events, Participants (search), About.
 - 44 Live review fixes (Sign in button on phones, About place and one-day dates).
 - 45 Console Schedule warnings (round outside the meet's dates, or timed before the round that feeds it).
@@ -40,10 +42,7 @@ the owner saying so.
   temporarily for checks and reset each time).
 
 ## 4. Next, in the owner-approved order (TODO.md, "Missing features compared with Roster")
-1. **Per-competition access (Read / Update / Admin)**: grant a person rights to one meet. The database already has
-   competition-scoped roles (`role_assignments.competition_id`; roles `competition_manager`, `results_official`,
-   `referee`); what is missing is granting them from the console UI and a role-aware console (today results entry
-   is for managers only, although the database lets results officials and referees enter results).
+1. ~~Per-competition access~~ built (entry 49); only the prod migration and push remain (owner's yes).
 2. **PDFs and import/export** (start lists, results; CSV import of athletes, bib sheet export).
 3. **Team and individual scoring.**
 4. **Event visibility** (hide an event from the public).
@@ -51,7 +50,8 @@ the owner saying so.
 Smaller open items: bests entered by hand (from other systems); hurdle heights and implement weights by age group
 are not told apart for bests; the public start list with PB/SB has not been seen in a browser yet (no round in that
 state); coaches editing a waiting relay team; field events attempt-by-attempt and high-jump progression not built.
-When starting item 1, propose the design to the owner first (it touches permissions).
+Owner's standing preference: hand non-complex tasks to Sonnet 5.5 subagents at effort high; keep migrations and
+permission logic in the main session. Dev sign-ups are rate-limited by Supabase (a few confirmation emails per hour).
 
 ## 5. How to work (owner's standing rules)
 - **Ask before every push.** A push to `main` is a production deploy (Hostinger auto-build). Commit locally, report,

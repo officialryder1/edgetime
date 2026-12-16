@@ -31,8 +31,8 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
 
 export default async function StartListsPage({ params, searchParams }: PageProps<'/competitions/[id]/start-lists'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage } = await loadCompetition(id, `/competitions/${id}/start-lists`)
-  if (!canManage) notFound()
+  const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/start-lists`)
+  if (!isStaff) notFound()
 
   const rounds = await loadRounds(supabase, c.id)
 
@@ -60,7 +60,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
         </div>
       )}
       <PageHeading title={c.name} />
-      <CompetitionTabs id={c.id} current="start-lists" manage={canManage} />
+      <CompetitionTabs id={c.id} current="start-lists" staff={isStaff} manage={canManage} />
     </>
   )
 
@@ -105,6 +105,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   ])
   // A heat with results keeps its start list; the database refuses changes too.
   const locked = thisRound.some((h) => h.hasResults)
+  const editable = canManage && !locked
   const hasRules = Boolean(previousRound && (previousRound.advanceByPlace || previousRound.advanceByTime))
   const prevOfficial = prevRound.length > 0 && prevRound.every((h) => h.official)
   const kind = selected.def.result_type as ResultKind
@@ -173,7 +174,9 @@ export default async function StartListsPage({ params, searchParams }: PageProps
             </span>
           </h2>
 
-          {!selected.isFirst && !hasList ? (
+          {!hasList && !canManage ? (
+            <p className="mt-4 max-w-[60ch] text-muted-foreground">There is no start list for this round yet. Only the meet’s managers change the start lists.</p>
+          ) : !selected.isFirst && !hasList ? (
             !hasRules ? (
               <p className="mt-4 max-w-[60ch] text-muted-foreground">
                 This round fills from the results of the {prevLabel}, but the {prevLabel} has no rule for who goes through.{' '}
@@ -292,7 +295,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                           <span className="hidden text-[15px] tabular-nums text-muted-foreground xl:block">
                             {markShown(r.entry_id, r.entry.entry_mark, false)}
                           </span>
-                          {!locked && (
+                          {editable && (
                           <div className="col-start-2 flex flex-wrap items-center gap-x-2 gap-y-1 xl:contents">
                             <MoveForm
                               competitionId={c.id}
@@ -328,6 +331,8 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                     See the results.
                   </Link>
                 </p>
+              ) : !canManage ? (
+                <p className="mt-3 text-sm text-muted-foreground">Only the meet’s managers change the start lists.</p>
               ) : (
                 <p className="mt-3 text-sm text-muted-foreground">
                   To move an athlete, change the {heats.length > 1 ? `${unitWord.toLowerCase()} or ` : ''}
@@ -335,7 +340,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                 </p>
               )}
 
-              {!locked && selected.isFirst && notPlaced.length > 0 && (
+              {editable && selected.isFirst && notPlaced.length > 0 && (
                 <section aria-labelledby="late" className="mt-12">
                   <h3 id="late" className="text-[20px] font-bold italic text-night">
                     Entered but not on the start list
@@ -348,7 +353,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                 </section>
               )}
 
-              {!locked && (selected.isFirst || prevOfficial) && (
+              {editable && (selected.isFirst || prevOfficial) && (
                 <details className="group mt-12 rounded-md border border-border p-5">
                   <summary className="cursor-pointer text-[17px] font-bold italic text-night marker:text-sprint-deep">Seed again</summary>
                   <p className="mb-5 mt-3 max-w-[65ch] text-[15px] text-muted-foreground">
@@ -371,7 +376,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                   />
                 </details>
               )}
-              {!locked && (
+              {editable && (
               <div className="mt-6">
                 <ConfirmAction
                   action={clearStartList}

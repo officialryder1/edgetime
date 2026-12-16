@@ -35,8 +35,8 @@ const SEX_ORDER = { women: 0, men: 1, mixed: 2 } as const
 
 export default async function EntriesPage({ params, searchParams }: PageProps<'/competitions/[id]/entries'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage } = await loadCompetition(id, `/competitions/${id}/entries`)
-  if (!canManage) notFound()
+  const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/entries`)
+  if (!isStaff) notFound()
 
   const { data: eventRows } = await supabase
     .from('competition_events')
@@ -61,12 +61,15 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
 
   // Requests to enter, waiting for a decision (registration on the public site): an athlete for themselves,
   // a coach for one of their athletes (managed_athletes), or a coach's relay team (team_name, team_members).
-  const { data: pending } = await supabase
-    .from('registrations')
-    .select('id, user_id, competition_event_id, created_at, team_name, team_members, managed_athletes(first_name, last_name, date_of_birth, club, country_code)')
-    .eq('competition_id', c.id)
-    .eq('status', 'pending')
-    .order('created_at')
+  // Managers only: registrations hold athletes' personal data.
+  const { data: pending } = canManage
+    ? await supabase
+        .from('registrations')
+        .select('id, user_id, competition_event_id, created_at, team_name, team_members, managed_athletes(first_name, last_name, date_of_birth, club, country_code)')
+        .eq('competition_id', c.id)
+        .eq('status', 'pending')
+        .order('created_at')
+    : { data: null }
   const selfIds = [...new Set((pending ?? []).filter((p) => !p.managed_athletes && !p.team_name).map((p) => p.user_id))]
   const runnerIds = [...new Set((pending ?? []).flatMap((p) => p.team_members ?? []))]
   const [{ data: requesters }, { data: runners }] = await Promise.all([
@@ -106,8 +109,8 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
         </div>
       )}
       <PageHeading title={c.name} />
-      <CompetitionTabs id={c.id} current="entries" manage={canManage} />
-      {requests.length > 0 && (
+      <CompetitionTabs id={c.id} current="entries" staff={isStaff} manage={canManage} />
+      {canManage && requests.length > 0 && (
         <section aria-labelledby="requests" className="mt-8 rounded-md border border-sprint/40 bg-ice/40 p-4 sm:p-6">
           <h2 id="requests" className="text-[20px] font-bold italic text-night">
             Requests to enter
@@ -304,7 +307,12 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                             {scratched && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
                           </span>
                         </span>
-                        <EntryMarkEditor id={t.id} competitionId={c.id} mark={t.entry_mark ?? ''} label={t.name} />
+                        {canManage ? (
+                          <EntryMarkEditor id={t.id} competitionId={c.id} mark={t.entry_mark ?? ''} label={t.name} />
+                        ) : (
+                          <span className="font-display tabular-nums text-night">{t.entry_mark ?? '—'}</span>
+                        )}
+                        {canManage && (
                         <div className="flex items-center gap-1">
                           <form action={setEntryStatus}>
                             <input type="hidden" name="id" value={t.id} />
@@ -325,11 +333,14 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                             summary={`${t.name} from ${selected.label}`}
                           />
                         </div>
+                        )}
                       </div>
+                      {canManage && (
                       <details open={runners.length < 4} className="rounded-md border border-border bg-line/40 px-4 py-3 [&[open]>summary]:mb-3">
                         <summary className="cursor-pointer text-[15px] font-semibold text-sprint-deep">Runners of {t.name}</summary>
                         <RelayTeamEditor id={t.id} competitionId={c.id} name={t.name} legs={legs} candidates={runnersFor(t.id)} />
                       </details>
+                      )}
                     </li>
                   )
                 })}
@@ -359,8 +370,13 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                       </span>
                     </span>
                     <div className="col-start-2 xl:col-start-auto">
-                      <EntryMarkEditor id={r.id} competitionId={c.id} mark={r.entry_mark ?? ''} label={name} />
+                      {canManage ? (
+                        <EntryMarkEditor id={r.id} competitionId={c.id} mark={r.entry_mark ?? ''} label={name} />
+                      ) : (
+                        <span className="font-display tabular-nums text-night">{r.entry_mark ?? '—'}</span>
+                      )}
                     </div>
+                    {canManage && (
                     <div className="col-start-2 flex items-center gap-1 xl:col-start-auto">
                       <form action={setEntryStatus}>
                         <input type="hidden" name="id" value={r.id} />
@@ -381,6 +397,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                         summary={`${name} from ${selected.label}`}
                       />
                     </div>
+                    )}
                   </li>
                 )
               })}
@@ -399,6 +416,9 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
             </p>
           )}
 
+          {!canManage ? (
+            <p className="mt-10 max-w-[60ch] text-muted-foreground">Only the meet’s managers change the entries.</p>
+          ) : (
           <section aria-labelledby="add-entries" className="mt-12">
             <h3 id="add-entries" className="text-[20px] font-bold italic text-night">
               {isRelay ? 'Enter a team' : 'Enter athletes'}
@@ -428,6 +448,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
               </>
             )}
           </section>
+          )}
         </div>
       </div>
     </main>

@@ -1,6 +1,7 @@
 import 'server-only'
 import { notFound, redirect } from 'next/navigation'
 import { requireViewer } from '@/lib/auth/session'
+import { competitionAccess } from '@/lib/competition-roles'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -26,9 +27,6 @@ export async function loadCompetition(id: string, returnPath: string) {
   if (!isPlatformAdmin && (roles ?? []).length === 0) redirect('/competitions')
   if (!competition || !competition.organizations) notFound()
 
-  const isOrgAdmin = (roles ?? []).some((r) => r.role === 'org_admin' && r.organization_id === competition.organization_id)
-  const canDelete = isPlatformAdmin || isOrgAdmin
-  const canManage = canDelete || (roles ?? []).some((r) => r.role === 'competition_manager' && r.competition_id === id)
-
-  return { supabase, competition, org: competition.organizations, canManage, canDelete }
+  const access = competitionAccess(roles ?? [], { id, organizationId: competition.organization_id, isPlatformAdmin })
+  return { supabase, competition, org: competition.organizations, ...access }
 }

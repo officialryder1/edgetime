@@ -19,7 +19,7 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
 
 export default async function SchedulePage({ params, searchParams }: PageProps<'/competitions/[id]/schedule'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage } = await loadCompetition(id, `/competitions/${id}/schedule`)
+  const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/schedule`)
   const tz = c.timezone
 
   const { data: events } = await supabase
@@ -153,7 +153,7 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
         </div>
       )}
       <PageHeading title={c.name} />
-      <CompetitionTabs id={c.id} current="schedule" manage={canManage} />
+      <CompetitionTabs id={c.id} current="schedule" staff={isStaff} manage={canManage} />
 
       {rows.length === 0 ? (
         <p className="mt-10 max-w-[60ch] text-muted-foreground">

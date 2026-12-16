@@ -11,8 +11,8 @@ const FILES = ['lynx.evt', 'lynx.ppl', 'lynx.sch', 'argus-start-lists.zip'] as c
 export async function GET(_request: Request, { params }: RouteContext<'/competitions/[id]/timing/[file]'>) {
   const { id, file } = await params
   if (!(FILES as readonly string[]).includes(file)) notFound()
-  const { supabase, competition, canManage } = await loadCompetition(id, `/competitions/${id}/timing`)
-  if (!canManage) notFound()
+  const { supabase, competition, isStaff } = await loadCompetition(id, `/competitions/${id}/timing`)
+  if (!isStaff) notFound()
 
   const { races, athletes } = await loadTimingRaces(supabase, competition.id)
   const argus = file === 'argus-start-lists.zip'
