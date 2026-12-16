@@ -40,7 +40,7 @@ the owner saying so.
   temporarily for checks and reset each time).
 
 ## 4. Next, in the owner-approved order (TODO.md, "Missing features compared with Roster")
-1. ~~Per-competition access~~ done (entry 49). Not yet seen live with real accounts: an org admin granting Manager, a referee approving.
+1. ~~Per-competition access~~ done (entry 49). Owner tested it live 2026-12-16: invited a second account of his as Viewer, it accepted (one `competition_viewer` row on prod). Not yet seen live: a referee approving, granting Manager.
 2. **PDFs and import/export** (start lists, results; CSV import of athletes, bib sheet export).
 3. **Team and individual scoring.**
 4. **Event visibility** (hide an event from the public).
