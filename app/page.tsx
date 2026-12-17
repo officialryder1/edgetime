@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Fixtures } from '@/components/site/fixtures'
 import { Wordmark } from '@/components/site/wordmark'
+import { FooterAccountLinks, HeroAccountLine } from '@/components/site/account-links'
 import { REGISTER_HREF, SiteHeader } from '@/components/site/site-header'
 import { loadFixtures } from '@/lib/fixtures'
 
@@ -212,17 +213,7 @@ export default async function Home() {
                 See how a meet runs
               </a>
             </div>
-            <p className="mt-6 text-[15px] text-muted-foreground">
-              Athlete, coach or official?{' '}
-              <Link href="/sign-up" className="font-semibold text-sprint-deep underline-offset-4 hover:underline">
-                Create an account
-              </Link>
-              . Already have one?{' '}
-              <Link href="/sign-in" className="font-semibold text-sprint-deep underline-offset-4 hover:underline">
-                Sign in
-              </Link>
-              .
-            </p>
+            <HeroAccountLine />
           </div>
           <ResultsBoard />
         </section>
@@ -405,8 +396,7 @@ export default async function Home() {
           </div>
           <nav aria-label="Footer" className="grid content-start text-muted-foreground sm:grid-cols-2 sm:gap-x-12">
             <Link href="/results" className="py-2.5 hover:text-night">Results</Link>
-            <Link href="/sign-in" className="py-2.5 hover:text-night">Sign in</Link>
-            <Link href="/sign-up" className="py-2.5 hover:text-night">Create an account</Link>
+            <FooterAccountLinks className="py-2.5 hover:text-night" />
             <Link href={REGISTER_HREF} className="py-2.5 hover:text-night">Register your organization</Link>
             <a href={CONTACT_MAILTO} className="py-2.5 hover:text-night sm:col-span-2">{CONTACT_EMAIL}</a>
           </nav>

@@ -4,7 +4,7 @@ import { Menu, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useId, useState } from 'react'
 import { Wordmark } from '@/components/site/wordmark'
-import { SignInMenu } from '@/components/site/sign-in-menu'
+import { SignInMenu, useDashboard } from '@/components/site/sign-in-menu'
 import { Button } from '@/components/ui/button'
 
 const SECTIONS = [
@@ -23,6 +23,7 @@ export const REGISTER_HREF = '/sign-up?next=/organizations/new'
 export function SiteHeader() {
   const [open, setOpen] = useState(false)
   const panelId = useId()
+  const dashboard = useDashboard()
 
   useEffect(() => {
     if (!open) return
@@ -48,7 +49,7 @@ export function SiteHeader() {
           <Link href="/results" className="hidden rounded-md px-2.5 py-2 text-[15px] font-semibold text-night hover:bg-ice md:inline-block">
             Results
           </Link>
-          <SignInMenu />
+          <SignInMenu dashboard={dashboard} />
           <Button asChild size="sm" className="hidden text-[15px] font-semibold md:inline-flex">
             <Link href={REGISTER_HREF}>Register your organization</Link>
           </Button>
@@ -93,12 +94,12 @@ export function SiteHeader() {
             <Button asChild size="lg">
               <Link href={REGISTER_HREF}>Register your organization</Link>
             </Button>
-            <p className="text-center text-[15px] text-muted-foreground">
+            {dashboard === null && <p className="text-center text-[15px] text-muted-foreground">
               Athlete or coach?{' '}
               <Link href="/sign-up" className="font-semibold text-sprint-deep underline-offset-4 hover:underline">
                 Create an account
               </Link>
-            </p>
+            </p>}
           </div>
         </nav>
       </div>

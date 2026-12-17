@@ -13,6 +13,7 @@ the owner saying so.
 - `npm run check` passes: 23 test files, 124 tests. DB tests `supabase/tests/001`–`018` pass on dev.
 
 ## 2. Done in the last session (2026-12-16, TODO.md entries 43–49)
+- 54 Dashboard instead of Sign in for signed-in visitors (headers, homepage hero and footer; `/auth/me` for the cached homepage).
 - 53 Event visibility: Hide/Show per event on the console Events page; hidden events vanish from every public view.
 - 52 Scoring: points preset per meet, team standings (overall, women, men, age groups) and top scorers; console Scoring tab, public Standings tab.
 - 50 Print/PDF start lists, results and bib list; bib CSV; CSV import of athletes for organizers and coaches (template in `public/templates/athletes.csv`).

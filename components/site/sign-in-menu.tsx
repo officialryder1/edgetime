@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, LayoutDashboard } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 
@@ -11,8 +11,54 @@ export const SIGN_IN_CHOICES = [
   { href: '/organizer-login', title: 'Organizer login', detail: 'Run competitions in the console' },
 ] as const
 
-/** The header's Sign in button: opens a short list of the two ways in. Closes on Escape or a click elsewhere. */
-export function SignInMenu({ className }: { className?: string }) {
+// One request per page load, shared by every component that asks.
+let asked: Promise<string | null> | undefined
+const askDashboard = () =>
+  (asked ??= fetch('/auth/me', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : { dashboard: null }))
+    .then((j: { dashboard: string | null }) => j.dashboard)
+    .catch(() => null))
+
+/**
+ * Where the signed-in visitor's dashboard is, or null when signed out. Pages rendered per visitor pass it in;
+ * cached pages (the homepage) leave it undefined and it is fetched once in the browser (undefined while asking).
+ */
+export function useDashboard(known?: string | null) {
+  const [dashboard, setDashboard] = useState<string | null | undefined>(known)
+  useEffect(() => {
+    if (known !== undefined) return
+    let live = true
+    void askDashboard().then((d) => live && setDashboard(d))
+    return () => {
+      live = false
+    }
+  }, [known])
+  return dashboard
+}
+
+const BUTTON =
+  'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-night/25 bg-background px-3 text-[15px] font-semibold text-night transition-colors hover:bg-ice focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sprint-deep'
+
+/**
+ * The header's account button. Signed in: Dashboard (console for organizers, feed for athletes and coaches). Signed
+ * out: Sign in, which opens a short list of the two ways in and closes on Escape or a click elsewhere.
+ */
+export function SignInMenu({ className, dashboard: known }: { className?: string; dashboard?: string | null }) {
+  const dashboard = useDashboard(known)
+  if (dashboard === undefined) return <span aria-hidden="true" className={cn(BUTTON, 'invisible', className)}>Sign in</span>
+  if (dashboard) {
+    return (
+      // A plain link: the organizer console lives on another address.
+      <a href={dashboard} className={cn(BUTTON, className)}>
+        <LayoutDashboard aria-hidden="true" className="size-4" />
+        Dashboard
+      </a>
+    )
+  }
+  return <SignInChoices className={className} />
+}
+
+function SignInChoices({ className }: { className?: string }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const panelId = useId()
@@ -37,7 +83,7 @@ export function SignInMenu({ className }: { className?: string }) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-night/25 bg-background px-3 text-[15px] font-semibold text-night transition-colors hover:bg-ice focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sprint-deep"
+        className={BUTTON}
       >
         Sign in
         <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', open && 'rotate-180')} />
