@@ -418,6 +418,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           event_code: string
+          hidden: boolean
           id: string
           sex: Database["public"]["Enums"]["event_sex"]
           timing_number: number
@@ -429,6 +430,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           event_code: string
+          hidden?: boolean
           id?: string
           sex: Database["public"]["Enums"]["event_sex"]
           timing_number?: number
@@ -439,6 +441,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           event_code?: string
+          hidden?: boolean
           id?: string
           sex?: Database["public"]["Enums"]["event_sex"]
           timing_number?: number

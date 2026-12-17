@@ -126,6 +126,25 @@ export async function removeEvent(form: FormData) {
   redirect(`/competitions/${competitionId}/events?notice=event-removed`)
 }
 
+/** Hide an event (with its rounds, start lists and results) from the public site, or show it again. */
+export async function setEventHidden(form: FormData) {
+  const id = text(form, 'id')
+  const competitionId = text(form, 'competition_id')
+  const hidden = text(form, 'hidden')
+  if (!UUID.test(id) || !UUID.test(competitionId) || (hidden !== 'true' && hidden !== 'false')) redirect('/account')
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('competition_events')
+    .update({ hidden: hidden === 'true' })
+    .eq('id', id)
+    .select('id')
+  if (error || !data?.length) redirect(`/competitions/${competitionId}/events?notice=not-allowed`)
+  refresh(competitionId)
+  revalidatePath(`/results/${competitionId}`, 'layout')
+  redirect(`/competitions/${competitionId}/events?notice=${hidden === 'true' ? 'event-hidden' : 'event-shown'}`)
+}
+
 // ---------------------------------------------------------------- rounds
 
 export async function addRound(_prev: FormState, form: FormData): Promise<FormState> {

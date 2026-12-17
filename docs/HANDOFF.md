@@ -13,6 +13,7 @@ the owner saying so.
 - `npm run check` passes: 23 test files, 124 tests. DB tests `supabase/tests/001`–`018` pass on dev.
 
 ## 2. Done in the last session (2026-12-16, TODO.md entries 43–49)
+- 53 Event visibility: Hide/Show per event on the console Events page; hidden events vanish from every public view.
 - 52 Scoring: points preset per meet, team standings (overall, women, men, age groups) and top scorers; console Scoring tab, public Standings tab.
 - 50 Print/PDF start lists, results and bib list; bib CSV; CSV import of athletes for organizers and coaches (template in `public/templates/athletes.csv`).
 - 49 Per-competition access: Access tab, invite by link to one meet as Manager / Referee / Results official /
@@ -45,7 +46,7 @@ the owner saying so.
 1. ~~Per-competition access~~ done (entry 49). Owner tested it live 2026-12-16: invited a second account of his as Viewer, it accepted (one `competition_viewer` row on prod). Not yet seen live: a referee approving, granting Manager.
 2. ~~PDFs and import/export~~ done (entry 50): print/PDF pages for start lists, results and bibs, bib CSV, CSV import for organizers and coaches.
 3. ~~Team and individual scoring~~ done and live (entry 52).
-4. **Event visibility** (hide an event from the public).
+4. ~~Event visibility~~ built (entry 53); prod migration `20261231000000_event_visibility` waits for the owner, then push.
 5. **Check-in**, then **payments last** (Paystack/Flutterwave; owner decision: payments last).
 Smaller open items: bests entered by hand (from other systems); hurdle heights and implement weights by age group
 are not told apart for bests; the public start list with PB/SB has not been seen in a browser yet (no round in that

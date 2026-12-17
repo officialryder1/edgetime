@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
+import { Eye, EyeOff } from 'lucide-react'
 import Link from 'next/link'
-import { removeAgeGroup, removeEvent } from '@/app/(app)/competitions/program-actions'
+import { removeAgeGroup, removeEvent, setEventHidden } from '@/app/(app)/competitions/program-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { AddEventsForm, AgeGroupForm } from '@/components/competitions/program-forms'
 import { PageHeading } from '@/components/site/page-heading'
+import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { loadCompetition } from '@/lib/competition-access'
@@ -15,6 +17,8 @@ const SEX_ORDER = { women: 0, men: 1, mixed: 2 } as const
 
 const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   'event-removed': { tone: 'success', text: 'Event removed, with its rounds.' },
+  'event-hidden': { tone: 'success', text: 'Event hidden from the public.' },
+  'event-shown': { tone: 'success', text: 'Event is visible to the public again.' },
   'age-group-removed': { tone: 'success', text: 'Age group removed.' },
   'age-group-in-use': { tone: 'error', text: 'That age group still has events. Remove its events first.' },
   'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission to change this competition.' },
@@ -28,7 +32,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
     supabase.from('age_groups').select('id, name, min_age, max_age, sort_order').eq('competition_id', c.id).order('sort_order'),
     supabase
       .from('competition_events')
-      .select('id, sex, age_group_id, event_definitions(code, name, category, sort_order), event_rounds(kind)')
+      .select('id, sex, hidden, age_group_id, event_definitions(code, name, category, sort_order), event_rounds(kind)')
       .eq('competition_id', c.id),
     canManage
       ? (() => {
@@ -123,19 +127,33 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
           </p>
         ) : (
           <div className="mt-6 grid gap-8">
+            <p className="-mb-4 max-w-[60ch] text-[15px] text-muted-foreground">
+              Hidden events stay in the console but don&apos;t appear anywhere on the public site, and athletes can&apos;t ask to enter
+              them.
+            </p>
             {[...byCategory].map(([category, list]) => (
               <div key={category}>
                 <h3 className="text-[17px] font-bold italic text-night">{category}</h3>
                 <ul className="mt-2 divide-y divide-border border-y border-border">
                   {list.map((e) => {
                     const group = e.age_group_id ? (groupName.get(e.age_group_id) ?? null) : null
+                    const eventLabel = `${e.def.name}, ${SEX_LABEL[e.sex]}${group ? ` ${group}` : ''}`
                     const rounds = [...e.event_rounds].sort((a, b) => roundOrder(a.kind) - roundOrder(b.kind))
                     return (
                       <li
                         key={e.id}
                         className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,1fr)_auto]"
                       >
-                        <span className="font-semibold text-night">{e.def.name}</span>
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                          <span className="font-semibold text-night">{e.def.name}</span>
+                          {e.hidden && (
+                            <span className="inline-flex items-center gap-1.5 text-[14px] font-normal text-muted-foreground">
+                              <EyeOff aria-hidden className="size-4 shrink-0" />
+                              <span className="sm:hidden">Hidden</span>
+                              <span className="hidden sm:inline">Hidden from the public</span>
+                            </span>
+                          )}
+                        </span>
                         <span className="col-start-1 text-[15px] text-muted-foreground sm:col-start-auto sm:text-base sm:text-night">
                           {eventFor(e.sex, group)}
                         </span>
@@ -144,15 +162,32 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
                         </span>
                         <span className="col-start-2 row-span-3 row-start-1 justify-self-end sm:col-start-auto sm:row-span-1 sm:row-start-auto">
                           {canManage && (
-                            <ConfirmAction
-                              action={removeEvent}
-                              fields={{ id: e.id, competition_id: c.id }}
-                              label="Remove"
-                              question="Remove?"
-                              confirmLabel="Yes, remove"
-                              pendingLabel="Removing…"
-                              summary={`${e.def.name}, ${SEX_LABEL[e.sex]}${group ? ` ${group}` : ''}`}
-                            />
+                            <span className="flex flex-col items-end sm:flex-row sm:items-center sm:gap-1">
+                              <form action={setEventHidden}>
+                                <input type="hidden" name="id" value={e.id} />
+                                <input type="hidden" name="competition_id" value={c.id} />
+                                <input type="hidden" name="hidden" value={e.hidden ? 'false' : 'true'} />
+                                <Button
+                                  type="submit"
+                                  size="sm"
+                                  variant="ghost"
+                                  className="text-muted-foreground"
+                                  aria-label={`${e.hidden ? 'Show' : 'Hide'} ${eventLabel} ${e.hidden ? 'to' : 'from'} the public`}
+                                >
+                                  {e.hidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+                                  {e.hidden ? 'Show' : 'Hide'}
+                                </Button>
+                              </form>
+                              <ConfirmAction
+                                action={removeEvent}
+                                fields={{ id: e.id, competition_id: c.id }}
+                                label="Remove"
+                                question="Remove?"
+                                confirmLabel="Yes, remove"
+                                pendingLabel="Removing…"
+                                summary={eventLabel}
+                              />
+                            </span>
                           )}
                         </span>
                       </li>
