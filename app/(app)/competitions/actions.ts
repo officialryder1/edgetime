@@ -32,6 +32,10 @@ function readInput(form: FormData): CompetitionInput {
     about: text(form, 'about'),
     contactEmail: text(form, 'contactEmail'),
     contactPhone: text(form, 'contactPhone'),
+    streamUrl: text(form, 'streamUrl'),
+    sponsorName: text(form, 'sponsorName'),
+    sponsorUrl: text(form, 'sponsorUrl'),
+    hideScratched: text(form, 'hideScratched'),
   }
 }
 

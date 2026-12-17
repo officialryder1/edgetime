@@ -26,7 +26,7 @@ export default async function EditCompetitionPage({ params, searchParams }: Page
     supabase
       .from('competitions')
       .select(
-        'id, name, profile, level, starts_at, ends_at, entries_close_at, timezone, venue_name, city, region, country_code, about, contact_email, contact_phone, organization_id, banner_path',
+        'id, name, profile, level, starts_at, ends_at, entries_close_at, timezone, venue_name, city, region, country_code, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, hide_scratched, organization_id, banner_path',
       )
       .eq('id', id)
       .maybeSingle(),
@@ -152,6 +152,10 @@ export default async function EditCompetitionPage({ params, searchParams }: Page
               about: c.about ?? '',
               contactEmail: c.contact_email ?? '',
               contactPhone: c.contact_phone ?? '',
+              streamUrl: c.stream_url ?? '',
+              sponsorName: c.sponsor_name ?? '',
+              sponsorUrl: c.sponsor_url ?? '',
+              hideScratched: c.hide_scratched ? 'on' : '',
             }}
             countries={countryOptions()}
             timeZones={timeZoneOptions()}

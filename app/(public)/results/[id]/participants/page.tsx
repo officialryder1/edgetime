@@ -40,9 +40,11 @@ export default async function PublicParticipantsPage({ params, searchParams }: P
     supabase.from('competition_events').select('id, sex, age_groups(name), event_definitions(name)').eq('competition_id', c.id),
   ])
   const labels = new Map((eventRows ?? []).map((e) => [e.id, `${e.event_definitions?.name ?? 'Event'}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`]))
+  // A display choice only: the organizer hides withdrawals from this list.
+  const shown = c.hide_scratched ? (rows ?? []).filter((r) => !r.scratched) : (rows ?? [])
   // shortcut: one page, filtered here; add paging in the database once a meet has thousands of entries.
-  const all = participantList(rows ?? [], (eventId) => labels.get(eventId) ?? 'Event')
-  const { athletes, teams } = q ? participantList(rows ?? [], (eventId) => labels.get(eventId) ?? 'Event', q) : all
+  const all = participantList(shown, (eventId) => labels.get(eventId) ?? 'Event')
+  const { athletes, teams } = q ? participantList(shown, (eventId) => labels.get(eventId) ?? 'Event', q) : all
 
   if (all.athletes.length === 0 && all.teams.length === 0) {
     return <p className="mt-10 max-w-[60ch] text-[17px] text-muted-foreground">Nobody is entered yet. Entries show here once the organizers accept them.</p>

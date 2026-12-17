@@ -49,6 +49,29 @@ export default async function PublicAboutPage({ params }: PageProps<'/results/[i
           <Item label="Registration">
             {c.status === 'cancelled' ? 'Cancelled' : open ? `Open until ${at(closesAt)}` : `Closed ${at(closesAt)}`}
           </Item>
+          {c.stream_url && (
+            <Item label="Live stream">
+              <a
+                href={c.stream_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 rounded-md bg-live px-4 font-semibold text-white hover:brightness-110 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+              >
+                Watch live<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </Item>
+          )}
+          {c.sponsor_name && (
+            <Item label="Sponsor">
+              {c.sponsor_url ? (
+                <a href={c.sponsor_url} target="_blank" rel="noopener noreferrer sponsored" className={LINK}>
+                  {c.sponsor_name}
+                </a>
+              ) : (
+                c.sponsor_name
+              )}
+            </Item>
+          )}
           {c.contact_email && (
             <Item label="Email">
               <a href={`mailto:${c.contact_email}`} className={LINK}>

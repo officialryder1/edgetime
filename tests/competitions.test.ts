@@ -26,7 +26,26 @@ const base: CompetitionInput = {
   contactPhone: '',
   closeDate: '',
   closeTime: '',
+  streamUrl: '',
+  sponsorName: '',
+  sponsorUrl: '',
+  hideScratched: '',
 }
+
+describe('public page extras', () => {
+  it('takes https links and the hide-scratched box', () => {
+    const r = validateCompetition({ ...base, streamUrl: 'https://youtu.be/abc', sponsorName: 'Acme', sponsorUrl: 'https://acme.ng', hideScratched: 'on' })
+    expect(r.ok && r.row).toMatchObject({ stream_url: 'https://youtu.be/abc', sponsor_url: 'https://acme.ng', hide_scratched: true })
+  })
+
+  it('refuses links that are not https', () => {
+    for (const bad of ['http://acme.ng', 'javascript:alert(1)', 'acme.ng', 'https://a b']) {
+      const r = validateCompetition({ ...base, streamUrl: bad, sponsorUrl: bad })
+      expect(r.ok).toBe(false)
+      if (!r.ok) expect(Object.keys(r.fieldErrors).sort()).toEqual(['sponsorUrl', 'streamUrl'])
+    }
+  })
+})
 
 describe('venue local time', () => {
   it('converts Lagos wall-clock time to UTC (UTC+1, no daylight saving)', () => {

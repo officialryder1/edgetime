@@ -169,6 +169,10 @@ export type CompetitionInput = {
   about: string
   contactEmail: string
   contactPhone: string
+  streamUrl: string
+  sponsorName: string
+  sponsorUrl: string
+  hideScratched: string
 }
 
 export type CompetitionRow = {
@@ -186,7 +190,15 @@ export type CompetitionRow = {
   about: string | null
   contact_email: string | null
   contact_phone: string | null
+  stream_url: string | null
+  sponsor_name: string | null
+  sponsor_url: string | null
+  hide_scratched: boolean
 }
+
+export const SPONSOR_NAME_MAX = 120
+/** Matches the database check: https only, no spaces, at most 300 characters. */
+const HTTPS_URL = /^https:\/\/\S{1,292}$/
 
 /** Checks every field; returns either errors keyed by field name or the row to write. */
 export function validateCompetition(
@@ -223,6 +235,10 @@ export function validateCompetition(
     e.contactPhone = 'Enter a phone number with digits only, for example +234 803 000 0000.'
   }
 
+  if (input.streamUrl && !HTTPS_URL.test(input.streamUrl)) e.streamUrl = 'Enter the full address, starting with https://.'
+  if (input.sponsorName.length > SPONSOR_NAME_MAX) e.sponsorName = `Use at most ${SPONSOR_NAME_MAX} characters.`
+  if (input.sponsorUrl && !HTTPS_URL.test(input.sponsorUrl)) e.sponsorUrl = 'Enter the full address, starting with https://.'
+
   if (Object.keys(e).length > 0 || !starts || !ends || !isProfile(input.profile) || !isLevel(input.level)) {
     return { ok: false, fieldErrors: e }
   }
@@ -243,6 +259,10 @@ export function validateCompetition(
       about: input.about || null,
       contact_email: input.contactEmail || null,
       contact_phone: input.contactPhone || null,
+      stream_url: input.streamUrl || null,
+      sponsor_name: input.sponsorName || null,
+      sponsor_url: input.sponsorUrl || null,
+      hide_scratched: input.hideScratched === 'on',
     },
   }
 }

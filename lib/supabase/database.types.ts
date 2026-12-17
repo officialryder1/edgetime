@@ -484,6 +484,10 @@ export type Database = {
           city: string | null
           contact_email: string | null
           contact_phone: string | null
+          hide_scratched: boolean
+          sponsor_name: string | null
+          sponsor_url: string | null
+          stream_url: string | null
           country_code: string
           created_at: string
           created_by: string | null
@@ -512,6 +516,10 @@ export type Database = {
           city?: string | null
           contact_email?: string | null
           contact_phone?: string | null
+          hide_scratched?: boolean
+          sponsor_name?: string | null
+          sponsor_url?: string | null
+          stream_url?: string | null
           country_code?: string
           created_at?: string
           created_by?: string | null
@@ -539,6 +547,10 @@ export type Database = {
           city?: string | null
           contact_email?: string | null
           contact_phone?: string | null
+          hide_scratched?: boolean
+          sponsor_name?: string | null
+          sponsor_url?: string | null
+          stream_url?: string | null
           country_code?: string
           created_at?: string
           created_by?: string | null

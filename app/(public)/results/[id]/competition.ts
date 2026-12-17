@@ -11,7 +11,7 @@ export const loadPublicCompetition = cache(async (id: string) => {
   const { data } = await supabase
     .from('competitions')
     .select(
-      'id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, region, country_code, banner_path, scoring_points, published_at, about, contact_email, contact_phone, organizations(name)',
+      'id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, region, country_code, banner_path, scoring_points, published_at, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, hide_scratched, organizations(name)',
     )
     .eq('id', id)
     .maybeSingle()

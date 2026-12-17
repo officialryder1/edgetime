@@ -12,6 +12,7 @@ import {
   type CompetitionInput,
   LEVELS,
   PROFILES,
+  SPONSOR_NAME_MAX,
   VENUE_MAX,
 } from '@/lib/competitions'
 import { NIGERIAN_STATES, REGION_MAX } from '@/lib/orgs'
@@ -241,6 +242,35 @@ function Fields({
             </div>
           )}
         </Section>
+
+      <Section title="On the public page" description="Extras spectators see on the competition’s page.">
+        <Field
+          name="streamUrl"
+          type="url"
+          inputMode="url"
+          label="Live stream link (optional)"
+          hint="YouTube, Facebook or any https:// address. A Watch live button links to it."
+          maxLength={300}
+          defaultValue={values.streamUrl}
+          error={errors.streamUrl}
+        />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field name="sponsorName" label="Sponsor (optional)" maxLength={SPONSOR_NAME_MAX} defaultValue={values.sponsorName} error={errors.sponsorName} />
+          <Field name="sponsorUrl" type="url" inputMode="url" label="Sponsor website (optional)" maxLength={300} defaultValue={values.sponsorUrl} error={errors.sponsorUrl} />
+        </div>
+        <label className="flex min-h-11 cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            name="hideScratched"
+            defaultChecked={values.hideScratched === 'on'}
+            className="mt-1 size-5 shrink-0 accent-sprint-deep"
+          />
+          <span className="grid gap-0.5">
+            <span className="text-[15px] font-semibold text-night">Hide scratched entries</span>
+            <span className="text-sm text-muted-foreground">Withdrawn athletes and teams drop off the public participants list. You still see them here.</span>
+          </span>
+        </label>
+      </Section>
 
       <div className="grid gap-4 border-t border-border pt-6">
         {footnote && <p className="max-w-[60ch] text-[15px] text-muted-foreground">{footnote}</p>}
