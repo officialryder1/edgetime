@@ -72,7 +72,7 @@ export default async function PublicCompetitionLayout({ params, children }: Layo
           )}
         </div>
       </header>
-      <PublicTabs id={c.id} />
+      <PublicTabs id={c.id} scoring={c.scoring_points.length > 0} />
       {children}
     </main>
   )

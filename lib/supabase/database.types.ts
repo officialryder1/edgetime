@@ -492,6 +492,7 @@ export type Database = {
           organization_id: string
           profile: Database["public"]["Enums"]["competition_profile"]
           published_at: string | null
+          scoring_points: number[]
           region: string | null
           slug: string
           starts_at: string
@@ -519,6 +520,7 @@ export type Database = {
           organization_id: string
           profile: Database["public"]["Enums"]["competition_profile"]
           published_at?: string | null
+          scoring_points?: number[]
           region?: string | null
           slug: string
           starts_at: string
@@ -545,6 +547,7 @@ export type Database = {
           organization_id?: string
           profile?: Database["public"]["Enums"]["competition_profile"]
           published_at?: string | null
+          scoring_points?: number[]
           region?: string | null
           slug?: string
           starts_at?: string
@@ -1279,6 +1282,28 @@ export type Database = {
       decide_registration: {
         Args: { p_accept: boolean; p_id: string; p_note?: string }
         Returns: undefined
+      }
+      competition_scoring: {
+        Args: { p_competition: string }
+        Returns: {
+          age_group: string | null
+          age_group_order: number | null
+          athlete_id: string | null
+          club: string | null
+          country_code: string | null
+          entry_id: string
+          event_code: string
+          event_name: string
+          first_name: string | null
+          last_name: string | null
+          mark: number | null
+          relay: boolean
+          result_type: Database["public"]["Enums"]["result_type"]
+          round_id: string
+          sex: Database["public"]["Enums"]["event_sex"]
+          status: Database["public"]["Enums"]["result_status"]
+          team_name: string | null
+        }[]
       }
       invitation_preview: {
         Args: { p_token: string }

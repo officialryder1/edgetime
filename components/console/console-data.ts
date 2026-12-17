@@ -20,6 +20,7 @@ export const COMPETITION_SECTIONS = [
   { path: '/participants', label: 'Participants and bibs' },
   { path: '/start-lists', label: 'Start lists' },
   { path: '/results', label: 'Results' },
+  { path: '/scoring', label: 'Scoring' },
   { path: '/timing', label: 'Timing' },
   { path: '/access', label: 'Access', managersOnly: true },
 ] as const

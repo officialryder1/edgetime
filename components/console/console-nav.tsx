@@ -13,6 +13,7 @@ import {
   LayoutList,
   ListChecks,
   LogOut,
+  Medal,
   Rows3,
   ScrollText,
   Search,
@@ -37,6 +38,7 @@ const SECTION_ICON: Record<string, LucideIcon> = {
   '/participants': Users,
   '/start-lists': Rows3,
   '/results': Trophy,
+  '/scoring': Medal,
   '/timing': Timer,
   '/access': KeyRound,
 }

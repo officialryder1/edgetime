@@ -12,6 +12,7 @@ const TABS = [
   { key: 'participants', label: 'Participants', path: '/participants', staffOnly: true },
   { key: 'start-lists', label: 'Start lists', path: '/start-lists', staffOnly: true },
   { key: 'results', label: 'Results', path: '/results', staffOnly: true },
+  { key: 'scoring', label: 'Scoring', path: '/scoring', staffOnly: true },
   { key: 'timing', label: 'Timing', path: '/timing', staffOnly: true },
   { key: 'access', label: 'Access', path: '/access', managersOnly: true },
 ] as const
