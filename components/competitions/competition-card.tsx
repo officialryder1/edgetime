@@ -87,7 +87,7 @@ export function CompetitionCard({
       >
         <span className="relative flex aspect-[16/10] flex-col justify-end overflow-hidden bg-sprint-deep p-4">
           <Media bannerPath={bannerPath} priority={priority} cancelled={false} mark={false} />
-          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-night via-night/70 to-night/10" />
+          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-night from-10% via-night/85 via-45% to-night/15" />
           <span className="absolute right-3 top-3 flex items-center gap-2 rounded-full bg-night/80 py-1 pl-2.5 pr-3 text-[14px] font-bold text-amber backdrop-blur-sm">
             <span aria-hidden="true" className="relative flex size-2.5">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-amber opacity-70 motion-reduce:hidden" />
@@ -97,7 +97,7 @@ export function CompetitionCard({
           </span>
           <span className="relative">
             {typeof live === 'string' && <span className="font-display text-[16px] font-semibold text-amber">{live}</span>}
-            <span className={cn(NAME, 'mt-0.5 line-clamp-3 block text-[28px] text-white')}>{name}</span>
+            <span className={cn(NAME, 'mt-0.5 line-clamp-3 block text-[28px] text-white [text-shadow:0_1px_12px_rgb(12_30_48/0.9)]')}>{name}</span>
           </span>
         </span>
 
