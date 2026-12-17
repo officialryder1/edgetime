@@ -7,6 +7,7 @@
   --sprint-deep: #0068b8; /* AA-safe blue for buttons, links, bands with white text */
   --night: #0c1e30;       /* results board, dark sections */
   --amber: #f4b41a;       /* timing digits, results board only */
+  --live: #e0182b;        /* the Live marker (white text passes AA on it); its glow is a brighter red */
   --ice: #e6f4ff;         /* light blue tint */
   --chalk: #f6f8fa;       /* page background */
   --line: #ffffff;
@@ -38,6 +39,7 @@
   --color-night: var(--night);
   --color-ice: var(--ice);
   --color-amber: var(--amber);
+  --color-live: var(--live);
   --color-chalk: var(--chalk);
   --color-line: var(--line);
 
@@ -101,8 +103,15 @@ details > summary:not(.list-none) { padding-block: 0.625rem; }
   to { transform: translateX(400%); }
 }
 .live-beam { animation: beam-sweep 3.2s cubic-bezier(.45, 0, .55, 1) infinite; }
+/* The Live pill breathes a red glow, like an on-air light. */
+@keyframes live-glow {
+  0%, 100% { box-shadow: 0 0 0 1px rgb(255 46 62 / .55), 0 0 10px 1px rgb(255 46 62 / .45); }
+  50% { box-shadow: 0 0 0 1px rgb(255 46 62 / .8), 0 0 22px 5px rgb(255 46 62 / .7); }
+}
+.live-glow { animation: live-glow 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .live-beam { animation: none; transform: translateX(150%); }
+  .live-glow { animation: none; box-shadow: 0 0 0 1px rgb(255 46 62 / .7), 0 0 16px 3px rgb(255 46 62 / .55); }
 }
 
 /* Printing (start lists, results, bib sheet): A4, black on white. The console chrome hides itself with print:hidden. */

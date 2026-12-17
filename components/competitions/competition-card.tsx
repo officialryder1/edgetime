@@ -88,10 +88,10 @@ export function CompetitionCard({
         <span className="relative flex aspect-[16/10] flex-col justify-end overflow-hidden bg-sprint-deep p-4">
           <Media bannerPath={bannerPath} priority={priority} cancelled={false} mark={false} />
           <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-night from-10% via-night/85 via-45% to-night/15" />
-          <span className="absolute right-3 top-3 flex items-center gap-2 rounded-full bg-night/80 py-1 pl-2.5 pr-3 text-[14px] font-bold text-amber backdrop-blur-sm">
+          <span className="live-glow absolute right-3 top-3 flex items-center gap-2 rounded-full bg-live py-1 pl-2.5 pr-3 text-[14px] font-bold text-white">
             <span aria-hidden="true" className="relative flex size-2.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-amber opacity-70 motion-reduce:hidden" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-amber" />
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75 motion-reduce:hidden" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-white shadow-[0_0_8px_2px_rgb(255_255_255/0.8)]" />
             </span>
             Live
           </span>
