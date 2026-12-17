@@ -45,9 +45,27 @@ the owner saying so.
   temporarily for checks and reset each time).
 
 ## 4. Next (owner's plan at the 2026-12-17 break; do not reorder without the owner)
-1. **Compare with Roster's organizer console.** Revisit the Roster Athletics admin dashboard (summary of the earlier
-   read-only review: `docs/REFERENCE-ORGANIZER-CONSOLE.md`) feature by feature against EdgeTime's console and list
-   what is still missing. Present the gap list to the owner before building anything.
+1. **Roster comparison: DONE 2026-12-17** (read-only, owner signed in at admin.rosterathletics.com). Gap list below;
+   suggested order (owner to confirm): quick wins → medium items → timing build.
+   - **Quick wins (one batch):** per-meet Registration on/off and Check-in on/off switches; contact email/phone,
+     street address, postal code; start and end time; race type; alternative search names; HLS stream URL on the
+     public page; birthday / scratched / search visibility toggles; out-of-competition entrants; sponsor block
+     (name, link, about, cover, logo).
+   - **Medium:** BIB allocation (bulk bib numbers by rule; we only export bibs); Initial records (meet/national records
+     per event and age group, flag record-breaking results); Jobs: PB/SB on entries for seeding (we only have our own
+     round bests); "Use as template" (copy a meet's setup); Teams separate from clubs (men/women/mixed) with a Team
+     competitions switch; age-group rules (default group, verification, licence check, auto assignment, profiles);
+     additional affiliations (sponsor/university/military beside names, ordered); relay teams overview; competition
+     Feed (news posts); custom point scoring tables (beyond our presets).
+   - **Low / skip:** age grading factors (masters M35+); country codes admin list.
+   - **Already have:** create/browse, details, events, event visibility, schedule, start lists, results, participants,
+     clubs/athletes, scoring presets, PDFs (print pages), CSV import/export, per-competition permissions.
+   - **How Roster does timing (input for item 2):** a "Timing system integration" block per meet (FinishLynx / ALGE /
+     EagleEye export, TimeTronics export, export language, exclude DNS/SCR, which events, affiliation, event
+     description format); an "Agent config" download (a sync agent on the timing laptop that watches the timing
+     software folders, so no manual uploads; we did not download it); RACE RESULT chip timing for road races (Ubidium
+     readers connect to rachip.io:443, organizer confirms devices, defines timing points/splits per event, maps devices
+     to points, assigns chips to bibs; needs the client's RACE RESULT hardware and account).
 2. **Then the timing system, "full force", the way Roster does it**, so the client can see how timing would work on
    EdgeTime (same approach as their reference platform). Today EdgeTime has FinishLynx (.evt/.ppl/.sch out, .lif in)
    and TimeTronics Argus (.par out, .txt in) file exchange on the console Timing tab (`lib/timing.ts`, `lib/argus.ts`,
