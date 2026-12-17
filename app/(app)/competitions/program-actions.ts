@@ -233,3 +233,20 @@ export async function removeRound(form: FormData) {
   refresh(competitionId)
   redirect(`/competitions/${competitionId}/schedule?notice=round-removed`)
 }
+
+// ---------------------------------------------------------------- use as template
+
+/** Copies another meet's age groups, events, rounds and schedule into this meet while it has no events yet. */
+export async function copySetup(form: FormData) {
+  const competitionId = text(form, 'competition_id')
+  const from = text(form, 'from')
+  if (!UUID.test(competitionId)) redirect('/account')
+  const back = `/competitions/${competitionId}/events`
+  if (!UUID.test(from)) redirect(`${back}?notice=pick-template`)
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('copy_competition_setup', { p_from: from, p_to: competitionId })
+  if (error) redirect(`${back}?notice=${error.message === 'target_not_empty' ? 'template-not-empty' : 'not-allowed'}`)
+  refresh(competitionId)
+  redirect(`${back}?notice=template-copied`)
+}

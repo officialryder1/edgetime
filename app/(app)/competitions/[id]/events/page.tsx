@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import { Eye, EyeOff } from 'lucide-react'
 import Link from 'next/link'
-import { removeAgeGroup, removeEvent, setEventHidden } from '@/app/(app)/competitions/program-actions'
+import { copySetup, removeAgeGroup, removeEvent, setEventHidden } from '@/app/(app)/competitions/program-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { AddEventsForm, AgeGroupForm } from '@/components/competitions/program-forms'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
+import { Select } from '@/components/ui/select'
 import { loadCompetition } from '@/lib/competition-access'
 import { CATEGORY_LABEL, categoryOrder, describeAgeRange, eventFor, ROUND_LABEL, roundOrder, SEX_LABEL } from '@/lib/events'
 
@@ -21,6 +22,9 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   'event-shown': { tone: 'success', text: 'Event is visible to the public again.' },
   'age-group-removed': { tone: 'success', text: 'Age group removed.' },
   'age-group-in-use': { tone: 'error', text: 'That age group still has events. Remove its events first.' },
+  'template-copied': { tone: 'success', text: 'Copied. Check the events and the schedule, then add or remove what changed this year.' },
+  'template-not-empty': { tone: 'error', text: 'This competition already has events or age groups, so nothing was copied.' },
+  'pick-template': { tone: 'error', text: 'Choose a competition to copy from.' },
   'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission to change this competition.' },
 }
 
@@ -59,6 +63,18 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
     byCategory.set(key, [...(byCategory.get(key) ?? []), r])
   }
   const usedGroups = new Set(rows.map((r) => r.age_group_id).filter(Boolean))
+  // "Use as template": offered while this meet is still empty, from the organization's other meets that have events.
+  const empty = rows.length === 0 && (ageGroups ?? []).length === 0
+  const { data: templates } =
+    canManage && empty
+      ? await supabase
+          .from('competitions')
+          .select('id, name, starts_at, competition_events!inner(id)')
+          .eq('organization_id', org.id)
+          .neq('id', c.id)
+          .order('starts_at', { ascending: false })
+          .limit(1, { foreignTable: 'competition_events' })
+      : { data: [] }
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
 
   return (
@@ -75,6 +91,36 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
       )}
       <PageHeading title={c.name} />
       <CompetitionTabs id={c.id} current="events" staff={isStaff} manage={canManage} />
+
+      {templates && templates.length > 0 && (
+        <section aria-labelledby="template" className="mt-10 rounded-md border-2 border-sprint/40 bg-ice/60 p-5">
+          <h2 id="template" className="text-[20px] font-bold italic text-night">
+            Start from a past competition
+          </h2>
+          <p className="mt-1 max-w-[60ch] text-[15px] text-muted-foreground">
+            Copies its age groups, events, rounds and schedule (moved to this competition&apos;s dates). Athletes, entries and
+            results are not copied.
+          </p>
+          <form action={copySetup} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+            <input type="hidden" name="competition_id" value={c.id} />
+            <div className="grid min-w-0 flex-1 gap-1.5">
+              <label htmlFor="from" className="text-[15px] font-semibold text-night">
+                Copy from
+              </label>
+              <Select id="from" name="from" defaultValue={templates[0]!.id}>
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <Button type="submit" size="lg">
+              Copy the setup
+            </Button>
+          </form>
+        </section>
+      )}
 
       <section aria-labelledby="age-groups" className="mt-10">
         <h2 id="age-groups" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">

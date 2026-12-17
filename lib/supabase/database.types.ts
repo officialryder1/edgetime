@@ -1221,6 +1221,10 @@ export type Database = {
         Args: { p_age_group?: string; p_competition: string; p_order: string; p_start: number }
         Returns: number
       }
+      copy_competition_setup: {
+        Args: { p_from: string; p_to: string }
+        Returns: number
+      }
       move_start_list_place: {
         Args: { p_assignment: string; p_heat: string; p_position: number }
         Returns: undefined
