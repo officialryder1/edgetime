@@ -95,6 +95,16 @@ details > summary:not(.list-none) { padding-block: 0.625rem; }
   .board-time { animation: none; }
 }
 
+/* Live competition card: the timing beam crossing the lanes, the one moving thing on a list of meets. */
+@keyframes beam-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(400%); }
+}
+.live-beam { animation: beam-sweep 3.2s cubic-bezier(.45, 0, .55, 1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .live-beam { animation: none; transform: translateX(150%); }
+}
+
 /* Printing (start lists, results, bib sheet): A4, black on white. The console chrome hides itself with print:hidden. */
 @page { size: A4; margin: 12mm; }
 @media print {
