@@ -46,7 +46,7 @@ the owner saying so.
 1. ~~Per-competition access~~ done (entry 49). Owner tested it live 2026-12-16: invited a second account of his as Viewer, it accepted (one `competition_viewer` row on prod). Not yet seen live: a referee approving, granting Manager.
 2. ~~PDFs and import/export~~ done (entry 50): print/PDF pages for start lists, results and bibs, bib CSV, CSV import for organizers and coaches.
 3. ~~Team and individual scoring~~ done and live (entry 52).
-4. ~~Event visibility~~ built (entry 53); prod migration `20261231000000_event_visibility` waits for the owner, then push.
+4. ~~Event visibility~~ done and live (entry 53).
 5. **Check-in**, then **payments last** (Paystack/Flutterwave; owner decision: payments last).
 Smaller open items: bests entered by hand (from other systems); hurdle heights and implement weights by age group
 are not told apart for bests; the public start list with PB/SB has not been seen in a browser yet (no round in that
