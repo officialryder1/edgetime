@@ -1,4 +1,4 @@
-# EdgeTime handoff (last updated 2026-12-16, end of session)
+# EdgeTime handoff (last updated 2026-12-17, break)
 
 # START HERE (new session)
 
@@ -7,29 +7,30 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
-- Everything is committed, pushed and live on https://edgetime.ng and https://admin.edgetime.ng, including entry 49
-  (per-competition access). Prod and dev have every migration in `supabase/migrations/`, the last two being
-  `20261229000000_competition_viewer_role` and `20261229000100_competition_access` (43 items identical).
-- `npm run check` passes: 23 test files, 124 tests. DB tests `supabase/tests/001`–`018` pass on dev.
+- Everything is committed, pushed and live on https://edgetime.ng and https://admin.edgetime.ng (last code commit
+  `bc73239`, then this handoff commit). Nothing uncommitted (check with `git status`).
+- Prod and dev have every migration in `supabase/migrations/`, the last three being `20261229000100_competition_access`,
+  `20261230000000_scoring` and `20261231000000_event_visibility` (each compared dev against prod: identical).
+- `npm run check` passes: 26 test files, 139 tests. DB tests `supabase/tests/001`–`020` pass on dev.
+- The local dev server (`edgetime-dev`) may still be running from the last session; the browser pane was signed out.
 
-## 2. Done in the last session (2026-12-16, TODO.md entries 43–49)
-- 54 Dashboard instead of Sign in for signed-in visitors (headers, homepage hero and footer; `/auth/me` for the cached homepage).
-- 53 Event visibility: Hide/Show per event on the console Events page; hidden events vanish from every public view.
-- 52 Scoring: points preset per meet, team standings (overall, women, men, age groups) and top scorers; console Scoring tab, public Standings tab.
-- 50 Print/PDF start lists, results and bib list; bib CSV; CSV import of athletes for organizers and coaches (template in `public/templates/athletes.csv`).
-- 49 Per-competition access: Access tab, invite by link to one meet as Manager / Referee / Results official /
-  Viewer; role-aware console (`competitionAccess` in `lib/competition-roles.ts`). Details in TODO.md and DATABASE.md.
-- 43 Public competition tabs: Results, Schedule, Events, Participants (search), About.
-- 44 Live review fixes (Sign in button on phones, About place and one-day dates).
-- 45 Console Schedule warnings (round outside the meet's dates, or timed before the round that feeds it).
-- 46 Console Overview names a city once ("Abuja, Abuja" fixed); bib numbering also covers relay-only runners;
-  relay boards say "Team"; public "All heats, ranked" round summary (`roundSummary` in `lib/results-board.ts`,
-  `RoundSummary` in `components/results/heat-board.tsx`).
-- 47 The same round summary on the console Results page; flags beside every athlete name there.
-- 48 Personal and season bests: `public.round_bests(round)` (rules in `docs/DATABASE.md`), `bestLabel` in
-  `lib/results.ts`. Public start lists show PB/SB in a right-hand column; public boards and the summary tag a new
-  "PB"/"SB" under the mark; console Start lists and Results show "PB …"/"SB …" beside the name (owner: the line
-  under the name was too crowded) and the tag after them.
+## 2. Done in the last sessions (2026-12-16/17, TODO.md entries 49–56)
+- 49 Per-competition access: Access tab, invite by link to one meet as Manager / Referee / Results official / Viewer;
+  role-aware console (`competitionAccess` in `lib/competition-roles.ts`). Owner tested a Viewer invite live.
+- 50 Print/PDF (browser "Save as PDF") for start lists, results and the bib list; bib list CSV; CSV athlete import for
+  organizers (registry) and coaches (My athletes), template `public/templates/athletes.csv`. PDF import was declined
+  on purpose (PDFs hold no reliable columns); coaches paste a PDF table into Excel and save as CSV.
+- 51 Import UX redesign: drop zone under the page heading, instant check and preview before adding (owner: people
+  won't scroll past a long form; always use the ui-ux-pro-max skill for UI).
+- 52 Scoring: points preset per meet; team standings (overall, women, men, per age group) and top scorers; console
+  Scoring tab, public Standings tab.
+- 53 Event visibility: Hide/Show per event; hidden events vanish from every public view, staff still see them.
+- 54 Signed-in visitors see Dashboard instead of Sign in (organizers to the console, athletes to /feed;
+  `GET /auth/me` for the cached homepage).
+- 55/56 Competition card redesign: date as a lane number, condensed italic names, live cards with the name over the
+  banner, a sweeping amber timing beam and a red glowing "Live" pill (`--live` #e0182b). Rules in docs/DESIGN.md.
+- Commits from another session also went live on 2026-12-17: homepage Recent results, create-competition fields
+  (registration close, About, contacts, banner), "Live" label on cards.
 
 ## 3. Live data to know about (do not delete without the owner's yes)
 - **Demo meet for the client** (prod): "EdgeTime Demo Meet 2026", id `010b29fa-dab4-4f58-bf20-ef0c4af5b985`,
@@ -43,17 +44,28 @@ the owner saying so.
   cleanup still waits for the owner's decision. Its 100m final (`8c2bb9e3-…`) must keep `starts_at` null (it was set
   temporarily for checks and reset each time).
 
-## 4. Next, in the owner-approved order (TODO.md, "Missing features compared with Roster")
-1. ~~Per-competition access~~ done (entry 49). Owner tested it live 2026-12-16: invited a second account of his as Viewer, it accepted (one `competition_viewer` row on prod). Not yet seen live: a referee approving, granting Manager.
-2. ~~PDFs and import/export~~ done (entry 50): print/PDF pages for start lists, results and bibs, bib CSV, CSV import for organizers and coaches.
-3. ~~Team and individual scoring~~ done and live (entry 52).
-4. ~~Event visibility~~ done and live (entry 53).
-5. **Check-in**, then **payments last** (Paystack/Flutterwave; owner decision: payments last).
+## 4. Next (owner's plan at the 2026-12-17 break; do not reorder without the owner)
+1. **Compare with Roster's organizer console.** Revisit the Roster Athletics admin dashboard (summary of the earlier
+   read-only review: `docs/REFERENCE-ORGANIZER-CONSOLE.md`) feature by feature against EdgeTime's console and list
+   what is still missing. Present the gap list to the owner before building anything.
+2. **Then the timing system, "full force", the way Roster does it**, so the client can see how timing would work on
+   EdgeTime (same approach as their reference platform). Today EdgeTime has FinishLynx (.evt/.ppl/.sch out, .lif in)
+   and TimeTronics Argus (.par out, .txt in) file exchange on the console Timing tab (`lib/timing.ts`, `lib/argus.ts`,
+   `components/competitions/timing-import.tsx`); confirm both at a real meet. Study how Roster handles timing first
+   and propose the design to the owner (it may touch hardware: never invent hardware specs or camera capabilities).
+3. **Payments: on hold** until the owner has met the client about how they want payments (Paystack/Flutterwave were
+   the candidates). Do not start payments before that.
+4. Check-in (was item 5 of the old list) is not dropped: bring it up after the Roster comparison if it is on the gap
+   list.
 Smaller open items: bests entered by hand (from other systems); hurdle heights and implement weights by age group
-are not told apart for bests; the public start list with PB/SB has not been seen in a browser yet (no round in that
-state); coaches editing a waiting relay team; field events attempt-by-attempt and high-jump progression not built.
-Owner's standing preference: hand non-complex tasks to Sonnet 5.5 subagents at effort high; keep migrations and
-permission logic in the main session. Dev sign-ups are rate-limited by Supabase (a few confirmation emails per hour).
+are not told apart for bests; coaches editing a waiting relay team; field events attempt-by-attempt and high-jump
+progression not built; relay-only runners are not on the bib list; later-round printed start lists do not say how
+athletes qualified; the dev athlete account's old password does not match (ask the owner); Dashboard for an athlete
+account and the live two-address Dashboard link not yet seen signed in.
+Owner's standing preference: hand non-complex tasks to Sonnet 5.5 subagents at effort high; keep migrations, permission
+logic and design-heavy work in the main session. Dev sign-ups are rate-limited by Supabase (a few confirmation emails
+per hour). The owner allows typing dev passwords on the local dev server when he gives them in chat; never read them
+from old scratchpad files.
 
 ## 5. How to work (owner's standing rules)
 - **Ask before every push.** A push to `main` is a production deploy (Hostinger auto-build). Commit locally, report,
