@@ -1218,7 +1218,7 @@ export type Database = {
         }[]
       }
       allocate_bibs: {
-        Args: { p_competition: string; p_order: string; p_start: number }
+        Args: { p_age_group?: string; p_competition: string; p_order: string; p_start: number }
         Returns: number
       }
       move_start_list_place: {

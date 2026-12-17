@@ -135,22 +135,24 @@ export async function allocateBibs(_prev: FormState, form: FormData): Promise<Fo
   const competitionId = text(form, 'competition_id')
   const start = text(form, 'start')
   const order = text(form, 'order')
-  const values = { start, order }
+  const ageGroup = text(form, 'age_group')
+  const values = { start, order, age_group: ageGroup }
   if (!UUID.test(competitionId)) return { status: 'error', message: NOT_ALLOWED, values }
   if (!/^\d{1,5}$/.test(start) || Number(start) < 1 || Number(start) > BIB_MAX) {
     return { status: 'error', fieldErrors: { start: `Use a whole number from 1 to ${BIB_MAX}.` }, values }
   }
   if (order !== 'name' && order !== 'club') return { status: 'error', fieldErrors: { order: 'Choose an order.' }, values }
+  if (ageGroup && !UUID.test(ageGroup)) return { status: 'error', message: NOT_ALLOWED, values }
 
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc('allocate_bibs', { p_competition: competitionId, p_start: Number(start), p_order: order })
+  const { data, error } = await supabase.rpc('allocate_bibs', { p_competition: competitionId, p_start: Number(start), p_order: order, p_age_group: ageGroup || undefined })
   if (error) return { status: 'error', message: NOT_ALLOWED, values }
 
   refresh(competitionId)
   const n = data ?? 0
   return {
     status: 'success',
-    message: n === 0 ? 'Everyone entered already has a bib number.' : `Gave bib numbers to ${n} ${n === 1 ? 'athlete' : 'athletes'}.`,
+    message: n === 0 ? (ageGroup ? 'Everyone in that age group already has a bib number.' : 'Everyone entered already has a bib number.') : `Gave bib numbers to ${n} ${n === 1 ? 'athlete' : 'athletes'}.`,
     values,
   }
 }

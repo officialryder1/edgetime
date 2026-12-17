@@ -42,12 +42,19 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
     supabase
       .from('entries')
       .select(
-        'status, athlete_id, competition_event_id, athletes(first_name, last_name, sex, club_id, country_code, clubs(name, short_name)), competition_events(sex, age_groups(name, sort_order), event_definitions(name, category, sort_order))',
+        'status, athlete_id, competition_event_id, athletes(first_name, last_name, sex, club_id, country_code, clubs(name, short_name)), competition_events(sex, age_group_id, age_groups(name, sort_order), event_definitions(name, category, sort_order))',
       )
       .eq('competition_id', c.id),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
   ])
 
+  // Age groups that have entries, for numbering one group at a time (relay-only groups are left out).
+  const groupMap = new Map<string, { id: string; name: string; order: number }>()
+  for (const e of entries ?? []) {
+    const ev = e.competition_events
+    if (ev?.age_group_id && ev.age_groups) groupMap.set(ev.age_group_id, { id: ev.age_group_id, name: ev.age_groups.name, order: ev.age_groups.sort_order })
+  }
+  const ageGroups = [...groupMap.values()].sort((a, b) => a.order - b.order).map(({ id, name }) => ({ id, name }))
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
   const people = new Map<string, Participant>()
   for (const e of entries ?? []) {
@@ -157,7 +164,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
             <h2 id="bibs" className="mb-4 text-[18px] font-bold italic text-night">
               Bib numbers
             </h2>
-            <BibAllocationForm competitionId={c.id} nextStart={maxBib + 1} />
+            <BibAllocationForm competitionId={c.id} nextStart={maxBib + 1} ageGroups={ageGroups} />
             {withBib > 0 && (
               <div className="mt-5 border-t border-border pt-4">
                 <ConfirmAction

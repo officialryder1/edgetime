@@ -190,7 +190,15 @@ export function EntryMarkEditor({ id, competitionId, mark, label }: { id: string
   )
 }
 
-export function BibAllocationForm({ competitionId, nextStart }: { competitionId: string; nextStart: number }) {
+export function BibAllocationForm({
+  competitionId,
+  nextStart,
+  ageGroups,
+}: {
+  competitionId: string
+  nextStart: number
+  ageGroups: { id: string; name: string }[]
+}) {
   const [state, action, pending] = useActionState(allocateBibs, IDLE)
   const values = state.values ?? {}
   const errors = state.fieldErrors ?? {}
@@ -198,7 +206,7 @@ export function BibAllocationForm({ competitionId, nextStart }: { competitionId:
     <form key={JSON.stringify(state)} action={action} className="grid gap-4" noValidate>
       <input type="hidden" name="competition_id" value={competitionId} />
       <Message state={state} />
-      <div className="grid gap-4 sm:grid-cols-[9rem_14rem_auto] sm:items-end">
+      <div className="grid gap-4 sm:grid-cols-[9rem_14rem_14rem] lg:grid-cols-[9rem_14rem_14rem_auto] sm:items-end">
         <Field name="start" label="Start at" inputMode="numeric" defaultValue={values.start ?? String(nextStart)} error={errors.start} />
         <div className="grid gap-1.5">
           <label htmlFor="order" className="text-[15px] font-semibold text-night">
@@ -209,11 +217,28 @@ export function BibAllocationForm({ competitionId, nextStart }: { competitionId:
             <option value="name">Last name</option>
           </Select>
         </div>
+        {ageGroups.length > 0 && (
+          <div className="grid gap-1.5">
+            <label htmlFor="age_group" className="text-[15px] font-semibold text-night">
+              Who
+            </label>
+            <Select id="age_group" name="age_group" defaultValue={values.age_group ?? ''}>
+              <option value="">Everyone entered</option>
+              {ageGroups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  Only {g.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
         <Button type="submit" disabled={pending} className="sm:justify-self-start">
           {pending ? 'Numbering…' : 'Number athletes without a bib'}
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">Numbers already given stay as they are; taken numbers are skipped.</p>
+      <p className="text-sm text-muted-foreground">
+        Numbers already given stay as they are; taken numbers are skipped. For ranges, number one age group at a time with its own start, for example 100 for U17 and 200 for seniors.
+      </p>
     </form>
   )
 }
