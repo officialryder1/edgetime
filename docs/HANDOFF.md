@@ -1,4 +1,4 @@
-# EdgeTime handoff (last updated 2026-12-17, break)
+# EdgeTime handoff (last updated 2026-12-17 evening, break)
 
 # START HERE (new session)
 
@@ -8,11 +8,30 @@ the owner saying so.
 
 ## 1. State right now
 - Everything is committed, pushed and live on https://edgetime.ng and https://admin.edgetime.ng (last code commit
-  `bc73239`, then this handoff commit). Nothing uncommitted (check with `git status`).
-- Prod and dev have every migration in `supabase/migrations/`, the last three being `20261229000100_competition_access`,
-  `20261230000000_scoring` and `20261231000000_event_visibility` (each compared dev against prod: identical).
-- `npm run check` passes: 26 test files, 139 tests. DB tests `supabase/tests/001`–`020` pass on dev.
-- The local dev server (`edgetime-dev`) may still be running from the last session; the browser pane was signed out.
+  `cd28a60`, then this handoff commit). Nothing uncommitted (check with `git status`).
+- Prod and dev have every migration in `supabase/migrations/`, the last three being
+  `20270101000000_competition_extras`, `20270102000000_bib_ranges` and `20270103000000_copy_competition_setup`
+  (function bodies compared dev vs prod: identical; dev also grants service_role by default, prod does not).
+- `npm run check` passes: 26 test files, 141 tests. DB tests `supabase/tests/001`–`022` pass on dev.
+- Next.js is 16.5.3 (security upgrade 2026-12-17; Hostinger had flagged 16.5.1). **Before every push run both
+  `npm audit` and Hostinger's `hosting_nodejs_list-vulnerabilities` for edgetime.ng** (owner's rule; npm audit missed
+  the Next.js advisories).
+- The local dev server (`edgetime-dev`) may still be running; the browser pane was signed in to dev as the organizer
+  and to admin.rosterathletics.com (owner's account, read-only use).
+
+## 1b. Done 2026-12-17 (second half, after the break plan)
+- Roster comparison done (gap list in §4 item 1). Corrections found while building: contact email/phone, start/finish
+  times, bib allocation (start number, club/name order) and "Clear all bib numbers" already existed.
+- Competition extras: live stream link ("Watch live" on the public About page), sponsor name + website, "Hide scratched
+  entries" on the public participants list (form section "On the public page").
+- Bib ranges: "Who" choice in the Bib numbers box (number one age group at a time with its own start number).
+- Use as template: "Start from a past competition" box on an empty meet's Events page copies age groups, events,
+  rounds, schedule (same weekday/time) and scoring points. Not yet seen on prod; on dev the "Copied…" notice did not
+  show after the redirect (copy worked) — check it on first real use.
+- Not built from the quick wins (and why): registration on/off (the close date covers it), check-in toggle (no check-in
+  feature yet), birthday visibility (never public), sponsor logo/cover images (needs upload, medium).
+- Still open from the gap list: initial records, PB/SB on entries, teams, age-group rules, extra affiliations, relay
+  teams overview, competition feed, custom scoring tables, sponsor images; then the timing build.
 
 ## 2. Done in the last sessions (2026-12-16/17, TODO.md entries 49–56)
 - 49 Per-competition access: Access tab, invite by link to one meet as Manager / Referee / Results official / Viewer;
