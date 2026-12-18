@@ -8,6 +8,7 @@ import { Select } from '@/components/ui/select'
 import { requireViewer } from '@/lib/auth/session'
 import { STATUS_LABEL, type CompetitionStatus } from '@/lib/competitions'
 import { loadConsole } from '@/lib/console'
+import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = { title: 'Competitions — EdgeTime' }
 
@@ -37,10 +38,14 @@ export default async function CompetitionsPage({ searchParams }: PageProps<'/com
     byYear.set(y, [...(byYear.get(y) ?? []), c])
   }
 
+  const showFilters = competitions.length >= 5 || filtered
+
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <PageHeading title="Competitions" />
+        <PageHeading title="Competitions">
+          Every meet your organization runs. Open one to set it up, take entries and post results.
+        </PageHeading>
         {canCreate && (
           <Button asChild>
             <Link href="/competitions/new">Create a competition</Link>
@@ -48,45 +53,48 @@ export default async function CompetitionsPage({ searchParams }: PageProps<'/com
         )}
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
-        <form method="get" className="grid content-start gap-3 lg:sticky lg:top-8" role="search" aria-label="Filter competitions">
-          <label className="grid gap-1.5">
-            <span className="text-[15px] font-semibold">Search</span>
-            <Input name="q" defaultValue={q} placeholder="Name or city" />
-          </label>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+      {/* Search and filters only earn their space once there are enough meets to look through. */}
+      <div className={cn('mt-8 grid gap-8', showFilters && 'lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12')}>
+        {showFilters && (
+          <form method="get" className="grid content-start gap-3 lg:sticky lg:top-8" role="search" aria-label="Filter competitions">
             <label className="grid gap-1.5">
-              <span className="text-[15px] font-semibold">Season</span>
-              <Select name="year" defaultValue={year}>
-                <option value="">All</option>
-                {years.map((y) => (
-                  <option key={y}>{y}</option>
-                ))}
-              </Select>
+              <span className="text-[15px] font-semibold">Search</span>
+              <Input name="q" defaultValue={q} placeholder="Name or city" />
             </label>
-            <label className="grid gap-1.5">
-              <span className="text-[15px] font-semibold">Status</span>
-              <Select name="status" defaultValue={status}>
-                <option value="">All</option>
-                {STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {STATUS_LABEL[s]}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          </div>
-          <div className="flex items-center gap-4">
-            <Button type="submit" variant="outline">
-              Filter
-            </Button>
-            {filtered && (
-              <Link href="/competitions" className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
-                Clear filters
-              </Link>
-            )}
-          </div>
-        </form>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+              <label className="grid gap-1.5">
+                <span className="text-[15px] font-semibold">Season</span>
+                <Select name="year" defaultValue={year}>
+                  <option value="">All</option>
+                  {years.map((y) => (
+                    <option key={y}>{y}</option>
+                  ))}
+                </Select>
+              </label>
+              <label className="grid gap-1.5">
+                <span className="text-[15px] font-semibold">Status</span>
+                <Select name="status" defaultValue={status}>
+                  <option value="">All</option>
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {STATUS_LABEL[s]}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            </div>
+            <div className="flex items-center gap-4">
+              <Button type="submit" variant="outline">
+                Filter
+              </Button>
+              {filtered && (
+                <Link href="/competitions" className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
+                  Clear filters
+                </Link>
+              )}
+            </div>
+          </form>
+        )}
 
         <section aria-label="Competitions">
           {competitions.length === 0 ? (

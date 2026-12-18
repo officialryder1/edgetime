@@ -31,6 +31,12 @@ export function HeroAccountLine() {
             Sign in
           </Link>
           .
+          <br />
+          Just here to watch?{' '}
+          <Link href="/results" className={LINK}>
+            Follow the results
+          </Link>
+          , no account needed.
         </>
       )}
     </p>

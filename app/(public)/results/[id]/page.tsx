@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { RoundPicker } from '@/components/competitions/round-picker'
 import { HeatBoard, RoundSummary } from '@/components/results/heat-board'
+import { ResultsKey } from '@/components/results/results-key'
 import { seriesText } from '@/lib/field'
 import { isRecordKind, type RecordMark } from '@/lib/records'
 import { LiveRefresh } from '@/components/ui/live-refresh'
@@ -115,6 +116,7 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
               relay={relay}
             />
           )}
+          <ResultsKey kind={kind} wind={selected.def.wind_measured} rounds={rule !== null} />
         </div>
       </div>
     )

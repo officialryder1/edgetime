@@ -281,6 +281,13 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
               {selected.entered} entered
             </span>
           </h2>
+          {canManage && selected.entered > 0 && (
+            <p className="mt-3 max-w-[62ch] text-[15px] text-muted-foreground">
+              The box beside each {isRelay ? 'team' : 'athlete'} is the entry mark: their best {isRelay ? 'time' : 'time or distance'} before
+              this meet. EdgeTime uses it to decide who goes in which heat and lane when it makes the start lists. Leave it empty if
+              you do not know it.
+            </p>
+          )}
 
           {isRelay ? (
             teams.length === 0 ? (

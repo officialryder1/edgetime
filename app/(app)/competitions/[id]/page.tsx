@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -18,6 +19,7 @@ import {
 } from '@/lib/competitions'
 import { formatDate } from '@/lib/format'
 import { countryName } from '@/lib/orgs'
+import { cn } from '@/lib/utils'
 import { changeCompetitionStatus, deleteCompetition } from '../actions'
 
 export const metadata: Metadata = { title: 'Competition — EdgeTime' }
@@ -37,13 +39,87 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
   const [{ id }, query] = await Promise.all([params, searchParams])
   const { supabase, competition: c, org, canManage, canDelete, isStaff } = await loadCompetition(id, `/competitions/${id}`)
 
-  const { data: events } = await supabase
-    .from('competition_events')
-    .select('id, event_rounds(id, starts_at)')
-    .eq('competition_id', c.id)
+  const [{ data: events }, { count: entryCount }, { data: progress }] = await Promise.all([
+    supabase.from('competition_events').select('id, event_rounds(id, starts_at)').eq('competition_id', c.id),
+    supabase.from('entries').select('id', { count: 'exact', head: true }).eq('competition_id', c.id).eq('status', 'entered'),
+    supabase.rpc('public_round_progress', { p_competition: c.id }),
+  ])
   const eventCount = events?.length ?? 0
   const rounds = (events ?? []).flatMap((e) => e.event_rounds)
   const scheduled = rounds.filter((r) => r.starts_at).length
+  const withLists = (progress ?? []).filter((p) => p.heats > 0).length
+  const officialRounds = (progress ?? []).filter((p) => p.heats > 0 && p.official === p.heats).length
+  const base = `/competitions/${c.id}`
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+  const steps: Step[] = [
+    {
+      title: 'Choose the events',
+      done: eventCount > 0,
+      detail: eventCount > 0 ? `${plural(eventCount, 'event', 'events')} added.` : 'Pick the races, jumps and throws, and who each is for.',
+      href: `${base}/events`,
+      action: 'Choose events',
+      review: 'Change events',
+    },
+    {
+      title: 'Set the schedule',
+      done: rounds.length > 0 && scheduled === rounds.length,
+      detail:
+        rounds.length === 0
+          ? 'Once there are events, give each round a day and a start time.'
+          : `${scheduled} of ${plural(rounds.length, 'round has', 'rounds have')} a start time.`,
+      href: `${base}/schedule`,
+      action: 'Set the schedule',
+      review: 'See the schedule',
+    },
+    {
+      title: 'Publish the meet',
+      done: c.status !== 'draft',
+      detail:
+        c.status !== 'draft'
+          ? 'Anyone can find it on EdgeTime and athletes can sign up.'
+          : org.verified_at
+            ? 'Right now only your organization can see it. Publish it so athletes can find it and sign up.'
+            : `Publishing opens once EdgeTime has checked ${org.name}.`,
+      href: null,
+      action: '',
+      review: '',
+      button: c.status === 'draft' && org.verified_at ? <StatusButton id={c.id} change="publish" label="Publish" primary /> : undefined,
+    },
+    {
+      title: 'Take entries',
+      done: (entryCount ?? 0) > 0,
+      detail:
+        (entryCount ?? 0) > 0
+          ? `${plural(entryCount ?? 0, 'entry', 'entries')} so far. Each athlete in each event counts once.`
+          : 'Athletes sign up on the public page, or you add them yourself.',
+      href: `${base}/entries`,
+      action: 'Open entries',
+      review: 'See entries',
+    },
+    {
+      title: 'Make the start lists',
+      done: rounds.length > 0 && withLists === rounds.length,
+      detail:
+        withLists > 0
+          ? `Start lists made for ${withLists} of ${plural(rounds.length, 'round', 'rounds')}.`
+          : 'Put athletes into heats and lanes. EdgeTime does it for you from the entries.',
+      href: `${base}/start-lists`,
+      action: 'Make start lists',
+      review: 'See start lists',
+    },
+    {
+      title: 'Post the results',
+      done: rounds.length > 0 && officialRounds === rounds.length,
+      detail:
+        officialRounds > 0
+          ? `${officialRounds} of ${plural(rounds.length, 'round is', 'rounds are')} official.`
+          : 'Enter times and marks as each race finishes. Fans see them live.',
+      href: `${base}/results`,
+      action: 'Enter results',
+      review: 'See results',
+    },
+  ]
+  const nextStep = steps.findIndex((s) => !s.done)
 
   const tz = c.timezone
   const sameDay = formatCompetitionDay(c.starts_at, tz) === formatCompetitionDay(c.ends_at, tz)
@@ -168,42 +244,23 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
         </section>
       )}
 
-      <section aria-labelledby="programme" className="mt-12">
-        <h2 id="programme" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
-          Programme
+      <section aria-labelledby="steps" className="mt-12">
+        <h2 id="steps" className="flex items-baseline justify-between gap-4 border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
+          Get the meet ready
+          <span className="font-display text-[16px] font-semibold not-italic tabular-nums text-muted-foreground">
+            {steps.filter((s) => s.done).length} of {steps.length} done
+          </span>
         </h2>
-        <dl className="mt-5 grid grid-cols-2 gap-3 sm:max-w-md">
-          <div className="rounded-lg border border-border bg-line px-4 py-3">
-            <dt className="text-sm font-medium text-muted-foreground">Events</dt>
-            <dd className="font-display text-[30px] font-bold tabular-nums leading-tight text-night">{eventCount}</dd>
-          </div>
-          <div className="rounded-lg border border-border bg-line px-4 py-3">
-            <dt className="text-sm font-medium text-muted-foreground">Rounds with a time</dt>
-            <dd className="font-display text-[30px] font-bold tabular-nums leading-tight text-night">
-              {scheduled}
-              <span className="text-[18px] text-muted-foreground"> of {rounds.length}</span>
-            </dd>
-          </div>
-        </dl>
-        <p className="mt-4 max-w-[60ch] text-muted-foreground">
-          {eventCount === 0
-            ? canManage
-              ? 'Start by choosing the events and the age groups they are for.'
-              : 'No events have been added yet.'
-            : scheduled < rounds.length && canManage
-              ? 'Some rounds still need a time.'
-              : 'Entries, bib numbers, start lists and results come next on EdgeTime.'}
+        <p className="mt-3 max-w-[62ch] text-[16px] text-muted-foreground">
+          {nextStep === -1
+            ? 'Every step is done. Well run.'
+            : 'Six steps from an empty meet to official results. Do them in order; the blue one is next.'}
         </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Button asChild variant={eventCount === 0 && canManage ? 'default' : 'outline'}>
-            <Link href={`/competitions/${c.id}/events`}>{canManage ? (eventCount === 0 ? 'Choose events' : 'Change events') : 'See events'}</Link>
-          </Button>
-          {eventCount > 0 && (
-            <Button asChild variant="outline">
-              <Link href={`/competitions/${c.id}/schedule`}>{canManage ? 'Set the schedule' : 'See the schedule'}</Link>
-            </Button>
-          )}
-        </div>
+        <ol className="mt-4">
+          {steps.map((s, i) => (
+            <StepRow key={s.title} step={s} number={i + 1} next={i === nextStep} canManage={canManage} />
+          ))}
+        </ol>
       </section>
 
       {canDelete && c.status === 'draft' && (
@@ -221,6 +278,53 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
         </div>
       )}
     </main>
+  )
+}
+
+type Step = { title: string; done: boolean; detail: string; href: string | null; action: string; review: string; button?: React.ReactNode }
+
+/** One step of getting a meet ready, like a lane on a start list: number, what to do, how far it is, and a way there. */
+function StepRow({ step, number, next, canManage }: { step: Step; number: number; next: boolean; canManage: boolean }) {
+  return (
+    <li
+      aria-current={next ? 'step' : undefined}
+      className={cn(
+        'relative grid grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 border-b border-border py-4 pl-3 pr-3 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto] sm:items-center',
+        next && 'bg-ice/70',
+      )}
+    >
+      {next && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-sprint-deep" />}
+      <span
+        className={cn(
+          'flex size-9 items-center justify-center rounded-full font-display text-[18px] font-bold tabular-nums',
+          step.done ? 'bg-sprint-deep text-white' : next ? 'border-2 border-sprint-deep text-sprint-deep' : 'border border-border text-muted-foreground',
+        )}
+      >
+        {step.done ? <Check aria-hidden="true" className="size-5" strokeWidth={2.5} /> : number}
+      </span>
+      <div className="min-w-0">
+        <p className={cn('font-semibold', step.done ? 'text-night/80' : 'text-night')}>
+          {step.title}
+          <span className="sr-only">{step.done ? ', done' : next ? ', do this next' : ', not done yet'}</span>
+        </p>
+        <p className="mt-0.5 text-[15px] text-muted-foreground">{step.detail}</p>
+      </div>
+      {step.button && canManage && <div className="col-start-2 sm:col-start-3">{step.button}</div>}
+      {step.href &&
+        (next && canManage ? (
+          <Button asChild size="sm" className="col-start-2 justify-self-start sm:col-start-3">
+            <Link href={step.href}>{step.action}</Link>
+          </Button>
+        ) : (
+          // Every other step is a quiet link, so the one button on the list is the step to do next.
+          <Link
+            href={step.href}
+            className="crumb col-start-2 justify-self-start text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline sm:col-start-3"
+          >
+            {step.done || !canManage ? step.review : step.action}
+          </Link>
+        ))}
+    </li>
   )
 }
 

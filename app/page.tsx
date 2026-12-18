@@ -64,27 +64,29 @@ const ROADMAP: { stage: string; icon: LucideIcon; items: string[] }[] = [
     icon: Check,
     items: [
       'Organizations verified by our team, with staff invited by email',
-      'Competitions, events, schedule, entries and bib numbers',
+      'Competitions, events, schedule, entries, check-in and bib numbers',
       'Start lists and seeding, results with two-person approval',
+      'Jumps and throws attempt by attempt, records and team scoring',
       'Live public results, provisional until approved',
+      'Timing files in and out (FinishLynx, TimeTronics), printing and CSV',
     ],
   },
   {
     stage: 'Being built',
     icon: Clock,
-    items: ['Importing results files from timing systems', 'Start lists and results as PDF and CSV'],
+    items: ['Results straight from the timing system, with no files to move'],
   },
   {
     stage: 'After that',
     icon: CircleDashed,
-    items: ['Entry fees paid online', 'Records, rankings and notifications'],
+    items: ['Entry fees paid online', 'Rankings and notifications'],
   },
 ]
 
 const QUESTIONS = [
   {
     q: 'Do we need timing equipment to use EdgeTime?',
-    a: 'No. Officials can enter times and marks from a phone. If your venue has a camera timing system, EdgeTime is being built to take results from it directly, and the same review steps apply either way.',
+    a: 'No. Officials can enter times and marks from a phone. If your venue has a camera timing system (FinishLynx or TimeTronics), EdgeTime sends it the start lists and reads back its results files, so nobody types the times again. The same review steps apply either way.',
   },
   {
     q: 'Who can register an organization?',

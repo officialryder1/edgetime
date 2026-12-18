@@ -62,8 +62,8 @@ export default async function RecordsPage({ params, searchParams }: PageProps<'/
       <CompetitionTabs id={c.id} current="records" staff={isStaff} manage={canManage} />
 
       <p className="mt-8 max-w-[65ch] text-[16px] text-muted-foreground">
-        Add the records each event is measured against. A result that beats one is flagged on the results, the public page
-        and the printed sheets (MR, NR and so on); one that equals it gets =MR. Wind-aided marks never count.
+        A result that beats a record is flagged on the results, the public page and the printed sheets (MR for a meet
+        record, NR for a national record and so on); one that equals it gets =MR. Marks helped by too much wind never count.
       </p>
 
       {rows.length === 0 ? (

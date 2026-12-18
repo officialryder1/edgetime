@@ -33,6 +33,13 @@ the owner saying so.
 - Check-in: per-meet switch (off by default) and a phone-first Check-in tab (managers, referees, results officials);
   with it on, first rounds are seeded from checked-in entries only. Not done: "scratch everyone not checked in".
 
+## 1a2. Done 2026-12-18 (after the break): UX clarity pass
+- Console section headers with plain help and Next links, "Get the meet ready" steps on the overview, entry-mark
+  explainer, public "What do the letters mean?" key, homepage roadmap/FAQ brought up to date, fans line in the hero,
+  filters on the console competitions list only from five meets. TODO.md entry 57, docs/DESIGN.md "Plain-language pass".
+- Not changed (claims to confirm with the owner): homepage FAQ "What happens if the internet drops at the venue?" says
+  results are held and sent once the connection returns; check that offline capture really exists before a client sees it.
+
 ## 1b. Done 2026-12-17 (second half, after the break plan)
 - Roster comparison done (gap list in §4 item 1). Corrections found while building: contact email/phone, start/finish
   times, bib allocation (start number, club/name order) and "Clear all bib numbers" already existed.

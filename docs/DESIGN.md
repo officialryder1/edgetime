@@ -142,3 +142,11 @@ Audited entries, start lists, results entry and timing on dev at 1440 and 375px:
 - **Left as is:** the 40px Save buttons beside the 40px mark inputs in entry, schedule and result rows (matched pairs; reaching 44 would make the dense rows taller), and inline links inside sentences.
 
 - **Banner upload (edit page):** once a banner exists it is previewed in the two shapes it is cropped to (2:1 on cards, 4:1 across the competition page) and the hint asks for about 1600 × 800 px with the logo or name in the middle. The no-banner state is unchanged.
+
+## Plain-language pass (2026-12-18)
+
+Rule: every screen says what it is for in one sentence a first-timer (or a child) understands, and points to what comes next.
+- **Console section header** (inside `CompetitionTabs`, all sizes): section title in bold italic, "Optional" in condensed muted beside add-on sections, one help sentence, and a "Next: …" text link with a chevron along the meet's order. Not on the overview or print views.
+- **Overview steps** ("Get the meet ready"): numbered discs like lanes (check icon when done, plus sr-only "done / do this next / not done yet", so status is never colour alone); the next step gets the ice tint, the 3px sprint-deep bar and the only filled button. Count "N of 6 done" beside the title.
+- **Results key**: a closed `details` under every public board; terms in Barlow Condensed, meanings in muted body text, two columns from `sm`.
+- Copy keeps the house rules (no em dashes, no all-caps, buttons say what happens) and explains jargon in passing: bib number = "the number they pin on their vest", entry mark = "their best time or distance before this meet".

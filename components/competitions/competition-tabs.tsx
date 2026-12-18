@@ -1,29 +1,109 @@
 'use client'
 
+import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
 
+/**
+ * The sections of one competition. `step` orders the ones a meet goes through (for the Next link); the rest, and any
+ * marked `optional`, are labelled Optional.
+ * `help` is the one plain sentence shown under the section's title, written so a first-time helper understands it.
+ */
 const TABS = [
   { key: 'overview', label: 'Overview', path: '' },
-  { key: 'events', label: 'Events', path: '/events' },
-  { key: 'schedule', label: 'Schedule', path: '/schedule' },
-  { key: 'entries', label: 'Entries', path: '/entries', staffOnly: true },
-  { key: 'participants', label: 'Participants', path: '/participants', staffOnly: true },
-  { key: 'check-in', label: 'Check-in', path: '/check-in', staffOnly: true },
-  { key: 'start-lists', label: 'Start lists', path: '/start-lists', staffOnly: true },
-  { key: 'results', label: 'Results', path: '/results', staffOnly: true },
-  { key: 'records', label: 'Records', path: '/records', staffOnly: true },
-  { key: 'scoring', label: 'Scoring', path: '/scoring', staffOnly: true },
-  { key: 'timing', label: 'Timing', path: '/timing', staffOnly: true },
-  { key: 'access', label: 'Access', path: '/access', managersOnly: true },
+  {
+    key: 'events',
+    label: 'Events',
+    path: '/events',
+    step: 1,
+    help: 'Pick the races and field events your meet will have, such as the 100m or the long jump, and who each one is for (age group, women or men). Everything else is built on this list.',
+  },
+  {
+    key: 'schedule',
+    label: 'Schedule',
+    path: '/schedule',
+    step: 2,
+    help: 'Give every round a day and a start time, so athletes know when to warm up and fans know when to watch.',
+  },
+  {
+    key: 'entries',
+    label: 'Entries',
+    path: '/entries',
+    staffOnly: true,
+    step: 3,
+    help: 'Everyone signed up to compete, event by event. Approve new sign-ups, add athletes yourself, or scratch someone who can no longer take part.',
+  },
+  {
+    key: 'participants',
+    label: 'Participants',
+    title: 'Participants and bibs',
+    path: '/participants',
+    staffOnly: true,
+    step: 4,
+    help: 'Every athlete in the meet in one list, with their club and bib number (the number they pin on their vest). Hand out bib numbers and print the list here.',
+  },
+  {
+    key: 'check-in',
+    label: 'Check-in',
+    path: '/check-in',
+    staffOnly: true,
+    step: 5,
+    optional: true,
+    help: 'On the day, tick off each athlete as they arrive at the call room. It is made for a phone. With check-in switched on, only athletes who arrived go into the first-round start lists.',
+  },
+  {
+    key: 'start-lists',
+    label: 'Start lists',
+    path: '/start-lists',
+    staffOnly: true,
+    step: 6,
+    help: 'Who runs in which heat and lane, or jumps and throws in which order. EdgeTime fills them in from the entries; move people if you need to, then everyone can see them.',
+  },
+  {
+    key: 'results',
+    label: 'Results',
+    path: '/results',
+    staffOnly: true,
+    step: 7,
+    help: 'Enter the times and marks after each race, or bring them in from the timing system. The public sees them straight away as provisional, and they become official once your officials approve them.',
+  },
+  {
+    key: 'records',
+    label: 'Records',
+    path: '/records',
+    staffOnly: true,
+    help: 'The best marks each event is measured against, such as the meet record. When an athlete beats one, the result is flagged for everyone to see.',
+  },
+  {
+    key: 'scoring',
+    label: 'Scoring',
+    path: '/scoring',
+    staffOnly: true,
+    help: 'Points for the top places, added up per club, so the meet can crown its best team. Choose how many points each place earns.',
+  },
+  {
+    key: 'timing',
+    label: 'Timing',
+    path: '/timing',
+    staffOnly: true,
+    help: 'For meets with a finish-line camera. Download the start lists for the timing computer before a race, then upload its results file afterwards so nobody types the times again.',
+  },
+  {
+    key: 'access',
+    label: 'Access',
+    path: '/access',
+    managersOnly: true,
+    help: 'Choose who helps run this meet. Invite people by link as a manager, referee, results official or viewer; each of them sees only what their job needs.',
+  },
 ] as const
 
 export type CompetitionTab = (typeof TABS)[number]['key']
 
 /**
  * Sections of one competition, marked like the phone header: a sprint-blue bar under the current one. One row that
- * scrolls sideways on phones, brought to the current tab when the page opens.
+ * scrolls sideways on phones, brought to the current tab when the page opens. Below it, on every screen size, the
+ * section's own title and what it is for, since the competition's name is the page's main heading.
  */
 export function CompetitionTabs({ id, current, staff, manage }: { id: string; current: CompetitionTab; staff: boolean; manage: boolean }) {
   // Entries hold athletes' personal details, so only the meet's staff (managers, officials, viewers) see those tabs.
@@ -32,31 +112,57 @@ export function CompetitionTabs({ id, current, staff, manage }: { id: string; cu
     row.current?.querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
   }, [current])
   const tabs = TABS.filter((tab) => ('managersOnly' in tab ? manage : 'staffOnly' in tab ? staff : true))
+  const here = TABS.find((t) => t.key === current)
+  const next = here && 'step' in here ? tabs.find((t) => 'step' in t && t.step === here.step + 1) : undefined
   return (
-    <nav aria-label="Competition sections" className="mt-6 border-b border-border lg:hidden print:hidden">
-      <ul ref={row} className="-mb-px flex gap-x-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {tabs.map((tab) => {
-          const active = tab.key === current
-          return (
-            <li key={tab.key}>
-              <Link
-                href={`/competitions/${id}${tab.path}`}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'relative flex items-center whitespace-nowrap px-2.5 py-2.5 text-[16px] font-semibold transition-colors sm:px-3 sm:py-3',
-                  active ? 'text-night' : 'text-muted-foreground hover:text-night',
-                )}
-              >
-                {tab.label}
-                <span
-                  aria-hidden="true"
-                  className={cn('absolute inset-x-2.5 bottom-0 h-[3px] bg-sprint sm:inset-x-3', active ? 'opacity-100' : 'opacity-0')}
-                />
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </nav>
+    <>
+      <nav aria-label="Competition sections" className="mt-6 border-b border-border lg:hidden print:hidden">
+        <ul ref={row} className="-mb-px flex gap-x-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {tabs.map((tab) => {
+            const active = tab.key === current
+            return (
+              <li key={tab.key}>
+                <Link
+                  href={`/competitions/${id}${tab.path}`}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'relative flex items-center whitespace-nowrap px-2.5 py-2.5 text-[16px] font-semibold transition-colors sm:px-3 sm:py-3',
+                    active ? 'text-night' : 'text-muted-foreground hover:text-night',
+                  )}
+                >
+                  {tab.label}
+                  <span
+                    aria-hidden="true"
+                    className={cn('absolute inset-x-2.5 bottom-0 h-[3px] bg-sprint sm:inset-x-3', active ? 'opacity-100' : 'opacity-0')}
+                  />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+      {here && 'help' in here && (
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-border pb-5 lg:mt-8 print:hidden">
+          <div className="max-w-[64ch]">
+            <h2 className="flex flex-wrap items-baseline gap-x-3 text-[26px] font-extrabold italic leading-tight text-night">
+              {'title' in here ? here.title : here.label}
+              {(!('step' in here) || 'optional' in here) && (
+                <span className="font-display text-[16px] font-semibold not-italic text-muted-foreground">Optional</span>
+              )}
+            </h2>
+            <p className="mt-1.5 text-[16px] leading-relaxed text-muted-foreground">{here.help}</p>
+          </div>
+          {next && (
+            <Link
+              href={`/competitions/${id}${next.path}`}
+              className="crumb inline-flex items-center gap-1 text-[15px] font-semibold text-sprint-deep underline-offset-4 hover:underline"
+            >
+              Next: {'title' in next ? next.title : next.label}
+              <ChevronRight aria-hidden="true" className="size-4" strokeWidth={2} />
+            </Link>
+          )}
+        </div>
+      )}
+    </>
   )
 }
