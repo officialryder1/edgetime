@@ -8,6 +8,7 @@ import { entrant } from '@/lib/entrants'
 import { ROUND_LABEL } from '@/lib/events'
 import { buildBoard, roundSummary, type BoardAthlete, type BoardRow } from '@/lib/results-board'
 import { loadRoundResults } from '@/lib/round-results'
+import { seriesText } from '@/lib/field'
 import { STATUS_LABEL, formatMark, formatWind, type ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
 
@@ -78,10 +79,18 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
           status: r?.status ?? null,
           mark: r?.mark ?? null,
           wind: r?.wind ?? null,
+          tiebreak: r?.tiebreak ?? null,
         },
       ]
     })
   })
+  // Field events: each athlete's series under their club.
+  const { data: attemptRows } =
+    (kind === 'distance' || kind === 'height') && !relay
+      ? await supabase.from('field_attempts').select('entry_id, attempt_no, height, outcome, mark, wind').eq('event_round_id', selected.id)
+      : { data: [] }
+  const attemptsOf = new Map<string, NonNullable<typeof attemptRows>>()
+  for (const x of attemptRows ?? []) attemptsOf.set(x.entry_id, [...(attemptsOf.get(x.entry_id) ?? []), x])
   const bestsOf = new Map((bestRows ?? []).map((b) => [b.entry_id, { pb: b.pb, sb: b.sb }]))
   const board = buildBoard(rows, kind, selected.advanceByPlace, selected.advanceByTime, {
     of: bestsOf,
@@ -151,7 +160,10 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
                     <td className={`${TD} ${NUM} font-bold`}>{a.place ?? ''}</td>
                     {!relay && <td className={`${TD} ${NUM}`}>{a.bib ?? '—'}</td>}
                     {nameCell(a)}
-                    <td className={TD}>{a.club ?? 'No club'}</td>
+                    <td className={TD}>
+                      {a.club ?? 'No club'}
+                      {attemptsOf.has(a.entryId) && <span className={`block text-[11px] ${NUM}`}>{seriesText(attemptsOf.get(a.entryId)!)}</span>}
+                    </td>
                     {athleteWind && <td className={`${TD} ${NUM} text-right`}>{a.wind !== null ? formatWind(a.wind) : ''}</td>}
                     {markCell(a)}
                   </tr>

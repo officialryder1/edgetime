@@ -20,6 +20,8 @@ export type ScoringRow = {
   team_name: string | null
   status: ResultStatus
   mark: number | null
+  /** Field events: how ties on the mark are broken (lib/results.ts Result). */
+  tiebreak?: number[] | null
 }
 
 /** The points tables an organizer can pick; empty means the meet is not scored. */
