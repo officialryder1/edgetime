@@ -87,7 +87,8 @@ const TABS = [
     label: 'Timing',
     path: '/timing',
     staffOnly: true,
-    help: 'For meets with a finish-line camera. Download the start lists for the timing computer before a race, then upload its results file afterwards so nobody types the times again.',
+    unfinished: true,
+    help: 'For meets with a finish-line camera. This part is still being built: you can try sending start lists to the timing computer and reading its results files back, but do not rely on it at a real meet yet. Enter results on the Results tab instead.',
   },
   {
     key: 'access',
@@ -146,8 +147,14 @@ export function CompetitionTabs({ id, current, staff, manage }: { id: string; cu
           <div className="max-w-[64ch]">
             <h2 className="flex flex-wrap items-baseline gap-x-3 text-[26px] font-extrabold italic leading-tight text-night">
               {'title' in here ? here.title : here.label}
-              {(!('step' in here) || 'optional' in here) && (
-                <span className="font-display text-[16px] font-semibold not-italic text-muted-foreground">Optional</span>
+              {'unfinished' in here ? (
+                <span className="rounded-full border border-border bg-line px-2.5 py-0.5 font-display text-[15px] font-semibold not-italic text-night">
+                  Being built
+                </span>
+              ) : (
+                (!('step' in here) || 'optional' in here) && (
+                  <span className="font-display text-[16px] font-semibold not-italic text-muted-foreground">Optional</span>
+                )
               )}
             </h2>
             <p className="mt-1.5 text-[16px] leading-relaxed text-muted-foreground">{here.help}</p>
