@@ -41,6 +41,9 @@ the owner saying so.
 - Not changed (claims to confirm with the owner): homepage FAQ "What happens if the internet drops at the venue?" says
   results are held and sent once the connection returns; check that offline capture really exists before a client sees it.
 
+- My meets tab for athletes/coaches (registrations + history from the public boards) and the athlete tabs kept on
+  public pages; TODO.md entry 58. Not yet: entries an organizer added without a registration are not on My meets.
+
 ## 1b. Done 2026-12-17 (second half, after the break plan)
 - Roster comparison done (gap list in §4 item 1). Corrections found while building: contact email/phone, start/finish
   times, bib allocation (start number, club/name order) and "Clear all bib numbers" already existed.

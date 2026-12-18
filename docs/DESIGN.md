@@ -122,7 +122,7 @@ Competitions are now cards, not hairline rows: `components/competitions/competit
 
 ## Athlete and auth screens (2026-12-16)
 
-- **Athlete navigation** (`components/athlete/athlete-header.tsx`, client): from 768px every link (Feed, My athletes, Results, your name) is in the header with a 3px sprint bar under the current one; Register pages keep Feed marked. On phones the four places are a fixed tab bar at the thumb (icon + word, 64px tall, 3px sprint-deep bar on top of the current one, safe-area padding) and the header keeps only the wordmark and Sign out. `app/(athlete)/layout.tsx` pads the page by the bar's height.
+- **Athlete navigation** (`components/athlete/athlete-header.tsx`, client; five places since 2026-12-18 with My meets, and the same header on public pages for anyone with an athlete profile): from 768px every link (Feed, My meets, My athletes, Results, your name) is in the header with a 3px sprint bar under the current one; Register pages keep Feed marked. On phones the four places are a fixed tab bar at the thumb (icon + word, 64px tall, 3px sprint-deep bar on top of the current one, safe-area padding) and the header keeps only the wordmark and Sign out. `app/(athlete)/layout.tsx` pads the page by the bar's height.
 - **Auth layout** (`app/(auth)/layout.tsx`): from 1024px a sprint-deep track panel (white lane lines, tagline, a static sample board with amber times, labelled Sample) sits beside the form, which is centred in the other column. Below 1024px it is the old single column with the wordmark on top. The panel is `aria-hidden`.
 - **Register page:** shows the competition banner (3:1) above the title when there is one.
 

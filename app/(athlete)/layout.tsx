@@ -3,15 +3,17 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { AthleteHeader } from '@/components/athlete/athlete-header'
 import { requireViewer } from '@/lib/auth/session'
+import { dashboardHref } from '@/lib/dashboard'
 import { PATH_HEADER, safeNextPath } from '@/lib/auth/validation'
 import { TERMS_VERSION } from '@/lib/terms'
 
 /** An athlete's or coach's own pages on the public site: their feed of competitions and their profile. */
 export default async function AthleteLayout({ children }: { children: ReactNode }) {
   const { supabase, user } = await requireViewer('/feed')
-  const [{ data: profile }, { data: athlete }] = await Promise.all([
+  const [{ data: profile }, { data: athlete }, dashboard] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     supabase.from('athlete_profiles').select('terms_version').eq('user_id', user.id).maybeSingle(),
+    dashboardHref(supabase),
   ])
   // First visit, or terms that changed since they last accepted: details and terms first.
   // Back to the page they opened (a Register link, say) once that is done.
@@ -21,7 +23,7 @@ export default async function AthleteLayout({ children }: { children: ReactNode 
   }
   return (
     <div className="flex min-h-dvh flex-col pb-16 md:pb-0">
-      <AthleteHeader name={profile?.full_name ?? ''} />
+      <AthleteHeader name={profile?.full_name ?? ''} console={dashboard !== '/feed' ? dashboard : null} />
       {children}
       <div aria-hidden="true" className="h-2 bg-sprint-deep" />
     </div>

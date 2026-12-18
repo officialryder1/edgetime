@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarDays, ListOrdered, User, Users } from 'lucide-react'
+import { CalendarDays, ListOrdered, Medal, User, Users } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut } from '@/app/(auth)/actions'
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 // Registering is part of the feed's job, so its pages keep Feed marked.
 const LINKS = [
   { href: '/feed', label: 'Feed', icon: CalendarDays, under: ['/feed', '/register'] },
+  { href: '/my-meets', label: 'My meets', icon: Medal, under: ['/my-meets'] },
   { href: '/my-athletes', label: 'My athletes', icon: Users, under: ['/my-athletes'] },
   { href: '/results', label: 'Results', icon: ListOrdered, under: ['/results'] },
   { href: '/profile', label: 'Profile', icon: User, under: ['/profile'] },
@@ -19,9 +20,9 @@ const isUnder = (path: string, roots: readonly string[]) => roots.some((r) => pa
 
 /**
  * Header for an athlete's or coach's own pages on the public site. From tablets up every link is in the header;
- * on phones the four places live in a tab bar at the thumb, and the header keeps only the wordmark and Sign out.
+ * on phones the five places live in a tab bar at the thumb, and the header keeps only the wordmark and Sign out.
  */
-export function AthleteHeader({ name }: { name: string }) {
+export function AthleteHeader({ name, console: consoleHref = null }: { name: string; console?: string | null }) {
   const path = usePathname()
   return (
     <>
@@ -48,7 +49,16 @@ export function AthleteHeader({ name }: { name: string }) {
               )
             })}
           </nav>
-          <form action={signOut} className="ml-auto md:ml-2">
+          {consoleHref && (
+            // Organizers who also coach: their way back to the console, which the athlete tabs do not cover.
+            <a
+              href={consoleHref}
+              className="ml-auto whitespace-nowrap rounded-md px-2.5 py-2 text-[15px] font-semibold text-sprint-deep hover:bg-ice md:ml-1"
+            >
+              Console
+            </a>
+          )}
+          <form action={signOut} className={cn(consoleHref ? 'ml-1' : 'ml-auto md:ml-2')}>
             <button type="submit" className="h-11 whitespace-nowrap rounded-md px-2.5 text-[15px] font-medium text-muted-foreground hover:bg-ice hover:text-night">
               Sign out
             </button>
@@ -58,7 +68,7 @@ export function AthleteHeader({ name }: { name: string }) {
 
       <nav
         aria-label="Your account"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-line pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-line pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {LINKS.map((l) => {
           const active = isUnder(path, l.under)
@@ -67,7 +77,7 @@ export function AthleteHeader({ name }: { name: string }) {
               key={l.href}
               href={l.href}
               aria-current={active ? 'page' : undefined}
-              className={cn('relative flex h-16 flex-col items-center justify-center gap-1 text-[13px]', active ? 'font-semibold text-sprint-deep' : 'font-medium text-muted-foreground')}
+              className={cn('relative flex h-16 flex-col items-center justify-center gap-1 whitespace-nowrap text-[12px] min-[400px]:text-[13px]', active ? 'font-semibold text-sprint-deep' : 'font-medium text-muted-foreground')}
             >
               <span aria-hidden="true" className={cn('absolute inset-x-4 top-0 h-[3px] bg-sprint-deep', active ? 'opacity-100' : 'opacity-0')} />
               <l.icon aria-hidden="true" className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} />
