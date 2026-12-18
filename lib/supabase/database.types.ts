@@ -1303,6 +1303,16 @@ export type Database = {
         Args: { p_assignment: string; p_heat: string; p_position: number }
         Returns: undefined
       }
+      my_entries: {
+        Args: never
+        Returns: {
+          competition_event_id: string
+          competition_id: string
+          entry_id: string
+          managed_athlete_id: string | null
+          status: Database["public"]["Enums"]["entry_status"]
+        }[]
+      }
       public_competition_participants: {
         Args: { p_competition: string }
         Returns: {

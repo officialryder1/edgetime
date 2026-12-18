@@ -42,7 +42,7 @@ the owner saying so.
   results are held and sent once the connection returns; check that offline capture really exists before a client sees it.
 
 - My meets tab for athletes/coaches (registrations + history from the public boards) and the athlete tabs kept on
-  public pages; TODO.md entry 58. Not yet: entries an organizer added without a registration are not on My meets.
+  public pages; TODO.md entry 58. Entries an organizer made directly now show too, if the athlete record is linked to the account or to a coach's athlete (entry 59, `my_entries()`). Records the organizer typed in by hand with no link still do not.
 
 ## 1b. Done 2026-12-17 (second half, after the break plan)
 - Roster comparison done (gap list in §4 item 1). Corrections found while building: contact email/phone, start/finish

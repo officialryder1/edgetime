@@ -18,6 +18,7 @@ const STATUS = {
   pending: { text: 'Waiting for the organizer', tone: 'bg-line text-night' },
   accepted: { text: 'Entered', tone: 'bg-ice text-sprint-deep' },
   declined: { text: 'Not accepted', tone: 'bg-destructive/5 text-destructive' },
+  withdrawn: { text: 'Withdrawn', tone: 'bg-line text-night' },
 } as const
 
 type Line = { round: Round; heatNumber: number; heats: number; athlete: BoardAthlete; official: boolean }
@@ -28,7 +29,7 @@ type Line = { round: Round; heatNumber: number; heats: number; athlete: BoardAth
  */
 export default async function MyMeetsPage() {
   const { supabase, user } = await requireViewer('/my-meets')
-  const [{ data: regs }, { data: me }] = await Promise.all([
+  const [{ data: asked }, { data: me }, { data: entries }] = await Promise.all([
     supabase
       .from('registrations')
       .select(
@@ -37,11 +38,53 @@ export default async function MyMeetsPage() {
       .eq('user_id', user.id)
       .order('created_at'),
     supabase.from('athlete_profiles').select('first_name, last_name, country_code').eq('user_id', user.id).maybeSingle(),
+    supabase.rpc('my_entries'),
   ])
 
+  // Entries the organizer made directly (typed in, or one more event) have no request behind them: show them too,
+  // shaped like a request. An entry the organizer scratched shows as withdrawn, whichever way it was made.
+  type Row = Omit<NonNullable<typeof asked>[number], 'status'> & { status: keyof typeof STATUS; byOrganizer?: boolean }
+  const scratched = new Set((entries ?? []).filter((e) => e.status === 'scratched').map((e) => e.entry_id))
+  const requested = new Set((asked ?? []).map((r) => r.entry_id))
+  const direct = (entries ?? []).filter((e) => !requested.has(e.entry_id))
+  const [{ data: events }, { data: mine }] = direct.length
+    ? await Promise.all([
+        supabase
+          .from('competition_events')
+          .select('id, sex, age_groups(name), event_definitions(name), competitions(id, name, starts_at, ends_at, timezone, city, country_code, status)')
+          .in('id', [...new Set(direct.map((e) => e.competition_event_id))]),
+        supabase.from('managed_athletes').select('id, first_name, last_name, country_code').eq('manager_id', user.id),
+      ])
+    : [{ data: [] }, { data: [] }]
+  const eventById = new Map((events ?? []).map((e) => [e.id, e]))
+  const athleteById = new Map((mine ?? []).map((a) => [a.id, a]))
+  const regs: Row[] = [
+    ...(asked ?? []).map((r) => ({ ...r, status: r.entry_id && scratched.has(r.entry_id) ? ('withdrawn' as const) : r.status })),
+    ...direct.flatMap((e) => {
+      const ev = eventById.get(e.competition_event_id)
+      if (!ev) return []
+      const m = e.managed_athlete_id ? athleteById.get(e.managed_athlete_id) : undefined
+      return [
+        {
+          id: `entry-${e.entry_id}`,
+          status: e.status === 'scratched' ? ('withdrawn' as const) : ('accepted' as const),
+          note: null,
+          entry_id: e.entry_id,
+          team_name: null,
+          managed_athlete_id: e.managed_athlete_id,
+          competition_event_id: e.competition_event_id,
+          competitions: ev.competitions,
+          competition_events: { sex: ev.sex, age_groups: ev.age_groups, event_definitions: ev.event_definitions },
+          managed_athletes: m ? { first_name: m.first_name, last_name: m.last_name, country_code: m.country_code } : null,
+          byOrganizer: true,
+        },
+      ]
+    }),
+  ]
+
   const now = new Date()
-  const meets = new Map<string, { c: NonNullable<NonNullable<typeof regs>[number]['competitions']>; regs: NonNullable<typeof regs> }>()
-  for (const r of regs ?? []) {
+  const meets = new Map<string, { c: NonNullable<Row['competitions']>; regs: Row[] }>()
+  for (const r of regs) {
     if (!r.competitions || r.competitions.status === 'draft') continue
     const m = meets.get(r.competitions.id) ?? { c: r.competitions, regs: [] }
     m.regs.push(r)
@@ -85,9 +128,9 @@ export default async function MyMeetsPage() {
   for (const list of lines.values()) list.sort((a, b) => a.round.order.at(-1)! - b.round.order.at(-1)!)
 
   // A coach entering several athletes sees whose entry each line is; an athlete entering only themself does not.
-  const people = new Set((regs ?? []).map((r) => r.managed_athlete_id ?? 'me'))
+  const people = new Set(regs.map((r) => r.managed_athlete_id ?? 'me'))
   const showWho = people.size > 1 || !people.has('me')
-  const who = (r: NonNullable<typeof regs>[number]) =>
+  const who = (r: Row) =>
     r.team_name
       ? { name: r.team_name, country: null }
       : r.managed_athletes
@@ -128,6 +171,7 @@ export default async function MyMeetsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                   <div className="min-w-0">
                     <p className="font-semibold text-night">{label}</p>
+                    {r.byOrganizer && <p className="text-[14px] text-muted-foreground">Added by the organizer</p>}
                     {showWho && (
                       <p className="flex items-center gap-1.5 text-[15px] text-muted-foreground">
                         <Flag code={person.country} />
@@ -161,8 +205,8 @@ export default async function MyMeetsPage() {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
       <PageHeading title="My meets">
-        Every meet you signed up for, and how it went. “Waiting for the organizer” means they have not said yes yet;
-        “Entered” means you are in.
+        Every meet you are in, and how it went: the ones you signed up for and the ones an organizer entered you
+        in. “Waiting for the organizer” means they have not said yes yet; “Entered” means you are in.
       </PageHeading>
 
       {all.length === 0 ? (
