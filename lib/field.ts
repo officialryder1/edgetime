@@ -1,0 +1,108 @@
+// Field events attempt by attempt (migration 20270104000000_field_attempts). Pure, so it is unit-tested.
+// Horizontal (jumps for distance, throws): up to 6 attempts, each a mark, a foul (X) or a pass (–).
+// Vertical (high jump, pole vault): per bar height a cell like "o", "xo", "xxo", "xxx", "-", "x-" or "xx-".
+import { formatWind, parseMark, parseWind, windInput, type ResultStatus } from '@/lib/results'
+
+export const MAX_ATTEMPTS = 6
+/** After this many attempts only the best 8 carry on (World Athletics rule for more than 8 athletes). */
+export const ATTEMPTS_BEFORE_CUT = 3
+export const FINALISTS = 8
+
+export type Attempt = { outcome: 'mark' | 'foul' | 'pass'; mark: number | null; wind: number | null }
+export type FieldResult = { status: ResultStatus; mark: number | null; wind: number | null; tiebreak: number[] | null }
+
+type Read<T> = { ok: true; value: T } | { ok: false; message: string }
+
+/** One attempt box: "7.45" or "7.45 +1.2" (mark and wind), "x" for a foul, "-" for a pass, empty for not yet taken. */
+export function readAttempt(raw: string, windMeasured: boolean): Read<Attempt | null> {
+  const text = raw.trim().toLowerCase().replace('–', '-')
+  if (text === '') return { ok: true, value: null }
+  if (text === 'x') return { ok: true, value: { outcome: 'foul', mark: null, wind: null } }
+  if (text === '-') return { ok: true, value: { outcome: 'pass', mark: null, wind: null } }
+  const [markText = '', windText = '', ...extra] = text.split(/[\s/]+/)
+  if (extra.length) return { ok: false, message: 'Write it like 7.45 +1.2, X for a foul or – for a pass.' }
+  const mark = parseMark(markText, 'distance')
+  if (!mark.ok) return { ok: false, message: `${mark.message} Or X for a foul, – for a pass.` }
+  if (!windMeasured && windText) return { ok: false, message: 'This event has no wind reading. Enter the mark only.' }
+  const wind = parseWind(windText)
+  if (!wind.ok) return wind
+  return { ok: true, value: { outcome: 'mark', mark: mark.value, wind: wind.value } }
+}
+
+/** An attempt as shown in its box and on result boards: "7.45 +1.2", "X", "–". */
+export function attemptText(a: Attempt | null, opts: { ascii?: boolean } = {}): string {
+  if (!a) return ''
+  if (a.outcome === 'foul') return 'X'
+  if (a.outcome === 'pass') return opts.ascii ? '-' : '–'
+  const mark = (a.mark! / 100).toFixed(2)
+  if (a.wind === null) return mark
+  return `${mark} ${opts.ascii ? windInput(a.wind) : formatWind(a.wind)}`
+}
+
+/** The result a series gives: the best mark (its wind too), the other marks for ties, or NM with no valid mark. */
+export function seriesResult(attempts: (Attempt | null)[]): FieldResult | null {
+  const taken = attempts.filter((a): a is Attempt => a !== null)
+  if (taken.length === 0) return null
+  const marked = taken.filter((a) => a.outcome === 'mark').sort((a, b) => b.mark! - a.mark!)
+  if (marked.length === 0) return { status: 'nm', mark: null, wind: null, tiebreak: null }
+  const [best, ...rest] = marked
+  return { status: 'ok', mark: best!.mark, wind: best!.wind, tiebreak: rest.map((a) => a.mark!) }
+}
+
+const CELL = /^(o|xo|xxo|xxx|x|xx|-|x-|xx-)$/
+
+/** A bar-height cell as typed: "XO", "xxx", "-" (spaces and capitals allowed); empty for not jumped there. */
+export function readCell(raw: string): Read<string | null> {
+  const text = raw.replace(/\s+/g, '').toLowerCase().replace('–', '-')
+  if (text === '') return { ok: true, value: null }
+  return CELL.test(text) ? { ok: true, value: text } : { ok: false, message: 'Use o, xo, xxo, xxx, – or x– (x for a failure, o for a clearance, – for a pass).' }
+}
+
+/** Failures in a row, carried across heights (passes don't break the run): 3 means the athlete is out. */
+export function failuresInARow(cells: (string | null)[]): number {
+  let run = 0
+  for (const c of cells) for (const ch of c ?? '') run = ch === 'x' ? run + 1 : ch === 'o' ? 0 : run
+  return run
+}
+
+/**
+ * The result of a vertical event from its cells, lowest bar first: the highest bar cleared, and for ties the failures
+ * at that bar, then all failures up to it (World Athletics countback). NM when nothing was cleared.
+ */
+export function heightResult(cells: { height: number; tries: string | null }[]): FieldResult | null {
+  const jumped = cells.filter((c) => c.tries !== null).sort((a, b) => a.height - b.height)
+  if (jumped.length === 0) return null
+  const cleared = jumped.filter((c) => c.tries!.endsWith('o'))
+  if (cleared.length === 0) return { status: 'nm', mark: null, wind: null, tiebreak: null }
+  const best = cleared[cleared.length - 1]!
+  const fails = (t: string) => [...t].filter((ch) => ch === 'x').length
+  const total = jumped.filter((c) => c.height <= best.height).reduce((n, c) => n + fails(c.tries!), 0)
+  return { status: 'ok', mark: best.height, wind: null, tiebreak: [fails(best.tries!), total] }
+}
+
+/** Bar heights as typed, "1.50 1.55 1.60" or one per line, in cm; they must go up. */
+export function readHeights(raw: string): Read<number[]> {
+  const parts = raw.split(/[\s,;]+/).filter(Boolean)
+  if (parts.length === 0) return { ok: false, message: 'Enter at least one bar height, like 1.50.' }
+  if (parts.length > 60) return { ok: false, message: 'Use at most 60 heights.' }
+  const out: number[] = []
+  for (const p of parts) {
+    const m = parseMark(p, 'height')
+    if (!m.ok) return { ok: false, message: `${p}: ${m.message}` }
+    if (out.length && m.value <= out[out.length - 1]!) return { ok: false, message: 'Each height must be higher than the one before.' }
+    out.push(m.value)
+  }
+  return { ok: true, value: out }
+}
+
+/** A series for result boards and print: "6.12 +0.5, X, –" or, for vertical events, "1.40 o, 1.45 xo, 1.50 xxx". */
+export function seriesText(rows: { attempt_no: number | null; height: number | null; outcome: string; mark: number | null; wind: number | null }[]): string {
+  const sorted = [...rows].sort((a, b) => (a.attempt_no ?? 0) - (b.attempt_no ?? 0) || (a.height ?? 0) - (b.height ?? 0))
+  return sorted
+    .map((r) =>
+      r.height !== null
+        ? `${(r.height / 100).toFixed(2)} ${r.outcome.replace('-', '–')}` // lowercase: a capital O reads as 0 in Barlow
+        : attemptText({ outcome: r.outcome as Attempt['outcome'], mark: r.mark, wind: r.wind }),
+    )
+    .join(', ')
+}

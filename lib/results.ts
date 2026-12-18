@@ -4,7 +4,11 @@
 
 export type ResultKind = 'time' | 'distance' | 'height' | 'points'
 export type ResultStatus = 'ok' | 'dns' | 'dnf' | 'dq' | 'nm'
-export type Result = { entryId: string; status: ResultStatus; mark: number | null }
+/**
+ * tiebreak (field events, saved with the result): distance = the athlete's other marks, best first (higher wins);
+ * height = failures at the best height, then total failures (lower wins). See lib/field.ts.
+ */
+export type Result = { entryId: string; status: ResultStatus; mark: number | null; tiebreak?: number[] | null }
 
 export const STATUS_LABEL: Record<ResultStatus, string> = {
   ok: 'Result',
@@ -116,13 +120,36 @@ export function windInput(w: number | null): string {
 
 const better = (kind: ResultKind) => (a: number, b: number) => (kind === 'time' ? a - b : b - a)
 
-/** Places of the athletes with a result: equal marks share a place, and the next place is skipped (1, 2, 2, 4). */
+/** Distance: the next-best marks decide, a missing one losing. Height: fewer failures win. */
+function compareTiebreak(kind: ResultKind, a: number[] | null | undefined, b: number[] | null | undefined): number {
+  if (kind !== 'distance' && kind !== 'height') return 0
+  const x = a ?? []
+  const y = b ?? []
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const p = x[i]
+    const q = y[i]
+    if (p === q) continue
+    if (kind === 'height') return (p ?? 0) - (q ?? 0)
+    if (p === undefined) return 1
+    if (q === undefined) return -1
+    return q - p
+  }
+  return 0
+}
+
+/** Best first; 0 means the two share a place. Both must have a mark. */
+export function compareResults(kind: ResultKind) {
+  return (a: Result, b: Result) => better(kind)(a.mark!, b.mark!) || compareTiebreak(kind, a.tiebreak, b.tiebreak)
+}
+
+/** Places of the athletes with a result: equal results share a place, and the next place is skipped (1, 2, 2, 4). */
 export function placeResults(results: Result[], kind: ResultKind): Map<string, number> {
-  const marked = results.filter((r) => r.status === 'ok' && r.mark !== null).sort((a, b) => better(kind)(a.mark!, b.mark!))
+  const cmp = compareResults(kind)
+  const marked = results.filter((r) => r.status === 'ok' && r.mark !== null).sort(cmp)
   const places = new Map<string, number>()
   marked.forEach((r, i) => {
     const prev = marked[i - 1]
-    places.set(r.entryId, prev && prev.mark === r.mark ? places.get(prev.entryId)! : i + 1)
+    places.set(r.entryId, prev && cmp(prev, r) === 0 ? places.get(prev.entryId)! : i + 1)
   })
   return places
 }
@@ -151,29 +178,29 @@ export type Qualification = {
  * Athletes tied with the last qualifier also go through; the organizer can add heats or lanes if needed.
  */
 export function qualify(heats: Result[][], kind: ResultKind, byPlace: number | null, byTime: number | null): Qualification {
-  const cmp = better(kind)
+  const cmp = compareResults(kind)
   const marks = new Map<string, 'Q' | 'q'>()
-  const byPlaceList: { entryId: string; place: number; mark: number }[] = []
-  const rest: { entryId: string; mark: number }[] = []
+  const byPlaceList: (Result & { place: number })[] = []
+  const rest: Result[] = []
 
   for (const heat of heats) {
     const places = placeResults(heat, kind)
     for (const r of heat) {
       const place = places.get(r.entryId)
       if (place === undefined || r.mark === null) continue
-      if (byPlace && place <= byPlace) byPlaceList.push({ entryId: r.entryId, place, mark: r.mark })
-      else rest.push({ entryId: r.entryId, mark: r.mark })
+      if (byPlace && place <= byPlace) byPlaceList.push({ ...r, place })
+      else rest.push(r)
     }
   }
-  byPlaceList.sort((a, b) => a.place - b.place || cmp(a.mark, b.mark))
+  byPlaceList.sort((a, b) => a.place - b.place || cmp(a, b))
   for (const x of byPlaceList) marks.set(x.entryId, 'Q')
 
-  rest.sort((a, b) => cmp(a.mark, b.mark))
+  rest.sort(cmp)
   const timeList: string[] = []
   if (byTime) {
     for (let i = 0; i < rest.length; i++) {
       const x = rest[i]!
-      if (i >= byTime && x.mark !== rest[byTime - 1]!.mark) break
+      if (i >= byTime && cmp(x, rest[byTime - 1]!) !== 0) break
       marks.set(x.entryId, 'q')
       timeList.push(x.entryId)
     }

@@ -28,6 +28,8 @@ type Props = {
   timeZone: string
   /** Relays list teams, not athletes. */
   relay?: boolean
+  /** Field events: each athlete's series, as text ("6.12 +0.5, X, 6.00"), by entry. */
+  series?: Map<string, string>
 }
 
 /**
@@ -125,7 +127,7 @@ function StartList({ heat, unitWord, placeWord, relay, kind, road }: Props) {
   )
 }
 
-function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone, relay }: Props) {
+function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone, relay, series }: Props) {
   const official = heat.state === 'official' || heat.state === 'corrected'
   const state = heat.state as Exclude<HeatState, 'start-list'>
   const markLabel = kind === 'time' ? 'Time' : kind === 'points' ? 'Points' : 'Mark'
@@ -193,6 +195,12 @@ function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone, r
                     <span className="hidden sm:inline">{a.bib ? `Bib ${a.bib}, ` : ''}</span>
                     {athleteLine(a)}
                   </span>
+                  {series?.get(a.entryId) && (
+                    <span className="mt-0.5 block font-display text-[15px] tabular-nums tracking-wide text-line/85">
+                      <span className="sr-only">Attempts: </span>
+                      {series.get(a.entryId)}
+                    </span>
+                  )}
                 </td>
                 <td className="py-2.5 pr-4 text-right align-top sm:pr-5">
                   <span className="inline-flex items-baseline gap-2">

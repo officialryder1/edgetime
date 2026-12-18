@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { approveHeat, setApprovalMode } from '@/app/(app)/competitions/result-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
+import { BarHeightsForm, FieldAttempts, type FieldAthlete } from '@/components/competitions/field-forms'
 import { ApproveButton, HeatResultsForm, WithdrawApprovalForm, type ResultRow } from '@/components/competitions/result-forms'
 import { RoundPicker } from '@/components/competitions/round-picker'
 import { RoundSummary } from '@/components/results/heat-board'
@@ -15,6 +16,7 @@ import { getViewer } from '@/lib/auth/session'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { ROUND_LABEL, advanceRule } from '@/lib/events'
+import { attemptText, failuresInARow, FINALISTS, MAX_ATTEMPTS, type Attempt } from '@/lib/field'
 import { roundSummary } from '@/lib/results-board'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { STATUS_LABEL, WIND_LIMIT, bestLabel, formatMark, placeResults, statusesFor, windInput, formatWind, type ResultKind } from '@/lib/results'
@@ -110,6 +112,8 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   const isJump = selected.def.category === 'jump'
   const heatWind = selected.def.wind_measured && !isJump
   const athleteWind = selected.def.wind_measured && isJump
+  // Field events (not relays) are entered attempt by attempt; their best becomes the result.
+  const fieldMode = (kind === 'distance' || kind === 'height') && selected.def.category !== 'relay' ? kind : null
 
   const [heats, { data: entries }, { data: bibs }, { data: history }, { data: bestRows }] = await Promise.all([
     loadRoundResults(supabase, selected.id),
@@ -125,6 +129,9 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
       .order('revision_no'),
     supabase.rpc('round_bests', { p_round: selected.id }),
   ])
+  const { data: attemptRows } = fieldMode
+    ? await supabase.from('field_attempts').select('heat_id, entry_id, attempt_no, height, outcome, mark, wind').eq('event_round_id', selected.id)
+    : { data: [] }
 
   // Names of whoever entered or approved results; people the viewer may not see are described instead.
   const people = new Set<string>()
@@ -155,6 +162,37 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   const showMark = (status: string, mark: number | null) =>
     status === 'ok' && mark !== null ? formatMark(mark, kind, { road }) : STATUS_LABEL[status as keyof typeof STATUS_LABEL]
 
+  // Attempt cards for one heat, in start-list order.
+  const fieldAthletes = (h: (typeof heats)[number], rows: ResultRow[]): FieldAthlete[] => {
+    const mine = (attemptRows ?? []).filter((x) => x.heat_id === h.id)
+    const heights = [...new Set([...h.barHeights, ...mine.flatMap((x) => (x.height ? [x.height] : []))])].sort((a, b) => a - b)
+    return rows
+      .filter((r) => !r.scratched)
+      .map((r) => {
+        const own = mine.filter((x) => x.entry_id === r.entryId)
+        const result = h.results.find((x) => x.entryId === r.entryId)
+        const cellAt = (height: number) => own.find((x) => x.height === height)?.outcome ?? null
+        return {
+          entryId: r.entryId,
+          position: r.position,
+          name: r.name,
+          club: r.club,
+          countryCode: r.countryCode,
+          result: result ? showMark(result.status, result.mark) : null,
+          place: r.place,
+          inFinal: rows.length <= FINALISTS || (r.place !== null && r.place <= FINALISTS),
+          out: fieldMode === 'height' && failuresInARow(heights.map(cellAt)) >= 3,
+          boxes:
+            fieldMode === 'height'
+              ? heights.map((height) => ({ name: `h:${height}`, label: formatMark(height, 'height'), value: cellAt(height) ?? '' }))
+              : Array.from({ length: MAX_ATTEMPTS }, (_, i) => {
+                  const x = own.find((y) => y.attempt_no === i + 1)
+                  const a: Attempt | null = x ? { outcome: x.outcome as Attempt['outcome'], mark: x.mark, wind: x.wind } : null
+                  return { name: `a${i + 1}`, label: String(i + 1), value: attemptText(a, { ascii: true }) }
+                }),
+        }
+      })
+  }
   const when = (iso: string | null) => (iso ? `${formatCompetitionDay(iso, c.timezone)}, ${formatCompetitionTime(iso, c.timezone)}` : 'Time not set')
   const shortWhen = (iso: string | null) => (iso ? formatCompetitionTime(iso, c.timezone) : 'No time')
   const officialCount = heats.filter((h) => h.official).length
@@ -187,6 +225,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                   scratched: e?.status === 'scratched',
                   status: r?.status ?? null,
                   mark: r?.mark ?? null,
+                  tiebreak: r?.tiebreak ?? null,
                   wind: null,
                   place: null,
                   qualifier: qualification.marks.get(a.entry_id) ?? null,
@@ -297,6 +336,21 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                       </h3>
                       <HeatState official={h.official} started={h.hasResults} />
                     </div>
+
+                    {fieldMode === 'height' && canEnterResults && (
+                      <BarHeightsForm competitionId={c.id} heatId={h.id} heights={h.barHeights.map((b) => formatMark(b, 'height')).join(' ')} />
+                    )}
+                    {fieldMode && (
+                      <FieldAttempts
+                        competitionId={c.id}
+                        heatId={h.id}
+                        athletes={fieldAthletes(h, rows)}
+                        vertical={fieldMode === 'height'}
+                        windMeasured={athleteWind}
+                        official={h.official}
+                        readOnly={!canEnterResults}
+                      />
+                    )}
 
                     <HeatResultsForm
                       competitionId={c.id}

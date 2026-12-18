@@ -25,6 +25,8 @@ export type BoardRow = {
   status: ResultStatus | null
   mark: number | null
   wind: number | null
+  /** Field events: how ties on the mark are broken (lib/results.ts Result). */
+  tiebreak?: number[] | null
 }
 
 /**
@@ -45,6 +47,7 @@ export type BoardAthlete = {
   scratched: boolean
   status: ResultStatus | null
   mark: number | null
+  tiebreak: number[] | null
   wind: number | null
   place: number | null
   qualifier: 'Q' | 'q' | null
@@ -89,7 +92,7 @@ export function buildBoard(
   for (const r of rows) byHeat.set(r.heat_id, [...(byHeat.get(r.heat_id) ?? []), r])
 
   const results = [...byHeat.values()].map((heat) =>
-    heat.flatMap((r) => (r.status ? [{ entryId: r.entry_id, status: r.status, mark: r.mark }] : [])),
+    heat.flatMap((r) => (r.status ? [{ entryId: r.entry_id, status: r.status, mark: r.mark, tiebreak: r.tiebreak }] : [])),
   )
   const roundComplete = rows.length > 0 && rows.every((r) => r.status !== null)
   const { marks } = qualify(results, kind, byPlace, byTime)
@@ -112,6 +115,7 @@ export function buildBoard(
           scratched: r.scratched,
           status: r.status,
           mark: r.mark,
+          tiebreak: r.tiebreak ?? null,
           wind: r.wind,
           place: places.get(r.entry_id) ?? null,
           qualifier: q === 'Q' || (q === 'q' && roundComplete) ? q : null,
@@ -153,7 +157,7 @@ export type SummaryAthlete = BoardAthlete & { status: ResultStatus; heat: number
  */
 export function roundSummary(heats: BoardHeat[], kind: ResultKind): SummaryAthlete[] {
   const all = heats.flatMap((h) => h.athletes.flatMap((a) => (a.status ? [{ ...a, status: a.status, heat: h.number }] : [])))
-  const ranks = placeResults(all.map((a) => ({ entryId: a.entryId, status: a.status, mark: a.mark })), kind)
+  const ranks = placeResults(all.map((a) => ({ entryId: a.entryId, status: a.status, mark: a.mark, tiebreak: a.tiebreak })), kind)
   return all
     .map((a) => ({ ...a, rank: ranks.get(a.entryId) ?? null }))
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (a.rank ?? 0) - (b.rank ?? 0) || a.heat - b.heat)

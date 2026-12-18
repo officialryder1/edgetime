@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { text } from '@/lib/auth/validation'
+import { MAX_ATTEMPTS, failuresInARow, heightResult, readAttempt, readCell, readHeights, seriesResult, type FieldResult } from '@/lib/field'
 import { isResultStatus, parseMark, parseWind, type ResultKind, type ResultStatus } from '@/lib/results'
 import { createClient } from '@/lib/supabase/server'
 
@@ -157,4 +158,90 @@ export async function setApprovalMode(form: FormData) {
   const notice = error || !data?.length ? 'not-allowed' : twoPeople ? 'two-people' : 'one-person'
   refresh(competitionId)
   redirect(`/competitions/${competitionId}/results?${UUID.test(roundId) ? `round=${roundId}&` : ''}notice=${notice}`)
+}
+
+// ---------------------------------------------------------------- field events, attempt by attempt
+
+/** Saves one athlete's attempts in a field-event heat; their best becomes their result (lib/field.ts). */
+export async function saveFieldAttempts(_prev: FormState, form: FormData): Promise<FormState> {
+  const competitionId = text(form, 'competition_id')
+  const heatId = text(form, 'heat_id')
+  const entryId = text(form, 'entry_id')
+  const values: Record<string, string> = { reason: text(form, 'reason') }
+  for (const [k] of form.entries()) if (/^(a[1-6]|h:\d{1,3})$/.test(k)) values[k] = text(form, k)
+  if (!UUID.test(competitionId) || !UUID.test(heatId) || !UUID.test(entryId)) return { status: 'error', message: NOT_ALLOWED, values }
+
+  const supabase = await createClient()
+  const { data: heat } = await supabase
+    .from('heats')
+    .select('id, bar_heights, event_rounds(competition_events(event_definitions(result_type, wind_measured)))')
+    .eq('id', heatId)
+    .maybeSingle()
+  const def = heat?.event_rounds?.competition_events?.event_definitions
+  if (!heat || !def || (def.result_type !== 'distance' && def.result_type !== 'height')) return { status: 'error', message: NOT_ALLOWED, values }
+
+  const fieldErrors: Record<string, string> = {}
+  const attempts: Record<string, string | number | null>[] = []
+  let result: FieldResult | null
+  if (def.result_type === 'distance') {
+    const series = []
+    for (let n = 1; n <= MAX_ATTEMPTS; n++) {
+      const read = readAttempt(values[`a${n}`] ?? '', def.wind_measured)
+      if (!read.ok) fieldErrors[`a${n}`] = read.message
+      else if (read.value) attempts.push({ attempt_no: n, outcome: read.value.outcome, mark: read.value.mark, wind: read.value.wind })
+      series.push(read.ok ? read.value : null)
+    }
+    result = seriesResult(series)
+  } else {
+    const heights = Object.keys(values)
+      .filter((k) => k.startsWith('h:'))
+      .map((k) => Number(k.slice(2)))
+      .filter((h) => h > 0 && h < 1000)
+      .sort((a, b) => a - b)
+    const cells: { height: number; tries: string | null }[] = []
+    for (const h of heights) {
+      const read = readCell(values[`h:${h}`] ?? '')
+      if (!read.ok) fieldErrors[`h:${h}`] = read.message
+      else if (read.value && failuresInARow(cells.map((c) => c.tries)) >= 3) fieldErrors[`h:${h}`] = 'Out after three failures in a row.'
+      else if (read.value) attempts.push({ height: h, outcome: read.value })
+      cells.push({ height: h, tries: read.ok ? read.value : null })
+    }
+    result = heightResult(cells)
+  }
+  if (values.reason!.length > 300) fieldErrors.reason = 'Keep the reason under 300 characters.'
+  if (Object.keys(fieldErrors).length > 0) return { status: 'error', message: 'Some attempts need fixing.', fieldErrors, values }
+
+  const { data: changed, error } = await supabase.rpc('save_field_attempts', {
+    p_heat: heatId,
+    p_entry: entryId,
+    p_attempts: attempts,
+    p_result: result,
+    p_reason: values.reason || '',
+  })
+  if (error?.message === 'reason_required') {
+    return {
+      status: 'error',
+      fieldErrors: { reason: 'This heat is official. Say why the attempts change; the approval is then withdrawn until someone approves again.' },
+      values,
+    }
+  }
+  if (error) return { status: 'error', message: NOT_ALLOWED, values }
+  refresh(competitionId)
+  return { status: 'success', message: (changed ?? 0) === 0 ? 'No change.' : 'Saved.', values: { ...values, reason: '' } }
+}
+
+/** Sets the bar heights of a high jump or pole vault heat. */
+export async function saveBarHeights(_prev: FormState, form: FormData): Promise<FormState> {
+  const competitionId = text(form, 'competition_id')
+  const heatId = text(form, 'heat_id')
+  const values = { heights: text(form, 'heights') }
+  if (!UUID.test(competitionId) || !UUID.test(heatId)) return { status: 'error', message: NOT_ALLOWED, values }
+  const read = readHeights(values.heights)
+  if (!read.ok) return { status: 'error', fieldErrors: { heights: read.message }, values }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('heats').update({ bar_heights: read.value }).eq('id', heatId).select('id')
+  if (error || !data?.length) return { status: 'error', message: NOT_ALLOWED, values }
+  refresh(competitionId)
+  return { status: 'success', message: 'Bar heights saved.', values }
 }

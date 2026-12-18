@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { RoundPicker } from '@/components/competitions/round-picker'
 import { HeatBoard, RoundSummary } from '@/components/results/heat-board'
+import { seriesText } from '@/lib/field'
 import { LiveRefresh } from '@/components/ui/live-refresh'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { ROUND_LABEL, advanceRule, roundAdvances } from '@/lib/events'
@@ -46,10 +47,15 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
   if (selected) {
     const kind = selected.def.result_type as ResultKind
     const isJump = selected.def.category === 'jump'
-    const [{ data: rows }, { data: bestRows }] = await Promise.all([
+    const field = (kind === 'distance' || kind === 'height') && selected.def.category !== 'relay'
+    const [{ data: rows }, { data: bestRows }, { data: attempts }] = await Promise.all([
       supabase.rpc('public_round_heats', { p_round: selected.id }),
       supabase.rpc('round_bests', { p_round: selected.id }),
+      field ? supabase.rpc('public_field_attempts', { p_round: selected.id }) : Promise.resolve({ data: [] }),
     ])
+    const byEntry = new Map<string, NonNullable<typeof attempts>>()
+    for (const a of attempts ?? []) byEntry.set(a.entry_id, [...(byEntry.get(a.entry_id) ?? []), a])
+    const series = new Map([...byEntry].map(([id, list]) => [id, seriesText(list)]))
     const heats = buildBoard(rows ?? [], kind, selected.advanceByPlace, selected.advanceByTime, {
       of: new Map((bestRows ?? []).map((b) => [b.entry_id, b])),
       wind: selected.def.wind_measured ? (isJump ? 'athlete' : 'heat') : null,
@@ -93,6 +99,7 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
               athleteWind={selected.def.wind_measured && isJump}
               timeZone={tz}
               relay={relay}
+              series={series}
             />
           ))}
           {summary.length > 0 && (

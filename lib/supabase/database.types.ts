@@ -248,6 +248,39 @@ export type Database = {
           },
         ]
       }
+      field_attempts: {
+        Row: {
+          attempt_no: number | null
+          created_at: string
+          entry_id: string
+          event_round_id: string
+          heat_id: string
+          height: number | null
+          id: string
+          mark: number | null
+          outcome: string
+          wind: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_no?: number | null
+          entry_id: string
+          event_round_id: string
+          heat_id: string
+          height?: number | null
+          mark?: number | null
+          outcome: string
+          wind?: number | null
+        }
+        Update: {
+          attempt_no?: number | null
+          height?: number | null
+          mark?: number | null
+          outcome?: string
+          wind?: number | null
+        }
+        Relationships: []
+      }
       heat_approvals: {
         Row: {
           approved_at: string
@@ -338,6 +371,7 @@ export type Database = {
       }
       heats: {
         Row: {
+          bar_heights: number[] | null
           created_at: string
           event_round_id: string
           id: string
@@ -347,6 +381,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bar_heights?: number[] | null
           created_at?: string
           event_round_id: string
           id?: string
@@ -355,6 +390,7 @@ export type Database = {
           wind?: number | null
         }
         Update: {
+          bar_heights?: number[] | null
           created_at?: string
           event_round_id?: string
           id?: string
@@ -1056,6 +1092,7 @@ export type Database = {
           reason: string | null
           revision_no: number
           status: Database["public"]["Enums"]["result_status"]
+          tiebreak: number[] | null
           wind: number | null
         }
         ComputedFields: never
@@ -1179,6 +1216,7 @@ export type Database = {
           reason: string | null
           revision_no: number | null
           status: Database["public"]["Enums"]["result_status"] | null
+          tiebreak: number[] | null
           wind: number | null
         }
         ComputedFields: never
@@ -1268,6 +1306,19 @@ export type Database = {
           status: Database["public"]["Enums"]["result_status"] | null
           mark: number | null
           wind: number | null
+          tiebreak: number[] | null
+        }[]
+      }
+      public_field_attempts: {
+        Args: { p_round: string }
+        Returns: {
+          heat_id: string
+          entry_id: string
+          attempt_no: number | null
+          height: number | null
+          outcome: string
+          mark: number | null
+          wind: number | null
         }[]
       }
       public_round_progress: {
@@ -1285,6 +1336,10 @@ export type Database = {
       round_bests: {
         Args: { p_round: string }
         Returns: { entry_id: string; pb: number | null; sb: number | null }[]
+      }
+      save_field_attempts: {
+        Args: { p_attempts: Json; p_entry: string; p_heat: string; p_reason: string; p_result: Json | null }
+        Returns: number
       }
       save_heat_results: {
         Args: { p_heat: string; p_reason: string | null; p_results: Json; p_wind: number | null }
@@ -1322,6 +1377,7 @@ export type Database = {
           sex: Database["public"]["Enums"]["event_sex"]
           status: Database["public"]["Enums"]["result_status"]
           team_name: string | null
+          tiebreak: number[] | null
         }[]
       }
       invitation_preview: {

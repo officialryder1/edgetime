@@ -19,12 +19,12 @@ export async function loadRoundResults(supabase: Client, roundId: string) {
   const [{ data: heats }, { data: results }, { data: approvals }] = await Promise.all([
     supabase
       .from('heats')
-      .select('id, number, lanes, wind, heat_assignments(id, position, entry_id)')
+      .select('id, number, lanes, wind, bar_heights, heat_assignments(id, position, entry_id)')
       .eq('event_round_id', roundId)
       .order('number'),
     supabase
       .from('current_results')
-      .select('id, heat_id, entry_id, revision_no, status, mark, wind, note, created_by, created_at')
+      .select('id, heat_id, entry_id, revision_no, status, mark, wind, note, created_by, created_at, tiebreak')
       .eq('event_round_id', roundId),
     supabase
       .from('heat_approvals')
@@ -42,6 +42,7 @@ export async function loadRoundResults(supabase: Client, roundId: string) {
             entryId: r.entry_id,
             status: r.status as ResultStatus,
             mark: r.mark,
+            tiebreak: r.tiebreak,
             revisionNo: r.revision_no,
             wind: r.wind,
             note: r.note,
@@ -63,6 +64,7 @@ export async function loadRoundResults(supabase: Client, roundId: string) {
       number: h.number,
       lanes: h.lanes,
       wind: h.wind,
+      barHeights: h.bar_heights ?? [],
       assigned,
       results: heatResults,
       approval,

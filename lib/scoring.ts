@@ -40,8 +40,8 @@ export type Score = { entryId: string; place: number; points: number }
  * Points per place in one final. Athletes who tie share the points of the places they cover, so a tie for 2nd
  * under 8-7-6 gives each (7 + 6) / 2 = 6.5. Only valid marks score.
  */
-export function scoreFinal(rows: Pick<ScoringRow, 'entry_id' | 'status' | 'mark'>[], kind: ResultKind, table: readonly number[]): Score[] {
-  const places = placeResults(rows.map((r) => ({ entryId: r.entry_id, status: r.status, mark: r.mark })), kind)
+export function scoreFinal(rows: (Pick<ScoringRow, 'entry_id' | 'status' | 'mark'> & { tiebreak?: number[] | null })[], kind: ResultKind, table: readonly number[]): Score[] {
+  const places = placeResults(rows.map((r) => ({ entryId: r.entry_id, status: r.status, mark: r.mark, tiebreak: r.tiebreak })), kind)
   const tied = new Map<number, number>()
   for (const p of places.values()) tied.set(p, (tied.get(p) ?? 0) + 1)
   return [...places].map(([entryId, place]) => {
