@@ -1,7 +1,7 @@
 // The public results board: a round's heats, each as a start list until results arrive, then in finishing order.
 // Built from public.public_round_heats rows (migration 20261219000000_public_results). Pure, so it is unit-tested.
 import { listName } from '@/lib/athletes'
-import { recordFlag, type RecordMark } from '@/lib/records'
+import { roundRecordFlags, type RecordMark } from '@/lib/records'
 import { WIND_LIMIT, bestLabel, placeResults, qualify, type Bests, type ResultKind, type ResultStatus } from '@/lib/results'
 
 export type BoardRow = {
@@ -100,6 +100,11 @@ export function buildBoard(
   const roundComplete = rows.length > 0 && rows.every((r) => r.status !== null)
   const { marks } = qualify(results, kind, byPlace, byTime)
   const windOf = (r: BoardRow) => (bests.wind === 'heat' ? r.heat_wind : bests.wind === 'athlete' ? r.wind : null)
+  const recordOf = roundRecordFlags(
+    rows.filter((r) => r.status === 'ok').map((r) => ({ entryId: r.entry_id, mark: r.mark, wind: windOf(r) })),
+    kind,
+    bests.records ?? [],
+  )
 
   return [...byHeat.values()]
     .map((heat, i) => {
@@ -125,7 +130,7 @@ export function buildBoard(
           pb: b?.pb ?? null,
           sb: b?.sb ?? null,
           best: r.status === 'ok' ? bestLabel(r.mark, b, kind, (windOf(r) ?? 0) > WIND_LIMIT) : null,
-          record: r.status === 'ok' && bests.records?.length ? recordFlag(r.mark, kind, bests.records, windOf(r)) : null,
+          record: recordOf.get(r.entry_id) ?? null,
         }
       })
       // A start list runs in lane or order; results in finishing order, with athletes still to come after the placed ones.

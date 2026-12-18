@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { recordFlag, recordLabel } from '@/lib/records'
+import { recordFlag, recordLabel, roundRecordFlags } from '@/lib/records'
 
 describe('record flags', () => {
   const sprint = [
@@ -26,5 +26,32 @@ describe('record flags', () => {
   it('ignores wind-aided marks', () => {
     expect(recordFlag(10400, 'time', sprint, 2.1)).toBeNull()
     expect(recordFlag(10400, 'time', sprint, 2.0)).toBe('MR')
+  })
+})
+
+describe('round record flags', () => {
+  it('flags only the best performance of the round', () => {
+    const flags = roundRecordFlags(
+      [
+        { entryId: 'a', mark: 10390, wind: 1.1 },
+        { entryId: 'b', mark: 10410, wind: 1.1 },
+        { entryId: 'c', mark: 10470, wind: 1.1 },
+      ],
+      'time',
+      [{ kind: 'MR', mark: 10450 }],
+    )
+    expect([...flags]).toEqual([['a', 'MR']])
+  })
+
+  it('skips a wind-aided winner and looks at the best legal mark', () => {
+    const flags = roundRecordFlags(
+      [
+        { entryId: 'a', mark: 650, wind: 2.5 },
+        { entryId: 'b', mark: 645, wind: 1.0 },
+      ],
+      'distance',
+      [{ kind: 'MR', mark: 640 }],
+    )
+    expect([...flags]).toEqual([['b', 'MR']])
   })
 })
