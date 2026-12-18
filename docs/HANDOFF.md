@@ -1,4 +1,4 @@
-# EdgeTime handoff (last updated 2026-12-17 evening, break)
+# EdgeTime handoff (last updated 2026-12-18, break)
 
 # START HERE (new session)
 
@@ -8,16 +8,30 @@ the owner saying so.
 
 ## 1. State right now
 - Everything is committed, pushed and live on https://edgetime.ng and https://admin.edgetime.ng (last code commit
-  `cd28a60`, then this handoff commit). Nothing uncommitted (check with `git status`).
-- Prod and dev have every migration in `supabase/migrations/`, the last three being
-  `20270101000000_competition_extras`, `20270102000000_bib_ranges` and `20270103000000_copy_competition_setup`
-  (function bodies compared dev vs prod: identical; dev also grants service_role by default, prod does not).
-- `npm run check` passes: 26 test files, 141 tests. DB tests `supabase/tests/001`–`022` pass on dev.
-- Next.js is 16.5.3 (security upgrade 2026-12-17; Hostinger had flagged 16.5.1). **Before every push run both
-  `npm audit` and Hostinger's `hosting_nodejs_list-vulnerabilities` for edgetime.ng** (owner's rule; npm audit missed
-  the Next.js advisories).
-- The local dev server (`edgetime-dev`) may still be running; the browser pane was signed in to dev as the organizer
-  and to admin.rosterathletics.com (owner's account, read-only use).
+  `f296b57`, then this handoff commit). Nothing uncommitted (check with `git status`).
+- Prod and dev have every migration in `supabase/migrations/`, the last three being `20270104000000_field_attempts`,
+  `20270105000000_competition_records` and `20270106000000_check_in` (each fingerprinted dev vs prod: identical; see
+  docs/DATABASE.md).
+- `npm run check` passes: 28 test files, 157 tests. DB tests `supabase/tests/001`–`025` pass on dev (001–020 re-run
+  2026-12-18 after the field-attempts change to results functions).
+- Next.js 16.5.3. **Before every push run both `npm audit` and Hostinger's `hosting_nodejs_list-vulnerabilities`
+  for edgetime.ng** (owner's rule).
+- Live demo meet `010b29fa-…` now has a demo meet record (men's 100m MR 10.45, "Demo Record Holder", 2024) so the MR
+  flag shows on the winner's 10.39. The owner said keep it.
+- The local dev server (`edgetime-dev`) may still be running; the browser pane is signed in to dev as the organizer.
+
+## 1a. Done 2026-12-18
+- Field events attempt by attempt: series boxes (mark + wind in one box, X foul, – pass; best becomes the result) for
+  jumps and throws; bar heights + o/xo/xxo/xxx grid for high jump and pole vault, "out" after three failures in a row.
+  Official tie-breaks (next-best marks; HJ/PV countback) stored as `result_revisions.tiebreak` and used everywhere
+  places are worked out (console, public board, qualification, scoring, print). Series on the public board and print
+  (lowercase o/x: a capital O reads as 0 in Barlow). Not done: HJ jump-offs, attempt order after round 3, editing
+  attempts in an already official heat is untested.
+- Records: Records tab per meet (WR/AR/NR/CR/MR per event, holder, year); results flagged MR/=MR on console, public
+  board (amber) and print; only the round's best legal performance is flagged (a multi-heat round counts as one race:
+  shortcut noted in lib/records.ts). Not done: edit in place, copy with template, update the record from a result.
+- Check-in: per-meet switch (off by default) and a phone-first Check-in tab (managers, referees, results officials);
+  with it on, first rounds are seeded from checked-in entries only. Not done: "scratch everyone not checked in".
 
 ## 1b. Done 2026-12-17 (second half, after the break plan)
 - Roster comparison done (gap list in §4 item 1). Corrections found while building: contact email/phone, start/finish
@@ -63,7 +77,14 @@ the owner saying so.
   cleanup still waits for the owner's decision. Its 100m final (`8c2bb9e3-…`) must keep `starts_at` null (it was set
   temporarily for checks and reset each time).
 
-## 4. Next (owner's plan at the 2026-12-17 break; do not reorder without the owner)
+## 4. Next (as of the 2026-12-18 break; timing and payments still as below)
+- Proposed next and agreed in principle: a small-fixes batch: (1) relay-only runners on the bib list and console
+  Participants list, (2) printed later-round start lists say how athletes qualified (Q/q), (3) coaches can edit a
+  relay team that is waiting for approval.
+- Then (owner to pick): teams separate from clubs; age-group rules; sponsor logo/cover; competition news feed;
+  check-in "scratch no-shows"; records extras; field-event extras; the timing build (needs the weekly usage reset).
+
+## 4b. Earlier plan (2026-12-17 break; items 1 done, field events/records/check-in now done too)
 1. **Roster comparison: DONE 2026-12-17** (read-only, owner signed in at admin.rosterathletics.com). Gap list below;
    suggested order (owner to confirm): quick wins → medium items → timing build.
    - **Quick wins (one batch):** per-meet Registration on/off and Check-in on/off switches; contact email/phone,
