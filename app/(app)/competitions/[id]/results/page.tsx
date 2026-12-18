@@ -17,6 +17,7 @@ import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { ROUND_LABEL, advanceRule } from '@/lib/events'
 import { attemptText, failuresInARow, FINALISTS, MAX_ATTEMPTS, type Attempt } from '@/lib/field'
+import { isRecordKind, recordFlag, type RecordMark } from '@/lib/records'
 import { roundSummary } from '@/lib/results-board'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { STATUS_LABEL, WIND_LIMIT, bestLabel, formatMark, placeResults, statusesFor, windInput, formatWind, type ResultKind } from '@/lib/results'
@@ -129,6 +130,8 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
       .order('revision_no'),
     supabase.rpc('round_bests', { p_round: selected.id }),
   ])
+  const { data: recordRows } = await supabase.from('competition_records').select('kind, mark').eq('competition_event_id', selected.eventId)
+  const records = (recordRows ?? []).filter((x): x is RecordMark => isRecordKind(x.kind))
   const { data: attemptRows } = fieldMode
     ? await supabase.from('field_attempts').select('heat_id, entry_id, attempt_no, height, outcome, mark, wind').eq('event_round_id', selected.id)
     : { data: [] }
@@ -306,6 +309,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                     pb: showBest(bestsOf.get(a.entry_id)?.pb ?? null),
                     sb: bestsOf.get(a.entry_id)?.sb === bestsOf.get(a.entry_id)?.pb ? null : showBest(bestsOf.get(a.entry_id)?.sb ?? null),
                     best: newBest(a.entry_id, r, h.wind),
+                    record: r?.status === 'ok' ? recordFlag(r.mark, kind, records, heatWind ? h.wind : athleteWind ? r.wind : null) : null,
                     scratched: e?.status === 'scratched',
                     saved: r
                       ? {

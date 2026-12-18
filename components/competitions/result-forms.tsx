@@ -8,6 +8,7 @@ import { Flag } from '@/components/ui/flag'
 import { Field, FormMessage } from '@/components/ui/field'
 import { IDLE } from '@/lib/auth/form-state'
 import { MARK_EXAMPLE, STATUS_LABEL, STATUS_MEANING, type ResultKind, type ResultStatus } from '@/lib/results'
+import { recordLabel } from '@/lib/records'
 import { cn } from '@/lib/utils'
 
 const INPUT =
@@ -24,6 +25,8 @@ export type ResultRow = {
   pb: string | null
   sb: string | null
   best: 'PB' | 'SB' | null
+  /** A record broken ("MR") or equalled ("=MR"). */
+  record?: string | null
   scratched: boolean
   /** What is saved now, written so it parses back unchanged. */
   saved: { status: ResultStatus; mark: string; wind: string; note: string } | null
@@ -121,6 +124,11 @@ export function HeatResultsForm({
                   {r.best && (
                     <abbr title={r.best === 'PB' ? 'New personal best' : 'New season best'} className="text-[13px] font-bold text-sprint-deep no-underline">
                       {r.best}
+                    </abbr>
+                  )}
+                  {r.record && (
+                    <abbr title={recordLabel(r.record)} className="text-[13px] font-extrabold text-night no-underline">
+                      {r.record}
                     </abbr>
                   )}
                 </span>

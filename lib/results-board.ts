@@ -1,6 +1,7 @@
 // The public results board: a round's heats, each as a start list until results arrive, then in finishing order.
 // Built from public.public_round_heats rows (migration 20261219000000_public_results). Pure, so it is unit-tested.
 import { listName } from '@/lib/athletes'
+import { recordFlag, type RecordMark } from '@/lib/records'
 import { WIND_LIMIT, bestLabel, placeResults, qualify, type Bests, type ResultKind, type ResultStatus } from '@/lib/results'
 
 export type BoardRow = {
@@ -49,6 +50,8 @@ export type BoardAthlete = {
   mark: number | null
   tiebreak: number[] | null
   wind: number | null
+  /** A record this mark breaks ("MR") or equals ("=MR"), from lib/records.ts. */
+  record?: string | null
   place: number | null
   qualifier: 'Q' | 'q' | null
   /** Bests before this round, and whether this round's mark is a new one. */
@@ -86,7 +89,7 @@ export function buildBoard(
   byPlace: number | null,
   byTime: number | null,
   /** Bests per entry (public.round_bests), and where the wind reading lives for this event, if it is measured. */
-  bests: { of?: Map<string, Bests>; wind?: 'heat' | 'athlete' | null } = {},
+  bests: { of?: Map<string, Bests>; wind?: 'heat' | 'athlete' | null; records?: readonly RecordMark[] } = {},
 ): BoardHeat[] {
   const byHeat = new Map<string, BoardRow[]>()
   for (const r of rows) byHeat.set(r.heat_id, [...(byHeat.get(r.heat_id) ?? []), r])
@@ -122,6 +125,7 @@ export function buildBoard(
           pb: b?.pb ?? null,
           sb: b?.sb ?? null,
           best: r.status === 'ok' ? bestLabel(r.mark, b, kind, (windOf(r) ?? 0) > WIND_LIMIT) : null,
+          record: r.status === 'ok' && bests.records?.length ? recordFlag(r.mark, kind, bests.records, windOf(r)) : null,
         }
       })
       // A start list runs in lane or order; results in finishing order, with athletes still to come after the placed ones.

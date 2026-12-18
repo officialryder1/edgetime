@@ -2,6 +2,7 @@ import { Flag } from '@/components/ui/flag'
 import { formatCompetitionTime } from '@/lib/competitions'
 import type { BoardAthlete, BoardHeat, HeatState, SummaryAthlete } from '@/lib/results-board'
 import { STATUS_LABEL, STATUS_MEANING, formatMark, formatWind, type ResultKind } from '@/lib/results'
+import { recordLabel } from '@/lib/records'
 import { cn } from '@/lib/utils'
 
 const STATE_LABEL: Record<Exclude<HeatState, 'start-list'>, string> = {
@@ -72,6 +73,16 @@ function BestTag({ best, onDark }: { best: 'PB' | 'SB' | null; onDark?: boolean 
       className={cn('block text-[13px] font-bold no-underline', onDark ? 'text-sprint' : 'text-sprint-deep')}
     >
       {best}
+    </abbr>
+  )
+}
+
+/** A record broken or equalled, beside the mark that set it. Amber, the timing colour, so it stands out. */
+function RecordTag({ record, onDark }: { record?: string | null; onDark?: boolean }) {
+  if (!record) return null
+  return (
+    <abbr title={recordLabel(record)} className={cn('block text-[13px] font-extrabold no-underline', onDark ? 'text-amber' : 'text-night')}>
+      {record}
     </abbr>
   )
 }
@@ -228,6 +239,7 @@ function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone, r
                     )}
                   </span>
                   <BestTag best={a.best} onDark />
+                  <RecordTag record={a.record} onDark />
                   {athleteWind && a.wind !== null && <span className="block text-[13px] text-line/55">wind {formatWind(a.wind)}</span>}
                 </td>
               </tr>
@@ -335,6 +347,7 @@ export function RoundSummary({
                     )}
                   </span>
                   <BestTag best={a.best} />
+                  <RecordTag record={a.record} />
                 </td>
               </tr>
             )

@@ -248,6 +248,33 @@ export type Database = {
           },
         ]
       }
+      competition_records: {
+        Row: {
+          competition_event_id: string
+          competition_id: string
+          created_at: string
+          holder: string | null
+          id: string
+          kind: string
+          mark: number
+          year: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          competition_event_id: string
+          competition_id: string
+          holder?: string | null
+          kind: string
+          mark: number
+          year?: number | null
+        }
+        Update: {
+          holder?: string | null
+          mark?: number
+          year?: number | null
+        }
+        Relationships: []
+      }
       field_attempts: {
         Row: {
           attempt_no: number | null

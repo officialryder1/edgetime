@@ -9,6 +9,7 @@ import { ROUND_LABEL } from '@/lib/events'
 import { buildBoard, roundSummary, type BoardAthlete, type BoardRow } from '@/lib/results-board'
 import { loadRoundResults } from '@/lib/round-results'
 import { seriesText } from '@/lib/field'
+import { isRecordKind, type RecordMark } from '@/lib/records'
 import { STATUS_LABEL, formatMark, formatWind, type ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
 
@@ -39,6 +40,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     supabase.rpc('round_bests', { p_round: selected.id }),
   ])
+  const { data: recordRows } = await supabase.from('competition_records').select('kind, mark').eq('competition_event_id', selected.eventId)
 
   const kind = selected.def.result_type as ResultKind
   const road = selected.def.road_race_profile
@@ -95,6 +97,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
   const board = buildBoard(rows, kind, selected.advanceByPlace, selected.advanceByTime, {
     of: bestsOf,
     wind: heatWind ? 'heat' : athleteWind ? 'athlete' : null,
+    records: (recordRows ?? []).filter((x): x is RecordMark => isRecordKind(x.kind)),
   })
   const summary = board.length > 1 ? roundSummary(board, kind) : []
 
@@ -116,6 +119,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
       {markOf(a)}
       {a.qualifier && <span className="ml-2 font-bold">{a.qualifier}</span>}
       {a.best && <span className="ml-2 text-[12px] font-semibold">{a.best}</span>}
+      {a.record && <span className="ml-2 text-[12px] font-extrabold">{a.record}</span>}
     </td>
   )
 
