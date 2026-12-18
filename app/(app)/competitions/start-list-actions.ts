@@ -53,13 +53,22 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
   if (def.uses_lanes && lanes === null) return { status: 'error', fieldErrors: { lanes: `Use a whole number from 1 to ${MAX_LANES}.` }, values }
   const laneDraw: LaneDraw = values.laneDraw === 'ranked' ? 'ranked' : 'lot'
 
-  const { data: entries, error: entriesError } = await supabase
-    .from('entries')
-    .select('id, entry_mark')
-    .eq('competition_event_id', round.competition_event_id)
-    .eq('status', 'entered')
+  const { data: setting } = await supabase.from('competitions').select('check_in').eq('id', competitionId).maybeSingle()
+  const checkInOn = setting?.check_in ?? false
+  let entriesQuery = supabase.from('entries').select('id, entry_mark').eq('competition_event_id', round.competition_event_id).eq('status', 'entered')
+  // With check-in on, only athletes who reported to the call room are seeded (migration 20270106000000_check_in).
+  if (checkInOn) entriesQuery = entriesQuery.not('checked_in_at', 'is', null)
+  const { data: entries, error: entriesError } = await entriesQuery
   if (entriesError) return { status: 'error', message: NOT_ALLOWED, values }
-  if (!entries?.length) return { status: 'error', message: 'Nobody is entered in this event yet.', values }
+  if (!entries?.length) {
+    return {
+      status: 'error',
+      message: checkInOn
+        ? 'Nobody has checked in for this event yet. Check athletes in on the Check-in page, or turn check-in off.'
+        : 'Nobody is entered in this event yet.',
+      values,
+    }
+  }
 
   const plan = seed(
     entries.map((e) => ({ entryId: e.id, mark: e.entry_mark })),

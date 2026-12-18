@@ -10,6 +10,7 @@ const TABS = [
   { key: 'schedule', label: 'Schedule', path: '/schedule' },
   { key: 'entries', label: 'Entries', path: '/entries', staffOnly: true },
   { key: 'participants', label: 'Participants', path: '/participants', staffOnly: true },
+  { key: 'check-in', label: 'Check-in', path: '/check-in', staffOnly: true },
   { key: 'start-lists', label: 'Start lists', path: '/start-lists', staffOnly: true },
   { key: 'results', label: 'Results', path: '/results', staffOnly: true },
   { key: 'records', label: 'Records', path: '/records', staffOnly: true },

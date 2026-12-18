@@ -547,6 +547,7 @@ export type Database = {
           city: string | null
           contact_email: string | null
           contact_phone: string | null
+          check_in: boolean
           hide_scratched: boolean
           sponsor_name: string | null
           sponsor_url: string | null
@@ -579,6 +580,7 @@ export type Database = {
           city?: string | null
           contact_email?: string | null
           contact_phone?: string | null
+          check_in?: boolean
           hide_scratched?: boolean
           sponsor_name?: string | null
           sponsor_url?: string | null
@@ -610,6 +612,7 @@ export type Database = {
           city?: string | null
           contact_email?: string | null
           contact_phone?: string | null
+          check_in?: boolean
           hide_scratched?: boolean
           sponsor_name?: string | null
           sponsor_url?: string | null
@@ -659,6 +662,8 @@ export type Database = {
           competition_id: string
           created_at: string
           created_by: string | null
+          checked_in_at: string | null
+          checked_in_by: string | null
           entry_mark: string | null
           id: string
           status: Database["public"]["Enums"]["entry_status"]
@@ -672,6 +677,8 @@ export type Database = {
           competition_id: string
           created_at?: string
           created_by?: string | null
+          checked_in_at?: string | null
+          checked_in_by?: string | null
           entry_mark?: string | null
           id?: string
           status?: Database["public"]["Enums"]["entry_status"]
@@ -684,6 +691,8 @@ export type Database = {
           competition_id?: string
           created_at?: string
           created_by?: string | null
+          checked_in_at?: string | null
+          checked_in_by?: string | null
           entry_mark?: string | null
           id?: string
           status?: Database["public"]["Enums"]["entry_status"]
@@ -1363,6 +1372,10 @@ export type Database = {
       round_bests: {
         Args: { p_round: string }
         Returns: { entry_id: string; pb: number | null; sb: number | null }[]
+      }
+      set_check_in: {
+        Args: { p_entry: string; p_in: boolean }
+        Returns: boolean
       }
       save_field_attempts: {
         Args: { p_attempts: Json; p_entry: string; p_heat: string; p_reason: string; p_result: Json | null }
