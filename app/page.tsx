@@ -30,7 +30,7 @@ const RESULTS = [
 const STEPS = [
   { title: 'Open entries', text: 'Publish your meet with events, age groups and a deadline. Athletes, clubs and schools enter online instead of on paper.' },
   { title: 'Publish start lists', text: 'Heats and lanes are seeded from entry marks. Adjust anything, then share the schedule and start lists in one step.' },
-  { title: 'Capture results', text: 'Times arrive from the timing system at the finish line, or officials enter times and marks from a phone.' },
+  { title: 'Capture results', text: 'Officials enter times and marks from a phone as each race finishes. Times straight from the timing system are coming next.' },
   { title: 'Review, then publish', text: 'Officials check each heat before it becomes official. Fans see provisional results straight away, clearly marked.' },
 ]
 
@@ -68,13 +68,13 @@ const ROADMAP: { stage: string; icon: LucideIcon; items: string[] }[] = [
       'Start lists and seeding, results with two-person approval',
       'Jumps and throws attempt by attempt, records and team scoring',
       'Live public results, provisional until approved',
-      'Timing files in and out (FinishLynx, TimeTronics), printing and CSV',
+      'Start lists and results to print or download as CSV',
     ],
   },
   {
     stage: 'Being built',
     icon: Clock,
-    items: ['Results straight from the timing system, with no files to move'],
+    items: ['Results straight from the camera timing system at the finish line'],
   },
   {
     stage: 'After that',
@@ -86,7 +86,7 @@ const ROADMAP: { stage: string; icon: LucideIcon; items: string[] }[] = [
 const QUESTIONS = [
   {
     q: 'Do we need timing equipment to use EdgeTime?',
-    a: 'No. Officials can enter times and marks from a phone. If your venue has a camera timing system (FinishLynx or TimeTronics), EdgeTime sends it the start lists and reads back its results files, so nobody types the times again. The same review steps apply either way.',
+    a: 'No. Officials can enter times and marks from a phone. If your venue has a camera timing system, EdgeTime is being built to take results from it directly, and the same review steps apply either way.',
   },
   {
     q: 'Who can register an organization?',

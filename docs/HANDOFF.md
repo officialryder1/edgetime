@@ -35,7 +35,8 @@ the owner saying so.
 
 ## 1a2. Done 2026-12-18 (after the break): UX clarity pass
 - Console section headers with plain help and Next links, "Get the meet ready" steps on the overview, entry-mark
-  explainer, public "What do the letters mean?" key, homepage roadmap/FAQ brought up to date, fans line in the hero,
+  explainer, public "What do the letters mean?" key, homepage roadmap brought up to date (owner: timing is not finished, so
+  the homepage must not present it as built), fans line in the hero,
   filters on the console competitions list only from five meets. TODO.md entry 57, docs/DESIGN.md "Plain-language pass".
 - Not changed (claims to confirm with the owner): homepage FAQ "What happens if the internet drops at the venue?" says
   results are held and sent once the connection returns; check that offline capture really exists before a client sees it.
