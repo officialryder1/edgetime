@@ -1,4 +1,5 @@
-// Competition banners: image files in the public Storage bucket competition-banners, one folder per competition.
+// Competition banners and sponsor logos: image files in the public Storage bucket competition-banners, one folder per
+// competition.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { publicEnv } from '@/lib/env'
 import type { Database } from '@/lib/supabase/database.types'
@@ -32,18 +33,22 @@ export function checkBanner(bytes: Uint8Array): { ok: true; ext: string; type: s
   return { ok: false, error: 'type' }
 }
 
-/** Uploads a checked banner and points the competition at it; the old file is removed. Returns why it failed, or null. */
+/**
+ * Uploads a checked image and points the competition at it (its banner, or its sponsor's logo); the old file is
+ * removed. Returns why it failed, or null.
+ */
 export async function storeBanner(
   supabase: SupabaseClient<Database>,
   competitionId: string,
   bytes: Uint8Array,
   kind: { ext: string; type: string },
   oldPath: string | null,
+  column: 'banner_path' | 'sponsor_logo_path' = 'banner_path',
 ): Promise<'upload' | 'denied' | null> {
   const path = `${competitionId}/${crypto.randomUUID()}.${kind.ext}`
   const { error } = await supabase.storage.from(BANNER_BUCKET).upload(path, bytes, { contentType: kind.type, cacheControl: '31536000' })
   if (error) return 'upload'
-  const { data: saved } = await supabase.from('competitions').update({ banner_path: path }).eq('id', competitionId).select('id')
+  const { data: saved } = await supabase.from('competitions').update(column === 'banner_path' ? { banner_path: path } : { sponsor_logo_path: path }).eq('id', competitionId).select('id')
   if (!saved?.length) {
     await supabase.storage.from(BANNER_BUCKET).remove([path])
     return 'denied'

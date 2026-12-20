@@ -14,6 +14,7 @@ import {
   LayoutList,
   ListChecks,
   LogOut,
+  Megaphone,
   Medal,
   Rows3,
   ScrollText,
@@ -43,6 +44,7 @@ const SECTION_ICON: Record<string, LucideIcon> = {
   '/results': Trophy,
   '/records': Flame,
   '/scoring': Medal,
+  '/news': Megaphone,
   '/timing': Timer,
   '/access': KeyRound,
 }

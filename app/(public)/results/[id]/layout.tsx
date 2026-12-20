@@ -14,6 +14,8 @@ export default async function PublicCompetitionLayout({ params, children }: Layo
   const loaded = await loadPublicCompetition((await params).id)
   if (!loaded) notFound()
   const c = loaded.competition
+  // The News tab shows once the organizers have posted something.
+  const { count: posts } = await loaded.supabase.from('competition_posts').select('id', { count: 'exact', head: true }).eq('competition_id', c.id)
   const tz = c.timezone
   const days = formatCompetitionDay(c.starts_at, tz)
   const lastDay = formatCompetitionDay(c.ends_at, tz)
@@ -56,10 +58,13 @@ export default async function PublicCompetitionLayout({ params, children }: Layo
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line/15 px-5 py-4 sm:px-8">
-          <p className="text-[15px] text-line/75">
-            Organized by {c.organizations?.name ?? 'an EdgeTime organization'}
-            {c.status === 'cancelled' && <span className="ml-3 font-bold text-amber">This competition was cancelled.</span>}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <p className="text-[15px] text-line/75">
+              Organized by {c.organizations?.name ?? 'an EdgeTime organization'}
+              {c.status === 'cancelled' && <span className="ml-3 font-bold text-amber">This competition was cancelled.</span>}
+            </p>
+            {(c.sponsor_name || c.sponsor_logo_path) && <Sponsor c={c} />}
+          </div>
           {open && (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <p className="text-[15px] text-line/75">
@@ -72,8 +77,33 @@ export default async function PublicCompetitionLayout({ params, children }: Layo
           )}
         </div>
       </header>
-      <PublicTabs id={c.id} scoring={c.scoring_points.length > 0} />
+      <PublicTabs id={c.id} scoring={c.scoring_points.length > 0} news={(posts ?? 0) > 0} />
       {children}
     </main>
+  )
+}
+
+/** "Sponsored by" and the sponsor's logo on a white tile (logos are made for light backgrounds), linked to their site. */
+function Sponsor({ c }: { c: { sponsor_name: string | null; sponsor_url: string | null; sponsor_logo_path: string | null } }) {
+  const name = c.sponsor_name ?? 'our sponsor'
+  const mark = c.sponsor_logo_path ? (
+    <span className="relative block h-9 w-24 overflow-hidden rounded bg-white">
+      <Image src={bannerUrl(c.sponsor_logo_path)} alt={c.sponsor_name ? `${c.sponsor_name} logo` : 'Sponsor logo'} fill sizes="96px" className="object-contain p-1" />
+    </span>
+  ) : (
+    <span className="font-semibold text-line">{name}</span>
+  )
+  return (
+    <p className="flex items-center gap-2.5 text-[15px] text-line/75">
+      Sponsored by
+      {c.sponsor_url ? (
+        <a href={c.sponsor_url} target="_blank" rel="noopener noreferrer sponsored" className="rounded focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
+          {mark}
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      ) : (
+        mark
+      )}
+    </p>
   )
 }

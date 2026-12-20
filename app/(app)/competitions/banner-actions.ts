@@ -40,3 +40,36 @@ export async function removeBanner(form: FormData) {
   revalidatePath('/', 'layout')
   redirect(`/competitions/${id}/edit?banner=removed`)
 }
+
+/** Puts the sponsor's logo on a competition, with the same checks and storage as the banner. */
+export async function uploadSponsorLogo(form: FormData) {
+  const id = text(form, 'competition_id')
+  if (!UUID.test(id)) redirect('/competitions')
+  const back = `/competitions/${id}/edit`
+  const file = form.get('logo')
+  const bytes = file instanceof File ? new Uint8Array(await file.arrayBuffer()) : new Uint8Array()
+  const checked = checkBanner(bytes)
+  if (!checked.ok) redirect(`${back}?logo=${checked.error}#sponsor-logo`)
+
+  const supabase = await createClient()
+  const { data: c } = await supabase.from('competitions').select('sponsor_logo_path').eq('id', id).maybeSingle()
+  if (!c) redirect('/competitions')
+  const failed = await storeBanner(supabase, id, bytes, checked, c.sponsor_logo_path, 'sponsor_logo_path')
+  if (failed) redirect(`${back}?logo=${failed}#sponsor-logo`)
+
+  revalidatePath('/', 'layout')
+  redirect(`${back}?logo=saved#sponsor-logo`)
+}
+
+export async function removeSponsorLogo(form: FormData) {
+  const id = text(form, 'competition_id')
+  if (!UUID.test(id)) redirect('/competitions')
+  const supabase = await createClient()
+  const { data: c } = await supabase.from('competitions').select('sponsor_logo_path').eq('id', id).maybeSingle()
+  if (c?.sponsor_logo_path) {
+    const { data: saved } = await supabase.from('competitions').update({ sponsor_logo_path: null }).eq('id', id).select('id')
+    if (saved?.length) await supabase.storage.from(BANNER_BUCKET).remove([c.sponsor_logo_path])
+  }
+  revalidatePath('/', 'layout')
+  redirect(`/competitions/${id}/edit?logo=removed#sponsor-logo`)
+}

@@ -92,8 +92,10 @@ the owner saying so.
 - Small-fixes batch DONE 2026-12-20 (TODO.md entry 60): relay-only runners on the bib list, bib CSV and console
   Participants list; printed later-round start lists show each athlete's mark in the round before with Q/q; coaches
   change a waiting relay team ("Change team" on the Register page, `edit_relay_team()`).
-- Then (owner to pick): teams separate from clubs; age-group rules; sponsor logo/cover; competition news feed;
-  records extras; field-event extras; the timing build (needs the weekly usage reset).
+- Meet page extras DONE 2026-12-20 (TODO.md entry 62): sponsor logo (Edit page, shown in the public header and About)
+  and a news feed (console News tab, public News tab once something is posted). Migration
+  `20270109000000_meet_page_extras` on dev; prod waits for the owner's yes.
+- Then (owner to pick): teams separate from clubs; age-group rules; records extras; field-event extras; the timing build (needs the weekly usage reset).
 
 ## 4b. Earlier plan (2026-12-17 break; items 1 done, field events/records/check-in now done too)
 1. **Roster comparison: DONE 2026-12-17** (read-only, owner signed in at admin.rosterathletics.com). Gap list below;

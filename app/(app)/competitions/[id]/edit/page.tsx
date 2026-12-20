@@ -11,7 +11,7 @@ import { BANNER_ERRORS, bannerUrl } from '@/lib/banners'
 import { timeZoneOptions, utcToLocal } from '@/lib/competitions'
 import { countryOptions } from '@/lib/orgs'
 import { updateCompetition } from '../../actions'
-import { removeBanner, uploadBanner } from '../../banner-actions'
+import { removeBanner, removeSponsorLogo, uploadBanner, uploadSponsorLogo } from '../../banner-actions'
 
 export const metadata: Metadata = { title: 'Edit competition — EdgeTime' }
 
@@ -26,7 +26,7 @@ export default async function EditCompetitionPage({ params, searchParams }: Page
     supabase
       .from('competitions')
       .select(
-        'id, name, profile, level, starts_at, ends_at, entries_close_at, timezone, venue_name, city, region, country_code, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, hide_scratched, organization_id, banner_path',
+        'id, name, profile, level, starts_at, ends_at, entries_close_at, timezone, venue_name, city, region, country_code, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, sponsor_logo_path, hide_scratched, organization_id, banner_path',
       )
       .eq('id', id)
       .maybeSingle(),
@@ -54,6 +54,17 @@ export default async function EditCompetitionPage({ params, searchParams }: Page
           ? { tone: 'success' as const, text: 'Banner removed.' }
           : query.banner in BANNER_ERRORS
             ? { tone: 'error' as const, text: BANNER_ERRORS[query.banner as keyof typeof BANNER_ERRORS] }
+            : null
+
+  const logoNotice =
+    typeof query.logo !== 'string'
+      ? null
+      : query.logo === 'saved'
+        ? { tone: 'success' as const, text: 'Sponsor logo saved. It shows on the competition page, beside the sponsor’s name.' }
+        : query.logo === 'removed'
+          ? { tone: 'success' as const, text: 'Sponsor logo removed.' }
+          : query.logo in BANNER_ERRORS
+            ? { tone: 'error' as const, text: BANNER_ERRORS[query.logo as keyof typeof BANNER_ERRORS].replace('banner', 'sponsor logo') }
             : null
 
   return (
@@ -126,6 +137,64 @@ export default async function EditCompetitionPage({ params, searchParams }: Page
               </Button>
             </form>
           )}
+        </section>
+      )}
+
+      {canManage && (
+        <section id="sponsor-logo" aria-labelledby="sponsor-logo-title" className="mt-12 scroll-mt-8">
+          <h2 id="sponsor-logo-title" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
+            Sponsor logo
+          </h2>
+          <p className="mt-3 max-w-[65ch] text-[15px] text-muted-foreground">
+            The logo of the company or person who supports your meet. It shows at the top of the competition page and on its
+            About tab{c.sponsor_name ? `, next to ${c.sponsor_name}` : ''}. Type the sponsor’s name and website in the form below.
+          </p>
+          {logoNotice && (
+            <div className="mt-4">
+              <FormMessage tone={logoNotice.tone}>{logoNotice.text}</FormMessage>
+            </div>
+          )}
+          <div className="mt-5 grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-start">
+            <div className="relative grid aspect-[3/2] place-items-center overflow-hidden rounded-lg border border-border bg-white">
+              {c.sponsor_logo_path ? (
+                <Image src={bannerUrl(c.sponsor_logo_path)} alt={c.sponsor_name ? `${c.sponsor_name} logo` : 'Sponsor logo'} fill sizes="192px" className="object-contain p-4" />
+              ) : (
+                <p className="px-4 text-center text-sm text-muted-foreground">No logo yet</p>
+              )}
+            </div>
+            <div>
+              <form action={uploadSponsorLogo} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                <input type="hidden" name="competition_id" value={c.id} />
+                <div className="grid gap-1.5">
+                  <label htmlFor="logo-file" className="text-[15px] font-semibold text-night">
+                    {c.sponsor_logo_path ? 'Replace the logo' : 'Upload a logo'}
+                  </label>
+                  <input
+                    id="logo-file"
+                    name="logo"
+                    type="file"
+                    required
+                    accept="image/jpeg,image/png,image/webp"
+                    aria-describedby="logo-hint"
+                    className="block w-full text-[15px] text-night file:mr-3 file:h-10 file:rounded-md file:border file:border-input file:bg-line file:px-3 file:font-semibold file:text-night hover:file:border-sprint-deep"
+                  />
+                  <p id="logo-hint" className="text-sm text-muted-foreground">
+                    JPEG, PNG or WebP, at most 2 MB. A PNG with a see-through background looks best; it is shown whole on a white
+                    background, never cropped.
+                  </p>
+                </div>
+                <Button type="submit">Upload</Button>
+              </form>
+              {c.sponsor_logo_path && (
+                <form action={removeSponsorLogo} className="mt-2">
+                  <input type="hidden" name="competition_id" value={c.id} />
+                  <Button type="submit" size="sm" variant="ghost" className="text-muted-foreground">
+                    Remove the logo
+                  </Button>
+                </form>
+              )}
+            </div>
+          </div>
         </section>
       )}
 

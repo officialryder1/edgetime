@@ -540,6 +540,52 @@ export type Database = {
           },
         ]
       }
+      competition_posts: {
+        Row: {
+          body: string
+          competition_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          competition_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          competition_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competition_posts_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "competition_posts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       competitions: {
         Row: {
           about: string | null
@@ -550,6 +596,7 @@ export type Database = {
           check_in: boolean
           hide_scratched: boolean
           sponsor_name: string | null
+          sponsor_logo_path: string | null
           sponsor_url: string | null
           stream_url: string | null
           country_code: string
@@ -583,6 +630,7 @@ export type Database = {
           check_in?: boolean
           hide_scratched?: boolean
           sponsor_name?: string | null
+          sponsor_logo_path?: string | null
           sponsor_url?: string | null
           stream_url?: string | null
           country_code?: string
@@ -615,6 +663,7 @@ export type Database = {
           check_in?: boolean
           hide_scratched?: boolean
           sponsor_name?: string | null
+          sponsor_logo_path?: string | null
           sponsor_url?: string | null
           stream_url?: string | null
           country_code?: string

@@ -83,6 +83,13 @@ const TABS = [
     help: 'Points for the top places, added up per club, so the meet can crown its best team. Choose how many points each place earns.',
   },
   {
+    key: 'news',
+    label: 'News',
+    path: '/news',
+    staffOnly: true,
+    help: 'Short messages for everyone following the meet, such as a changed start time, the weather or where to collect bibs. They show on the News tab of the competition page, newest first.',
+  },
+  {
     key: 'timing',
     label: 'Timing',
     path: '/timing',

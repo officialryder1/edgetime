@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import Image from 'next/image'
 import type { ReactNode } from 'react'
+import { bannerUrl } from '@/lib/banners'
 import { formatCompetitionDay, formatCompetitionTime, zoneName } from '@/lib/competitions'
 import { countryName } from '@/lib/orgs'
 import { loadPublicCompetition, registrationWindow } from '../competition'
@@ -61,9 +63,14 @@ export default async function PublicAboutPage({ params }: PageProps<'/results/[i
               </a>
             </Item>
           )}
-          {c.sponsor_name && (
+          {(c.sponsor_name || c.sponsor_logo_path) && (
             <Item label="Sponsor">
-              {c.sponsor_url ? (
+              {c.sponsor_logo_path && (
+                <span className="relative mb-2 block h-16 w-40 overflow-hidden rounded-md border border-border bg-white">
+                  <Image src={bannerUrl(c.sponsor_logo_path)} alt={`${c.sponsor_name ?? 'Sponsor'} logo`} fill sizes="160px" className="object-contain p-2" />
+                </span>
+              )}
+              {!c.sponsor_name ? null : c.sponsor_url ? (
                 <a href={c.sponsor_url} target="_blank" rel="noopener noreferrer sponsored" className={LINK}>
                   {c.sponsor_name}
                 </a>

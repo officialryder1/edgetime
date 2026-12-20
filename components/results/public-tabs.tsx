@@ -11,11 +11,12 @@ const TABS = [
   { label: 'Schedule', path: '/schedule' },
   { label: 'Events', path: '/events' },
   { label: 'Participants', path: '/participants' },
+  { label: 'News', path: '/news', news: true },
   { label: 'About', path: '/about' },
 ] as const
 
 /** A competition's public sections, marked like the console's tabs: a sprint-blue bar under the current one. Scrolls sideways on phones. */
-export function PublicTabs({ id, scoring }: { id: string; scoring: boolean }) {
+export function PublicTabs({ id, scoring, news }: { id: string; scoring: boolean; news: boolean }) {
   const pathname = usePathname()
   const base = `/results/${id}`
   const row = useRef<HTMLUListElement>(null)
@@ -25,7 +26,7 @@ export function PublicTabs({ id, scoring }: { id: string; scoring: boolean }) {
   return (
     <nav aria-label="Competition sections" className="mt-6 border-b border-border">
       <ul ref={row} className="-mb-px flex gap-x-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {TABS.filter((tab) => scoring || !('scoring' in tab)).map((tab) => {
+        {TABS.filter((tab) => (scoring || !('scoring' in tab)) && (news || !('news' in tab))).map((tab) => {
           const href = base + tab.path
           const active = pathname === href
           return (
