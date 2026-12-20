@@ -22,7 +22,7 @@ export default async function PublicNewsPage({ params }: PageProps<'/results/[id
   return (
     <section aria-labelledby="news" className="mt-8 max-w-3xl">
       <h2 id="news" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic text-night">
-        From the organizers
+        Latest news
       </h2>
       {!posts?.length ? (
         <p className="mt-4 text-[17px] text-muted-foreground">No news yet.</p>
