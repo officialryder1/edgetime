@@ -10,8 +10,8 @@ import { Select } from '@/components/ui/select'
 import { bannerUrl } from '@/lib/banners'
 import { eligibility, RELAY_LEGS, TEAM_NAME_MAX } from '@/lib/athletes'
 import { requireViewer } from '@/lib/auth/session'
-import { formatCompetitionDay, formatCompetitionTime, utcToLocal, zoneName } from '@/lib/competitions'
-import { bornIn, categoryOrder, eventFor } from '@/lib/events'
+import { formatCompetitionDay, formatCompetitionTime, zoneName } from '@/lib/competitions'
+import { ageDate, ageDayLabel, ageOn, bornIn, categoryOrder, eventFor } from '@/lib/events'
 import { refusalMessage } from '@/lib/registration'
 import { cn } from '@/lib/utils'
 import { changeTeam, requestEntries, requestTeam, withdrawRequest } from './actions'
@@ -46,7 +46,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
   const [{ data: c }, { data: me }, { data: eventRows }, { data: requests }, { data: mine }, { data: teamRequests }] = await Promise.all([
     supabase
       .from('competitions')
-      .select('id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, banner_path, organizations(name)')
+      .select('id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, banner_path, age_counted, age_date, organizations(name)')
       .eq('id', id)
       .maybeSingle(),
     supabase.from('athlete_profiles').select('first_name, last_name, sex, date_of_birth, country_code').eq('user_id', user.id).maybeSingle(),
@@ -71,7 +71,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
   const own = !forId
 
   const tz = c.timezone
-  const year = Number(utcToLocal(c.starts_at, tz).date.slice(0, 4))
+  const ageOnDate = ageDate(c)
   const closesAt = c.entries_close_at ?? c.starts_at
   const open = c.status === 'published' && new Date() < new Date(closesAt)
   const requestOf = new Map((requests ?? []).map((r) => [r.competition_event_id, r]))
@@ -90,7 +90,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
             minAge: e.age_groups?.min_age ?? null,
             maxAge: e.age_groups?.max_age ?? null,
           },
-          year,
+          ageOnDate,
         ).ok,
     )
     .sort(
@@ -113,7 +113,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
           eligibility(
             { sex: a.sex, dateOfBirth: a.date_of_birth },
             { sex: e.sex, isRelay: false, hasAgeGroup: Boolean(e.age_group_id), minAge: e.age_groups?.min_age ?? null, maxAge: e.age_groups?.max_age ?? null },
-            year,
+            ageOnDate,
           ).ok,
       )
       const women = fits.filter((a) => a.sex === 'female').length
@@ -201,7 +201,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
           <span className="font-semibold">
             {chosen.first_name} {chosen.last_name}
           </span>
-          , {chosen.sex === 'female' ? 'women’s' : 'men’s'} events, {year - Number(chosen.date_of_birth.slice(0, 4))} on 31 December {year}.
+          , {chosen.sex === 'female' ? 'women’s' : 'men’s'} events, {ageOn(chosen.date_of_birth, ageOnDate)} on {ageDayLabel(ageOnDate)}.
         </p>
         <p className="mt-1 max-w-[65ch] text-[15px] text-muted-foreground">
           {own
@@ -232,7 +232,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                     <span className="block font-semibold text-night">{e.def.name}</span>
                     <span className="block text-[15px] text-muted-foreground">
                       {eventFor(e.sex, e.age_groups?.name ?? null)}
-                      {e.age_groups && `, ${bornIn(e.age_groups.min_age, e.age_groups.max_age, year).toLowerCase()}`}
+                      {e.age_groups && `, ${bornIn(e.age_groups.min_age, e.age_groups.max_age, ageOnDate).toLowerCase()}`}
                     </span>
                   </span>
                 )
@@ -302,7 +302,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                 <span className="block font-semibold text-night">{e.def.name}</span>
                 <span className="block text-[15px] text-muted-foreground">
                   {eventFor(e.sex, e.age_groups?.name ?? null)}
-                  {e.age_groups && `, ${bornIn(e.age_groups.min_age, e.age_groups.max_age, year).toLowerCase()}`}
+                  {e.age_groups && `, ${bornIn(e.age_groups.min_age, e.age_groups.max_age, ageOnDate).toLowerCase()}`}
                 </span>
                 {e.teams.length > 0 && (
                   <ul className="mt-3 grid gap-2">

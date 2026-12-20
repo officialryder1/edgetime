@@ -15,6 +15,7 @@ import {
   SPONSOR_NAME_MAX,
   VENUE_MAX,
 } from '@/lib/competitions'
+import { AGE_RULES } from '@/lib/events'
 import { NIGERIAN_STATES, REGION_MAX } from '@/lib/orgs'
 
 type Props = {
@@ -54,6 +55,7 @@ function Fields({
   const errors = state.fieldErrors ?? {}
   const [country, setCountry] = useState(values.country || 'NG')
   const [profileChosen, setProfileChosen] = useState(false)
+  const [ageCounted, setAgeCounted] = useState(values.ageCounted || 'year_end')
   const profileError = profileChosen ? undefined : errors.profile
 
   return (
@@ -242,6 +244,41 @@ function Fields({
             </div>
           )}
         </Section>
+
+      <Section title="Age groups" description="Which day an athlete’s age is worked out on, for events with an age group such as U18. EdgeTime then only lets athletes who fit enter.">
+        <fieldset className="grid gap-3" aria-describedby={errors.ageCounted ? 'ageCounted-error' : undefined}>
+          <legend className="text-[15px] font-semibold text-night">Count each athlete’s age on</legend>
+          {AGE_RULES.map((r) => (
+            <label
+              key={r.value}
+              className="flex cursor-pointer items-start gap-3 rounded-md border border-border py-3 pl-4 pr-3 transition-colors hover:bg-ice/60 has-[:checked]:border-sprint-deep has-[:checked]:bg-ice"
+            >
+              <input
+                type="radio"
+                name="ageCounted"
+                value={r.value}
+                checked={ageCounted === r.value}
+                onChange={() => setAgeCounted(r.value)}
+                className="mt-1 size-5 shrink-0 accent-sprint-deep"
+              />
+              <span className="grid gap-0.5">
+                <span className="text-[15px] font-semibold text-night">{r.label}</span>
+                <span className="text-sm text-muted-foreground">{r.hint}</span>
+              </span>
+            </label>
+          ))}
+          {errors.ageCounted && (
+            <p id="ageCounted-error" className="text-sm font-medium text-destructive">
+              {errors.ageCounted}
+            </p>
+          )}
+        </fieldset>
+        {ageCounted === 'date' && (
+          <div className="sm:max-w-[16rem]">
+            <Field name="ageDate" type="date" label="Your date" required defaultValue={values.ageDate} error={errors.ageDate} />
+          </div>
+        )}
+      </Section>
 
       <Section title="On the public page" description="Extras spectators see on the competition’s page.">
         <Field

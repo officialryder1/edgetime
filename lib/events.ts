@@ -62,7 +62,7 @@ export function roundAdvances(k: RoundKind): boolean {
   return k !== 'final' && k !== 'final_b'
 }
 
-/** Age is counted on 31 December of the competition year, as World Athletics does. */
+/** Common age groups. Ages count on the meet's age date (31 December by default, as World Athletics does). */
 export const AGE_GROUP_PRESETS: { name: string; minAge: number | null; maxAge: number | null }[] = [
   { name: 'U14', minAge: null, maxAge: 13 },
   { name: 'U16', minAge: null, maxAge: 15 },
@@ -73,20 +73,70 @@ export const AGE_GROUP_PRESETS: { name: string; minAge: number | null; maxAge: n
   { name: 'Masters 35+', minAge: 35, maxAge: null },
 ]
 
-/** "Under 20 (19 or younger on 31 Dec)", "35 and older", "All ages". */
-export function describeAgeRange(minAge: number | null, maxAge: number | null): string {
-  if (minAge === null && maxAge === null) return 'All ages'
-  if (minAge === null) return `${maxAge} or younger on 31 December`
-  if (maxAge === null) return `${minAge} or older on 31 December`
-  return `${minAge} to ${maxAge} on 31 December`
+/** How a meet counts ages (competitions.age_counted). */
+export type AgeRule = 'year_end' | 'first_day' | 'date'
+export const AGE_RULES: { value: AgeRule; label: string; hint: string }[] = [
+  { value: 'year_end', label: '31 December of the meet’s year', hint: 'World Athletics rule. An athlete born in 2009 counts as 18 all year in 2027.' },
+  { value: 'first_day', label: 'The meet’s first day', hint: 'Their real age on the day the meet starts. Often used by schools.' },
+  { value: 'date', label: 'A date you choose', hint: 'A cut-off date, for example one set by your league or school board.' },
+]
+
+/** The date a meet counts ages on (YYYY-MM-DD). Mirrors private.age_date. */
+export function ageDate(c: { age_counted: string; age_date: string | null; starts_at: string; timezone: string }): string {
+  const firstDay = new Intl.DateTimeFormat('en-CA', { timeZone: c.timezone }).format(new Date(c.starts_at))
+  if (c.age_counted === 'first_day') return firstDay
+  if (c.age_counted === 'date' && c.age_date) return c.age_date
+  return `${firstDay.slice(0, 4)}-12-31`
 }
 
-/** "Born 2007 or later": the birth years an age group admits in a competition year (age on 31 December). */
-export function bornIn(minAge: number | null, maxAge: number | null, year: number): string {
+/** Whole years completed on `on` (both YYYY-MM-DD), like Postgres age(). On 31 December: year minus birth year. */
+export function ageOn(dateOfBirth: string, on: string): number {
+  const [by, bm, bd] = dateOfBirth.split('-').map(Number)
+  const [y, m, d] = on.split('-').map(Number)
+  return y! - by! - (m! < bm! || (m === bm && d! < bd!) ? 1 : 0)
+}
+
+/** "31 December 2027". */
+export function ageDayLabel(on: string): string {
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${on}T00:00:00Z`))
+}
+
+/** "19 or younger", "35 or older", "All ages": an age group's range, without the date it is counted on. */
+export function describeAgeRange(minAge: number | null, maxAge: number | null): string {
+  if (minAge === null && maxAge === null) return 'All ages'
+  if (minAge === null) return `${maxAge} or younger`
+  if (maxAge === null) return `${minAge} or older`
+  return `${minAge} to ${maxAge}`
+}
+
+function yearsBefore(on: string, years: number, plusDays = 0): string {
+  const t = new Date(`${on}T00:00:00Z`)
+  t.setUTCFullYear(t.getUTCFullYear() - years)
+  t.setUTCDate(t.getUTCDate() + plusDays)
+  return t.toISOString().slice(0, 10)
+}
+
+const shortDay = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`))
+
+/**
+ * "Born 2007 or later": who an age group admits when ages count on `on` (YYYY-MM-DD). On 31 December that is whole
+ * birth years; on any other date it is a birth-date range, e.g. "Born 7 Mar 2009 or later".
+ */
+export function bornIn(minAge: number | null, maxAge: number | null, on: string): string {
   if (minAge === null && maxAge === null) return 'Any age'
-  if (minAge === null) return `Born ${year - maxAge!} or later`
-  if (maxAge === null) return `Born ${year - minAge} or earlier`
-  return `Born ${year - maxAge} to ${year - minAge}`
+  if (on.endsWith('-12-31')) {
+    const year = Number(on.slice(0, 4))
+    if (minAge === null) return `Born ${year - maxAge!} or later`
+    if (maxAge === null) return `Born ${year - minAge} or earlier`
+    return `Born ${year - maxAge} to ${year - minAge}`
+  }
+  // At most maxAge on `on`: born after the day maxAge + 1 years before it. At least minAge: born on or before minAge years before.
+  const from = maxAge === null ? null : shortDay(yearsBefore(on, maxAge + 1, 1))
+  const to = minAge === null ? null : shortDay(yearsBefore(on, minAge))
+  if (!to) return `Born ${from} or later`
+  if (!from) return `Born ${to} or earlier`
+  return `Born ${from} to ${to}`
 }
 
 /** "Women, U20" or "Men, all ages": who an event is for. */

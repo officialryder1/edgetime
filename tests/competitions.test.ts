@@ -30,6 +30,8 @@ const base: CompetitionInput = {
   sponsorName: '',
   sponsorUrl: '',
   hideScratched: '',
+  ageCounted: '',
+  ageDate: '',
 }
 
 describe('public page extras', () => {
@@ -44,6 +46,18 @@ describe('public page extras', () => {
       expect(r.ok).toBe(false)
       if (!r.ok) expect(Object.keys(r.fieldErrors).sort()).toEqual(['sponsorUrl', 'streamUrl'])
     }
+  })
+})
+
+describe('age date', () => {
+  it('defaults to 31 December and keeps a chosen date only for "a date you choose"', () => {
+    expect(validateCompetition(base)).toMatchObject({ ok: true, row: { age_counted: 'year_end', age_date: null } })
+    expect(validateCompetition({ ...base, ageCounted: 'first_day', ageDate: '2027-01-01' })).toMatchObject({ ok: true, row: { age_counted: 'first_day', age_date: null } })
+    expect(validateCompetition({ ...base, ageCounted: 'date', ageDate: '2027-01-01' })).toMatchObject({ ok: true, row: { age_counted: 'date', age_date: '2027-01-01' } })
+  })
+  it('needs the date, and only known rules', () => {
+    expect(validateCompetition({ ...base, ageCounted: 'date' })).toMatchObject({ ok: false, fieldErrors: { ageDate: expect.any(String) } })
+    expect(validateCompetition({ ...base, ageCounted: 'birthday' })).toMatchObject({ ok: false, fieldErrors: { ageCounted: expect.any(String) } })
   })
 })
 

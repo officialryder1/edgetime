@@ -36,6 +36,8 @@ function readInput(form: FormData): CompetitionInput {
     sponsorName: text(form, 'sponsorName'),
     sponsorUrl: text(form, 'sponsorUrl'),
     hideScratched: text(form, 'hideScratched'),
+    ageCounted: text(form, 'ageCounted'),
+    ageDate: text(form, 'ageDate'),
   }
 }
 

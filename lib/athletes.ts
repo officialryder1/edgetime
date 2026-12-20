@@ -1,7 +1,7 @@
 // Labels and rules for clubs, athletes, entries and bibs. The database enforces the same rules
 // (migration 20261216000000_athletes_entries); these give the organizer a clear message first.
 import type { Enums } from '@/lib/supabase/database.types'
-import type { EventSex } from '@/lib/events'
+import { ageDayLabel, ageOn, type EventSex } from '@/lib/events'
 
 export type AthleteSex = Enums<'athlete_sex'>
 export type EntryStatus = Enums<'entry_status'>
@@ -31,18 +31,13 @@ export function listName(first: string, last: string): string {
   return `${last.toLocaleUpperCase('en')}, ${first}`
 }
 
-/** Age as athletics counts it: the age reached by 31 December of the competition year. */
-export function ageOn31December(dateOfBirth: string, competitionYear: number): number {
-  return competitionYear - Number(dateOfBirth.slice(0, 4))
-}
-
 export type Eligibility = { ok: true } | { ok: false; reason: string }
 
-/** Can this athlete take part in an event for `eventSex` and the given age range? Mirrors private.guard_entry. */
+/** Can this athlete take part in an event, ages counted on `ageOnDate` (see ageDate)? Mirrors private.entry_problem. */
 export function eligibility(
   athlete: { sex: AthleteSex; dateOfBirth: string | null },
   event: { sex: EventSex; isRelay: boolean; minAge: number | null; maxAge: number | null; hasAgeGroup: boolean },
-  competitionYear: number,
+  ageOnDate: string,
 ): Eligibility {
   // Relay members are checked as single athletes (isRelay false); a relay itself takes teams.
   if (event.isRelay) return { ok: false, reason: 'Relays take teams.' }
@@ -51,9 +46,10 @@ export function eligibility(
   }
   if (event.hasAgeGroup && (event.minAge !== null || event.maxAge !== null)) {
     if (!athlete.dateOfBirth) return { ok: false, reason: 'Needs a date of birth for this age group.' }
-    const age = ageOn31December(athlete.dateOfBirth, competitionYear)
-    if (event.minAge !== null && age < event.minAge) return { ok: false, reason: `Too young (${age} on 31 December).` }
-    if (event.maxAge !== null && age > event.maxAge) return { ok: false, reason: `Too old (${age} on 31 December).` }
+    const age = ageOn(athlete.dateOfBirth, ageOnDate)
+    const when = ageDayLabel(ageOnDate)
+    if (event.minAge !== null && age < event.minAge) return { ok: false, reason: `Too young (${age} on ${when}).` }
+    if (event.maxAge !== null && age > event.maxAge) return { ok: false, reason: `Too old (${age} on ${when}).` }
   }
   return { ok: true }
 }

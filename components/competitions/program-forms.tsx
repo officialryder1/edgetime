@@ -83,7 +83,7 @@ export function AgeGroupForm({ competitionId, taken }: { competitionId: string; 
             {pending ? 'Adding…' : 'Add'}
           </Button>
           <p className="text-sm text-muted-foreground sm:col-span-4">
-            Ages on 31 December of the competition year. Leave either end empty for no limit.
+            Ages count on the day set under Age groups in the competition’s details (31 December unless you changed it). Leave either end empty for no limit.
           </p>
         </div>
       )}

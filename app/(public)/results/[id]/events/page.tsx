@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { formatCompetitionDay, formatCompetitionTime, utcToLocal } from '@/lib/competitions'
-import { CATEGORY_LABEL, ROUND_LABEL, SEX_LABEL, bornIn, categoryOrder, roundOrder } from '@/lib/events'
+import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
+import { CATEGORY_LABEL, ROUND_LABEL, SEX_LABEL, ageDate, ageDayLabel, bornIn, categoryOrder, roundOrder } from '@/lib/events'
 import { loadPublicCompetition } from '../competition'
 
 export async function generateMetadata({ params }: PageProps<'/results/[id]/events'>): Promise<Metadata> {
@@ -15,7 +15,7 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
   if (!loaded) notFound()
   const { supabase, competition: c } = loaded
   const tz = c.timezone
-  const year = Number(utcToLocal(c.starts_at, tz).date.slice(0, 4))
+  const ageOnDate = ageDate(c)
 
   const { data: eventRows } = await supabase
     .from('competition_events')
@@ -43,7 +43,7 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
         <span className="text-[15px] font-semibold not-italic text-muted-foreground tabular-nums">{events.length}</span>
       </h2>
       <p className="mt-3 max-w-[65ch] text-[15px] text-muted-foreground">
-        Each event is for one gender and age group. Age counts on 31 December {year}, as World Athletics rules set it.
+        Each event is for one gender and age group. {c.age_counted === 'year_end' ? `Age counts on 31 December ${ageOnDate.slice(0, 4)}, as World Athletics rules set it.` : `Age counts on ${ageDayLabel(ageOnDate)}.`}
       </p>
       {[...groups].map(([category, list]) => (
         <div key={category} className="mt-6">
@@ -57,7 +57,7 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
                   <span className="text-[17px] font-bold text-night">{e.def.name}</span>
                   <span className="text-[15px] text-night">
                     <span className="font-semibold">{SEX_LABEL[e.sex]}</span>, {e.age_groups?.name ?? 'all ages'}
-                    {e.age_groups && <span className="block text-muted-foreground">{bornIn(e.age_groups.min_age, e.age_groups.max_age, year)}</span>}
+                    {e.age_groups && <span className="block text-muted-foreground">{bornIn(e.age_groups.min_age, e.age_groups.max_age, ageOnDate)}</span>}
                   </span>
                   <span className="text-[15px] text-muted-foreground">
                     {rounds.length > 0 ? rounds.map((r) => ROUND_LABEL[r.kind]).join(', ') : 'Rounds not set yet'}

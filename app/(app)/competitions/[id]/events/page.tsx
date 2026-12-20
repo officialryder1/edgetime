@@ -10,7 +10,7 @@ import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { loadCompetition } from '@/lib/competition-access'
-import { CATEGORY_LABEL, categoryOrder, describeAgeRange, eventFor, ROUND_LABEL, roundOrder, SEX_LABEL } from '@/lib/events'
+import { ageDate, ageDayLabel, CATEGORY_LABEL, categoryOrder, describeAgeRange, eventFor, ROUND_LABEL, roundOrder, SEX_LABEL } from '@/lib/events'
 
 export const metadata: Metadata = { title: 'Events — EdgeTime' }
 
@@ -132,7 +132,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
               <li key={g.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3">
                 <span>
                   <span className="font-semibold text-night">{g.name}</span>
-                  <span className="ml-3 text-[15px] text-muted-foreground">{describeAgeRange(g.min_age, g.max_age)}</span>
+                  <span className="ml-3 text-[15px] text-muted-foreground">{describeAgeRange(g.min_age, g.max_age)}{g.min_age !== null || g.max_age !== null ? ` on ${ageDayLabel(ageDate(c))}` : ''}</span>
                 </span>
                 {canManage && !usedGroups.has(g.id) && (
                   <ConfirmAction

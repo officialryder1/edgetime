@@ -13,8 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { RELAY_LEGS, eligibility, listName } from '@/lib/athletes'
 import { loadCompetition } from '@/lib/competition-access'
-import { utcToLocal } from '@/lib/competitions'
-import { categoryOrder, eventFor } from '@/lib/events'
+import { ageDate, ageDayLabel, categoryOrder, eventFor } from '@/lib/events'
 import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = { title: 'Entries — EdgeTime' }
@@ -194,7 +193,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     .flatMap((e) => (e.team_name ? [{ ...e, name: e.team_name, members: [...e.relay_members].sort((a, b) => a.leg - b.leg) }] : []))
     .sort((a, b) => a.name.localeCompare(b.name))
 
-  const year = Number(utcToLocal(c.starts_at, c.timezone).date.slice(0, 4))
+  const ageOnDate = ageDate(c)
   const rule = {
     sex: selected.sex,
     isRelay,
@@ -204,7 +203,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   }
   // Relay runners are checked one by one, like single entries (the database does the same).
   const memberRule = { ...rule, isRelay: false }
-  const fitsRelay = (athletes ?? []).filter((a) => isRelay && eligibility({ sex: a.sex, dateOfBirth: a.date_of_birth }, memberRule, year).ok)
+  const fitsRelay = (athletes ?? []).filter((a) => isRelay && eligibility({ sex: a.sex, dateOfBirth: a.date_of_birth }, memberRule, ageOnDate).ok)
   const teamOf = new Map(teams.flatMap((t) => t.members.map((m) => [m.athlete_id, t.id] as const)))
   // A team's choices: everyone who fits and is not running for another team in this relay.
   const runnersFor = (teamId: string) =>
@@ -217,13 +216,13 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
       }))
   const notEntered = (athletes ?? []).filter((a) => !enteredIds.has(a.id))
   const candidates = notEntered
-    .filter((a) => eligibility({ sex: a.sex, dateOfBirth: a.date_of_birth }, rule, year).ok)
+    .filter((a) => eligibility({ sex: a.sex, dateOfBirth: a.date_of_birth }, rule, ageOnDate).ok)
     .map((a) => ({ id: a.id, name: listName(a.first_name, a.last_name), club: a.clubs?.short_name ?? a.clubs?.name ?? null }))
   const missingBirthDate = notEntered.filter(
     (a) =>
       !a.date_of_birth &&
       rule.hasAgeGroup &&
-      eligibility({ sex: a.sex, dateOfBirth: '2000-01-01' }, { ...rule, minAge: null, maxAge: null }, year).ok,
+      eligibility({ sex: a.sex, dateOfBirth: '2000-01-01' }, { ...rule, minAge: null, maxAge: null }, ageOnDate).ok,
   ).length
 
   const eventLink = (eventId: string) => `/competitions/${c.id}/entries?event=${eventId}`
@@ -445,7 +444,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
               <>
                 <p className="mb-4 mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
                   Only athletes who fit this event are listed
-                  {rule.hasAgeGroup ? ', by sex and by age on 31 December' : ', by sex'}.{' '}
+                  {rule.hasAgeGroup ? `, by sex and by age on ${ageDayLabel(ageOnDate)}` : ', by sex'}.{' '}
                   {missingBirthDate > 0 && `${missingBirthDate} more need a date of birth first. `}
                   <Link href={`/organizations/${org.id}/athletes`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
                     Manage athletes

@@ -95,7 +95,9 @@ the owner saying so.
 - Meet page extras DONE 2026-12-20 (TODO.md entry 62): sponsor logo (Edit page, shown in the public header and About)
   and a news feed (console News tab, public News tab once something is posted). Migration
   `20270109000000_meet_page_extras` on dev and prod (owner approved 2026-12-20; fingerprint identical).
-- Then (owner to pick): teams separate from clubs; age-group rules; records extras; field-event extras; the timing build (needs the weekly usage reset).
+- Age-group rule DONE 2026-12-20 (TODO.md entry 63): the day ages count on, per meet (31 December, first day, or
+  own date). Migration `20270110000000_age_date` on dev; prod waits for the owner's yes.
+- Then (owner to pick): teams separate from clubs; records extras; field-event extras; the timing build (needs the weekly usage reset).
 
 ## 4b. Earlier plan (2026-12-17 break; items 1 done, field events/records/check-in now done too)
 1. **Roster comparison: DONE 2026-12-17** (read-only, owner signed in at admin.rosterathletics.com). Gap list below;

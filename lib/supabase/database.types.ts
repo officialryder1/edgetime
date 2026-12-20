@@ -589,6 +589,8 @@ export type Database = {
       competitions: {
         Row: {
           about: string | null
+          age_counted: string
+          age_date: string | null
           banner_path: string | null
           city: string | null
           contact_email: string | null
@@ -623,6 +625,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           about?: string | null
+          age_counted?: string
+          age_date?: string | null
           banner_path?: string | null
           city?: string | null
           contact_email?: string | null
@@ -656,6 +660,8 @@ export type Database = {
         }
         Update: {
           about?: string | null
+          age_counted?: string
+          age_date?: string | null
           banner_path?: string | null
           city?: string | null
           contact_email?: string | null

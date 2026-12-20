@@ -1,31 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { ageOn31December, eligibility, listName, parseEntryMark, tidy, validateAthlete, validateClub } from '@/lib/athletes'
+import { eligibility, listName, parseEntryMark, tidy, validateAthlete, validateClub } from '@/lib/athletes'
 
 const open = { sex: 'women' as const, isRelay: false, hasAgeGroup: false, minAge: null, maxAge: null }
 const u20 = { sex: 'women' as const, isRelay: false, hasAgeGroup: true, minAge: null, maxAge: 19 }
 
-describe('age on 31 December', () => {
-  it('counts the age reached in the competition year', () => {
-    expect(ageOn31December('2008-12-31', 2027)).toBe(19)
-    expect(ageOn31December('2008-01-01', 2027)).toBe(19)
-  })
-})
-
 describe('eligibility (mirrors the database guard)', () => {
   it('lets a woman with no birth date into an open women’s event', () => {
-    expect(eligibility({ sex: 'female', dateOfBirth: null }, open, 2027)).toEqual({ ok: true })
+    expect(eligibility({ sex: 'female', dateOfBirth: null }, open, '2027-12-31')).toEqual({ ok: true })
   })
   it('keeps men out of women’s events', () => {
-    expect(eligibility({ sex: 'male', dateOfBirth: null }, open, 2027).ok).toBe(false)
+    expect(eligibility({ sex: 'male', dateOfBirth: null }, open, '2027-12-31').ok).toBe(false)
   })
   it('checks age groups on 31 December and needs a birth date', () => {
-    expect(eligibility({ sex: 'female', dateOfBirth: '2008-06-01' }, u20, 2027).ok).toBe(true)
-    expect(eligibility({ sex: 'female', dateOfBirth: '2007-06-01' }, u20, 2027)).toMatchObject({ ok: false, reason: /Too old \(20/ })
-    expect(eligibility({ sex: 'female', dateOfBirth: null }, u20, 2027)).toMatchObject({ ok: false, reason: /date of birth/ })
+    expect(eligibility({ sex: 'female', dateOfBirth: '2008-06-01' }, u20, '2027-12-31').ok).toBe(true)
+    expect(eligibility({ sex: 'female', dateOfBirth: '2007-06-01' }, u20, '2027-12-31')).toMatchObject({ ok: false, reason: /Too old \(20/ })
+    expect(eligibility({ sex: 'female', dateOfBirth: null }, u20, '2027-12-31')).toMatchObject({ ok: false, reason: /date of birth/ })
+  })
+  it('counts age on the meet’s own date when it has one', () => {
+    // 20th birthday on 1 June 2027: too old for U20 on 31 December, still 19 on a 6 March meet day.
+    expect(eligibility({ sex: 'female', dateOfBirth: '2007-06-01' }, u20, '2027-03-06').ok).toBe(true)
+    expect(eligibility({ sex: 'female', dateOfBirth: '2007-03-06' }, u20, '2027-03-06')).toMatchObject({ ok: false, reason: /Too old \(20 on 6 March 2027/ })
   })
   it('lets anyone into an age group without limits, and nobody into relays', () => {
-    expect(eligibility({ sex: 'female', dateOfBirth: null }, { ...u20, maxAge: null }, 2027).ok).toBe(true)
-    expect(eligibility({ sex: 'female', dateOfBirth: null }, { ...open, isRelay: true }, 2027).ok).toBe(false)
+    expect(eligibility({ sex: 'female', dateOfBirth: null }, { ...u20, maxAge: null }, '2027-12-31').ok).toBe(true)
+    expect(eligibility({ sex: 'female', dateOfBirth: null }, { ...open, isRelay: true }, '2027-12-31').ok).toBe(false)
   })
 })
 

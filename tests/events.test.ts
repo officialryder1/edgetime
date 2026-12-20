@@ -40,10 +40,10 @@ describe('rounds', () => {
 })
 
 describe('age groups', () => {
-  it('describe ranges on 31 December', () => {
+  it('describe ranges (the day ages count on is the meet’s setting)', () => {
     expect(describeAgeRange(null, null)).toBe('All ages')
-    expect(describeAgeRange(null, 19)).toBe('19 or younger on 31 December')
-    expect(describeAgeRange(35, null)).toBe('35 or older on 31 December')
+    expect(describeAgeRange(null, 19)).toBe('19 or younger')
+    expect(describeAgeRange(35, null)).toBe('35 or older')
   })
 
   it('validate custom groups', () => {

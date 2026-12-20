@@ -173,6 +173,8 @@ export type CompetitionInput = {
   sponsorName: string
   sponsorUrl: string
   hideScratched: string
+  ageCounted: string
+  ageDate: string
 }
 
 export type CompetitionRow = {
@@ -194,6 +196,8 @@ export type CompetitionRow = {
   sponsor_name: string | null
   sponsor_url: string | null
   hide_scratched: boolean
+  age_counted: string
+  age_date: string | null
 }
 
 export const SPONSOR_NAME_MAX = 120
@@ -238,6 +242,10 @@ export function validateCompetition(
   if (input.streamUrl && !HTTPS_URL.test(input.streamUrl)) e.streamUrl = 'Enter the full address, starting with https://.'
   if (input.sponsorName.length > SPONSOR_NAME_MAX) e.sponsorName = `Use at most ${SPONSOR_NAME_MAX} characters.`
   if (input.sponsorUrl && !HTTPS_URL.test(input.sponsorUrl)) e.sponsorUrl = 'Enter the full address, starting with https://.'
+  // Older forms send nothing: keep World Athletics' 31 December.
+  const ageCounted = input.ageCounted || 'year_end'
+  if (!['year_end', 'first_day', 'date'].includes(ageCounted)) e.ageCounted = 'Choose how ages are counted.'
+  if (ageCounted === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(input.ageDate)) e.ageDate = 'Enter the date ages are counted on.'
 
   if (Object.keys(e).length > 0 || !starts || !ends || !isProfile(input.profile) || !isLevel(input.level)) {
     return { ok: false, fieldErrors: e }
@@ -263,6 +271,8 @@ export function validateCompetition(
       sponsor_name: input.sponsorName || null,
       sponsor_url: input.sponsorUrl || null,
       hide_scratched: input.hideScratched === 'on',
+      age_counted: ageCounted,
+      age_date: ageCounted === 'date' ? input.ageDate : null,
     },
   }
 }
