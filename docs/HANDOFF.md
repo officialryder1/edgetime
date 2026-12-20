@@ -99,7 +99,7 @@ the owner saying so.
   own date). Migration `20270110000000_age_date` on dev and prod (owner approved 2026-12-20; fingerprint identical).
 - Teams separate from clubs DONE 2026-12-20 (TODO.md entry 64), option A: the organizer makes the meet's teams on
   a new Teams tab and the Scoring tab can count teams instead of clubs. Migration `20270111000000_meet_teams` on dev
-  only until the owner approves prod. Option B (coaches pick a team on the Register page) not built.
+  and prod (owner approved 2026-12-20; fingerprint identical apart from an old dev-only service_role grant). Option B (coaches pick a team on the Register page) not built.
 - Then (owner to pick): teams option B; records extras; field-event extras; the timing build (needs the weekly usage reset).
 
 ## 4b. Earlier plan (2026-12-17 break; items 1 done, field events/records/check-in now done too)
