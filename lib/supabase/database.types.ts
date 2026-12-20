@@ -586,6 +586,39 @@ export type Database = {
           },
         ]
       }
+      competition_teams: {
+        Row: {
+          competition_id: string
+          created_at: string
+          id: string
+          name: string
+          sex: Database["public"]["Enums"]["event_sex"]
+        }
+        ComputedFields: never
+        Insert: {
+          competition_id: string
+          created_at?: string
+          id?: string
+          name: string
+          sex: Database["public"]["Enums"]["event_sex"]
+        }
+        Update: {
+          competition_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          sex?: Database["public"]["Enums"]["event_sex"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competition_teams_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       competitions: {
         Row: {
           about: string | null
@@ -612,6 +645,7 @@ export type Database = {
           organization_id: string
           profile: Database["public"]["Enums"]["competition_profile"]
           published_at: string | null
+          score_by: string
           scoring_points: number[]
           region: string | null
           slug: string
@@ -648,6 +682,7 @@ export type Database = {
           organization_id: string
           profile: Database["public"]["Enums"]["competition_profile"]
           published_at?: string | null
+          score_by?: string
           scoring_points?: number[]
           region?: string | null
           slug: string
@@ -683,6 +718,7 @@ export type Database = {
           organization_id?: string
           profile?: Database["public"]["Enums"]["competition_profile"]
           published_at?: string | null
+          score_by?: string
           scoring_points?: number[]
           region?: string | null
           slug?: string
@@ -1289,6 +1325,43 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_members: {
+        Row: {
+          athlete_id: string
+          competition_id: string
+          created_at: string
+          team_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          competition_id: string
+          created_at?: string
+          team_id: string
+        }
+        Update: {
+          athlete_id?: string
+          competition_id?: string
+          created_at?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_members_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_members_team"
+            columns: ["competition_id", "team_id"]
+            isOneToOne: false
+            referencedRelation: "competition_teams"
+            referencedColumns: ["competition_id", "id"]
           },
         ]
       }

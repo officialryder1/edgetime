@@ -23,3 +23,15 @@ export async function setScoringPoints(form: FormData) {
   revalidatePath(`/results/${competitionId}`, 'layout')
   redirect(`/competitions/${competitionId}/scoring?notice=${notice}`)
 }
+
+/** Whether team standings count athletes' clubs or the meet's own teams (Teams tab). */
+export async function setScoreBy(form: FormData) {
+  const competitionId = text(form, 'competition_id')
+  const scoreBy = text(form, 'score_by')
+  if (!UUID.test(competitionId) || !['clubs', 'teams'].includes(scoreBy)) redirect('/account')
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('competitions').update({ score_by: scoreBy }).eq('id', competitionId).select('id')
+  revalidatePath(`/competitions/${competitionId}`, 'layout')
+  revalidatePath(`/results/${competitionId}`, 'layout')
+  redirect(`/competitions/${competitionId}/scoring?notice=${error || !data?.length ? 'not-allowed' : `by-${scoreBy}`}`)
+}

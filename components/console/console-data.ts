@@ -23,6 +23,7 @@ export const COMPETITION_SECTIONS = [
   { path: '/results', label: 'Results' },
   { path: '/records', label: 'Records' },
   { path: '/scoring', label: 'Scoring' },
+  { path: '/teams', label: 'Teams' },
   { path: '/news', label: 'News' },
   { path: '/timing', label: 'Timing' },
   { path: '/access', label: 'Access', managersOnly: true },

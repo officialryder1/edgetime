@@ -80,7 +80,14 @@ const TABS = [
     label: 'Scoring',
     path: '/scoring',
     staffOnly: true,
-    help: 'Points for the top places, added up per club, so the meet can crown its best team. Choose how many points each place earns.',
+    help: 'Points for the top places, added up per club (or per meet team, from the Teams tab), so the meet can crown its best team. Choose how many points each place earns.',
+  },
+  {
+    key: 'teams',
+    label: 'Teams',
+    path: '/teams',
+    staffOnly: true,
+    help: 'Your meet’s own teams, such as state or school teams, when athletes compete for something other than their club. Make the teams, put athletes in them, then let the standings count teams on the Scoring tab.',
   },
   {
     key: 'news',

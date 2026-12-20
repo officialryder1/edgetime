@@ -36,6 +36,9 @@ export const SCORING_PRESETS = [
 export const presetOf = (points: readonly number[]) =>
   SCORING_PRESETS.find((p) => p.points.length === points.length && p.points.every((v, i) => v === points[i]))
 
+/** A meet team's name (competition_teams.name). */
+export const MEET_TEAM_NAME_MAX = 80
+
 export type Score = { entryId: string; place: number; points: number }
 
 /**

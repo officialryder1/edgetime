@@ -97,7 +97,10 @@ the owner saying so.
   `20270109000000_meet_page_extras` on dev and prod (owner approved 2026-12-20; fingerprint identical).
 - Age-group rule DONE 2026-12-20 (TODO.md entry 63): the day ages count on, per meet (31 December, first day, or
   own date). Migration `20270110000000_age_date` on dev and prod (owner approved 2026-12-20; fingerprint identical).
-- Then (owner to pick): teams separate from clubs; records extras; field-event extras; the timing build (needs the weekly usage reset).
+- Teams separate from clubs DONE 2026-12-20 (TODO.md entry 64), option A: the organizer makes the meet's teams on
+  a new Teams tab and the Scoring tab can count teams instead of clubs. Migration `20270111000000_meet_teams` on dev
+  only until the owner approves prod. Option B (coaches pick a team on the Register page) not built.
+- Then (owner to pick): teams option B; records extras; field-event extras; the timing build (needs the weekly usage reset).
 
 ## 4b. Earlier plan (2026-12-17 break; items 1 done, field events/records/check-in now done too)
 1. **Roster comparison: DONE 2026-12-17** (read-only, owner signed in at admin.rosterathletics.com). Gap list below;

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { setScoringPoints } from '@/app/(app)/competitions/scoring-actions'
+import { setScoreBy, setScoringPoints } from '@/app/(app)/competitions/scoring-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { StandingsView } from '@/components/results/standings'
 import { PageHeading } from '@/components/site/page-heading'
@@ -17,6 +17,8 @@ export const metadata: Metadata = { title: 'Scoring — EdgeTime' }
 const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   'scoring-on': { tone: 'success', text: 'Points table saved. Standings use it from now on.' },
   'scoring-off': { tone: 'success', text: 'Scoring is off. No standings are shown.' },
+  'by-clubs': { tone: 'success', text: 'Team standings now count athletes’ clubs.' },
+  'by-teams': { tone: 'success', text: 'Team standings now count the meet’s teams from the Teams tab.' },
   'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission to change this competition.' },
 }
 
@@ -32,9 +34,10 @@ export default async function ScoringPage({ params, searchParams }: PageProps<'/
   const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/scoring`)
   if (!isStaff) notFound()
 
-  const { data: setting } = await supabase.from('competitions').select('scoring_points').eq('id', c.id).maybeSingle()
+  const { data: setting } = await supabase.from('competitions').select('scoring_points, score_by').eq('id', c.id).maybeSingle()
   const points = setting?.scoring_points ?? []
   const preset = presetOf(points)
+  const byTeams = setting?.score_by === 'teams'
   const scored = points.length > 0
   const standings = scored ? await loadStandings(supabase, c.id, points) : null
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
@@ -104,6 +107,39 @@ export default async function ScoringPage({ params, searchParams }: PageProps<'/
           <p className="mt-1 text-[15px] text-muted-foreground">A manager of this competition chooses the points table.</p>
         )}
       </section>
+
+      {scored && (
+        <section aria-labelledby="who-scores" className="mt-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 id="who-scores" className="text-[22px] font-bold italic text-night">
+              Who scores
+            </h2>
+            <p className="text-[16px] text-night">{byTeams ? 'The meet’s teams' : 'Clubs'}</p>
+          </div>
+          <p className="mt-1 max-w-[65ch] text-[15px] text-muted-foreground">
+            {byTeams ? (
+              <>
+                Points go to the teams on the{' '}
+                <Link href={`/competitions/${c.id}/teams`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                  Teams tab
+                </Link>
+                . Athletes in no team score for nobody.
+              </>
+            ) : (
+              'Points go to each athlete’s club. Use the meet’s own teams instead when athletes compete for their state or school.'
+            )}
+          </p>
+          {canManage && (
+            <form action={setScoreBy} className="mt-3">
+              <input type="hidden" name="competition_id" value={c.id} />
+              <input type="hidden" name="score_by" value={byTeams ? 'clubs' : 'teams'} />
+              <Button type="submit" variant="outline">
+                {byTeams ? 'Count clubs instead' : 'Count the meet’s teams instead'}
+              </Button>
+            </form>
+          )}
+        </section>
+      )}
 
       <section aria-label="Standings" className="mt-10">
         {standings ? (
