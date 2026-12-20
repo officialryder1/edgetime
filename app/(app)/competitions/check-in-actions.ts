@@ -33,3 +33,26 @@ export async function checkIn(_prev: FormState, form: FormData): Promise<FormSta
   revalidatePath(`/competitions/${competitionId}`, 'layout')
   return { status: 'success', values: { in: String(wanted) } }
 }
+
+/**
+ * When the call room closes: scratches every entry in one event that is still entered and not checked in.
+ * Managers only (the entries update policy); each can be restored on the Entries page.
+ */
+export async function scratchNoShows(form: FormData) {
+  const competitionId = text(form, 'competition_id')
+  const eventId = text(form, 'competition_event_id')
+  if (!UUID.test(competitionId) || !UUID.test(eventId)) redirect('/account')
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('entries')
+    .update({ status: 'scratched' })
+    .eq('competition_id', competitionId)
+    .eq('competition_event_id', eventId)
+    .eq('status', 'entered')
+    .is('checked_in_at', null)
+    .select('id')
+  const back = `/competitions/${competitionId}/check-in?event=${eventId}&`
+  if (error) redirect(`${back}notice=not-allowed`)
+  revalidatePath(`/competitions/${competitionId}`, 'layout')
+  redirect(`${back}notice=no-shows&n=${data?.length ?? 0}`)
+}

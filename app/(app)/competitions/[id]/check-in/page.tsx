@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { setCheckInMode } from '@/app/(app)/competitions/check-in-actions'
+import { scratchNoShows, setCheckInMode } from '@/app/(app)/competitions/check-in-actions'
 import { CheckInButton } from '@/components/competitions/check-in-button'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
+import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
 import { ForgetNotice } from '@/components/ui/forget-notice'
@@ -68,7 +69,20 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
   const checked = active.filter((p) => p.in).length
   const needle = q.toLowerCase()
   const shown = needle ? people.filter((p) => p.who.name.toLowerCase().includes(needle) || String(p.bib ?? '') === needle || (p.who.detail ?? '').toLowerCase().includes(needle)) : people
-  const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
+  const missing = active.length - checked
+  const scratchedNow = Number(query.n)
+  const notice =
+    query.notice === 'no-shows' && Number.isInteger(scratchedNow)
+      ? {
+          tone: 'success' as const,
+          text:
+            scratchedNow === 0
+              ? 'Nobody to scratch: everyone left in this event is checked in.'
+              : `Scratched ${scratchedNow} ${scratchedNow === 1 ? 'entry' : 'entries'} not checked in. Restore anyone on the Entries page.`,
+        }
+      : typeof query.notice === 'string'
+        ? NOTICES[query.notice]
+        : undefined
   const canCheck = canManage || canEnterResults
 
   return (
@@ -143,6 +157,24 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
               {checked} <span className="text-[16px] text-muted-foreground">of {active.length} checked in</span>
             </p>
           </div>
+
+          {on && canManage && missing > 0 && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border px-4 py-3">
+              <p className="max-w-[55ch] text-[15px] text-muted-foreground">
+                {missing} {missing === 1 ? 'is' : 'are'} not checked in. When the call room closes, scratch {missing === 1 ? 'them' : 'them all'} so
+                the start list only has who is here. You can restore anyone on the Entries page.
+              </p>
+              <ConfirmAction
+                action={scratchNoShows}
+                fields={{ competition_id: c.id, competition_event_id: selected.id }}
+                label={`Scratch the ${missing} not checked in`}
+                question={`Scratch ${missing === 1 ? 'this one' : `all ${missing}`}?`}
+                confirmLabel="Yes, scratch"
+                pendingLabel="Scratching…"
+                summary={`everyone in ${label(selected)} who is not checked in`}
+              />
+            </div>
+          )}
 
           {shown.length === 0 ? (
             <p className="mt-4 text-muted-foreground">Nobody matches “{q}”.</p>

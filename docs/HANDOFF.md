@@ -31,7 +31,7 @@ the owner saying so.
   board (amber) and print; only the round's best legal performance is flagged (a multi-heat round counts as one race:
   shortcut noted in lib/records.ts). Not done: edit in place, copy with template, update the record from a result.
 - Check-in: per-meet switch (off by default) and a phone-first Check-in tab (managers, referees, results officials);
-  with it on, first rounds are seeded from checked-in entries only. Not done: "scratch everyone not checked in".
+  with it on, first rounds are seeded from checked-in entries only. "Scratch the N not checked in" per event added 2026-12-20 (TODO.md entry 61).
 
 ## 1a2. Done 2026-12-18 (after the break): UX clarity pass
 - Console section headers with plain help and Next links, "Get the meet ready" steps on the overview, entry-mark
@@ -93,7 +93,7 @@ the owner saying so.
   Participants list; printed later-round start lists show each athlete's mark in the round before with Q/q; coaches
   change a waiting relay team ("Change team" on the Register page, `edit_relay_team()`).
 - Then (owner to pick): teams separate from clubs; age-group rules; sponsor logo/cover; competition news feed;
-  check-in "scratch no-shows"; records extras; field-event extras; the timing build (needs the weekly usage reset).
+  records extras; field-event extras; the timing build (needs the weekly usage reset).
 
 ## 4b. Earlier plan (2026-12-17 break; items 1 done, field events/records/check-in now done too)
 1. **Roster comparison: DONE 2026-12-17** (read-only, owner signed in at admin.rosterathletics.com). Gap list below;
