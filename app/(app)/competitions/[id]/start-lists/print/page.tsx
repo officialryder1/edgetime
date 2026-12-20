@@ -7,6 +7,7 @@ import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { entrant } from '@/lib/entrants'
 import { ROUND_LABEL } from '@/lib/events'
 import { formatMark, type ResultKind } from '@/lib/results'
+import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { loadRounds, unitOf } from '@/lib/rounds'
 
 export const metadata: Metadata = { title: 'Start list — EdgeTime' }
@@ -27,7 +28,8 @@ export default async function StartListPrintPage({ params, searchParams }: PageP
     )
   }
 
-  const [{ data: heatRows }, { data: entries }, { data: bibs }, { data: bestRows }] = await Promise.all([
+  const previous = selected.previous ? rounds.find((r) => r.id === selected.previous!.id) : undefined
+  const [{ data: heatRows }, { data: entries }, { data: bibs }, { data: bestRows }, prevRound] = await Promise.all([
     supabase.from('heats').select('id, number, lanes, heat_assignments(id, position, entry_id)').eq('event_round_id', selected.id).order('number'),
     supabase
       .from('entries')
@@ -35,6 +37,7 @@ export default async function StartListPrintPage({ params, searchParams }: PageP
       .eq('competition_event_id', selected.eventId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     supabase.rpc('round_bests', { p_round: selected.id }),
+    previous ? loadRoundResults(supabase, previous.id) : Promise.resolve([]),
   ])
 
   const kind = selected.def.result_type as ResultKind
@@ -43,6 +46,18 @@ export default async function StartListPrintPage({ params, searchParams }: PageP
   const placeWord = selected.def.uses_lanes ? 'Lane' : 'Order'
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
   const bestsOf = new Map((bestRows ?? []).map((b) => [b.entry_id, b]))
+  // Later rounds: how each athlete got here, their mark in the round before and Q (on place) or q (on time).
+  const prevResult = new Map(prevRound.flatMap((h) => h.results).map((r) => [r.entryId, r]))
+  const prevQ =
+    previous && prevRound.length > 0 && prevRound.every((h) => h.official)
+      ? roundQualification(prevRound, kind, previous.advanceByPlace, previous.advanceByTime).marks
+      : null
+  const prevLabel = previous ? ROUND_LABEL[previous.kind] : null
+  const qualified = (entryId: string) => {
+    const r = prevResult.get(entryId)
+    const q = prevQ?.get(entryId)
+    return [r?.mark != null ? formatMark(r.mark, kind, { road: selected.def.road_race_profile }) : null, q].filter(Boolean).join(' ')
+  }
   const mark = (m: number | null | undefined) => (m == null ? '' : formatMark(m, kind, { road: selected.def.road_race_profile }))
   const entryOf = new Map((entries ?? []).flatMap((e) => {
     const who = entrant(e)
@@ -80,6 +95,7 @@ export default async function StartListPrintPage({ params, searchParams }: PageP
                   {!relay && <th className={TH}>Bib</th>}
                   <th className={TH}>{relay ? 'Team' : 'Name'}</th>
                   <th className={TH}>{relay ? 'Runners' : 'Club'}</th>
+                  {prevLabel && <th className={`${TH} text-right`}>In {prevLabel.toLowerCase()}</th>}
                   <th className={`${TH} text-right`}>PB</th>
                   <th className={`${TH} text-right`}>SB</th>
                 </tr>
@@ -99,6 +115,7 @@ export default async function StartListPrintPage({ params, searchParams }: PageP
                         </span>
                       </td>
                       <td className={TD}>{r.who.detail ?? 'No club'}</td>
+                      {prevLabel && <td className={`${TD} ${NUM} text-right`}>{qualified(r.entry_id)}</td>}
                       <td className={`${TD} ${NUM} text-right`}>{mark(b?.pb)}</td>
                       <td className={`${TD} ${NUM} text-right`}>{b && b.sb !== b.pb ? mark(b.sb) : ''}</td>
                     </tr>
@@ -108,6 +125,9 @@ export default async function StartListPrintPage({ params, searchParams }: PageP
             </PrintTable>
           </section>
         ))
+      )}
+      {heats.length > 0 && prevQ && (
+        <p className="mt-5 text-[13px]">Q: through on place in the {prevLabel!.toLowerCase()}. q: through on {kind === 'time' ? 'time' : 'mark'}.</p>
       )}
     </PrintSheet>
   )

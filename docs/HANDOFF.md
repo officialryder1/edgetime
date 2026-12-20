@@ -89,9 +89,9 @@ the owner saying so.
   temporarily for checks and reset each time).
 
 ## 4. Next (as of the 2026-12-18 break; timing and payments still as below)
-- Proposed next and agreed in principle: a small-fixes batch: (1) relay-only runners on the bib list and console
-  Participants list, (2) printed later-round start lists say how athletes qualified (Q/q), (3) coaches can edit a
-  relay team that is waiting for approval.
+- Small-fixes batch DONE 2026-12-20 (TODO.md entry 60): relay-only runners on the bib list, bib CSV and console
+  Participants list; printed later-round start lists show each athlete's mark in the round before with Q/q; coaches
+  change a waiting relay team ("Change team" on the Register page, `edit_relay_team()`).
 - Then (owner to pick): teams separate from clubs; age-group rules; sponsor logo/cover; competition news feed;
   check-in "scratch no-shows"; records extras; field-event extras; the timing build (needs the weekly usage reset).
 
@@ -127,9 +127,7 @@ the owner saying so.
 4. Check-in (was item 5 of the old list) is not dropped: bring it up after the Roster comparison if it is on the gap
    list.
 Smaller open items: bests entered by hand (from other systems); hurdle heights and implement weights by age group
-are not told apart for bests; coaches editing a waiting relay team; field events attempt-by-attempt and high-jump
-progression not built; relay-only runners are not on the bib list; later-round printed start lists do not say how
-athletes qualified; the dev athlete account's old password does not match (ask the owner); Dashboard for an athlete
+are not told apart for bests; the dev athlete account's old password does not match (ask the owner); Dashboard for an athlete
 account and the live two-address Dashboard link not yet seen signed in.
 Owner's standing preference: hand non-complex tasks to Sonnet 5.5 subagents at effort high; keep migrations, permission
 logic and design-heavy work in the main session. Dev sign-ups are rate-limited by Supabase (a few confirmation emails

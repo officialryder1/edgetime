@@ -10,7 +10,8 @@ import { ConfirmAction } from '@/components/ui/confirm-action'
 import { Flag } from '@/components/ui/flag'
 import { FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
-import { ATHLETE_SEX_LABEL, listName, type AthleteSex } from '@/lib/athletes'
+import { ATHLETE_SEX_LABEL } from '@/lib/athletes'
+import { loadBibList } from '@/lib/bib-list'
 import { loadCompetition } from '@/lib/competition-access'
 import { categoryOrder, eventFor } from '@/lib/events'
 
@@ -19,18 +20,6 @@ export const metadata: Metadata = { title: 'Participants — EdgeTime' }
 const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   'bibs-cleared': { tone: 'success', text: 'All bib numbers cleared.' },
   'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission to change this competition.' },
-}
-
-type Participant = {
-  id: string
-  name: string
-  lastName: string
-  countryCode: string | null
-  sex: AthleteSex
-  club: string | null
-  clubId: string | null
-  bib: number | null
-  events: { id: string; label: string; scratched: boolean; order: number[] }[]
 }
 
 export default async function ParticipantsPage({ params, searchParams }: PageProps<'/competitions/[id]/participants'>) {
@@ -42,7 +31,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
     supabase
       .from('entries')
       .select(
-        'status, athlete_id, competition_event_id, athletes(first_name, last_name, sex, club_id, country_code, clubs(name, short_name)), competition_events(sex, age_group_id, age_groups(name, sort_order), event_definitions(name, category, sort_order))',
+        'competition_event_id, competition_events(sex, age_group_id, age_groups(name, sort_order), event_definitions(name, category, sort_order))',
       )
       .eq('competition_id', c.id),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
@@ -55,39 +44,10 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
     if (ev?.age_group_id && ev.age_groups) groupMap.set(ev.age_group_id, { id: ev.age_group_id, name: ev.age_groups.name, order: ev.age_groups.sort_order })
   }
   const ageGroups = [...groupMap.values()].sort((a, b) => a.order - b.order).map(({ id, name }) => ({ id, name }))
-  const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
-  const people = new Map<string, Participant>()
-  for (const e of entries ?? []) {
-    const a = e.athletes
-    const ev = e.competition_events
-    // shortcut: relay teams are left out, so runners who only run relays are not listed (nor numbered); add them with relay part 2.
-    const athleteId = e.athlete_id
-    if (!a || !athleteId || !ev?.event_definitions) continue
-    const p = people.get(athleteId) ?? {
-      id: athleteId,
-      name: listName(a.first_name, a.last_name),
-      lastName: a.last_name,
-      countryCode: a.country_code,
-      sex: a.sex,
-      club: a.clubs?.name ?? null,
-      clubId: a.club_id,
-      bib: bibOf.get(athleteId) ?? null,
-      events: [],
-    }
-    p.events.push({
-      id: e.competition_event_id,
-      label: `${ev.event_definitions.name}${ev.age_groups ? ` ${ev.age_groups.name}` : ''}`,
-      scratched: e.status === 'scratched',
-      order: [categoryOrder(ev.event_definitions.category), ev.event_definitions.sort_order, ev.age_groups?.sort_order ?? -1],
-    })
-    people.set(athleteId, p)
-  }
-  for (const p of people.values()) {
-    p.events.sort((x, y) => (x.order[0]! - y.order[0]!) || (x.order[1]! - y.order[1]!) || (x.order[2]! - y.order[2]!))
-  }
+  const people = await loadBibList(supabase, c.id)
 
   // Filter options come from what is entered, so every choice shows somebody.
-  const clubOptions = [...new Map([...people.values()].filter((p) => p.clubId).map((p) => [p.clubId!, p.club!])).entries()].sort((a, b) =>
+  const clubOptions = [...new Map(people.filter((p) => p.clubId).map((p) => [p.clubId!, p.club!])).entries()].sort((a, b) =>
     a[1].localeCompare(b[1]),
   )
   const eventOptions = [
@@ -103,7 +63,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
   const club = typeof query.club === 'string' ? query.club : ''
   const event = typeof query.event === 'string' ? query.event : ''
   const sort = query.sort === 'name' ? 'name' : 'bib'
-  const all = [...people.values()]
+  const all = people
   const list = all
     .filter((p) => (!club || p.clubId === club) && (!event || p.events.some((e) => e.id === event)))
     .sort((a, b) =>

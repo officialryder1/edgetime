@@ -1,5 +1,5 @@
 import 'server-only'
-import { listName } from '@/lib/athletes'
+import { listName, type AthleteSex } from '@/lib/athletes'
 import { categoryOrder } from '@/lib/events'
 import type { createClient } from '@/lib/supabase/server'
 
@@ -11,19 +11,25 @@ export type BibEntry = {
   name: string
   firstName: string
   lastName: string
-  sex: string
+  sex: AthleteSex
   countryCode: string | null
   club: string | null
+  clubId: string | null
   events: { id: string; label: string; scratched: boolean }[]
 }
 
-/** Every athlete entered in a competition, by bib number; athletes without a bib come last, by name. Relay-only runners are not listed, as on the participants page. */
+type Person = { first_name: string; last_name: string; sex: AthleteSex; country_code: string | null; club_id: string | null; clubs: { name: string } | null }
+
+/**
+ * Every athlete in a competition, by bib number; athletes without a bib come last, by name. Relay runners count too
+ * (legs and reserves), so a runner who only runs relays is listed and gets a bib, as allocate_bibs numbers them.
+ */
 export async function loadBibList(supabase: Client, competitionId: string): Promise<BibEntry[]> {
   const [{ data: entries }, { data: bibs }] = await Promise.all([
     supabase
       .from('entries')
       .select(
-        'status, athlete_id, competition_event_id, athletes(first_name, last_name, sex, country_code, clubs(name)), competition_events(age_groups(name, sort_order), event_definitions(name, category, sort_order))',
+        'status, athlete_id, team_name, competition_event_id, athletes(first_name, last_name, sex, country_code, club_id, clubs(name)), relay_members(athlete_id, athletes(first_name, last_name, sex, country_code, club_id, clubs(name))), competition_events(age_groups(name, sort_order), event_definitions(name, category, sort_order))',
       )
       .eq('competition_id', competitionId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', competitionId),
@@ -32,25 +38,34 @@ export async function loadBibList(supabase: Client, competitionId: string): Prom
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
   const people = new Map<string, BibEntry & { order: number[][] }>()
   for (const e of entries ?? []) {
-    const a = e.athletes
     const def = e.competition_events?.event_definitions
-    if (!a || !e.athlete_id || !def) continue
+    if (!def) continue
     const ageGroup = e.competition_events?.age_groups
-    const p = people.get(e.athlete_id) ?? {
-      id: e.athlete_id,
-      bib: bibOf.get(e.athlete_id) ?? null,
-      name: listName(a.first_name, a.last_name),
-      firstName: a.first_name,
-      lastName: a.last_name,
-      sex: a.sex,
-      countryCode: a.country_code,
-      club: a.clubs?.name ?? null,
-      events: [],
-      order: [],
+    const label = `${def.name}${ageGroup ? ` ${ageGroup.name}` : ''}${e.team_name ? ` (${e.team_name})` : ''}`
+    // An individual entry is one athlete; a relay team is each of its runners.
+    const runners: [string, Person][] = e.team_name
+      ? e.relay_members.flatMap((m) => (m.athletes ? [[m.athlete_id, m.athletes] as [string, Person]] : []))
+      : e.athlete_id && e.athletes
+        ? [[e.athlete_id, e.athletes]]
+        : []
+    for (const [id, a] of runners) {
+      const p = people.get(id) ?? {
+        id,
+        bib: bibOf.get(id) ?? null,
+        name: listName(a.first_name, a.last_name),
+        firstName: a.first_name,
+        lastName: a.last_name,
+        sex: a.sex,
+        countryCode: a.country_code,
+        club: a.clubs?.name ?? null,
+        clubId: a.club_id,
+        events: [],
+        order: [],
+      }
+      p.events.push({ id: e.competition_event_id, label, scratched: e.status === 'scratched' })
+      p.order.push([categoryOrder(def.category), def.sort_order, ageGroup?.sort_order ?? -1])
+      people.set(id, p)
     }
-    p.events.push({ id: e.competition_event_id, label: `${def.name}${ageGroup ? ` ${ageGroup.name}` : ''}`, scratched: e.status === 'scratched' })
-    p.order.push([categoryOrder(def.category), def.sort_order, ageGroup?.sort_order ?? -1])
-    people.set(e.athlete_id, p)
   }
 
   return [...people.values()]

@@ -1303,6 +1303,10 @@ export type Database = {
         Args: { p_assignment: string; p_heat: string; p_position: number }
         Returns: undefined
       }
+      edit_relay_team: {
+        Args: { p_athletes: string[]; p_id: string; p_team_name: string }
+        Returns: string
+      }
       my_entries: {
         Args: never
         Returns: {

@@ -14,7 +14,7 @@ import { formatCompetitionDay, formatCompetitionTime, utcToLocal, zoneName } fro
 import { bornIn, categoryOrder, eventFor } from '@/lib/events'
 import { refusalMessage } from '@/lib/registration'
 import { cn } from '@/lib/utils'
-import { requestEntries, requestTeam, withdrawRequest } from './actions'
+import { changeTeam, requestEntries, requestTeam, withdrawRequest } from './actions'
 
 export const metadata: Metadata = { title: 'Register — EdgeTime' }
 
@@ -122,12 +122,14 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
     })
 
   const sent = Number(query.sent)
-  const fromRelays = query.relay === '1' || query.team === 'sent'
+  const fromRelays = query.relay === '1' || typeof query.team === 'string'
   const notice =
     typeof query.error === 'string'
       ? { tone: 'error' as const, text: query.error === 'not_withdrawn' ? 'That request was already decided, so it cannot be withdrawn.' : refusalMessage(query.error) }
       : query.team === 'sent'
         ? { tone: 'success' as const, text: 'Team request sent. The organizer will accept or decline it.' }
+        : query.team === 'changed'
+        ? { tone: 'success' as const, text: 'Team changed. It still waits for the organizer to accept or decline it.' }
         : query.withdrawn
         ? { tone: 'success' as const, text: 'Request withdrawn.' }
         : Number.isInteger(sent) && query.sent !== undefined
@@ -324,6 +326,21 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                           {(t.team_members ?? []).map((m, i) => `${i < 4 ? '' : 'Reserve: '}${athleteName.get(m) ?? 'Removed athlete'}`).join(', ')}
                         </span>
                         {t.note && <span className="block text-[15px] text-muted-foreground">Organizer’s note: {t.note}</span>}
+                        {t.status === 'pending' && open && (
+                          <details className="mt-2">
+                            <summary className="cursor-pointer text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
+                              Change team
+                            </summary>
+                            <TeamForm
+                              action={changeTeam.bind(null, t.id)}
+                              competitionId={c.id}
+                              eventId={e.id}
+                              relay={e}
+                              team={{ name: t.team_name ?? '', members: t.team_members ?? [] }}
+                              submit="Save changes"
+                            />
+                          </details>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -335,30 +352,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                       <summary className="cursor-pointer text-[16px] font-medium text-sprint-deep underline-offset-4 hover:underline">
                         Enter {e.teams.length > 0 ? 'another' : 'a'} team
                       </summary>
-                      <form action={requestTeam} className="mt-4 grid gap-4 rounded-md border border-border p-4">
-                        <input type="hidden" name="competition_id" value={c.id} />
-                        <input type="hidden" name="event" value={e.id} />
-                        <Field name="team_name" id={`team-${e.id}`} label="Team name" maxLength={TEAM_NAME_MAX} required placeholder="Kings College A" />
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          {RELAY_LEGS.map((leg, i) => (
-                            <label key={i} className="grid gap-1.5">
-                              <span className="text-[15px] font-semibold text-night">{leg}</span>
-                              <Select name={`leg${i + 1}`} required={i < 4} defaultValue="">
-                                <option value="">{i < 4 ? 'Choose a runner' : 'Nobody'}</option>
-                                {e.fits.map((a) => (
-                                  <option key={a.id} value={a.id}>
-                                    {a.first_name} {a.last_name}
-                                    {e.sex === 'mixed' ? (a.sex === 'female' ? ' (woman)' : ' (man)') : ''}
-                                  </option>
-                                ))}
-                              </Select>
-                            </label>
-                          ))}
-                        </div>
-                        <Button type="submit" className="sm:justify-self-start">
-                          Ask to enter this team
-                        </Button>
-                      </form>
+                      <TeamForm action={requestTeam} competitionId={c.id} eventId={e.id} relay={e} submit="Ask to enter this team" />
                     </details>
                   ) : (
                     <p className="mt-2 text-[15px] text-muted-foreground">
@@ -373,5 +367,56 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
         </section>
       )}
     </main>
+  )
+}
+
+type Runner = { id: string; first_name: string; last_name: string; sex: string }
+
+/**
+ * Team name, four legs in running order and up to two reserves, from the coach's athletes who fit the relay.
+ * Empty for a new team; filled in with the team as it is when changing one that waits for the organizer (a runner who
+ * no longer fits the relay shows as empty, to be picked again).
+ */
+function TeamForm({
+  action,
+  competitionId,
+  eventId,
+  relay,
+  team,
+  submit,
+}: {
+  action: (form: FormData) => Promise<void>
+  competitionId: string
+  eventId: string
+  relay: { sex: string; fits: Runner[] }
+  team?: { name: string; members: string[] }
+  submit: string
+}) {
+  const key = team ? `${eventId}-${team.name}` : eventId
+  return (
+    <form action={action} className="mt-4 grid gap-4 rounded-md border border-border bg-white p-4">
+      <input type="hidden" name="competition_id" value={competitionId} />
+      <input type="hidden" name="event" value={eventId} />
+      <Field name="team_name" id={`team-${key}`} label="Team name" maxLength={TEAM_NAME_MAX} required placeholder="Kings College A" defaultValue={team?.name} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {RELAY_LEGS.map((leg, i) => (
+          <label key={i} className="grid gap-1.5">
+            <span className="text-[15px] font-semibold text-night">{leg}</span>
+            <Select name={`leg${i + 1}`} required={i < 4} defaultValue={team?.members[i] ?? ''}>
+              <option value="">{i < 4 ? 'Choose a runner' : 'Nobody'}</option>
+              {relay.fits.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.first_name} {a.last_name}
+                  {relay.sex === 'mixed' ? (a.sex === 'female' ? ' (woman)' : ' (man)') : ''}
+                </option>
+              ))}
+            </Select>
+          </label>
+        ))}
+      </div>
+      <Button type="submit" className="sm:justify-self-start">
+        {submit}
+      </Button>
+    </form>
   )
 }

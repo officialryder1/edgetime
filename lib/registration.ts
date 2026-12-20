@@ -20,6 +20,7 @@ const REFUSALS: Record<string, string> = {
   mixed_two_each: 'A mixed relay runs two women and two men on legs 1 to 4.',
   team_already_asked: 'You already asked to enter a team with that name.',
   already_in_another_team: 'One of the runners is already in another of your teams in this relay.',
+  not_editable: 'The organizer has already decided on that team, so it can no longer be changed.',
 }
 
 export function refusalMessage(code: string | undefined): string {

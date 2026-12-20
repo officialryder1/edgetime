@@ -32,15 +32,19 @@ export async function requestEntries(form: FormData) {
   redirect(`${back}sent=${data ?? 0}`)
 }
 
+// The runners picked in a team form: legs 1 to 4 run, empty reserves are left out. Empty if a leg is missing.
+function runnersOf(form: FormData) {
+  const legs = [1, 2, 3, 4, 5, 6].map((i) => text(form, `leg${i}`)).map((v) => (UUID.test(v) ? v : ''))
+  return legs.slice(0, 4).every(Boolean) ? [...legs.slice(0, 4), ...legs.slice(4).filter(Boolean)] : []
+}
+
 /** Asks to enter a team of the coach's athletes in a relay; the database checks every runner. */
 export async function requestTeam(form: FormData) {
   const competitionId = text(form, 'competition_id')
   if (!UUID.test(competitionId)) redirect('/feed')
   const event = text(form, 'event')
-  const legs = [1, 2, 3, 4, 5, 6].map((i) => text(form, `leg${i}`)).map((v) => (UUID.test(v) ? v : ''))
+  const athletes = runnersOf(form)
   const back = `/register/${competitionId}?relay=1&`
-  // Legs 1 to 4 run; empty reserves are left out.
-  const athletes = legs.slice(0, 4).every(Boolean) ? [...legs.slice(0, 4), ...legs.slice(4).filter(Boolean)] : []
   if (!UUID.test(event) || athletes.length === 0) redirect(`${back}error=four_to_six_runners#relays`)
 
   const supabase = await createClient()
@@ -53,6 +57,21 @@ export async function requestTeam(form: FormData) {
   if (error) redirect(`${back}error=${encodeURIComponent(error.message)}#relays`)
   revalidatePath(`/register/${competitionId}`)
   redirect(`${back}team=sent#relays`)
+}
+
+/** Changes a team request the organizer has not decided yet; the database checks it as a new request. */
+export async function changeTeam(id: string, form: FormData) {
+  const competitionId = text(form, 'competition_id')
+  if (!UUID.test(competitionId) || !UUID.test(id)) redirect('/feed')
+  const athletes = runnersOf(form)
+  const back = `/register/${competitionId}?relay=1&`
+  if (athletes.length === 0) redirect(`${back}error=four_to_six_runners#relays`)
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('edit_relay_team', { p_id: id, p_team_name: text(form, 'team_name'), p_athletes: athletes })
+  if (error) redirect(`${back}error=${encodeURIComponent(error.message)}#relays`)
+  revalidatePath(`/register/${competitionId}`)
+  redirect(`${back}team=changed#relays`)
 }
 
 /** Withdraws a request the organizer has not decided yet (RLS allows only the account's own pending ones). */
