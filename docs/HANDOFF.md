@@ -89,9 +89,8 @@ the owner saying so.
   temporarily for checks and reset each time).
 
 ## 4. Next (as of the 2026-12-18 break; timing and payments still as below)
-- Sponsor tab BUILT 2026-12-21 (TODO.md entry 70): public Sponsor tab with logo, organizer's write-up, website,
-  email, phone and Facebook/X/Instagram/LinkedIn links. Migration `20270113000000_sponsor_details` is on dev only:
-  apply it on prod (after the owner's yes) before or with the push, or the Edit page and public pages break on prod.
+- Sponsor tab LIVE 2026-12-21 (TODO.md entry 70): public Sponsor tab with logo, organizer's write-up, website,
+  email, phone and Facebook/X/Instagram/LinkedIn links. Migration `20270113000000_sponsor_details` on dev and prod.
 - Small-fixes batch DONE 2026-12-20 (TODO.md entry 60): relay-only runners on the bib list, bib CSV and console
   Participants list; printed later-round start lists show each athlete's mark in the round before with Q/q; coaches
   change a waiting relay team ("Change team" on the Register page, `edit_relay_team()`).
