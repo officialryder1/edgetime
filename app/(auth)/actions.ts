@@ -1,7 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { publicSiteUrl } from '@/lib/hosts'
+import { publicHref, publicSiteUrl } from '@/lib/hosts'
 import { landingPath, onConsoleHost, siteOrigin } from '@/lib/site-origin'
 import type { AuthError } from '@supabase/supabase-js'
 import type { FormState } from '@/lib/auth/form-state'
@@ -138,5 +138,6 @@ export async function updatePassword(_prev: FormState, form: FormData): Promise<
 export async function signOut(): Promise<void> {
   const supabase = await createClient()
   await supabase.auth.signOut()
-  redirect((await onConsoleHost()) ? '/sign-in' : '/')
+  // Everyone, organizers on the console address too, lands on the public home page.
+  redirect(publicHref('/'))
 }
