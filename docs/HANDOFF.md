@@ -8,15 +8,16 @@ the owner saying so.
 
 ## 1. State right now
 - Everything is committed, pushed and live on https://edgetime.ng and https://admin.edgetime.ng (last code commit
-  `bde7fd8`, docs `91c7604`, then this handoff commit). Nothing uncommitted (check with `git status`).
-- Prod and dev have every migration in `supabase/migrations/`, the last four being `20270110000000_age_date`,
-  `20270111000000_meet_teams`, `20270112000000_copy_age_rule` and `20270113000000_sponsor_details` (each
+  `dfede0b`, then its go-live docs commit). Nothing uncommitted (check with `git status`).
+- Prod and dev have every migration in `supabase/migrations/`, the last four being `20270111000000_meet_teams`,
+  `20270112000000_copy_age_rule`, `20270113000000_sponsor_details` and `20270114000000_team_on_registration` (each
   fingerprinted dev vs prod; see docs/DATABASE.md). Dev keeps an old, unused service_role execute grant on some
   functions that prod lacks.
 - `npm run check` passes: 30 test files, 167 tests. DB tests `supabase/tests/001`–`033` pass on dev.
-- Done 2026-12-21 (TODO.md entries 65–70): sign-out goes to the public home page; desktop console sidebar collapses
+- Done 2026-12-21 (TODO.md entries 65–71): sign-out goes to the public home page; desktop console sidebar collapses
   to an icon strip (cookie `et_sidebar_collapsed`) and pops out on hover; sidebar scrollbar hidden; copy-setup copies
-  the age rule; public Sponsor tab with write-up, contacts and social links.
+  the age rule; public Sponsor tab with write-up, contacts and social links; athletes and coaches
+  pick a meet team on the Register page (teams option B).
 - Owner rule since 2026-12-21: browser-test every change on dev (DB-only ones too) before asking to push.
 - Prod Surulere Open (`2a18fc48-…`) keeps its test news post, test logo and organizer note (owner said keep); its
   Sponsor tab shows "Our sponsor" until a sponsor name is typed.
@@ -108,8 +109,8 @@ the owner saying so.
 - Teams separate from clubs DONE 2026-12-20 (TODO.md entry 64), option A: the organizer makes the meet's teams on
   a new Teams tab and the Scoring tab can count teams instead of clubs. Migration `20270111000000_meet_teams` on dev
   and prod (owner approved 2026-12-20; fingerprint identical apart from an old dev-only service_role grant). Option B (athletes and coaches pick a team on the Register
-  page) built 2026-12-21 (TODO.md entry 71); migration `20270114000000_team_on_registration` on dev only, waiting
-  for the owner's go-ahead for prod.
+  page) built 2026-12-21 (TODO.md entry 71); migration `20270114000000_team_on_registration` on dev and prod (owner
+  approved 2026-12-21).
 - "Start from a past competition" copies the age rule DONE 2026-12-21 (TODO.md entry 69). Migration
   `20270112000000_copy_age_rule` on dev and prod (owner approved 2026-12-21; function identical).
 - Then (owner to pick): records extras; field-event extras; the timing build (needs the weekly usage reset).
