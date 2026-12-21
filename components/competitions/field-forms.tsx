@@ -7,8 +7,12 @@ import { saveBarHeights, saveFieldAttempts } from '@/app/(app)/competitions/resu
 import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
-import { IDLE } from '@/lib/auth/form-state'
+import { IDLE, keepTypedOnFailure } from '@/lib/auth/form-state'
 import { cn } from '@/lib/utils'
+
+// A dropped connection shows a message and keeps what was typed (lib/auth/form-state.ts).
+const saveAttempts = keepTypedOnFailure(saveFieldAttempts)
+const saveHeights = keepTypedOnFailure(saveBarHeights)
 
 const BOX =
   'h-11 w-full rounded-md border border-input bg-line px-2 text-center text-[16px] tabular-nums text-night focus-visible:border-sprint-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive disabled:bg-muted disabled:text-muted-foreground'
@@ -84,7 +88,7 @@ function AthleteAttempts({
   official: boolean
   readOnly: boolean
 }) {
-  const [state, action, pending] = useActionState(saveFieldAttempts, IDLE)
+  const [state, action, pending] = useActionState(saveAttempts, IDLE)
   const errors = state.fieldErrors ?? {}
   const values = state.values ?? {}
   const firstError = Object.entries(errors).find(([k]) => k !== 'reason')?.[1]
@@ -175,7 +179,7 @@ function AthleteAttempts({
 }
 
 export function BarHeightsForm({ competitionId, heatId, heights }: { competitionId: string; heatId: string; heights: string }) {
-  const [state, action, pending] = useActionState(saveBarHeights, IDLE)
+  const [state, action, pending] = useActionState(saveHeights, IDLE)
   const values = state.values ?? {}
   return (
     <form key={JSON.stringify(state)} action={action} className="mt-4 grid gap-3 rounded-md border border-border bg-line p-4" noValidate>

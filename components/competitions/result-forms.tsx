@@ -6,10 +6,13 @@ import { saveHeatResults, withdrawApproval } from '@/app/(app)/competitions/resu
 import { Button } from '@/components/ui/button'
 import { Flag } from '@/components/ui/flag'
 import { Field, FormMessage } from '@/components/ui/field'
-import { IDLE } from '@/lib/auth/form-state'
+import { IDLE, keepTypedOnFailure } from '@/lib/auth/form-state'
 import { MARK_EXAMPLE, STATUS_LABEL, STATUS_MEANING, type ResultKind, type ResultStatus } from '@/lib/results'
 import { recordLabel } from '@/lib/records'
 import { cn } from '@/lib/utils'
+
+// A dropped connection shows a message and keeps what was typed (lib/auth/form-state.ts).
+const saveHeat = keepTypedOnFailure(saveHeatResults)
 
 const INPUT =
   'h-10 rounded-md border border-input bg-line px-2.5 text-[16px] tabular-nums text-night focus-visible:border-sprint-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive disabled:bg-muted disabled:text-muted-foreground'
@@ -60,7 +63,7 @@ export function HeatResultsForm({
   /** Viewers see the marks but cannot change them. */
   readOnly?: boolean
 }) {
-  const [state, action, pending] = useActionState(saveHeatResults, IDLE)
+  const [state, action, pending] = useActionState(saveHeat, IDLE)
   // After an error the form keeps what was typed; after a save it shows what is stored.
   const typed = state.status === 'error' ? (state.values ?? {}) : {}
   const errors = state.fieldErrors ?? {}

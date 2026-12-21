@@ -4,7 +4,7 @@
 // version, checks who may do what, and applies two-person approval (migration 20261218000000_results).
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import type { FormState } from '@/lib/auth/form-state'
+import { saveErrorMessage, type FormState } from '@/lib/auth/form-state'
 import { text } from '@/lib/auth/validation'
 import { MAX_ATTEMPTS, failuresInARow, heightResult, readAttempt, readCell, readHeights, seriesResult, type FieldResult } from '@/lib/field'
 import { isResultStatus, parseMark, parseWind, type ResultKind, type ResultStatus } from '@/lib/results'
@@ -93,7 +93,7 @@ export async function saveHeatResults(_prev: FormState, form: FormData): Promise
       values,
     }
   }
-  if (error) return { status: 'error', message: NOT_ALLOWED, values }
+  if (error) return { status: 'error', message: saveErrorMessage(error, NOT_ALLOWED), values }
 
   refresh(competitionId)
   const n = changed ?? 0
@@ -225,7 +225,7 @@ export async function saveFieldAttempts(_prev: FormState, form: FormData): Promi
       values,
     }
   }
-  if (error) return { status: 'error', message: NOT_ALLOWED, values }
+  if (error) return { status: 'error', message: saveErrorMessage(error, NOT_ALLOWED), values }
   refresh(competitionId)
   return { status: 'success', message: (changed ?? 0) === 0 ? 'No change.' : 'Saved.', values: { ...values, reason: '' } }
 }
@@ -241,7 +241,8 @@ export async function saveBarHeights(_prev: FormState, form: FormData): Promise<
 
   const supabase = await createClient()
   const { data, error } = await supabase.from('heats').update({ bar_heights: read.value }).eq('id', heatId).select('id')
-  if (error || !data?.length) return { status: 'error', message: NOT_ALLOWED, values }
+  if (error) return { status: 'error', message: saveErrorMessage(error, NOT_ALLOWED), values }
+  if (!data?.length) return { status: 'error', message: NOT_ALLOWED, values }
   refresh(competitionId)
   return { status: 'success', message: 'Bar heights saved.', values }
 }
