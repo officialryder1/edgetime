@@ -6,7 +6,7 @@ import { GuestShell } from '@/components/console/guest-shell'
 import { NotOrganizer } from '@/components/console/not-organizer'
 import { getViewer } from '@/lib/auth/session'
 import { loadConsole } from '@/lib/console'
-import { REMEMBERED_COMPETITION } from '@/lib/hosts'
+import { REMEMBERED_COMPETITION, SIDEBAR_HIDDEN } from '@/lib/hosts'
 
 /** Shell for every signed-in page: the organizer console. */
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -35,6 +35,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <ConsoleShell
+      sidebarHidden={jar.get(SIDEBAR_HIDDEN)?.value === '1'}
       data={{
         name: profile?.full_name ?? '',
         email: user.email ?? '',

@@ -58,3 +58,5 @@ export function authCookieOptions() {
 
 /** Cookie holding the id of the competition last opened in the console. */
 export const REMEMBERED_COMPETITION = 'et_competition'
+/** Cookie set to 1 when an organizer hides the console sidebar on desktop. */
+export const SIDEBAR_HIDDEN = 'et_sidebar_hidden'
