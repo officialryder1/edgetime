@@ -41,6 +41,14 @@ export function validatePhone(phone: string): string | undefined {
 export function safeNextPath(value: unknown, fallback = ''): string {
   if (typeof value !== 'string') return fallback
   if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return fallback
+  // Browsers drop tabs and line breaks from addresses, so "/<tab>/evil.com" becomes "//evil.com". Resolve the path the
+  // way a browser would and keep it only if it stays on this site.
+  const base = 'https://same-site.invalid'
+  try {
+    if (new URL(value, base).origin !== base) return fallback
+  } catch {
+    return fallback
+  }
   return value
 }
 

@@ -10,6 +10,11 @@ describe('safeNextPath', () => {
     expect(safeNextPath('https://evil.example')).toBe('')
     expect(safeNextPath('//evil.example')).toBe('')
     expect(safeNextPath('/\\evil.example')).toBe('')
+    // Browsers remove tabs and line breaks, which would turn these into //evil.example.
+    expect(safeNextPath('/\t/evil.example')).toBe('')
+    expect(safeNextPath('/\n/evil.example')).toBe('')
+    expect(safeNextPath('/\r/evil.example')).toBe('')
+    expect(safeNextPath('/\t\\evil.example')).toBe('')
     expect(safeNextPath(null)).toBe('')
     expect(safeNextPath('', '/')).toBe('/')
   })
