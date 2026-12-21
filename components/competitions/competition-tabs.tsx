@@ -44,6 +44,13 @@ const TABS = [
     help: 'Every athlete in the meet in one list, with their club and bib number (the number they pin on their vest). Hand out bib numbers and print the list here.',
   },
   {
+    key: 'relays',
+    label: 'Relays',
+    path: '/relays',
+    staffOnly: true,
+    help: 'Every relay team in the meet on one page: its four runners in running order with their bib numbers, its reserves and the meet team it runs for. Enter or change teams on the Entries tab.',
+  },
+  {
     key: 'check-in',
     label: 'Check-in',
     path: '/check-in',

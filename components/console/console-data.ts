@@ -18,6 +18,7 @@ export const COMPETITION_SECTIONS = [
   { path: '/schedule', label: 'Schedule' },
   { path: '/entries', label: 'Entries' },
   { path: '/participants', label: 'Participants and bibs' },
+  { path: '/relays', label: 'Relays' },
   { path: '/check-in', label: 'Check-in' },
   { path: '/start-lists', label: 'Start lists' },
   { path: '/results', label: 'Results' },

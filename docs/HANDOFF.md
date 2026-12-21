@@ -112,6 +112,7 @@ the owner saying so.
   page) built 2026-12-21 (TODO.md entry 71); migration `20270114000000_team_on_registration` on dev and prod (owner
   approved 2026-12-21). Relay team requests carry a meet team too (TODO.md entry 73): migration
   `20270115000000_relay_meet_team` on dev and prod (owner approved 2026-12-21).
+- Relay teams overview DONE 2026-12-21 (TODO.md entry 74): console Relays tab, read only, no migration.
 - "Start from a past competition" copies the age rule DONE 2026-12-21 (TODO.md entry 69). Migration
   `20270112000000_copy_age_rule` on dev and prod (owner approved 2026-12-21; function identical).
 - Then (owner to pick): records extras; field-event extras; the timing build (needs the weekly usage reset).
