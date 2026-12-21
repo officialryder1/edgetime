@@ -38,12 +38,12 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
   const forId = typeof query.for === 'string' && UUID.test(query.for) ? query.for : null
   const requestsOf = supabase
     .from('registrations')
-    .select('id, competition_event_id, status, note')
+    .select('id, competition_event_id, status, note, meet_team_id')
     .eq('competition_id', id)
     .eq('user_id', user.id)
     .is('team_name', null)
 
-  const [{ data: c }, { data: me }, { data: eventRows }, { data: requests }, { data: mine }, { data: teamRequests }] = await Promise.all([
+  const [{ data: c }, { data: me }, { data: eventRows }, { data: requests }, { data: mine }, { data: teamRequests }, { data: meetTeams }] = await Promise.all([
     supabase
       .from('competitions')
       .select('id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, banner_path, age_counted, age_date, organizations(name)')
@@ -63,6 +63,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
       .eq('user_id', user.id)
       .not('team_name', 'is', null)
       .order('created_at'),
+    supabase.from('competition_teams').select('id, name, sex').eq('competition_id', id).order('name'),
   ])
   if (!c || c.status === 'draft' || !me) notFound()
   const athletes = mine ?? []
@@ -101,6 +102,10 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
         SEX_ORDER[a.sex] - SEX_ORDER[b.sex],
     )
   const canAsk = open && events.some((e) => !requestOf.has(e.id))
+  // The meet's own teams (organizer's Teams tab) that fit this athlete; the pick rides on the request.
+  const teams = (meetTeams ?? []).filter((t) => t.sex === 'mixed' || t.sex === (chosen.sex === 'female' ? 'women' : 'men'))
+  const pickedId = (requests ?? []).find((r) => r.status !== 'declined' && r.meet_team_id)?.meet_team_id
+  const picked = (meetTeams ?? []).find((t) => t.id === pickedId)
 
   // Relay teams come from the account's athletes: each relay lists who of them fits it.
   const athleteName = new Map(athletes.map((a) => [a.id, `${a.first_name} ${a.last_name}`]))
@@ -202,6 +207,12 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
             {chosen.first_name} {chosen.last_name}
           </span>
           , {chosen.sex === 'female' ? 'women’s' : 'men’s'} events, {ageOn(chosen.date_of_birth, ageOnDate)} on {ageDayLabel(ageOnDate)}.
+          {picked && (
+            <>
+              {' '}
+              Team asked for: <span className="font-semibold">{picked.name}</span>.
+            </>
+          )}
         </p>
         <p className="mt-1 max-w-[65ch] text-[15px] text-muted-foreground">
           {own
@@ -265,6 +276,22 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
         </fieldset>
         {canAsk && (
           <div className="mt-6 grid gap-3">
+            {teams.length > 0 && (
+              <label className="mb-3 grid max-w-sm gap-1.5">
+                <span className="text-[15px] font-semibold text-night">Team (optional)</span>
+                <Select name="team" defaultValue={picked?.id ?? ''}>
+                  {!picked && <option value="">No team</option>}
+                  {teams.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </Select>
+                <span className="text-[15px] text-muted-foreground">
+                  This meet has teams, such as state teams. Pick the one {own ? 'you compete' : 'this athlete competes'} for. The organizer can change it.
+                </span>
+              </label>
+            )}
             <Button type="submit" size="lg" className="w-full sm:w-auto sm:justify-self-start">
               Ask to enter
             </Button>

@@ -10,6 +10,8 @@ const REFUSALS: Record<string, string> = {
   relays_need_teams: 'Relays are entered by teams, not here.',
   choose_events: 'Choose at least one event.',
   athlete_not_yours: 'That athlete is not on your list.',
+  team_not_in_competition: 'That team is not in this competition. Reload the page and choose again.',
+  wrong_sex_for_team: 'That team is for the other gender. Choose another team.',
   // Relay teams (register_relay_team)
   not_a_relay: 'That event is not a relay.',
   team_name_required: 'Give the team a name.',

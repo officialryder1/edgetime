@@ -87,7 +87,7 @@ const TABS = [
     label: 'Teams',
     path: '/teams',
     staffOnly: true,
-    help: 'Your meet’s own teams, such as state or school teams, when athletes compete for something other than their club. Make the teams, put athletes in them, then let the standings count teams on the Scoring tab.',
+    help: 'Your meet’s own teams, such as state or school teams, when athletes compete for something other than their club. Make the teams and put athletes in them. Athletes and coaches can also pick a team when they ask to enter; accepting them puts them in it. Then let the standings count teams on the Scoring tab.',
   },
   {
     key: 'news',

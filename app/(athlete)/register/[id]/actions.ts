@@ -17,6 +17,7 @@ export async function requestEntries(form: FormData) {
   const competitionId = text(form, 'competition_id')
   if (!UUID.test(competitionId)) redirect('/feed')
   const athlete = UUID.test(text(form, 'athlete')) ? text(form, 'athlete') : ''
+  const team = UUID.test(text(form, 'team')) ? text(form, 'team') : ''
   const events = form.getAll('event').filter((v): v is string => typeof v === 'string' && UUID.test(v))
   const back = pageFor(competitionId, athlete)
   if (events.length === 0) redirect(`${back}error=choose_events`)
@@ -26,6 +27,7 @@ export async function requestEntries(form: FormData) {
     p_competition: competitionId,
     p_events: events,
     ...(athlete ? { p_athlete: athlete } : {}),
+    ...(team ? { p_team: team } : {}),
   })
   if (error) redirect(`${back}error=${encodeURIComponent(error.message)}`)
   revalidatePath(`/register/${competitionId}`)

@@ -13,7 +13,7 @@ the owner saying so.
   `20270111000000_meet_teams`, `20270112000000_copy_age_rule` and `20270113000000_sponsor_details` (each
   fingerprinted dev vs prod; see docs/DATABASE.md). Dev keeps an old, unused service_role execute grant on some
   functions that prod lacks.
-- `npm run check` passes: 30 test files, 167 tests. DB tests `supabase/tests/001`–`032` pass on dev.
+- `npm run check` passes: 30 test files, 167 tests. DB tests `supabase/tests/001`–`033` pass on dev.
 - Done 2026-12-21 (TODO.md entries 65–70): sign-out goes to the public home page; desktop console sidebar collapses
   to an icon strip (cookie `et_sidebar_collapsed`) and pops out on hover; sidebar scrollbar hidden; copy-setup copies
   the age rule; public Sponsor tab with write-up, contacts and social links.
@@ -107,10 +107,12 @@ the owner saying so.
   own date). Migration `20270110000000_age_date` on dev and prod (owner approved 2026-12-20; fingerprint identical).
 - Teams separate from clubs DONE 2026-12-20 (TODO.md entry 64), option A: the organizer makes the meet's teams on
   a new Teams tab and the Scoring tab can count teams instead of clubs. Migration `20270111000000_meet_teams` on dev
-  and prod (owner approved 2026-12-20; fingerprint identical apart from an old dev-only service_role grant). Option B (coaches pick a team on the Register page) not built.
+  and prod (owner approved 2026-12-20; fingerprint identical apart from an old dev-only service_role grant). Option B (athletes and coaches pick a team on the Register
+  page) built 2026-12-21 (TODO.md entry 71); migration `20270114000000_team_on_registration` on dev only, waiting
+  for the owner's go-ahead for prod.
 - "Start from a past competition" copies the age rule DONE 2026-12-21 (TODO.md entry 69). Migration
   `20270112000000_copy_age_rule` on dev and prod (owner approved 2026-12-21; function identical).
-- Then (owner to pick): teams option B; records extras; field-event extras; the timing build (needs the weekly usage reset).
+- Then (owner to pick): records extras; field-event extras; the timing build (needs the weekly usage reset).
 
 ## 4b. Earlier plan (2026-12-17 break; items 1 done, field events/records/check-in now done too)
 1. **Roster comparison: DONE 2026-12-17** (read-only, owner signed in at admin.rosterathletics.com). Gap list below;

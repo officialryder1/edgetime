@@ -1111,6 +1111,7 @@ export type Database = {
           entry_id: string | null
           id: string
           managed_athlete_id: string | null
+          meet_team_id: string | null
           note: string | null
           status: Database["public"]["Enums"]["registration_status"]
           team_members: string[] | null
@@ -1127,6 +1128,7 @@ export type Database = {
           entry_id?: string | null
           id?: string
           managed_athlete_id?: string | null
+          meet_team_id?: string | null
           note?: string | null
           status?: Database["public"]["Enums"]["registration_status"]
           team_members?: string[] | null
@@ -1142,6 +1144,7 @@ export type Database = {
           entry_id?: string | null
           id?: string
           managed_athlete_id?: string | null
+          meet_team_id?: string | null
           note?: string | null
           status?: Database["public"]["Enums"]["registration_status"]
           team_members?: string[] | null
@@ -1525,7 +1528,7 @@ export type Database = {
         Returns: { event_round_id: string; heats: number; started: number; official: number }[]
       }
       register_for_events: {
-        Args: { p_competition: string; p_events: string[]; p_athlete?: string }
+        Args: { p_competition: string; p_events: string[]; p_athlete?: string; p_team?: string }
         Returns: number
       }
       register_relay_team: {

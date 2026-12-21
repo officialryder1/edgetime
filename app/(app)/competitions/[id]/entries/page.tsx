@@ -64,21 +64,25 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   const { data: pending } = canManage
     ? await supabase
         .from('registrations')
-        .select('id, user_id, competition_event_id, created_at, team_name, team_members, managed_athletes(first_name, last_name, date_of_birth, club, country_code)')
+        .select('id, user_id, competition_event_id, created_at, team_name, team_members, meet_team_id, managed_athletes(first_name, last_name, date_of_birth, club, country_code)')
         .eq('competition_id', c.id)
         .eq('status', 'pending')
         .order('created_at')
     : { data: null }
   const selfIds = [...new Set((pending ?? []).filter((p) => !p.managed_athletes && !p.team_name).map((p) => p.user_id))]
   const runnerIds = [...new Set((pending ?? []).flatMap((p) => p.team_members ?? []))]
-  const [{ data: requesters }, { data: runners }] = await Promise.all([
+  const [{ data: requesters }, { data: runners }, { data: meetTeams }] = await Promise.all([
     selfIds.length
       ? supabase.from('athlete_profiles').select('user_id, first_name, last_name, date_of_birth, club, country_code').in('user_id', selfIds)
       : Promise.resolve({ data: [] }),
     runnerIds.length
       ? supabase.from('managed_athletes').select('id, first_name, last_name, date_of_birth').in('id', runnerIds)
       : Promise.resolve({ data: [] }),
+    (pending ?? []).some((p) => p.meet_team_id)
+      ? supabase.from('competition_teams').select('id, name').eq('competition_id', c.id)
+      : Promise.resolve({ data: [] }),
   ])
+  const meetTeamOf = new Map((meetTeams ?? []).map((t) => [t.id, t.name]))
   const runnerOf = new Map((runners ?? []).map((m) => [m.id, `${m.first_name} ${m.last_name} (${m.date_of_birth.slice(0, 4)})`]))
   const requesterOf = new Map((requesters ?? []).map((p) => [p.user_id, p]))
   const eventLabel = new Map(events.map((e) => [e.id, e.label]))
@@ -90,7 +94,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     }
     const p = r.managed_athletes ?? requesterOf.get(r.user_id)
     if (!p) return []
-    const detail = `${event}. Born ${p.date_of_birth.slice(0, 4)}${p.club ? `, ${p.club}` : ''}${r.managed_athletes ? '. Entered by their coach' : ''}`
+    const detail = `${event}. Born ${p.date_of_birth.slice(0, 4)}${p.club ? `, ${p.club}` : ''}${r.managed_athletes ? '. Entered by their coach' : ''}${r.meet_team_id && meetTeamOf.has(r.meet_team_id) ? `. Team: ${meetTeamOf.get(r.meet_team_id)}` : ''}`
     return [{ id: r.id, name: listName(p.first_name, p.last_name), countryCode: p.country_code, detail }]
   })
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
