@@ -1,0 +1,68 @@
+// Public meet data shared by every visitor for a few seconds. Live pages refresh every 30 seconds on every phone in
+// the stadium; without this, each refresh ran its own ten or so queries. Only what a signed-out visitor may see is
+// cached (the public client sends no cookies), and keys are ids from the database, never raw values from the address.
+import 'server-only'
+import { unstable_cache } from 'next/cache'
+import { loadRounds } from '@/lib/rounds'
+import { buildStandings, type ScoringRow } from '@/lib/scoring'
+import { createPublicClient } from '@/lib/supabase/public'
+
+/** Seconds a visitor may see old data. Live pages refresh every 30, so results show up within 45 at worst. */
+export const SHARED_SECONDS = 15
+
+const COMPETITION_COLUMNS =
+  'id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, region, country_code, banner_path, scoring_points, published_at, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, sponsor_logo_path, sponsor_about, sponsor_email, sponsor_phone, sponsor_facebook, sponsor_x, sponsor_instagram, sponsor_linkedin, hide_scratched, age_counted, age_date, organizations(name)'
+
+/** Loads one competition and how many news posts it has, with whichever client the caller is allowed to use. */
+export async function competitionWithPosts(supabase: ReturnType<typeof createPublicClient>, id: string) {
+  const [{ data }, { count }] = await Promise.all([
+    supabase.from('competitions').select(COMPETITION_COLUMNS).eq('id', id).maybeSingle(),
+    supabase.from('competition_posts').select('id', { count: 'exact', head: true }).eq('competition_id', id),
+  ])
+  return data ? { competition: data, posts: count ?? 0 } : null
+}
+
+/** A published competition as the public sees it, or null (a draft, or not there). */
+export const sharedCompetition = unstable_cache((id: string) => competitionWithPosts(createPublicClient(), id), ['public-competition'], {
+  revalidate: SHARED_SECONDS,
+})
+
+/** Every round of a competition and how far each has got (start list, live, official). */
+export async function roundsData(supabase: ReturnType<typeof createPublicClient>, competitionId: string) {
+  const [rounds, { data: progress }] = await Promise.all([
+    loadRounds(supabase, competitionId),
+    supabase.rpc('public_round_progress', { p_competition: competitionId }),
+  ])
+  return { rounds, progress: progress ?? [] }
+}
+
+export const sharedRounds = unstable_cache((competitionId: string) => roundsData(createPublicClient(), competitionId), ['public-rounds'], {
+  revalidate: SHARED_SECONDS,
+})
+
+/** One round's heats, PB/SB, field attempts and records, as the public results page shows them. */
+export async function roundBoardData(supabase: ReturnType<typeof createPublicClient>, roundId: string, eventId: string, field: boolean) {
+  const [{ data: rows }, { data: bests }, { data: attempts }, { data: records }] = await Promise.all([
+    supabase.rpc('public_round_heats', { p_round: roundId }),
+    supabase.rpc('round_bests', { p_round: roundId }),
+    field ? supabase.rpc('public_field_attempts', { p_round: roundId }) : Promise.resolve({ data: [] }),
+    supabase.from('competition_records').select('kind, mark').eq('competition_event_id', eventId),
+  ])
+  return { rows: rows ?? [], bests: bests ?? [], attempts: attempts ?? [], records: records ?? [] }
+}
+
+export const sharedRoundBoard = unstable_cache(
+  (roundId: string, eventId: string, field: boolean) => roundBoardData(createPublicClient(), roundId, eventId, field),
+  ['public-round-board'],
+  { revalidate: SHARED_SECONDS },
+)
+
+/** The medal table of a published competition. */
+export const sharedStandings = unstable_cache(
+  async (competitionId: string) => {
+    const { data } = await createPublicClient().rpc('competition_scoring', { p_competition: competitionId })
+    return buildStandings((data ?? []) as ScoringRow[])
+  },
+  ['public-standings'],
+  { revalidate: SHARED_SECONDS },
+)

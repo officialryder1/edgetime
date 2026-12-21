@@ -13,9 +13,7 @@ import { loadPublicCompetition, registrationWindow } from './competition'
 export default async function PublicCompetitionLayout({ params, children }: LayoutProps<'/results/[id]'>) {
   const loaded = await loadPublicCompetition((await params).id)
   if (!loaded) notFound()
-  const c = loaded.competition
-  // The News tab shows once the organizers have posted something.
-  const { count: posts } = await loaded.supabase.from('competition_posts').select('id', { count: 'exact', head: true }).eq('competition_id', c.id)
+  const { competition: c, posts } = loaded
   const tz = c.timezone
   const days = formatCompetitionDay(c.starts_at, tz)
   const lastDay = formatCompetitionDay(c.ends_at, tz)
@@ -77,7 +75,7 @@ export default async function PublicCompetitionLayout({ params, children }: Layo
           )}
         </div>
       </header>
-      <PublicTabs id={c.id} scoring={c.scoring_points.length > 0} news={(posts ?? 0) > 0} sponsor={Boolean(c.sponsor_name || c.sponsor_logo_path)} />
+      <PublicTabs id={c.id} scoring={c.scoring_points.length > 0} news={posts > 0} sponsor={Boolean(c.sponsor_name || c.sponsor_logo_path)} />
       {children}
     </main>
   )

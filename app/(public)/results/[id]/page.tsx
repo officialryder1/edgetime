@@ -11,7 +11,8 @@ import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { ROUND_LABEL, advanceRule, roundAdvances } from '@/lib/events'
 import { buildBoard, roundState, roundSummary } from '@/lib/results-board'
 import type { ResultKind } from '@/lib/results'
-import { loadRounds, unitOf } from '@/lib/rounds'
+import { roundBoardData, roundsData, sharedRoundBoard, sharedRounds } from '@/lib/public-cache'
+import { unitOf } from '@/lib/rounds'
 import { loadPublicCompetition } from './competition'
 
 export async function generateMetadata({ params }: PageProps<'/results/[id]'>): Promise<Metadata> {
@@ -34,11 +35,9 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
   const { supabase, competition: c } = loaded
   const tz = c.timezone
 
-  const [rounds, { data: progressRows }] = await Promise.all([
-    loadRounds(supabase, c.id),
-    supabase.rpc('public_round_progress', { p_competition: c.id }),
-  ])
-  const progress = new Map((progressRows ?? []).map((p) => [p.event_round_id, p]))
+  // Published meets: data shared between visitors for a few seconds (lib/public-cache.ts). Drafts: the owner's session.
+  const { rounds, progress: progressRows } = loaded.shared ? await sharedRounds(c.id) : await roundsData(supabase, c.id)
+  const progress = new Map(progressRows.map((p) => [p.event_round_id, p]))
   // Rounds with a start list; until then a round has nothing to show.
   const shown = rounds.filter((r) => roundState(progress.get(r.id)) !== 'none')
   const live = shown.find((r) => roundState(progress.get(r.id)) === 'live')
@@ -50,19 +49,16 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
     const kind = selected.def.result_type as ResultKind
     const isJump = selected.def.category === 'jump'
     const field = (kind === 'distance' || kind === 'height') && selected.def.category !== 'relay'
-    const [{ data: rows }, { data: bestRows }, { data: attempts }, { data: recordRows }] = await Promise.all([
-      supabase.rpc('public_round_heats', { p_round: selected.id }),
-      supabase.rpc('round_bests', { p_round: selected.id }),
-      field ? supabase.rpc('public_field_attempts', { p_round: selected.id }) : Promise.resolve({ data: [] }),
-      supabase.from('competition_records').select('kind, mark').eq('competition_event_id', selected.eventId),
-    ])
+    const { rows, bests: bestRows, attempts, records: recordRows } = loaded.shared
+      ? await sharedRoundBoard(selected.id, selected.eventId, field)
+      : await roundBoardData(supabase, selected.id, selected.eventId, field)
     const byEntry = new Map<string, NonNullable<typeof attempts>>()
-    for (const a of attempts ?? []) byEntry.set(a.entry_id, [...(byEntry.get(a.entry_id) ?? []), a])
+    for (const a of attempts) byEntry.set(a.entry_id, [...(byEntry.get(a.entry_id) ?? []), a])
     const series = new Map([...byEntry].map(([id, list]) => [id, seriesText(list)]))
-    const heats = buildBoard(rows ?? [], kind, selected.advanceByPlace, selected.advanceByTime, {
-      of: new Map((bestRows ?? []).map((b) => [b.entry_id, b])),
+    const heats = buildBoard(rows, kind, selected.advanceByPlace, selected.advanceByTime, {
+      of: new Map(bestRows.map((b) => [b.entry_id, b])),
       wind: selected.def.wind_measured ? (isJump ? 'athlete' : 'heat') : null,
-      records: (recordRows ?? []).filter((x): x is RecordMark => isRecordKind(x.kind)),
+      records: recordRows.filter((x): x is RecordMark => isRecordKind(x.kind)),
     })
     const unitWord = unitOf(selected) === 'heat' ? 'Heat' : 'Group'
     const summary = heats.length > 1 ? roundSummary(heats, kind) : []

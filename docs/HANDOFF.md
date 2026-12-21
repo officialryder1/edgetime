@@ -117,6 +117,8 @@ the owner saying so.
   the Scoring tab only turns the medal table on or off. No migration. Custom points tables are dropped from the plan.
 - Print/PDF for the medal table, schedule and all start lists at once (TODO.md entry 76). Staff-only console pages; the
   public site has no print buttons.
+- Sign-in redirect fix (TODO.md entry 77) and live results caching (entry 78): public pages of published meets share their
+  data for 15 s (`lib/public-cache.ts`); drafts are never shared.
 - "Start from a past competition" copies the age rule DONE 2026-12-21 (TODO.md entry 69). Migration
   `20270112000000_copy_age_rule` on dev and prod (owner approved 2026-12-21; function identical).
 - Then (owner to pick): records extras; field-event extras; the timing build (needs the weekly usage reset).

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { formatCompetitionDay, formatCompetitionTime, utcToLocal, zoneName } from '@/lib/competitions'
 import { ROUND_LABEL } from '@/lib/events'
 import { roundState } from '@/lib/results-board'
-import { loadRounds } from '@/lib/rounds'
+import { roundsData, sharedRounds } from '@/lib/public-cache'
 import { cn } from '@/lib/utils'
 import { loadPublicCompetition } from '../competition'
 
@@ -22,14 +22,11 @@ export default async function PublicSchedulePage({ params }: PageProps<'/results
   const { supabase, competition: c } = loaded
   const tz = c.timezone
 
-  const [rounds, { data: progressRows }] = await Promise.all([
-    loadRounds(supabase, c.id),
-    supabase.rpc('public_round_progress', { p_competition: c.id }),
-  ])
+  const { rounds, progress: progressRows } = loaded.shared ? await sharedRounds(c.id) : await roundsData(supabase, c.id)
   if (rounds.length === 0) {
     return <p className="mt-10 max-w-[60ch] text-[17px] text-muted-foreground">The timetable appears here once the organizers add events and rounds.</p>
   }
-  const progress = new Map((progressRows ?? []).map((p) => [p.event_round_id, p]))
+  const progress = new Map(progressRows.map((p) => [p.event_round_id, p]))
   // loadRounds already runs in time order, untimed rounds last.
   const days = Map.groupBy(rounds, (r) => (r.startsAt ? utcToLocal(r.startsAt, tz).date : 'later'))
 

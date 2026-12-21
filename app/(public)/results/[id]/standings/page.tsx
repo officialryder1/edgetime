@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { StandingsView } from '@/components/results/standings'
 import { LiveRefresh } from '@/components/ui/live-refresh'
+import { sharedStandings } from '@/lib/public-cache'
 import { loadStandings } from '@/lib/standings'
 import { loadPublicCompetition } from '../competition'
 
@@ -17,7 +18,7 @@ export default async function PublicStandingsPage({ params, searchParams }: Page
   if (!loaded || loaded.competition.scoring_points.length === 0) notFound()
   const { supabase, competition: c } = loaded
 
-  const standings = await loadStandings(supabase, c.id)
+  const standings = loaded.shared ? await sharedStandings(c.id) : await loadStandings(supabase, c.id)
   const renderedAt = new Date().toISOString()
   // Same window as the Results tab: from the morning of the first day to the evening of the last.
   const now = new Date(renderedAt).getTime()
