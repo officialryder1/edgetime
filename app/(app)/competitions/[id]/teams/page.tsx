@@ -182,7 +182,11 @@ export default async function TeamsPage({ params, searchParams }: PageProps<'/co
                         </form>
                       ) : (
                         <p className="mt-3 text-[14px] text-muted-foreground">
-                          {people.length === 0 ? 'Athletes show up here once they are entered in events.' : 'Every athlete who fits this team is in it.'}
+                          {people.length === 0
+                            ? 'Athletes show up here once they are entered in events.'
+                            : list.length === 0
+                              ? `No ${t.sex === 'women' ? 'women' : 'men'} are entered in events yet. They show up here once they are.`
+                              : 'Every athlete who fits this team is in it.'}
                         </p>
                       )}
                       <div className="mt-3 flex flex-wrap items-start gap-x-4 gap-y-2">
