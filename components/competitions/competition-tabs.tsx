@@ -87,7 +87,7 @@ const TABS = [
     label: 'Scoring',
     path: '/scoring',
     staffOnly: true,
-    help: 'Points for the top places, added up per club (or per meet team, from the Teams tab), so the meet can crown its best team. Choose how many points each place earns.',
+    help: 'The medal table: gold, silver and bronze from every official final, counted per club (or per meet team, from the Teams tab), so the meet can crown its best team. Teams are ranked by golds, then silvers, then bronzes.',
   },
   {
     key: 'teams',

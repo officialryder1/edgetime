@@ -69,12 +69,12 @@ export default async function TeamsPage({ params, searchParams }: PageProps<'/co
       <p className="mt-8 max-w-[65ch] rounded-md border border-border bg-line px-4 py-3 text-[15px] text-night">
         {byTeams ? (
           <>
-            <span className="font-semibold">Standings count these teams.</span> Athletes in no team score for nobody, and a relay scores
-            for a team when all four runners are in it.
+            <span className="font-semibold">The medal table counts these teams.</span> Athletes in no team win medals for nobody, and a relay
+            medal goes to a team when all four runners are in it.
           </>
         ) : (
           <>
-            <span className="font-semibold">Standings count clubs for now.</span> To count these teams instead, switch it on the{' '}
+            <span className="font-semibold">The medal table counts clubs for now.</span> To count these teams instead, switch it on the{' '}
             <Link href={`/competitions/${c.id}/scoring`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
               Scoring tab
             </Link>

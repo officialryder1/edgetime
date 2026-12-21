@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { setScoreBy, setScoringPoints } from '@/app/(app)/competitions/scoring-actions'
+import { setMedalTable, setScoreBy } from '@/app/(app)/competitions/scoring-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { StandingsView } from '@/components/results/standings'
 import { PageHeading } from '@/components/site/page-heading'
@@ -9,25 +9,17 @@ import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
 import { ForgetNotice } from '@/components/ui/forget-notice'
 import { loadCompetition } from '@/lib/competition-access'
-import { SCORING_PRESETS, presetOf } from '@/lib/scoring'
 import { loadStandings } from '@/lib/standings'
 
 export const metadata: Metadata = { title: 'Scoring — EdgeTime' }
 
 const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
-  'scoring-on': { tone: 'success', text: 'Points table saved. Standings use it from now on.' },
-  'scoring-off': { tone: 'success', text: 'Scoring is off. No standings are shown.' },
-  'by-clubs': { tone: 'success', text: 'Team standings now count athletes’ clubs.' },
-  'by-teams': { tone: 'success', text: 'Team standings now count the meet’s teams from the Teams tab.' },
+  'medals-on': { tone: 'success', text: 'Medal table on. It shows on the public Standings tab.' },
+  'medals-off': { tone: 'success', text: 'Medal table off. The public Standings tab is hidden.' },
+  'by-clubs': { tone: 'success', text: 'The medal table now counts athletes’ clubs.' },
+  'by-teams': { tone: 'success', text: 'The medal table now counts the meet’s teams from the Teams tab.' },
   'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission to change this competition.' },
 }
-
-const ORDINAL = ['1st', '2nd', '3rd']
-const ordinal = (n: number) => ORDINAL[n] ?? `${n + 1}th`
-
-/** "1st 8, 2nd 7, 3rd 6 and so on" for the cards; short enough to sit on two lines at 375px. */
-const describe = (points: readonly number[]) =>
-  points.length === 0 ? 'No standings are shown' : `${points.slice(0, 3).map((p, i) => `${ordinal(i)} ${p}`).join(', ')}${points.length > 3 ? `, down to ${ordinal(points.length - 1)} ${points.at(-1)}` : ''}`
 
 export default async function ScoringPage({ params, searchParams }: PageProps<'/competitions/[id]/scoring'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
@@ -35,11 +27,9 @@ export default async function ScoringPage({ params, searchParams }: PageProps<'/
   if (!isStaff) notFound()
 
   const { data: setting } = await supabase.from('competitions').select('scoring_points, score_by').eq('id', c.id).maybeSingle()
-  const points = setting?.scoring_points ?? []
-  const preset = presetOf(points)
   const byTeams = setting?.score_by === 'teams'
-  const scored = points.length > 0
-  const standings = scored ? await loadStandings(supabase, c.id, points) : null
+  const scored = (setting?.scoring_points ?? []).length > 0
+  const standings = scored ? await loadStandings(supabase, c.id) : null
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
   const table = typeof query.table === 'string' ? query.table : undefined
 
@@ -59,52 +49,26 @@ export default async function ScoringPage({ params, searchParams }: PageProps<'/
       <PageHeading title={c.name} />
       <CompetitionTabs id={c.id} current="scoring" staff={isStaff} manage={canManage} />
 
-      <section aria-labelledby="points" className="mt-8">
+      <section aria-labelledby="medal-table" className="mt-8">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h2 id="points" className="text-[22px] font-bold italic text-night">
-            Points table
+          <h2 id="medal-table" className="text-[22px] font-bold italic text-night">
+            Medal table
           </h2>
-          <p className="text-[16px] text-night">
-            {scored ? (
-              <>
-                <span className="font-display text-[20px] font-semibold tabular-nums">{preset?.label ?? points.join('-')}</span>
-                <span className="text-muted-foreground">, top {points.length} score</span>
-              </>
-            ) : (
-              <span className="text-muted-foreground">No scoring</span>
-            )}
-          </p>
+          <p className={scored ? 'text-[16px] font-semibold text-night' : 'text-[16px] text-muted-foreground'}>{scored ? 'On' : 'Off'}</p>
         </div>
-
+        <p className="mt-1 max-w-[65ch] text-[15px] text-muted-foreground">
+          Gold, silver and bronze from every official final. Teams are ranked by golds, then silvers, then bronzes; no points are added up.
+        </p>
         {canManage ? (
-          <details className="mt-2" open={!scored}>
-            <summary className="cursor-pointer text-[15px] font-medium text-sprint-deep">{scored ? 'Change the points table' : 'Choose a points table'}</summary>
-            <form action={setScoringPoints} className="mt-3">
-              <input type="hidden" name="competition_id" value={c.id} />
-              <fieldset>
-                <legend className="sr-only">Points table</legend>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {SCORING_PRESETS.map((p) => (
-                    <label
-                      key={p.key}
-                      className="relative flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-border py-3 pl-4 pr-3 transition-colors hover:bg-ice/60 has-[:checked]:border-sprint-deep has-[:checked]:bg-ice"
-                    >
-                      <input type="radio" name="preset" value={p.key} defaultChecked={preset?.key === p.key} required className="mt-1 size-5 shrink-0 accent-sprint-deep" />
-                      <span className="grid gap-0.5">
-                        <span className="font-display text-[20px] font-semibold leading-tight tabular-nums text-night">{p.label}</span>
-                        <span className="text-[14px] leading-snug text-muted-foreground">{describe(p.points)}</span>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <Button type="submit" className="mt-4">
-                Save points table
-              </Button>
-            </form>
-          </details>
+          <form action={setMedalTable} className="mt-3">
+            <input type="hidden" name="competition_id" value={c.id} />
+            <input type="hidden" name="medals" value={scored ? 'off' : 'on'} />
+            <Button type="submit" variant={scored ? 'outline' : 'default'}>
+              {scored ? 'Turn the medal table off' : 'Turn the medal table on'}
+            </Button>
+          </form>
         ) : (
-          <p className="mt-1 text-[15px] text-muted-foreground">A manager of this competition chooses the points table.</p>
+          <p className="mt-1 text-[15px] text-muted-foreground">A manager of this competition turns the medal table on or off.</p>
         )}
       </section>
 
@@ -112,21 +76,21 @@ export default async function ScoringPage({ params, searchParams }: PageProps<'/
         <section aria-labelledby="who-scores" className="mt-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2 id="who-scores" className="text-[22px] font-bold italic text-night">
-              Who scores
+              Who wins medals for
             </h2>
             <p className="text-[16px] text-night">{byTeams ? 'The meet’s teams' : 'Clubs'}</p>
           </div>
           <p className="mt-1 max-w-[65ch] text-[15px] text-muted-foreground">
             {byTeams ? (
               <>
-                Points go to the teams on the{' '}
+                Medals go to the teams on the{' '}
                 <Link href={`/competitions/${c.id}/teams`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
                   Teams tab
                 </Link>
-                . Athletes in no team score for nobody.
+                . Athletes in no team count for nobody.
               </>
             ) : (
-              'Points go to each athlete’s club. Use the meet’s own teams instead when athletes compete for their state or school.'
+              'Medals go to each athlete’s club. Use the meet’s own teams instead when athletes compete for their state or school.'
             )}
           </p>
           {canManage && (
@@ -146,7 +110,7 @@ export default async function ScoringPage({ params, searchParams }: PageProps<'/
           <StandingsView standings={standings} table={table} basePath={`/competitions/${c.id}/scoring`} />
         ) : (
           <p className="max-w-[60ch] text-[17px] text-muted-foreground">
-            Scoring is off, so no standings are shown{canManage ? '. Choose a points table above to turn them on.' : '.'}
+            The medal table is off, so no standings are shown{canManage ? '. Turn it on above.' : '.'}
           </p>
         )}
       </section>
