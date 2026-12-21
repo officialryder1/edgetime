@@ -98,8 +98,8 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
             Start from a past competition
           </h2>
           <p className="mt-1 max-w-[60ch] text-[15px] text-muted-foreground">
-            Copies its age groups, events, rounds and schedule (moved to this competition&apos;s dates). Athletes, entries and
-            results are not copied.
+            Copies its age groups, the day ages count on, its events, rounds and schedule (moved to this competition&apos;s
+            dates) and its points table. Athletes, entries, teams and results are not copied.
           </p>
           <form action={copySetup} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
             <input type="hidden" name="competition_id" value={c.id} />
