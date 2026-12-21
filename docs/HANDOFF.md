@@ -1,4 +1,4 @@
-# EdgeTime handoff (last updated 2026-12-18, break)
+# EdgeTime handoff (last updated 2026-12-21, break)
 
 # START HERE (new session)
 
@@ -8,12 +8,18 @@ the owner saying so.
 
 ## 1. State right now
 - Everything is committed, pushed and live on https://edgetime.ng and https://admin.edgetime.ng (last code commit
-  `f296b57`, then this handoff commit). Nothing uncommitted (check with `git status`).
-- Prod and dev have every migration in `supabase/migrations/`, the last three being `20270104000000_field_attempts`,
-  `20270105000000_competition_records` and `20270106000000_check_in` (each fingerprinted dev vs prod: identical; see
-  docs/DATABASE.md).
-- `npm run check` passes: 28 test files, 157 tests. DB tests `supabase/tests/001`–`025` pass on dev (001–020 re-run
-  2026-12-18 after the field-attempts change to results functions).
+  `bde7fd8`, docs `91c7604`, then this handoff commit). Nothing uncommitted (check with `git status`).
+- Prod and dev have every migration in `supabase/migrations/`, the last four being `20270110000000_age_date`,
+  `20270111000000_meet_teams`, `20270112000000_copy_age_rule` and `20270113000000_sponsor_details` (each
+  fingerprinted dev vs prod; see docs/DATABASE.md). Dev keeps an old, unused service_role execute grant on some
+  functions that prod lacks.
+- `npm run check` passes: 30 test files, 167 tests. DB tests `supabase/tests/001`–`032` pass on dev.
+- Done 2026-12-21 (TODO.md entries 65–70): sign-out goes to the public home page; desktop console sidebar collapses
+  to an icon strip (cookie `et_sidebar_collapsed`) and pops out on hover; sidebar scrollbar hidden; copy-setup copies
+  the age rule; public Sponsor tab with write-up, contacts and social links.
+- Owner rule since 2026-12-21: browser-test every change on dev (DB-only ones too) before asking to push.
+- Prod Surulere Open (`2a18fc48-…`) keeps its test news post, test logo and organizer note (owner said keep); its
+  Sponsor tab shows "Our sponsor" until a sponsor name is typed.
 - Next.js 16.5.3. **Before every push run both `npm audit` and Hostinger's `hosting_nodejs_list-vulnerabilities`
   for edgetime.ng** (owner's rule).
 - Live demo meet `010b29fa-…` now has a demo meet record (men's 100m MR 10.45, "Demo Record Holder", 2024) so the MR
@@ -88,7 +94,7 @@ the owner saying so.
   cleanup still waits for the owner's decision. Its 100m final (`8c2bb9e3-…`) must keep `starts_at` null (it was set
   temporarily for checks and reset each time).
 
-## 4. Next (as of the 2026-12-18 break; timing and payments still as below)
+## 4. Next (as of the 2026-12-21 break; timing and payments still as below)
 - Sponsor tab LIVE 2026-12-21 (TODO.md entry 70): public Sponsor tab with logo, organizer's write-up, website,
   email, phone and Facebook/X/Instagram/LinkedIn links. Migration `20270113000000_sponsor_details` on dev and prod.
 - Small-fixes batch DONE 2026-12-20 (TODO.md entry 60): relay-only runners on the bib list, bib CSV and console
