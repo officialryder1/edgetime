@@ -103,7 +103,8 @@ export function ConsoleNav({
         </div>
       )}
 
-      <nav aria-label="Console" className={cn('flex-1 overflow-y-auto pb-6', pad, c && '[scrollbar-width:none]')} onClick={onNavigate}>
+      {/* Scrolls with the wheel, trackpad or touch, without a scrollbar track down the night panel. */}
+      <nav aria-label="Console" className={cn('flex-1 overflow-y-auto pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', pad)} onClick={onNavigate}>
         {current && (
           <ul aria-label={current.name} className={cn('grid gap-0.5', c ? 'mt-3 border-b border-white/10 pb-3' : 'ml-3 mt-2 border-l border-white/10 pl-2')}>
             {COMPETITION_SECTIONS.filter((s) => current.canManage || !('managersOnly' in s)).map((s) => {
