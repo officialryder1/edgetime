@@ -58,7 +58,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
     supabase.from('managed_athletes').select('id, first_name, last_name, sex, date_of_birth, country_code').eq('manager_id', user.id).order('last_name'),
     supabase
       .from('registrations')
-      .select('id, competition_event_id, status, note, team_name, team_members')
+      .select('id, competition_event_id, status, note, team_name, team_members, meet_team_id')
       .eq('competition_id', id)
       .eq('user_id', user.id)
       .not('team_name', 'is', null)
@@ -109,6 +109,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
 
   // Relay teams come from the account's athletes: each relay lists who of them fits it.
   const athleteName = new Map(athletes.map((a) => [a.id, `${a.first_name} ${a.last_name}`]))
+  const meetTeamName = new Map((meetTeams ?? []).map((t) => [t.id, t.name]))
   const relays = (eventRows ?? [])
     .flatMap((e) => (e.event_definitions?.category === 'relay' ? [{ ...e, def: e.event_definitions }] : []))
     .sort((a, b) => a.def.sort_order - b.def.sort_order || (a.age_groups?.sort_order ?? -1) - (b.age_groups?.sort_order ?? -1) || SEX_ORDER[a.sex] - SEX_ORDER[b.sex])
@@ -123,7 +124,9 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
       )
       const women = fits.filter((a) => a.sex === 'female').length
       const enough = e.sex === 'mixed' ? women >= 2 && fits.length - women >= 2 : fits.length >= 4
-      return { ...e, fits, enough, teams: (teamRequests ?? []).filter((t) => t.competition_event_id === e.id) }
+      // Meet teams these runners can run for: the relay's own gender, or mixed.
+      const meetTeamsFor = (meetTeams ?? []).filter((t) => t.sex === 'mixed' || t.sex === e.sex)
+      return { ...e, fits, enough, meetTeamsFor, teams: (teamRequests ?? []).filter((t) => t.competition_event_id === e.id) }
     })
 
   const sent = Number(query.sent)
@@ -352,6 +355,9 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                         <span className="block text-[15px] text-muted-foreground">
                           {(t.team_members ?? []).map((m, i) => `${i < 4 ? '' : 'Reserve: '}${athleteName.get(m) ?? 'Removed athlete'}`).join(', ')}
                         </span>
+                        {t.meet_team_id && meetTeamName.get(t.meet_team_id) && (
+                          <span className="block text-[15px] text-muted-foreground">Runs for {meetTeamName.get(t.meet_team_id)}</span>
+                        )}
                         {t.note && <span className="block text-[15px] text-muted-foreground">Organizer’s note: {t.note}</span>}
                         {t.status === 'pending' && open && (
                           <details className="mt-2">
@@ -363,7 +369,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                               competitionId={c.id}
                               eventId={e.id}
                               relay={e}
-                              team={{ name: t.team_name ?? '', members: t.team_members ?? [] }}
+                              team={{ name: t.team_name ?? '', members: t.team_members ?? [], meetTeamId: t.meet_team_id }}
                               submit="Save changes"
                             />
                           </details>
@@ -415,8 +421,8 @@ function TeamForm({
   action: (form: FormData) => Promise<void>
   competitionId: string
   eventId: string
-  relay: { sex: string; fits: Runner[] }
-  team?: { name: string; members: string[] }
+  relay: { sex: string; fits: Runner[]; meetTeamsFor: { id: string; name: string }[] }
+  team?: { name: string; members: string[]; meetTeamId?: string | null }
   submit: string
 }) {
   const key = team ? `${eventId}-${team.name}` : eventId
@@ -441,6 +447,20 @@ function TeamForm({
           </label>
         ))}
       </div>
+      {relay.meetTeamsFor.length > 0 && (
+        <label className="grid max-w-sm gap-1.5">
+          <span className="text-[15px] font-semibold text-night">Runs for (optional)</span>
+          <Select name="meet_team" defaultValue={team?.meetTeamId ?? ''}>
+            <option value="">No meet team</option>
+            {relay.meetTeamsFor.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </Select>
+          <span className="text-[15px] text-muted-foreground">One of this meet’s teams, such as a state. Every runner joins it once the organizer accepts.</span>
+        </label>
+      )}
       <Button type="submit" className="sm:justify-self-start">
         {submit}
       </Button>

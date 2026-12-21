@@ -90,7 +90,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     const event = eventLabel.get(r.competition_event_id) ?? 'Event'
     if (r.team_name) {
       const legs = (r.team_members ?? []).map((m, i) => `${i < 4 ? '' : 'reserve '}${runnerOf.get(m) ?? 'unknown'}`)
-      return [{ id: r.id, name: r.team_name, countryCode: null, detail: `${event}. Runners, born: ${legs.join(', ')}. Entered by their coach` }]
+      return [{ id: r.id, name: r.team_name, countryCode: null, detail: `${event}. Runners, born: ${legs.join(', ')}. Entered by their coach${r.meet_team_id && meetTeamOf.has(r.meet_team_id) ? `. Team: ${meetTeamOf.get(r.meet_team_id)}` : ''}` }]
     }
     const p = r.managed_athletes ?? requesterOf.get(r.user_id)
     if (!p) return []

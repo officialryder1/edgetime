@@ -40,6 +40,12 @@ function runnersOf(form: FormData) {
   return legs.slice(0, 4).every(Boolean) ? [...legs.slice(0, 4), ...legs.slice(4).filter(Boolean)] : []
 }
 
+// The meet team a relay team runs for (the meet's own teams, such as states); none when not picked.
+function meetTeam(form: FormData) {
+  const id = text(form, 'meet_team')
+  return UUID.test(id) ? { p_meet_team: id } : {}
+}
+
 /** Asks to enter a team of the coach's athletes in a relay; the database checks every runner. */
 export async function requestTeam(form: FormData) {
   const competitionId = text(form, 'competition_id')
@@ -55,6 +61,7 @@ export async function requestTeam(form: FormData) {
     p_event: event,
     p_team_name: text(form, 'team_name'),
     p_athletes: athletes,
+    ...meetTeam(form),
   })
   if (error) redirect(`${back}error=${encodeURIComponent(error.message)}#relays`)
   revalidatePath(`/register/${competitionId}`)
@@ -70,7 +77,7 @@ export async function changeTeam(id: string, form: FormData) {
   if (athletes.length === 0) redirect(`${back}error=four_to_six_runners#relays`)
 
   const supabase = await createClient()
-  const { error } = await supabase.rpc('edit_relay_team', { p_id: id, p_team_name: text(form, 'team_name'), p_athletes: athletes })
+  const { error } = await supabase.rpc('edit_relay_team', { p_id: id, p_team_name: text(form, 'team_name'), p_athletes: athletes, ...meetTeam(form) })
   if (error) redirect(`${back}error=${encodeURIComponent(error.message)}#relays`)
   revalidatePath(`/register/${competitionId}`)
   redirect(`${back}team=changed#relays`)

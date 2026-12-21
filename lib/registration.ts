@@ -22,6 +22,7 @@ const REFUSALS: Record<string, string> = {
   mixed_two_each: 'A mixed relay runs two women and two men on legs 1 to 4.',
   team_already_asked: 'You already asked to enter a team with that name.',
   already_in_another_team: 'One of the runners is already in another of your teams in this relay.',
+  runner_wrong_sex_for_team: 'A women’s team takes only women and a men’s team only men. Choose a mixed team, or no team.',
   not_editable: 'The organizer has already decided on that team, so it can no longer be changed.',
 }
 

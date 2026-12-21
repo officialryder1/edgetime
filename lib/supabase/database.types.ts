@@ -1456,7 +1456,7 @@ export type Database = {
         Returns: undefined
       }
       edit_relay_team: {
-        Args: { p_athletes: string[]; p_id: string; p_team_name: string }
+        Args: { p_athletes: string[]; p_id: string; p_meet_team?: string; p_team_name: string }
         Returns: string
       }
       my_entries: {
@@ -1532,7 +1532,7 @@ export type Database = {
         Returns: number
       }
       register_relay_team: {
-        Args: { p_athletes: string[]; p_competition: string; p_event: string; p_team_name: string }
+        Args: { p_athletes: string[]; p_competition: string; p_event: string; p_meet_team?: string; p_team_name: string }
         Returns: string
       }
       round_bests: {

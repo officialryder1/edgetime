@@ -13,7 +13,7 @@ the owner saying so.
   `20270112000000_copy_age_rule`, `20270113000000_sponsor_details` and `20270114000000_team_on_registration` (each
   fingerprinted dev vs prod; see docs/DATABASE.md). Dev keeps an old, unused service_role execute grant on some
   functions that prod lacks.
-- `npm run check` passes: 30 test files, 167 tests. DB tests `supabase/tests/001`–`033` pass on dev.
+- `npm run check` passes: 30 test files, 167 tests. DB tests `supabase/tests/001`–`034` pass on dev.
 - Done 2026-12-21 (TODO.md entries 65–71): sign-out goes to the public home page; desktop console sidebar collapses
   to an icon strip (cookie `et_sidebar_collapsed`) and pops out on hover; sidebar scrollbar hidden; copy-setup copies
   the age rule; public Sponsor tab with write-up, contacts and social links; athletes and coaches
@@ -110,7 +110,8 @@ the owner saying so.
   a new Teams tab and the Scoring tab can count teams instead of clubs. Migration `20270111000000_meet_teams` on dev
   and prod (owner approved 2026-12-20; fingerprint identical apart from an old dev-only service_role grant). Option B (athletes and coaches pick a team on the Register
   page) built 2026-12-21 (TODO.md entry 71); migration `20270114000000_team_on_registration` on dev and prod (owner
-  approved 2026-12-21).
+  approved 2026-12-21). Relay team requests carry a meet team too (TODO.md entry 73): migration
+  `20270115000000_relay_meet_team` on dev only, waiting for the owner's go-ahead for prod.
 - "Start from a past competition" copies the age rule DONE 2026-12-21 (TODO.md entry 69). Migration
   `20270112000000_copy_age_rule` on dev and prod (owner approved 2026-12-21; function identical).
 - Then (owner to pick): records extras; field-event extras; the timing build (needs the weekly usage reset).
