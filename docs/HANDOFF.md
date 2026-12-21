@@ -9,8 +9,8 @@ the owner saying so.
 ## 1. State right now
 - Everything is committed, pushed and live on https://edgetime.ng and https://admin.edgetime.ng (last code commit
   `dfede0b`, then its go-live docs commit). Nothing uncommitted (check with `git status`).
-- Prod and dev have every migration in `supabase/migrations/`, the last four being `20270111000000_meet_teams`,
-  `20270112000000_copy_age_rule`, `20270113000000_sponsor_details` and `20270114000000_team_on_registration` (each
+- Prod and dev have every migration in `supabase/migrations/`, the last four being `20270112000000_copy_age_rule`,
+  `20270113000000_sponsor_details`, `20270114000000_team_on_registration` and `20270115000000_relay_meet_team` (each
   fingerprinted dev vs prod; see docs/DATABASE.md). Dev keeps an old, unused service_role execute grant on some
   functions that prod lacks.
 - `npm run check` passes: 30 test files, 167 tests. DB tests `supabase/tests/001`–`034` pass on dev.
@@ -111,7 +111,7 @@ the owner saying so.
   and prod (owner approved 2026-12-20; fingerprint identical apart from an old dev-only service_role grant). Option B (athletes and coaches pick a team on the Register
   page) built 2026-12-21 (TODO.md entry 71); migration `20270114000000_team_on_registration` on dev and prod (owner
   approved 2026-12-21). Relay team requests carry a meet team too (TODO.md entry 73): migration
-  `20270115000000_relay_meet_team` on dev only, waiting for the owner's go-ahead for prod.
+  `20270115000000_relay_meet_team` on dev and prod (owner approved 2026-12-21).
 - "Start from a past competition" copies the age rule DONE 2026-12-21 (TODO.md entry 69). Migration
   `20270112000000_copy_age_rule` on dev and prod (owner approved 2026-12-21; function identical).
 - Then (owner to pick): records extras; field-event extras; the timing build (needs the weekly usage reset).
