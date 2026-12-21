@@ -26,7 +26,7 @@ export default async function EditCompetitionPage({ params, searchParams }: Page
     supabase
       .from('competitions')
       .select(
-        'id, name, profile, level, starts_at, ends_at, entries_close_at, timezone, venue_name, city, region, country_code, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, sponsor_logo_path, hide_scratched, age_counted, age_date, organization_id, banner_path',
+        'id, name, profile, level, starts_at, ends_at, entries_close_at, timezone, venue_name, city, region, country_code, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, sponsor_logo_path, sponsor_about, sponsor_email, sponsor_phone, sponsor_facebook, sponsor_x, sponsor_instagram, sponsor_linkedin, hide_scratched, age_counted, age_date, organization_id, banner_path',
       )
       .eq('id', id)
       .maybeSingle(),
@@ -146,8 +146,8 @@ export default async function EditCompetitionPage({ params, searchParams }: Page
             Sponsor logo
           </h2>
           <p className="mt-3 max-w-[65ch] text-[15px] text-muted-foreground">
-            The logo of the company or person who supports your meet. It shows at the top of the competition page and on its
-            About tab{c.sponsor_name ? `, next to ${c.sponsor_name}` : ''}. Type the sponsor’s name and website in the form below.
+            The logo of the company or person who supports your meet. It shows at the top of the competition page and, large, on its
+            Sponsor tab{c.sponsor_name ? `, with ${c.sponsor_name}’s write-up` : ''}. Type the sponsor’s name, write-up and links in the Sponsor part of the form below.
           </p>
           {logoNotice && (
             <div className="mt-4">
@@ -224,6 +224,13 @@ export default async function EditCompetitionPage({ params, searchParams }: Page
               streamUrl: c.stream_url ?? '',
               sponsorName: c.sponsor_name ?? '',
               sponsorUrl: c.sponsor_url ?? '',
+              sponsorAbout: c.sponsor_about ?? '',
+              sponsorEmail: c.sponsor_email ?? '',
+              sponsorPhone: c.sponsor_phone ?? '',
+              sponsorFacebook: c.sponsor_facebook ?? '',
+              sponsorX: c.sponsor_x ?? '',
+              sponsorInstagram: c.sponsor_instagram ?? '',
+              sponsorLinkedin: c.sponsor_linkedin ?? '',
               hideScratched: c.hide_scratched ? 'on' : '',
               ageCounted: c.age_counted,
               ageDate: c.age_date ?? '',

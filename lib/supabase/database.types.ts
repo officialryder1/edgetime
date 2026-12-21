@@ -633,6 +633,13 @@ export type Database = {
           sponsor_name: string | null
           sponsor_logo_path: string | null
           sponsor_url: string | null
+          sponsor_about: string | null
+          sponsor_email: string | null
+          sponsor_phone: string | null
+          sponsor_facebook: string | null
+          sponsor_x: string | null
+          sponsor_instagram: string | null
+          sponsor_linkedin: string | null
           stream_url: string | null
           country_code: string
           created_at: string
@@ -670,6 +677,13 @@ export type Database = {
           sponsor_name?: string | null
           sponsor_logo_path?: string | null
           sponsor_url?: string | null
+          sponsor_about?: string | null
+          sponsor_email?: string | null
+          sponsor_phone?: string | null
+          sponsor_facebook?: string | null
+          sponsor_x?: string | null
+          sponsor_instagram?: string | null
+          sponsor_linkedin?: string | null
           stream_url?: string | null
           country_code?: string
           created_at?: string
@@ -706,6 +720,13 @@ export type Database = {
           sponsor_name?: string | null
           sponsor_logo_path?: string | null
           sponsor_url?: string | null
+          sponsor_about?: string | null
+          sponsor_email?: string | null
+          sponsor_phone?: string | null
+          sponsor_facebook?: string | null
+          sponsor_x?: string | null
+          sponsor_instagram?: string | null
+          sponsor_linkedin?: string | null
           stream_url?: string | null
           country_code?: string
           created_at?: string

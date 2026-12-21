@@ -29,12 +29,36 @@ const base: CompetitionInput = {
   streamUrl: '',
   sponsorName: '',
   sponsorUrl: '',
+  sponsorAbout: '',
+  sponsorEmail: '',
+  sponsorPhone: '',
+  sponsorFacebook: '',
+  sponsorX: '',
+  sponsorInstagram: '',
+  sponsorLinkedin: '',
   hideScratched: '',
   ageCounted: '',
   ageDate: '',
 }
 
 describe('public page extras', () => {
+  it('keeps sponsor details and refuses a link on the wrong platform', () => {
+    const ok = validateCompetition({
+      ...base,
+      sponsorAbout: 'Makes cereal.',
+      sponsorEmail: 'hello@example.com',
+      sponsorPhone: '+234 803 000 0000',
+      sponsorFacebook: 'https://www.facebook.com/example',
+      sponsorX: 'https://twitter.com/example',
+      sponsorInstagram: 'https://instagram.com/example',
+      sponsorLinkedin: 'https://ng.linkedin.com/company/example',
+    })
+    expect(ok.ok && ok.row).toMatchObject({ sponsor_about: 'Makes cereal.', sponsor_x: 'https://twitter.com/example', sponsor_linkedin: 'https://ng.linkedin.com/company/example' })
+    const bad = validateCompetition({ ...base, sponsorEmail: 'nope', sponsorInstagram: 'https://www.facebook.com/example', sponsorX: 'http://x.com/a', sponsorFacebook: 'https://evilfacebook.com/x' })
+    expect(bad.ok).toBe(false)
+    if (!bad.ok) expect(Object.keys(bad.fieldErrors).sort()).toEqual(['sponsorEmail', 'sponsorFacebook', 'sponsorInstagram', 'sponsorX'])
+  })
+
   it('takes https links and the hide-scratched box', () => {
     const r = validateCompetition({ ...base, streamUrl: 'https://youtu.be/abc', sponsorName: 'Acme', sponsorUrl: 'https://acme.ng', hideScratched: 'on' })
     expect(r.ok && r.row).toMatchObject({ stream_url: 'https://youtu.be/abc', sponsor_url: 'https://acme.ng', hide_scratched: true })

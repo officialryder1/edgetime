@@ -12,7 +12,9 @@ import {
   type CompetitionInput,
   LEVELS,
   PROFILES,
+  SPONSOR_ABOUT_MAX,
   SPONSOR_NAME_MAX,
+  SPONSOR_SOCIALS,
   VENUE_MAX,
 } from '@/lib/competitions'
 import { AGE_RULES } from '@/lib/events'
@@ -280,6 +282,59 @@ function Fields({
         )}
       </Section>
 
+      <Section
+        title="Sponsor"
+        description="Who supports your meet. With a name or logo, the public page gets a Sponsor tab showing all of this. Leave it empty if there is no sponsor."
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field name="sponsorName" label="Sponsor’s name (optional)" maxLength={SPONSOR_NAME_MAX} defaultValue={values.sponsorName} error={errors.sponsorName} />
+          <Field name="sponsorUrl" type="url" inputMode="url" label="Website (optional)" hint="Starts with https://" maxLength={300} defaultValue={values.sponsorUrl} error={errors.sponsorUrl} />
+        </div>
+        <div className="grid gap-1.5">
+          <label htmlFor="sponsorAbout" className="text-[15px] font-semibold text-night">
+            About the sponsor (optional)
+          </label>
+          <p id="sponsorAbout-hint" className="text-sm text-muted-foreground">
+            A few lines on who they are and what they do. Press Enter twice to start a new paragraph.
+          </p>
+          <textarea
+            id="sponsorAbout"
+            name="sponsorAbout"
+            rows={6}
+            maxLength={SPONSOR_ABOUT_MAX}
+            defaultValue={values.sponsorAbout}
+            aria-describedby={errors.sponsorAbout ? 'sponsorAbout-hint sponsorAbout-error' : 'sponsorAbout-hint'}
+            aria-invalid={errors.sponsorAbout ? true : undefined}
+            className="w-full rounded-md border border-input bg-line px-3 py-2.5 text-[16px] leading-relaxed text-night transition-colors focus-visible:border-sprint-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive"
+          />
+          {errors.sponsorAbout && (
+            <p id="sponsorAbout-error" className="text-sm font-medium text-destructive">
+              {errors.sponsorAbout}
+            </p>
+          )}
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field name="sponsorEmail" type="email" label="Sponsor’s email (optional)" autoComplete="off" defaultValue={values.sponsorEmail} error={errors.sponsorEmail} />
+          <Field name="sponsorPhone" type="tel" label="Sponsor’s phone (optional)" autoComplete="off" defaultValue={values.sponsorPhone} error={errors.sponsorPhone} />
+        </div>
+        <fieldset className="grid gap-5 sm:grid-cols-2">
+          <legend className="mb-1 text-[15px] font-semibold text-night">Social media (optional)</legend>
+          {SPONSOR_SOCIALS.map((s) => (
+            <Field
+              key={s.field}
+              name={s.field}
+              type="url"
+              inputMode="url"
+              label={s.label}
+              placeholder={s.example}
+              maxLength={300}
+              defaultValue={values[s.field]}
+              error={errors[s.field]}
+            />
+          ))}
+        </fieldset>
+      </Section>
+
       <Section title="On the public page" description="Extras spectators see on the competition’s page.">
         <Field
           name="streamUrl"
@@ -291,10 +346,6 @@ function Fields({
           defaultValue={values.streamUrl}
           error={errors.streamUrl}
         />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field name="sponsorName" label="Sponsor (optional)" maxLength={SPONSOR_NAME_MAX} defaultValue={values.sponsorName} error={errors.sponsorName} />
-          <Field name="sponsorUrl" type="url" inputMode="url" label="Sponsor website (optional)" maxLength={300} defaultValue={values.sponsorUrl} error={errors.sponsorUrl} />
-        </div>
         <label className="flex min-h-11 cursor-pointer items-start gap-3">
           <input
             type="checkbox"

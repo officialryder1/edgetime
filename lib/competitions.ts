@@ -172,6 +172,13 @@ export type CompetitionInput = {
   streamUrl: string
   sponsorName: string
   sponsorUrl: string
+  sponsorAbout: string
+  sponsorEmail: string
+  sponsorPhone: string
+  sponsorFacebook: string
+  sponsorX: string
+  sponsorInstagram: string
+  sponsorLinkedin: string
   hideScratched: string
   ageCounted: string
   ageDate: string
@@ -195,12 +202,27 @@ export type CompetitionRow = {
   stream_url: string | null
   sponsor_name: string | null
   sponsor_url: string | null
+  sponsor_about: string | null
+  sponsor_email: string | null
+  sponsor_phone: string | null
+  sponsor_facebook: string | null
+  sponsor_x: string | null
+  sponsor_instagram: string | null
+  sponsor_linkedin: string | null
   hide_scratched: boolean
   age_counted: string
   age_date: string | null
 }
 
 export const SPONSOR_NAME_MAX = 120
+export const SPONSOR_ABOUT_MAX = 2000
+/** Each social link must be an https address on its own platform (the database checks the same). */
+export const SPONSOR_SOCIALS = [
+  { field: 'sponsorFacebook', column: 'sponsor_facebook', label: 'Facebook', pattern: /^https:\/\/([a-z0-9-]+\.)?(facebook\.com|fb\.com)\/\S+$/i, example: 'https://www.facebook.com/yourpage' },
+  { field: 'sponsorX', column: 'sponsor_x', label: 'X (Twitter)', pattern: /^https:\/\/(www\.)?(x\.com|twitter\.com)\/\S+$/i, example: 'https://x.com/yourname' },
+  { field: 'sponsorInstagram', column: 'sponsor_instagram', label: 'Instagram', pattern: /^https:\/\/(www\.)?instagram\.com\/\S+$/i, example: 'https://www.instagram.com/yourname' },
+  { field: 'sponsorLinkedin', column: 'sponsor_linkedin', label: 'LinkedIn', pattern: /^https:\/\/([a-z0-9-]+\.)?linkedin\.com\/\S+$/i, example: 'https://www.linkedin.com/company/yourcompany' },
+] as const
 /** Matches the database check: https only, no spaces, at most 300 characters. */
 const HTTPS_URL = /^https:\/\/\S{1,292}$/
 
@@ -242,6 +264,17 @@ export function validateCompetition(
   if (input.streamUrl && !HTTPS_URL.test(input.streamUrl)) e.streamUrl = 'Enter the full address, starting with https://.'
   if (input.sponsorName.length > SPONSOR_NAME_MAX) e.sponsorName = `Use at most ${SPONSOR_NAME_MAX} characters.`
   if (input.sponsorUrl && !HTTPS_URL.test(input.sponsorUrl)) e.sponsorUrl = 'Enter the full address, starting with https://.'
+  if (input.sponsorAbout.length > SPONSOR_ABOUT_MAX) e.sponsorAbout = `Use at most ${SPONSOR_ABOUT_MAX} characters.`
+  if (input.sponsorEmail && (input.sponsorEmail.length > 254 || !EMAIL.test(input.sponsorEmail))) {
+    e.sponsorEmail = 'Enter a valid email address, like hello@example.com.'
+  }
+  if (input.sponsorPhone && !PHONE.test(input.sponsorPhone)) {
+    e.sponsorPhone = 'Enter a phone number with digits only, for example +234 803 000 0000.'
+  }
+  for (const s of SPONSOR_SOCIALS) {
+    const v = input[s.field]
+    if (v && (v.length > 300 || !s.pattern.test(v))) e[s.field] = `Paste the full ${s.label} link, like ${s.example}.`
+  }
   // Older forms send nothing: keep World Athletics' 31 December.
   const ageCounted = input.ageCounted || 'year_end'
   if (!['year_end', 'first_day', 'date'].includes(ageCounted)) e.ageCounted = 'Choose how ages are counted.'
@@ -270,6 +303,13 @@ export function validateCompetition(
       stream_url: input.streamUrl || null,
       sponsor_name: input.sponsorName || null,
       sponsor_url: input.sponsorUrl || null,
+      sponsor_about: input.sponsorAbout || null,
+      sponsor_email: input.sponsorEmail || null,
+      sponsor_phone: input.sponsorPhone || null,
+      sponsor_facebook: input.sponsorFacebook || null,
+      sponsor_x: input.sponsorX || null,
+      sponsor_instagram: input.sponsorInstagram || null,
+      sponsor_linkedin: input.sponsorLinkedin || null,
       hide_scratched: input.hideScratched === 'on',
       age_counted: ageCounted,
       age_date: ageCounted === 'date' ? input.ageDate : null,
