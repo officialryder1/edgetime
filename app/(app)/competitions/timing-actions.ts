@@ -8,8 +8,8 @@ import { formatMark, formatWind, STATUS_LABEL, type ResultStatus } from '@/lib/r
 import { parseArgusTxt } from '@/lib/argus'
 import { matchLif, parseLif } from '@/lib/timing'
 import { loadTimingRaces, raceKey, type CompetitionRace } from '@/lib/timing-races'
+import { UUID } from '@/lib/auth/validation'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Server actions accept about 1 MB per request; a .lif file is a few kilobytes.
 const MAX_FILES = 40
 const MAX_BYTES = 64 * 1024

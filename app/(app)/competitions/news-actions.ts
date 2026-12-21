@@ -4,11 +4,9 @@
 // post, change and remove them; the form's required and maxLength stop empty or long posts before they are sent.
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { text } from '@/lib/auth/validation'
+import { text, UUID } from '@/lib/auth/validation'
 import { POST_BODY_MAX, POST_TITLE_MAX } from '@/lib/news'
 import { createClient } from '@/lib/supabase/server'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function refresh(competitionId: string) {
   revalidatePath(`/competitions/${competitionId}`, 'layout')

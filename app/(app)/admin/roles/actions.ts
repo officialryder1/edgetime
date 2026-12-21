@@ -3,10 +3,9 @@
 import { revalidatePath } from 'next/cache'
 import type { FormState } from '@/lib/auth/form-state'
 import { requirePlatformAdmin } from '@/lib/auth/session'
-import { text, validateEmail } from '@/lib/auth/validation'
+import { text, UUID, validateEmail } from '@/lib/auth/validation'
 import { ORG_ROLES, ROLE_LABELS, type AppRole } from '@/lib/orgs'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const GRANTABLE: AppRole[] = ['platform_admin', ...ORG_ROLES]
 
 export async function grantRole(_prev: FormState, form: FormData): Promise<FormState> {

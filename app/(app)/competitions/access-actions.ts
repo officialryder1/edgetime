@@ -3,14 +3,13 @@
 import { revalidatePath } from 'next/cache'
 import type { FormState } from '@/lib/auth/form-state'
 import { requireViewer } from '@/lib/auth/session'
-import { text, validateEmail } from '@/lib/auth/validation'
+import { text, UUID, validateEmail } from '@/lib/auth/validation'
 import { COMPETITION_ROLE_INFO, isCompetitionRole } from '@/lib/competition-roles'
 import { sendEmail } from '@/lib/email'
 import { invitationEmail } from '@/lib/email-templates'
 import { INVITE_DAYS, newInviteToken } from '@/lib/invitations'
 import { siteOrigin } from '@/lib/site-origin'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const NO_RIGHT = 'You are not allowed to give or take away this role in this competition.'
 
 /** Invites someone to one competition by private link; the answer never reveals whether the email has an account. */

@@ -2,8 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { requirePlatformAdmin } from '@/lib/auth/session'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+import { UUID } from '@/lib/auth/validation'
 
 async function setVerified(form: FormData, verified: boolean) {
   const id = form.get('id')

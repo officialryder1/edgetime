@@ -15,10 +15,10 @@ import { ageDate, ageDayLabel, ageOn, bornIn, categoryOrder, eventFor } from '@/
 import { refusalMessage } from '@/lib/registration'
 import { cn } from '@/lib/utils'
 import { changeTeam, requestEntries, requestTeam, withdrawRequest } from './actions'
+import { UUID } from '@/lib/auth/validation'
 
 export const metadata: Metadata = { title: 'Register — EdgeTime' }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SEX_ORDER = { women: 0, men: 1, mixed: 2 } as const
 const STATUS = {
   pending: { text: 'Waiting for the organizer', tone: 'bg-line text-night' },

@@ -5,14 +5,13 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
-import { text } from '@/lib/auth/validation'
+import { text, UUID } from '@/lib/auth/validation'
 import { roundOrder } from '@/lib/events'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import type { ResultKind } from '@/lib/results'
 import { MAX_LANES, nextFreePosition, seed, seedRanking, type LaneDraw } from '@/lib/seeding'
 import { createClient } from '@/lib/supabase/server'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
 const LOCKED = 'Results have been entered for this round, so its start list can no longer change.'
 

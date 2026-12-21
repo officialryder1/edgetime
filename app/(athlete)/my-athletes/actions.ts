@@ -5,10 +5,8 @@ import { redirect } from 'next/navigation'
 import { readOnboarding } from '@/lib/athlete-profile'
 import { athleteKey, readUpload, type ImportState } from '@/lib/athlete-import'
 import type { FormState } from '@/lib/auth/form-state'
-import { safeNextPath, text } from '@/lib/auth/validation'
+import { safeNextPath, text, UUID } from '@/lib/auth/validation'
 import { createClient } from '@/lib/supabase/server'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Adds an athlete to the coach's list, or saves changes to one (RLS keeps it to the coach's own). */
 export async function saveManagedAthlete(_prev: FormState, form: FormData): Promise<FormState> {

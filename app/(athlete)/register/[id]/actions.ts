@@ -2,10 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { text } from '@/lib/auth/validation'
+import { text, UUID } from '@/lib/auth/validation'
 import { createClient } from '@/lib/supabase/server'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // The registration page for the account holder, or for one of their athletes (?for=).
 function pageFor(competitionId: string, athlete: string) {

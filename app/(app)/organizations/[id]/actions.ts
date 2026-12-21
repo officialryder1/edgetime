@@ -4,14 +4,12 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { requireViewer } from '@/lib/auth/session'
-import { text, validateEmail } from '@/lib/auth/validation'
+import { text, UUID, validateEmail } from '@/lib/auth/validation'
 import { sendEmail } from '@/lib/email'
 import { invitationEmail } from '@/lib/email-templates'
 import { INVITE_DAYS, newInviteToken } from '@/lib/invitations'
 import { ORG_ROLES, ROLE_LABELS, type AppRole } from '@/lib/orgs'
 import { siteOrigin } from '@/lib/site-origin'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
  * Creates an invitation, emails it when email is set up, and returns its link once. The answer never

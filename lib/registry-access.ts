@@ -1,8 +1,7 @@
 import 'server-only'
 import { notFound } from 'next/navigation'
 import { requireViewer } from '@/lib/auth/session'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+import { UUID } from '@/lib/auth/validation'
 
 /**
  * Loads an organization for its athlete registry. Only the people who run its competitions may use it

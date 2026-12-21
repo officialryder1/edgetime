@@ -5,10 +5,9 @@ import { PageHeading } from '@/components/site/page-heading'
 import { requireViewer } from '@/lib/auth/session'
 import { countryOptions } from '@/lib/orgs'
 import { ManagedAthleteForm } from '../managed-athlete-form'
+import { UUID } from '@/lib/auth/validation'
 
 export const metadata: Metadata = { title: 'Edit athlete — EdgeTime' }
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export default async function EditManagedAthletePage({ params }: PageProps<'/my-athletes/[athleteId]'>) {
   const { athleteId } = await params

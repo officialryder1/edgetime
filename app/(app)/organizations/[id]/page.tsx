@@ -13,6 +13,7 @@ import { formatDate } from '@/lib/format'
 import { countryName, ORG_KIND_LABEL, ROLE_LABELS } from '@/lib/orgs'
 import { cancelInvitation, removeMember } from './actions'
 import { InviteForm } from './invite-form'
+import { UUID } from '@/lib/auth/validation'
 
 export const metadata: Metadata = { title: 'Organization — EdgeTime' }
 
@@ -28,8 +29,6 @@ function splitByDate(items: CompetitionListItem[]) {
   const past = items.filter((c) => new Date(c.ends_at).getTime() < now).reverse()
   return { upcoming, past }
 }
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export default async function OrganizationPage({ params, searchParams }: PageProps<'/organizations/[id]'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])

@@ -3,11 +3,9 @@
 // Whether a competition shows a medal table, and whether it counts clubs or the meet's own teams.
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { text } from '@/lib/auth/validation'
+import { text, UUID } from '@/lib/auth/validation'
 import { MEDAL_TABLE_ON } from '@/lib/scoring'
 import { createClient } from '@/lib/supabase/server'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Turns the medal table on or off (stored in scoring_points: not empty means on). */
 export async function setMedalTable(form: FormData) {

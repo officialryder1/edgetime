@@ -5,11 +5,10 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
-import { text } from '@/lib/auth/validation'
+import { text, UUID } from '@/lib/auth/validation'
 import { BIB_MAX, ENTRY_ERRORS, RELAY_LEGS, TEAM_NAME_MAX, parseEntryMark } from '@/lib/athletes'
 import { createClient } from '@/lib/supabase/server'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
 
 function refresh(competitionId: string) {

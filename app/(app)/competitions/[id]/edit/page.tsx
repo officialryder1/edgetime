@@ -12,10 +12,9 @@ import { timeZoneOptions, utcToLocal } from '@/lib/competitions'
 import { countryOptions } from '@/lib/orgs'
 import { updateCompetition } from '../../actions'
 import { removeBanner, removeSponsorLogo, uploadBanner, uploadSponsorLogo } from '../../banner-actions'
+import { UUID } from '@/lib/auth/validation'
 
 export const metadata: Metadata = { title: 'Edit competition — EdgeTime' }
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export default async function EditCompetitionPage({ params, searchParams }: PageProps<'/competitions/[id]/edit'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])

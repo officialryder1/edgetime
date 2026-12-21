@@ -8,10 +8,9 @@ import { FormMessage } from '@/components/ui/field'
 import { countryOptions } from '@/lib/orgs'
 import { loadRegistry } from '@/lib/registry-access'
 import { deleteAthlete } from '../actions'
+import { UUID } from '@/lib/auth/validation'
 
 export const metadata: Metadata = { title: 'Athlete — EdgeTime' }
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export default async function AthletePage({ params, searchParams }: PageProps<'/organizations/[id]/athletes/[athleteId]'>) {
   const [{ id, athleteId }, query] = await Promise.all([params, searchParams])

@@ -2,11 +2,9 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { text } from '@/lib/auth/validation'
+import { text, UUID } from '@/lib/auth/validation'
 import { BANNER_BUCKET, checkBanner, storeBanner } from '@/lib/banners'
 import { createClient } from '@/lib/supabase/server'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Puts a new banner on a competition; Storage and RLS let only its managers write. The old file is removed. */
 export async function uploadBanner(form: FormData) {

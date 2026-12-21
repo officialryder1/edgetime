@@ -3,8 +3,7 @@ import { cache } from 'react'
 import { competitionWithPosts, sharedCompetition } from '@/lib/public-cache'
 import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+import { UUID } from '@/lib/auth/validation'
 
 /**
  * The competition, if this visitor may see it: published by a verified organization (shared between visitors for a

@@ -5,12 +5,11 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
-import { text } from '@/lib/auth/validation'
+import { text, UUID } from '@/lib/auth/validation'
 import { isRecordKind } from '@/lib/records'
 import { parseMark, type ResultKind } from '@/lib/results'
 import { createClient } from '@/lib/supabase/server'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
 
 export async function addRecord(_prev: FormState, form: FormData): Promise<FormState> {

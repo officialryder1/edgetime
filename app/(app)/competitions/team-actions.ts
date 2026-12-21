@@ -4,11 +4,9 @@
 // change them; the database also refuses an athlete in two teams or in a team of the other gender.
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { text } from '@/lib/auth/validation'
+import { text, UUID } from '@/lib/auth/validation'
 import { MEET_TEAM_NAME_MAX } from '@/lib/scoring'
 import { createClient } from '@/lib/supabase/server'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function done(competitionId: string, notice: string): never {
   revalidatePath(`/competitions/${competitionId}`, 'layout')

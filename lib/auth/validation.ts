@@ -5,6 +5,9 @@ export const PASSWORD_MIN = 10
 export const PASSWORD_MAX = 72 // bcrypt only uses the first 72 bytes
 export const NAME_MAX = 200
 
+/** A database id. Checked before an id from a form or the address reaches a query. */
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE = /^\+?[0-9 ()-]{7,20}$/ // same rule as the profiles.phone check constraint
 

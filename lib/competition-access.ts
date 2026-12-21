@@ -2,8 +2,7 @@ import 'server-only'
 import { notFound, redirect } from 'next/navigation'
 import { requireViewer } from '@/lib/auth/session'
 import { competitionAccess } from '@/lib/competition-roles'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+import { UUID } from '@/lib/auth/validation'
 
 /**
  * Loads a competition the viewer may see (RLS decides) and works out what they may do with it.
