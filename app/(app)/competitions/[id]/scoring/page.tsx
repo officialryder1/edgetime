@@ -106,6 +106,13 @@ export default async function ScoringPage({ params, searchParams }: PageProps<'/
       )}
 
       <section aria-label="Standings" className="mt-10">
+        {standings && standings.tables.length > 0 && (
+          <p>
+            <Link href={`/competitions/${c.id}/scoring/print`} className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
+              Print the medal table (PDF)
+            </Link>
+          </p>
+        )}
         {standings ? (
           <StandingsView standings={standings} table={table} basePath={`/competitions/${c.id}/scoring`} />
         ) : (

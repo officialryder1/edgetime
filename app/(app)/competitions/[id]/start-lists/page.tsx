@@ -176,7 +176,11 @@ export default async function StartListsPage({ params, searchParams }: PageProps
           {hasList && (
             <p className="mt-2">
               <Link href={`/competitions/${c.id}/start-lists/print?round=${selected.id}`} className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
-                Print start list
+                Print this start list (PDF)
+              </Link>
+              <span className="mx-2 text-muted-foreground" aria-hidden>·</span>
+              <Link href={`/competitions/${c.id}/start-lists/print?round=all`} className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
+                Print all start lists
               </Link>
             </p>
           )}

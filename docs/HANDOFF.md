@@ -115,6 +115,8 @@ the owner saying so.
 - Relay teams overview DONE 2026-12-21 (TODO.md entry 74): console Relays tab, read only, no migration.
 - Standings are a medal table, no points (client's request, TODO.md entry 75): ranked by golds, then silvers, then bronzes;
   the Scoring tab only turns the medal table on or off. No migration. Custom points tables are dropped from the plan.
+- Print/PDF for the medal table, schedule and all start lists at once (TODO.md entry 76). Staff-only console pages; the
+  public site has no print buttons.
 - "Start from a past competition" copies the age rule DONE 2026-12-21 (TODO.md entry 69). Migration
   `20270112000000_copy_age_rule` on dev and prod (owner approved 2026-12-21; function identical).
 - Then (owner to pick): records extras; field-event extras; the timing build (needs the weekly usage reset).

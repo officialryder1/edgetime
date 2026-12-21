@@ -170,6 +170,13 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
             All times are {zoneName(tz)}.
             {canManage && ' Q is how many go through on place in each heat; q is how many more go through on time.'}
           </p>
+          {isStaff && (
+            <p className="mt-2">
+              <Link href={`/competitions/${c.id}/schedule/print`} className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
+                Print the schedule (PDF)
+              </Link>
+            </p>
+          )}
           {problems.size > 0 && (
             <div className="mt-6">
               <FormMessage tone="error">

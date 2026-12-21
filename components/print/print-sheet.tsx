@@ -47,7 +47,7 @@ export function PrintSheet({
           {subtitle && <p className="text-[15px] font-semibold">{subtitle}</p>}
         </header>
         {children}
-        <footer className="mt-8 border-t border-black/30 pt-2 text-[12px] text-black/70">Results by EdgeTime</footer>
+        <footer className="mt-8 border-t border-black/30 pt-2 text-[12px] text-black/70">Made with EdgeTime</footer>
       </article>
     </main>
   )
