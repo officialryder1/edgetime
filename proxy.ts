@@ -92,7 +92,7 @@ function withCookies(target: NextResponse, source: NextResponse) {
 
 export const config = {
   matcher: [
-    // Everything except static files, images and the favicon/brand assets.
-    '/((?!_next/static|_next/image|icon.png|brand/|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)',
+    // Everything except static files, images, the favicon/brand assets and the app manifest (each address serves its own).
+    '/((?!_next/static|_next/image|manifest.webmanifest|icon.png|brand/|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)',
   ],
 }
