@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 
-// Makes EdgeTime installable. No service worker: results must always be fresh, so nothing is stored for offline use.
+// Makes EdgeTime installable. Reading public meet pages offline: public/sw.js.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',

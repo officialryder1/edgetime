@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { AthleteHeader } from '@/components/athlete/athlete-header'
+import { OfflineReading } from '@/components/results/offline-reading'
 import { PublicHeader } from '@/components/site/public-header'
 import { dashboardHref } from '@/lib/dashboard'
 import { createClient } from '@/lib/supabase/server'
@@ -19,11 +20,13 @@ export default async function PublicLayout({ children }: { children: ReactNode }
         supabase.from('profiles').select('full_name').eq('id', userId).maybeSingle(),
       ])
     : [{ data: null }, { data: null }]
+  const renderedAt = new Date().toISOString()
   if (athlete) {
     return (
       <div className="flex min-h-dvh flex-col pb-16 md:pb-0">
         <AthleteHeader name={profile?.full_name ?? ''} console={dashboard !== '/feed' ? dashboard : null} />
         {children}
+        <OfflineReading renderedAt={renderedAt} />
         <div aria-hidden="true" className="h-2 bg-sprint-deep" />
       </div>
     )
@@ -32,6 +35,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
     <div className="flex min-h-dvh flex-col">
       <PublicHeader dashboard={dashboard} />
       {children}
+      <OfflineReading renderedAt={renderedAt} />
       <div aria-hidden="true" className="h-2 bg-sprint-deep" />
     </div>
   )
