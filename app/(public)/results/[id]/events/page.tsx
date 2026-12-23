@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
-import { CATEGORY_LABEL, ROUND_LABEL, SEX_LABEL, ageDate, ageDayLabel, bornIn, categoryOrder, roundOrder } from '@/lib/events'
+import { CATEGORY_LABEL, ROUND_LABEL, SEX_LABEL, ageDate, ageDayLabel, bornIn, compareEvents, roundOrder } from '@/lib/events'
 import { loadPublicCompetition } from '../competition'
 
 export async function generateMetadata({ params }: PageProps<'/results/[id]/events'>): Promise<Metadata> {
@@ -23,13 +23,7 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
     .eq('competition_id', c.id)
   const events = (eventRows ?? [])
     .flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : []))
-    .sort(
-      (a, b) =>
-        categoryOrder(a.def.category) - categoryOrder(b.def.category) ||
-        a.def.sort_order - b.def.sort_order ||
-        (a.age_groups?.sort_order ?? -1) - (b.age_groups?.sort_order ?? -1) ||
-        a.sex.localeCompare(b.sex),
-    )
+    .sort(compareEvents)
 
   if (events.length === 0) {
     return <p className="mt-10 max-w-[60ch] text-[17px] text-muted-foreground">The organizers have not added any events yet.</p>

@@ -11,7 +11,7 @@ import { bannerUrl } from '@/lib/banners'
 import { eligibility, RELAY_LEGS, TEAM_NAME_MAX } from '@/lib/athletes'
 import { requireViewer } from '@/lib/auth/session'
 import { formatCompetitionDay, formatCompetitionTime, zoneName } from '@/lib/competitions'
-import { ageDate, ageDayLabel, ageOn, bornIn, categoryOrder, eventFor } from '@/lib/events'
+import { ageDate, ageDayLabel, ageOn, bornIn, compareEvents, eventFor } from '@/lib/events'
 import { refusalMessage } from '@/lib/registration'
 import { cn } from '@/lib/utils'
 import { changeTeam, requestEntries, requestTeam, withdrawRequest } from './actions'
@@ -19,7 +19,6 @@ import { UUID } from '@/lib/auth/validation'
 
 export const metadata: Metadata = { title: 'Register — EdgeTime' }
 
-const SEX_ORDER = { women: 0, men: 1, mixed: 2 } as const
 const STATUS = {
   pending: { text: 'Waiting for the organizer', tone: 'bg-line text-night' },
   accepted: { text: 'Accepted', tone: 'bg-ice text-sprint-deep' },
@@ -94,13 +93,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
           ageOnDate,
         ).ok,
     )
-    .sort(
-      (a, b) =>
-        categoryOrder(a.def.category) - categoryOrder(b.def.category) ||
-        a.def.sort_order - b.def.sort_order ||
-        (a.age_groups?.sort_order ?? -1) - (b.age_groups?.sort_order ?? -1) ||
-        SEX_ORDER[a.sex] - SEX_ORDER[b.sex],
-    )
+    .sort(compareEvents)
   const canAsk = open && events.some((e) => !requestOf.has(e.id))
   // The meet's own teams (organizer's Teams tab) that fit this athlete; the pick rides on the request.
   const teams = (meetTeams ?? []).filter((t) => t.sex === 'mixed' || t.sex === (chosen.sex === 'female' ? 'women' : 'men'))
@@ -112,7 +105,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
   const meetTeamName = new Map((meetTeams ?? []).map((t) => [t.id, t.name]))
   const relays = (eventRows ?? [])
     .flatMap((e) => (e.event_definitions?.category === 'relay' ? [{ ...e, def: e.event_definitions }] : []))
-    .sort((a, b) => a.def.sort_order - b.def.sort_order || (a.age_groups?.sort_order ?? -1) - (b.age_groups?.sort_order ?? -1) || SEX_ORDER[a.sex] - SEX_ORDER[b.sex])
+    .sort(compareEvents)
     .map((e) => {
       const fits = athletes.filter(
         (a) =>

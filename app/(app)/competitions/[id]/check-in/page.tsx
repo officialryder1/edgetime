@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { loadCompetition } from '@/lib/competition-access'
 import { entrant } from '@/lib/entrants'
-import { categoryOrder, eventFor } from '@/lib/events'
+import { compareEvents, eventFor } from '@/lib/events'
 
 export const metadata: Metadata = { title: 'Check-in — EdgeTime' }
 
@@ -41,13 +41,7 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
   const on = setting?.check_in ?? false
   const withEntries = (events ?? [])
     .filter((e) => e.event_definitions && e.entries.length > 0)
-    .sort(
-      (a, b) =>
-        categoryOrder(a.event_definitions!.category) - categoryOrder(b.event_definitions!.category) ||
-        a.event_definitions!.sort_order - b.event_definitions!.sort_order ||
-        (a.age_groups?.sort_order ?? -1) - (b.age_groups?.sort_order ?? -1) ||
-        a.sex.localeCompare(b.sex),
-    )
+    .sort(compareEvents)
   const label = (e: (typeof withEntries)[number]) => `${e.event_definitions!.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`
   const selected = withEntries.find((e) => e.id === query.event) ?? withEntries[0]
   const q = typeof query.q === 'string' ? query.q.trim().slice(0, 60) : ''

@@ -9,7 +9,7 @@ import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { ForgetNotice } from '@/components/ui/forget-notice'
 import { loadCompetition } from '@/lib/competition-access'
-import { categoryOrder, eventFor } from '@/lib/events'
+import { compareEvents, eventFor } from '@/lib/events'
 import { RECORD_KINDS } from '@/lib/records'
 import { MARK_EXAMPLE, formatMark, type ResultKind } from '@/lib/results'
 
@@ -35,13 +35,7 @@ export default async function RecordsPage({ params, searchParams }: PageProps<'/
   ])
   const rows = (events ?? [])
     .flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : []))
-    .sort(
-      (a, b) =>
-        categoryOrder(a.def.category) - categoryOrder(b.def.category) ||
-        a.def.sort_order - b.def.sort_order ||
-        (a.age_groups?.sort_order ?? -1) - (b.age_groups?.sort_order ?? -1) ||
-        a.sex.localeCompare(b.sex),
-    )
+    .sort(compareEvents)
   const order = (k: string) => RECORD_KINDS.findIndex((x) => x.kind === k)
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
 

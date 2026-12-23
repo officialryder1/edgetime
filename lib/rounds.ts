@@ -1,10 +1,8 @@
 import 'server-only'
-import { categoryOrder, eventFor, roundOrder, type RoundKind } from '@/lib/events'
+import { compareKeys, eventFor, eventKey, roundOrder, type RoundKind } from '@/lib/events'
 import type { createClient } from '@/lib/supabase/server'
 
 type Client = Awaited<ReturnType<typeof createClient>>
-
-const SEX_ORDER = { women: 0, men: 1, mixed: 2 } as const
 
 /** Every round of a competition, in the order the day runs: by start time, then by programme order. */
 export async function loadRounds(supabase: Client, competitionId: string) {
@@ -32,15 +30,14 @@ export async function loadRounds(supabase: Client, competitionId: string) {
         isFirst: i === 0,
         previous: i > 0 ? { id: kinds[i - 1]!.id, kind: kinds[i - 1]!.kind as RoundKind } : null,
         next: i < kinds.length - 1 ? { id: kinds[i + 1]!.id, kind: kinds[i + 1]!.kind as RoundKind } : null,
-        order: [categoryOrder(def.category), def.sort_order, e.age_groups?.sort_order ?? -1, SEX_ORDER[e.sex], roundOrder(r.kind)],
+        order: [...eventKey(e), roundOrder(r.kind)],
       }))
     })
     .sort((a, b) => {
       if (a.startsAt && b.startsAt && a.startsAt !== b.startsAt) return a.startsAt.localeCompare(b.startsAt)
       if (a.startsAt && !b.startsAt) return -1
       if (!a.startsAt && b.startsAt) return 1
-      for (let i = 0; i < a.order.length; i++) if (a.order[i] !== b.order[i]) return a.order[i]! - b.order[i]!
-      return 0
+      return compareKeys(a.order, b.order)
     })
 }
 

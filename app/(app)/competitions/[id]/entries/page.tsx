@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { RELAY_LEGS, eligibility, listName } from '@/lib/athletes'
 import { loadCompetition } from '@/lib/competition-access'
-import { ageDate, ageDayLabel, categoryOrder, eventFor } from '@/lib/events'
+import { ageDate, ageDayLabel, compareEvents, eventFor } from '@/lib/events'
 import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = { title: 'Entries — EdgeTime' }
@@ -30,7 +30,6 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission to change this competition.' },
 }
 
-const SEX_ORDER = { women: 0, men: 1, mixed: 2 } as const
 
 export default async function EntriesPage({ params, searchParams }: PageProps<'/competitions/[id]/entries'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
@@ -43,13 +42,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     .eq('competition_id', c.id)
   const events = (eventRows ?? [])
     .flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : []))
-    .sort(
-      (a, b) =>
-        categoryOrder(a.def.category) - categoryOrder(b.def.category) ||
-        a.def.sort_order - b.def.sort_order ||
-        (a.age_groups?.sort_order ?? -1) - (b.age_groups?.sort_order ?? -1) ||
-        SEX_ORDER[a.sex] - SEX_ORDER[b.sex],
-    )
+    .sort(compareEvents)
     .map((e) => ({
       ...e,
       label: `${e.def.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`,

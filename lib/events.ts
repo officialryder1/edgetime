@@ -40,6 +40,24 @@ export function isSex(v: string): v is EventSex {
   return v === 'men' || v === 'women' || v === 'mixed'
 }
 
+type ProgrammeEvent = {
+  sex: EventSex
+  age_groups: { sort_order: number } | null
+  event_definitions: { category: EventCategory; sort_order: number } | null
+}
+
+/** Where an event comes in the programme: category, event, age group (all ages first), then women, men, mixed. */
+export function eventKey(e: ProgrammeEvent): number[] {
+  const def = e.event_definitions
+  return [def ? categoryOrder(def.category) : 99, def?.sort_order ?? 0, e.age_groups?.sort_order ?? -1, SEXES.findIndex((s) => s.value === e.sex)]
+}
+export function compareKeys(a: number[], b: number[]): number {
+  return a.reduce((d, v, i) => d || v - b[i]!, 0)
+}
+export function compareEvents(a: ProgrammeEvent, b: ProgrammeEvent): number {
+  return compareKeys(eventKey(a), eventKey(b))
+}
+
 /** Rounds in running order; the schedule and each event list them this way. */
 export const ROUNDS: { value: RoundKind; label: string }[] = [
   { value: 'qualification', label: 'Qualification' },

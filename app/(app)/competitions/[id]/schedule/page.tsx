@@ -8,7 +8,7 @@ import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime, utcToLocal, zoneName } from '@/lib/competitions'
-import { advanceRule, categoryOrder, eventFor, ROUND_LABEL, roundAdvances, roundOrder, scheduleProblems } from '@/lib/events'
+import { advanceRule, compareEvents, compareKeys, eventFor, eventKey, ROUND_LABEL, roundAdvances, roundOrder, scheduleProblems } from '@/lib/events'
 
 export const metadata: Metadata = { title: 'Schedule — EdgeTime' }
 
@@ -55,16 +55,10 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
       eventName: def.name,
       eventFor: who,
       eventLabel: `${def.name}, ${who}`,
-      sortKey: [categoryOrder(def.category), def.sort_order, e.age_groups?.sort_order ?? -1, e.sex === 'women' ? 0 : e.sex === 'men' ? 1 : 2, roundOrder(r.kind)],
+      sortKey: [...eventKey(e), roundOrder(r.kind)],
     }))
   })
-  const byKey = (a: Row, b: Row) => {
-    for (let i = 0; i < a.sortKey.length; i++) {
-      const d = (a.sortKey[i] ?? 0) - (b.sortKey[i] ?? 0)
-      if (d) return d
-    }
-    return 0
-  }
+  const byKey = (a: Row, b: Row) => compareKeys(a.sortKey, b.sortKey)
 
   const problems = scheduleProblems(
     rows.map((r) => ({ id: r.roundId, eventId: r.eventId, kind: r.kind, startsAt: r.startsAt })),
@@ -78,14 +72,9 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
     days.set(day, [...(days.get(day) ?? []), r])
   }
   const firstDay = utcToLocal(c.starts_at, tz).date
-  const eventOptions = (events ?? [])
-    .flatMap((e) =>
-      e.event_definitions
-        ? [{ id: e.id, label: `${e.event_definitions.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`, key: [categoryOrder(e.event_definitions.category), e.event_definitions.sort_order] }]
-        : [],
-    )
-    .sort((a, b) => (a.key[0] ?? 0) - (b.key[0] ?? 0) || (a.key[1] ?? 0) - (b.key[1] ?? 0) || a.label.localeCompare(b.label))
-    .map(({ id: eid, label }) => ({ id: eid, label }))
+  const eventOptions = [...(events ?? [])]
+    .sort(compareEvents)
+    .flatMap((e) => (e.event_definitions ? [{ id: e.id, label: `${e.event_definitions.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}` }] : []))
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
 
   const renderRow = (r: Row) => {

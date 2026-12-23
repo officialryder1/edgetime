@@ -1,6 +1,6 @@
 import 'server-only'
 import { listName, type AthleteSex } from '@/lib/athletes'
-import { categoryOrder } from '@/lib/events'
+import { categoryOrder, compareKeys } from '@/lib/events'
 import type { createClient } from '@/lib/supabase/server'
 
 type Client = Awaited<ReturnType<typeof createClient>>
@@ -71,7 +71,7 @@ export async function loadBibList(supabase: Client, competitionId: string): Prom
   return [...people.values()]
     .map(({ order, ...p }) => {
       // Events in programme order, as on the participants page.
-      const idx = p.events.map((_, i) => i).sort((x, y) => order[x]!.reduce((d, v, k) => d || v - order[y]![k]!, 0))
+      const idx = p.events.map((_, i) => i).sort((x, y) => compareKeys(order[x]!, order[y]!))
       return { ...p, events: idx.map((i) => p.events[i]!) }
     })
     .sort((a, b) => (a.bib ?? Infinity) - (b.bib ?? Infinity) || a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName))

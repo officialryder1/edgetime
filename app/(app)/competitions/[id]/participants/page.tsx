@@ -13,7 +13,7 @@ import { Select } from '@/components/ui/select'
 import { ATHLETE_SEX_LABEL } from '@/lib/athletes'
 import { loadBibList } from '@/lib/bib-list'
 import { loadCompetition } from '@/lib/competition-access'
-import { categoryOrder, eventFor } from '@/lib/events'
+import { compareKeys, eventFor, eventKey } from '@/lib/events'
 
 export const metadata: Metadata = { title: 'Participants — EdgeTime' }
 
@@ -54,11 +54,11 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
     ...new Map(
       (entries ?? []).flatMap((e) =>
         e.competition_events?.event_definitions
-          ? [[e.competition_event_id, { label: `${e.competition_events.event_definitions.name}, ${eventFor(e.competition_events.sex, e.competition_events.age_groups?.name ?? null)}`, order: [categoryOrder(e.competition_events.event_definitions.category), e.competition_events.event_definitions.sort_order] }] as const]
+          ? [[e.competition_event_id, { label: `${e.competition_events.event_definitions.name}, ${eventFor(e.competition_events.sex, e.competition_events.age_groups?.name ?? null)}`, order: eventKey(e.competition_events) }] as const]
           : [],
       ),
     ).entries(),
-  ].sort((a, b) => a[1].order[0]! - b[1].order[0]! || a[1].order[1]! - b[1].order[1]! || a[1].label.localeCompare(b[1].label))
+  ].sort((a, b) => compareKeys(a[1].order, b[1].order))
 
   const club = typeof query.club === 'string' ? query.club : ''
   const event = typeof query.event === 'string' ? query.event : ''

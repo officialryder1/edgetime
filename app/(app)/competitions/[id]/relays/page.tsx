@@ -6,12 +6,11 @@ import { PageHeading } from '@/components/site/page-heading'
 import { Flag } from '@/components/ui/flag'
 import { RELAY_LEGS, listName } from '@/lib/athletes'
 import { loadCompetition } from '@/lib/competition-access'
-import { eventFor } from '@/lib/events'
+import { compareEvents, eventFor } from '@/lib/events'
 import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = { title: 'Relays — EdgeTime' }
 
-const SEX_ORDER = { women: 0, men: 1, mixed: 2 } as const
 
 /**
  * Every relay team of the meet on one page, relay by relay: its runners in running order with their bibs, its
@@ -45,12 +44,7 @@ export default async function RelaysPage({ params }: PageProps<'/competitions/[i
   const teamName = new Map((meetTeams ?? []).map((t) => [t.id, t.name]))
 
   const relays = (eventRows ?? [])
-    .sort(
-      (a, b) =>
-        a.event_definitions.sort_order - b.event_definitions.sort_order ||
-        (a.age_groups?.sort_order ?? -1) - (b.age_groups?.sort_order ?? -1) ||
-        SEX_ORDER[a.sex] - SEX_ORDER[b.sex],
-    )
+    .sort(compareEvents)
     .map((e) => ({
       id: e.id,
       label: `${e.event_definitions.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`,

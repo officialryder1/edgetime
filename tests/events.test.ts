@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   advanceRule,
   categoryOrder,
+  compareEvents,
   describeAgeRange,
   eventFor,
   parseAdvance,
@@ -65,5 +66,26 @@ describe('labels', () => {
   it('list track before road before field', () => {
     expect(categoryOrder('sprint')).toBeLessThan(categoryOrder('road'))
     expect(categoryOrder('road')).toBeLessThan(categoryOrder('jump'))
+  })
+})
+
+describe('compareEvents', () => {
+  it('sorts by category, event, age group (all ages first), then women, men, mixed', () => {
+    const e = (category: 'sprint' | 'relay' | 'jump', event: number, group: number | null, sex: 'women' | 'men' | 'mixed') => ({
+      sex,
+      age_groups: group === null ? null : { sort_order: group },
+      event_definitions: { category, sort_order: event },
+    })
+    const programme = [
+      e('sprint', 1, null, 'women'),
+      e('sprint', 1, null, 'men'),
+      e('sprint', 1, 0, 'women'),
+      e('sprint', 1, 10, 'women'),
+      e('sprint', 2, null, 'women'),
+      e('relay', 0, null, 'men'),
+      e('relay', 0, null, 'mixed'),
+      e('jump', 0, null, 'women'),
+    ]
+    expect([...programme].reverse().sort(compareEvents)).toEqual(programme)
   })
 })

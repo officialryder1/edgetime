@@ -10,11 +10,10 @@ import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { loadCompetition } from '@/lib/competition-access'
-import { ageDate, ageDayLabel, CATEGORY_LABEL, categoryOrder, describeAgeRange, eventFor, ROUND_LABEL, roundOrder, SEX_LABEL } from '@/lib/events'
+import { ageDate, ageDayLabel, CATEGORY_LABEL, compareEvents, describeAgeRange, eventFor, ROUND_LABEL, roundOrder, SEX_LABEL } from '@/lib/events'
 
 export const metadata: Metadata = { title: 'Events — EdgeTime' }
 
-const SEX_ORDER = { women: 0, men: 1, mixed: 2 } as const
 
 const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   'event-removed': { tone: 'success', text: 'Event removed, with its rounds.' },
@@ -49,14 +48,8 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
   const groupName = new Map((ageGroups ?? []).map((g) => [g.id, g.name]))
   const groupOrder = new Map((ageGroups ?? []).map((g, i) => [g.id, i]))
   const rows = (events ?? [])
-    .flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : []))
-    .sort(
-      (a, b) =>
-        categoryOrder(a.def.category) - categoryOrder(b.def.category) ||
-        a.def.sort_order - b.def.sort_order ||
-        (groupOrder.get(a.age_group_id ?? '') ?? -1) - (groupOrder.get(b.age_group_id ?? '') ?? -1) ||
-        SEX_ORDER[a.sex] - SEX_ORDER[b.sex],
-    )
+    .flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions, age_groups: { sort_order: groupOrder.get(e.age_group_id ?? '') ?? -1 } }] : []))
+    .sort(compareEvents)
   const byCategory = new Map<string, typeof rows>()
   for (const r of rows) {
     const key = CATEGORY_LABEL[r.def.category]
