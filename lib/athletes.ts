@@ -18,7 +18,7 @@ export function nameColor(sex: AthleteSex | null | undefined): string | undefine
   return sex ? (sex === 'female' ? 'text-women' : 'text-men') : undefined
 }
 
-/** Who an event is for, as an athlete's sex; null for mixed relays, which have both. */
+/** Who an event is for, as an athlete's sex; null for mixed events, which take both. */
 export function eventAthleteSex(sex: EventSex | undefined): AthleteSex | null {
   return sex === 'women' ? 'female' : sex === 'men' ? 'male' : null
 }

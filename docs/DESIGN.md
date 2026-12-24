@@ -154,3 +154,7 @@ Rule: every screen says what it is for in one sentence a first-timer (or a child
 ## Details page (2026-12-24)
 
 The flow follows Roster's Details page, which the client's team already knows: one long page, a section list always in reach, actions under it, no Save button. The look is ours: white cards with a 3px sprint top edge, label left and answer right split by hairlines, the lane marker on the current section, and an Empty mark on sections with nothing in them. Help is a plain sentence under the setting, never behind an icon. Every setting says Saving, Saved, or what to fix, beside itself.
+
+## Events page (2026-12-24)
+
+Roster's flow again: gender first, then every event as a tick box, with a panel at the side to narrow the list. Ours: women pink and men blue, counts beside every choice, ticked rows on ice, the same lane mark as Details for the current choice, and a locked box that says why ("4 entries"). Ticks save by themselves; the status sits beside the heading. On phones the panel becomes three gender buttons and one menu, and events run in two columns.

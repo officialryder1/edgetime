@@ -235,6 +235,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                   name: athleteName(a.entry_id),
                   club: e?.who.detail ?? null,
                   countryCode: e?.who.countryCode ?? null,
+                  sex: e?.who.sex ?? null,
                   scratched: e?.status === 'scratched',
                   status: r?.status ?? null,
                   mark: r?.mark ?? null,

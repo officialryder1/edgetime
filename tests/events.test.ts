@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
   advanceRule,
+  CATEGORIES,
   categoryOrder,
   compareEvents,
   describeAgeRange,
+  eventAllowed,
   eventFor,
+  eventGroup,
   parseAdvance,
+  PROGRAMME,
   roundAdvances,
   roundOrder,
   validateAgeGroup,
@@ -87,5 +91,23 @@ describe('compareEvents', () => {
       e('jump', 0, null, 'women'),
     ]
     expect([...programme].reverse().sort(compareEvents)).toEqual(programme)
+  })
+})
+
+describe('choosing events', () => {
+  it('keeps one-gender events to that gender, and combined events out of mixed', () => {
+    const allowed = (category: 'sprint' | 'combined', only_sex: 'men' | null) => (['men', 'women', 'mixed'] as const).filter((sex) => eventAllowed({ category, only_sex }, sex))
+    expect(allowed('sprint', null)).toEqual(['men', 'women', 'mixed'])
+    expect(allowed('sprint', 'men')).toEqual(['men'])
+    expect(allowed('combined', null)).toEqual(['men', 'women'])
+  })
+
+  it('puts every kind of event in one group on the Events page', () => {
+    const ids = PROGRAMME.flatMap((s) => s.groups.map((g) => g.id as string))
+    expect(new Set(ids).size).toBe(ids.length)
+    const group = (category: Parameters<typeof eventGroup>[0]['category'], uses_lanes = false, road_race_profile = false) => eventGroup({ category, uses_lanes, road_race_profile })
+    for (const { value } of CATEGORIES) for (const road of [false, true]) expect(ids).toContain(group(value, false, road))
+    expect([group('relay', true), group('relay'), group('relay', false, true)]).toEqual(['sprint_relay', 'track_relay', 'road_relay'])
+    expect([group('race_walk'), group('race_walk', false, true)]).toEqual(['track_walk', 'road_walk'])
   })
 })

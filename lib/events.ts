@@ -18,9 +18,11 @@ export const CATEGORIES: { value: EventCategory; label: string }[] = [
   { value: 'road', label: 'Road' },
   { value: 'cross_country', label: 'Cross country' },
   { value: 'trail', label: 'Trail' },
+  { value: 'fell', label: 'Hill races' },
   { value: 'jump', label: 'Jumps' },
   { value: 'throw', label: 'Throws' },
   { value: 'combined', label: 'Combined events' },
+  { value: 'test', label: 'Test events' },
 ]
 
 export const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.value, c.label])) as Record<EventCategory, string>
@@ -32,12 +34,72 @@ export function categoryOrder(c: EventCategory): number {
 export const SEXES: { value: EventSex; label: string }[] = [
   { value: 'women', label: 'Women' },
   { value: 'men', label: 'Men' },
-  { value: 'mixed', label: 'Mixed (relays only)' },
+  { value: 'mixed', label: 'Mixed' },
 ]
 export const SEX_LABEL: Record<EventSex, string> = { women: 'Women', men: 'Men', mixed: 'Mixed' }
 
-/** Events held for one sex only, by event code. The database refuses the other (private.guard_competition_event). */
-export const ONE_SEX: Record<string, EventSex | undefined> = { Dec: 'men', Hep: 'women' }
+/** Whether an event can be held for this gender: some are for one only, and combined events are never mixed. Mirrors private.guard_competition_event. */
+export function eventAllowed(def: { category: EventCategory; only_sex: EventSex | null }, sex: EventSex): boolean {
+  return def.only_sex ? def.only_sex === sex : !(sex === 'mixed' && def.category === 'combined')
+}
+
+/** The kinds of event an organizer picks from on the Events page, in reading order. `eventGroup` says which one an event is in. */
+export const PROGRAMME = [
+  {
+    label: 'Sprint',
+    groups: [
+      { id: 'flat', label: 'Flat' },
+      { id: 'hurdles', label: 'Hurdles' },
+      { id: 'sprint_relay', label: 'Relays' },
+    ],
+  },
+  {
+    label: 'Distance',
+    groups: [
+      { id: 'track', label: 'Track' },
+      { id: 'steeplechase', label: 'Steeplechase' },
+      { id: 'track_relay', label: 'Relays (track)' },
+      { id: 'track_walk', label: 'Race walk (track)' },
+      { id: 'road', label: 'Road race' },
+      { id: 'road_walk', label: 'Race walk (road)' },
+      { id: 'road_relay', label: 'Relays (road)' },
+      { id: 'cross_country', label: 'Cross country' },
+      { id: 'trail', label: 'Trail' },
+      { id: 'fell', label: 'Hill race' },
+    ],
+  },
+  {
+    label: 'Field',
+    groups: [
+      { id: 'jump', label: 'Jumps' },
+      { id: 'throw', label: 'Throws' },
+    ],
+  },
+  {
+    label: 'Other',
+    groups: [
+      { id: 'combined', label: 'Combined events' },
+      { id: 'test', label: 'Test events' },
+    ],
+  },
+] as const
+export type ProgrammeGroup = (typeof PROGRAMME)[number]['groups'][number]['id']
+
+export function eventGroup(def: { category: EventCategory; uses_lanes: boolean; road_race_profile: boolean }): ProgrammeGroup {
+  switch (def.category) {
+    case 'sprint':
+      return 'flat'
+    case 'middle_distance':
+    case 'long_distance':
+      return 'track'
+    case 'race_walk':
+      return def.road_race_profile ? 'road_walk' : 'track_walk'
+    case 'relay':
+      return def.road_race_profile ? 'road_relay' : def.uses_lanes ? 'sprint_relay' : 'track_relay'
+    default:
+      return def.category
+  }
+}
 
 export function isSex(v: string): v is EventSex {
   return v === 'men' || v === 'women' || v === 'mixed'

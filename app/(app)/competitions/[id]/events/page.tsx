@@ -1,17 +1,14 @@
 import type { Metadata } from 'next'
-import { Eye, EyeOff } from 'lucide-react'
 import Link from 'next/link'
-import { copySetup, removeAgeGroup, removeEvent, setEventHidden } from '@/app/(app)/competitions/program-actions'
+import { copySetup } from '@/app/(app)/competitions/program-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
-import { AddEventsForm, AgeGroupForm } from '@/components/competitions/program-forms'
+import { type BoardEvent, EventsBoard } from '@/components/competitions/events-board'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
-import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
-import { GenderText } from '@/components/ui/gender-text'
 import { loadCompetition } from '@/lib/competition-access'
-import { ageDate, ageDayLabel, CATEGORY_LABEL, compareEvents, describeAgeRange, eventFor, ROUND_LABEL, roundOrder, SEX_LABEL } from '@/lib/events'
+import { ageDate, ageDayLabel, compareEvents, describeAgeRange, isSex, ROUND_LABEL, roundOrder } from '@/lib/events'
 
 export const metadata: Metadata = { title: 'Events — EdgeTime' }
 
@@ -36,27 +33,28 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
     supabase.from('age_groups').select('id, name, min_age, max_age, sort_order').eq('competition_id', c.id).order('sort_order'),
     supabase
       .from('competition_events')
-      .select('id, sex, hidden, age_group_id, event_definitions(code, name, category, sort_order), event_rounds(kind)')
+      .select('id, event_code, sex, hidden, age_group_id, age_groups(sort_order), event_definitions(category, sort_order), event_rounds(kind, starts_at), entries(count), registrations(status)')
       .eq('competition_id', c.id),
-    canManage
-      ? (() => {
-          const q = supabase.from('event_definitions').select('code, name, category, sort_order').order('sort_order')
-          return c.profile === 'road_race' ? q.eq('road_race_profile', true) : q
-        })()
-      : Promise.resolve({ data: [] }),
+    supabase.from('event_definitions').select('code, name, category, uses_lanes, road_race_profile, only_sex').order('sort_order'),
   ])
 
-  const groupName = new Map((ageGroups ?? []).map((g) => [g.id, g.name]))
-  const groupOrder = new Map((ageGroups ?? []).map((g, i) => [g.id, i]))
-  const rows = (events ?? [])
-    .flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions, age_groups: { sort_order: groupOrder.get(e.age_group_id ?? '') ?? -1 } }] : []))
-    .sort(compareEvents)
-  const byCategory = new Map<string, typeof rows>()
-  for (const r of rows) {
-    const key = CATEGORY_LABEL[r.def.category]
-    byCategory.set(key, [...(byCategory.get(key) ?? []), r])
-  }
-  const usedGroups = new Set(rows.map((r) => r.age_group_id).filter(Boolean))
+  const rows: BoardEvent[] = [...(events ?? [])].sort(compareEvents).map((e) => {
+    const rounds = [...e.event_rounds].sort((a, b) => roundOrder(a.kind) - roundOrder(b.kind))
+    return {
+      id: e.id,
+      code: e.event_code,
+      sex: e.sex,
+      ageGroupId: e.age_group_id,
+      hidden: e.hidden,
+      rounds: rounds.map((r) => ROUND_LABEL[r.kind]).join(', '),
+      planned: rounds.length > 1 || rounds.some((r) => r.starts_at),
+      entries: e.entries[0]?.count ?? 0,
+      waiting: e.registrations.filter((r) => r.status === 'pending').length,
+    }
+  })
+  // A road race only offers road events, plus any other it already has.
+  const inMeet = new Set(rows.map((r) => r.code))
+  const offered = (catalogue ?? []).filter((d) => c.profile !== 'road_race' || d.road_race_profile || inMeet.has(d.code))
   // "Use as template": offered while this meet is still empty, from the organization's other meets that have events.
   const empty = rows.length === 0 && (ageGroups ?? []).length === 0
   const { data: templates } =
@@ -72,7 +70,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
       <p className="crumb mb-4 text-[15px]">
         <Link href={`/organizations/${org.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
           {org.name}
@@ -116,147 +114,19 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
         </section>
       )}
 
-      <section aria-labelledby="age-groups" className="mt-10">
-        <h2 id="age-groups" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
-          Age groups
-        </h2>
-        {ageGroups && ageGroups.length > 0 ? (
-          <ul className="divide-y divide-border border-b border-border">
-            {ageGroups.map((g) => (
-              <li key={g.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3">
-                <span>
-                  <span className="font-semibold text-night">{g.name}</span>
-                  <span className="ml-3 text-[15px] text-muted-foreground">{describeAgeRange(g.min_age, g.max_age)}{g.min_age !== null || g.max_age !== null ? ` on ${ageDayLabel(ageDate(c))}` : ''}</span>
-                </span>
-                {canManage && !usedGroups.has(g.id) && (
-                  <ConfirmAction
-                    action={removeAgeGroup}
-                    fields={{ id: g.id, competition_id: c.id }}
-                    label="Remove"
-                    question="Remove?"
-                    confirmLabel="Yes, remove"
-                    pendingLabel="Removing…"
-                    summary={`age group ${g.name}`}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-4 max-w-[60ch] text-muted-foreground">
-            No age groups yet. Every event needs one, so add yours first, for example Senior or U18.
-          </p>
-        )}
-        {canManage && (
-          <div className="mt-6">
-            <AgeGroupForm competitionId={c.id} taken={(ageGroups ?? []).map((g) => g.name)} />
-          </div>
-        )}
-      </section>
-
-      <section aria-labelledby="events" className="mt-14">
-        <h2 id="events" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
-          Events in this competition
-          <span className="ml-2 font-display text-[18px] font-semibold not-italic tabular-nums text-muted-foreground">
-            {rows.length}
-          </span>
-        </h2>
-        {rows.length === 0 ? (
-          <p className="mt-4 max-w-[60ch] text-muted-foreground">
-            {canManage ? 'None yet. Tick events below to add them.' : 'No events have been added yet.'}
-          </p>
-        ) : (
-          <div className="mt-6 grid gap-8">
-            <p className="-mb-4 max-w-[60ch] text-[15px] text-muted-foreground">
-              Hidden events stay in the console but don&apos;t appear anywhere on the public site, and athletes can&apos;t ask to enter
-              them.
-            </p>
-            {[...byCategory].map(([category, list]) => (
-              <div key={category}>
-                <h3 className="text-[17px] font-bold italic text-night">{category}</h3>
-                <ul className="mt-2 divide-y divide-border border-y border-border">
-                  {list.map((e) => {
-                    const group = e.age_group_id ? (groupName.get(e.age_group_id) ?? null) : null
-                    const eventLabel = `${e.def.name}, ${SEX_LABEL[e.sex]}${group ? ` ${group}` : ''}`
-                    const rounds = [...e.event_rounds].sort((a, b) => roundOrder(a.kind) - roundOrder(b.kind))
-                    return (
-                      <li
-                        key={e.id}
-                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,1fr)_auto]"
-                      >
-                        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                          <span className="font-semibold text-night">{e.def.name}</span>
-                          {e.hidden && (
-                            <span className="inline-flex items-center gap-1.5 text-[14px] font-normal text-muted-foreground">
-                              <EyeOff aria-hidden className="size-4 shrink-0" />
-                              <span className="sm:hidden">Hidden</span>
-                              <span className="hidden sm:inline">Hidden from the public</span>
-                            </span>
-                          )}
-                        </span>
-                        <span className="col-start-1 text-[15px] text-muted-foreground sm:col-start-auto sm:text-base sm:text-night">
-                          <GenderText>{eventFor(e.sex, group)}</GenderText>
-                        </span>
-                        <span className="col-start-1 text-[15px] text-muted-foreground sm:col-start-auto">
-                          {rounds.map((r) => ROUND_LABEL[r.kind]).join(', ')}
-                        </span>
-                        <span className="col-start-2 row-span-3 row-start-1 justify-self-end sm:col-start-auto sm:row-span-1 sm:row-start-auto">
-                          {canManage && (
-                            <span className="flex flex-col items-end sm:flex-row sm:items-center sm:gap-1">
-                              <form action={setEventHidden}>
-                                <input type="hidden" name="id" value={e.id} />
-                                <input type="hidden" name="competition_id" value={c.id} />
-                                <input type="hidden" name="hidden" value={e.hidden ? 'false' : 'true'} />
-                                <Button
-                                  type="submit"
-                                  size="sm"
-                                  variant="ghost"
-                                  className="text-muted-foreground"
-                                  aria-label={`${e.hidden ? 'Show' : 'Hide'} ${eventLabel} ${e.hidden ? 'to' : 'from'} the public`}
-                                >
-                                  {e.hidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
-                                  {e.hidden ? 'Show' : 'Hide'}
-                                </Button>
-                              </form>
-                              <ConfirmAction
-                                action={removeEvent}
-                                fields={{ id: e.id, competition_id: c.id }}
-                                label="Remove"
-                                question="Remove?"
-                                confirmLabel="Yes, remove"
-                                pendingLabel="Removing…"
-                                summary={eventLabel}
-                              />
-                            </span>
-                          )}
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {canManage && (
-        <section aria-labelledby="add-events" className="mt-14">
-          <h2 id="add-events" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
-            Add events
-          </h2>
-          <p className="mb-6 mt-3 max-w-[60ch] text-muted-foreground">
-            {c.profile === 'road_race'
-              ? 'This is a road race, so only road, cross country, trail and road walk events are listed.'
-              : 'Choose who the events are for, then tick the events.'}
-          </p>
-          <AddEventsForm
-            competitionId={c.id}
-            catalogue={(catalogue ?? []).map(({ code, name, category }) => ({ code, name, category }))}
-            ageGroups={(ageGroups ?? []).map(({ id: gid, name }) => ({ id: gid, name }))}
-          />
-        </section>
-      )}
+      <EventsBoard
+        competitionId={c.id}
+        catalogue={offered}
+        ages={(ageGroups ?? []).map((g) => ({
+          id: g.id,
+          name: g.name,
+          range: `${describeAgeRange(g.min_age, g.max_age)}${g.min_age !== null || g.max_age !== null ? ` on ${ageDayLabel(ageDate(c))}` : ''}`,
+        }))}
+        events={rows}
+        canManage={canManage}
+        initialSex={typeof query.g === 'string' && isSex(query.g) ? query.g : 'men'}
+        initialView={query.view === 'meet' ? 'meet' : 'all'}
+      />
     </main>
   )
 }

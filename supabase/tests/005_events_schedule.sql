@@ -77,9 +77,9 @@ begin
   perform pg_temp.ok('duplicate event refused', err = '23505', err);
 
   err := null;
-  begin insert into public.competition_events (competition_id, event_code, sex) values (pg_temp.id('c1'), 'LJ', 'mixed');
+  begin insert into public.competition_events (competition_id, event_code, sex) values (pg_temp.id('c1'), 'Pen', 'mixed');
   exception when others then err := sqlerrm; end;
-  perform pg_temp.ok('mixed only for relays', err = 'mixed_only_relays', err);
+  perform pg_temp.ok('combined events are never mixed', err = 'combined_not_mixed', err);
 
   err := null;
   begin insert into public.competition_events (competition_id, event_code, sex, age_group_id)

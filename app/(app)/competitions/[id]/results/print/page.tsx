@@ -12,7 +12,7 @@ import { seriesText } from '@/lib/field'
 import { isRecordKind, type RecordMark } from '@/lib/records'
 import { STATUS_LABEL, formatMark, formatWind, type ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
-import { eventAthleteSex, nameColor } from '@/lib/athletes'
+import { nameColor } from '@/lib/athletes'
 
 export const metadata: Metadata = { title: 'Results — EdgeTime' }
 
@@ -36,7 +36,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
     loadRoundResults(supabase, selected.id),
     supabase
       .from('entries')
-      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, country_code, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
+      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
       .eq('competition_event_id', selected.eventId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     supabase.rpc('round_bests', { p_round: selected.id }),
@@ -83,6 +83,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
           mark: r?.mark ?? null,
           wind: r?.wind ?? null,
           tiebreak: r?.tiebreak ?? null,
+          sex: found.who.sex,
         },
       ]
     })
@@ -111,7 +112,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
     <td className={`${TD} font-semibold`}>
       <span className="inline-flex items-center gap-2">
         <Flag code={a.countryCode} />
-        <span className={relay ? undefined : nameColor(eventAthleteSex(selected.sex))}>{a.name}</span>
+        <span className={nameColor(a.sex)}>{a.name}</span>
       </span>
     </td>
   )

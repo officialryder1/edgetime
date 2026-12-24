@@ -872,6 +872,7 @@ export type Database = {
           code: string
           distance_m: number | null
           name: string
+          only_sex: Database["public"]["Enums"]["event_sex"] | null
           result_type: Database["public"]["Enums"]["result_type"]
           road_race_profile: boolean
           sort_order: number
@@ -884,6 +885,7 @@ export type Database = {
           code: string
           distance_m?: number | null
           name: string
+          only_sex?: Database["public"]["Enums"]["event_sex"] | null
           result_type: Database["public"]["Enums"]["result_type"]
           road_race_profile?: boolean
           sort_order: number
@@ -895,6 +897,7 @@ export type Database = {
           code?: string
           distance_m?: number | null
           name?: string
+          only_sex?: Database["public"]["Enums"]["event_sex"] | null
           result_type?: Database["public"]["Enums"]["result_type"]
           road_race_profile?: boolean
           sort_order?: number
@@ -1532,6 +1535,7 @@ export type Database = {
           last_name: string | null
           runners: string | null
           scratched: boolean
+          sex: Database["public"]["Enums"]["athlete_sex"] | null
           team_name: string | null
         }[]
       }
@@ -1559,6 +1563,7 @@ export type Database = {
           mark: number | null
           wind: number | null
           tiebreak: number[] | null
+          sex: Database["public"]["Enums"]["athlete_sex"] | null
         }[]
       }
       public_field_attempts: {
@@ -1727,9 +1732,11 @@ export type Database = {
         | "road"
         | "cross_country"
         | "trail"
+        | "fell"
         | "jump"
         | "throw"
         | "combined"
+        | "test"
       event_sex: "men" | "women" | "mixed"
       organization_kind:
         | "federation"
@@ -1909,9 +1916,11 @@ export const Constants = {
         "road",
         "cross_country",
         "trail",
+        "fell",
         "jump",
         "throw",
         "combined",
+        "test",
       ],
       event_sex: ["men", "women", "mixed"],
       organization_kind: [

@@ -44,8 +44,7 @@ export async function loadRounds(supabase: Client, competitionId: string) {
 
 export type Round = Awaited<ReturnType<typeof loadRounds>>[number]
 
-const FIELD = new Set(['jump', 'throw', 'combined'])
-/** Field events compete in groups; everything else in heats. */
+/** Races run in heats; jumps, throws and combined events compete in groups. */
 export function unitOf(round: Round): 'heat' | 'group' {
-  return FIELD.has(round.def.category) ? 'group' : 'heat'
+  return round.def.result_type === 'time' ? 'heat' : 'group'
 }

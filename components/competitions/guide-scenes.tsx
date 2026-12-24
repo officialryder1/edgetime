@@ -47,7 +47,6 @@ export const SCENES: Record<string, ReactNode> = {
           {e}
         </span>
       ))}
-      <FakeButton at={1900}>Add ticked events</FakeButton>
     </div>
   ),
   schedule: (

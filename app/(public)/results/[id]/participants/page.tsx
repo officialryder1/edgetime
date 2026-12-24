@@ -92,7 +92,7 @@ export default async function PublicParticipantsPage({ params, searchParams }: P
                   <span className="flex items-center gap-2 font-semibold text-night">
                     <Avatar name={a.name} className="size-8 text-[13px]" />
                     <Flag code={a.countryCode} />
-                    <span className={cn('truncate', colorOf(a.events[0]!.eventId))}>{a.name}</span>
+                    <span className={cn('truncate', nameColor(a.sex))}>{a.name}</span>
                   </span>
                   <span className="block truncate text-[15px] text-muted-foreground">{a.club ?? 'No club'}</span>
                 </span>

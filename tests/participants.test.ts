@@ -13,6 +13,7 @@ const row = (p: Partial<ParticipantRow>): ParticipantRow => ({
   team_name: null,
   runners: null,
   scratched: false,
+  sex: null,
   ...p,
 })
 const rows = [

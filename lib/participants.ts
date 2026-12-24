@@ -1,4 +1,4 @@
-import { listName } from '@/lib/athletes'
+import { listName, type AthleteSex } from '@/lib/athletes'
 
 export type ParticipantRow = {
   entry_id: string
@@ -12,10 +12,11 @@ export type ParticipantRow = {
   team_name: string | null
   runners: string | null
   scratched: boolean
+  sex: AthleteSex | null
 }
 
 export type Entered = { eventId: string; event: string; scratched: boolean }
-export type Athlete = { id: string; name: string; sortName: string; club: string | null; countryCode: string | null; bib: number | null; events: Entered[] }
+export type Athlete = { id: string; name: string; sortName: string; club: string | null; countryCode: string | null; sex: AthleteSex | null; bib: number | null; events: Entered[] }
 export type Team = { id: string; name: string; runners: string | null; eventId: string; event: string; scratched: boolean }
 
 /** Folds accents and case so "adebayo" finds "Adébáyọ̀". */
@@ -39,6 +40,7 @@ export function participantList(rows: ParticipantRow[], eventLabel: (eventId: st
         sortName: `${r.last_name} ${r.first_name}`,
         club: r.club,
         countryCode: r.country_code,
+        sex: r.sex,
         bib: r.bib,
         events: [],
       }

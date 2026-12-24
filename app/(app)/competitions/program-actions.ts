@@ -9,13 +9,13 @@ import { text, UUID } from '@/lib/auth/validation'
 import { localToUtc } from '@/lib/competitions'
 import {
   AGE_GROUP_PRESETS,
+  eventAllowed,
   type EventSex,
   isRoundKind,
   isSex,
   parseAdvance,
   roundAdvances,
   validateAgeGroup,
-  ONE_SEX,
 } from '@/lib/events'
 import { createClient } from '@/lib/supabase/server'
 
@@ -75,45 +75,68 @@ export async function removeAgeGroup(form: FormData) {
 
 // ---------------------------------------------------------------- events
 
-export async function addEvents(_prev: FormState, form: FormData): Promise<FormState> {
-  const competitionId = text(form, 'competition_id')
-  const ageGroupId = text(form, 'age_group_id')
-  const sexes = form.getAll('sex').filter((v): v is EventSex => typeof v === 'string' && isSex(v))
-  const codes = [...new Set(form.getAll('event').filter((v): v is string => typeof v === 'string' && /^[A-Za-z0-9]{1,20}$/.test(v)))]
-  if (!UUID.test(competitionId)) return { status: 'error', message: NOT_ALLOWED }
+export type EventChange = { code: string; sex: EventSex; ageGroupId: string | null; on: boolean }
 
-  const fieldErrors = {
-    sex: sexes.length ? undefined : 'Choose women, men or both.',
-    age_group_id: UUID.test(ageGroupId) ? undefined : 'Choose an age group.',
-    event: codes.length ? undefined : 'Tick at least one event.',
-  }
-  if (fieldErrors.sex || fieldErrors.age_group_id || fieldErrors.event) return { status: 'error', fieldErrors }
+/**
+ * Saves ticks from the Events page: `on` adds the event with a final, off removes it. An event with entries or requests
+ * is kept, because removing it would delete them. `kept` lists the changes not made, as the page keys them; when it is
+ * missing next to a message, nothing was saved.
+ */
+export async function saveEvents(competitionId: string, changes: EventChange[]): Promise<{ message?: string; kept?: string[] }> {
+  const valid =
+    UUID.test(competitionId) &&
+    Array.isArray(changes) &&
+    changes.length <= 1000 &&
+    changes.every((c) => /^[A-Za-z0-9]{1,20}$/.test(c.code) && isSex(c.sex) && (c.ageGroupId === null ? !c.on : UUID.test(c.ageGroupId)))
+  if (!valid) return { message: NOT_ALLOWED }
+  const key = (code: string, sex: string, age: string | null) => `${code}|${sex}|${age ?? ''}`
+  const adds = changes.filter((c) => c.on)
+  const removes = new Set(changes.filter((c) => !c.on).map((c) => key(c.code, c.sex, c.ageGroupId)))
 
   const supabase = await createClient()
-  const [{ data: catalogue }, { data: existing }] = await Promise.all([
-    supabase.from('event_definitions').select('code, category').in('code', codes),
-    supabase.from('competition_events').select('event_code, sex, age_group_id').eq('competition_id', competitionId),
-  ])
-  const relay = new Set((catalogue ?? []).filter((d) => d.category === 'relay').map((d) => d.code))
-  const known = new Set((catalogue ?? []).map((d) => d.code))
-  const taken = new Set((existing ?? []).map((e) => `${e.event_code}|${e.sex}|${e.age_group_id ?? ''}`))
-
-  const rows = codes
-    .filter((code) => known.has(code))
-    .flatMap((code) => sexes.filter((sex) => (ONE_SEX[code] ?? sex) === sex && (sex !== 'mixed' || relay.has(code))).map((sex) => ({ code, sex })))
-    .filter(({ code, sex }) => !taken.has(`${code}|${sex}|${ageGroupId}`))
-    .map(({ code, sex }) => ({ competition_id: competitionId, event_code: code, sex, age_group_id: ageGroupId }))
-
-  if (rows.length === 0) {
-    if (codes.every((code) => ONE_SEX[code] && !sexes.includes(ONE_SEX[code]))) return { status: 'error', message: 'The decathlon is for men and the heptathlon is for women. Change who it is for above.' }
-    return { status: 'error', message: 'Those events are already in the programme (mixed is only for relays).' }
+  if (adds.length) {
+    const { data: defs } = await supabase.from('event_definitions').select('code, category, only_sex').in('code', [...new Set(adds.map((c) => c.code))])
+    const allowed = new Map((defs ?? []).map((d) => [d.code, d]))
+    if (!adds.every((c) => allowed.has(c.code) && eventAllowed(allowed.get(c.code)!, c.sex))) return { message: 'One of those events is not held for that gender. Reload the page and try again.' }
+    const { error } = await supabase.from('competition_events').upsert(
+      adds.map((c) => ({ competition_id: competitionId, event_code: c.code, sex: c.sex, age_group_id: c.ageGroupId })),
+      { onConflict: 'competition_id,event_code,sex,age_group_id', ignoreDuplicates: true },
+    )
+    if (error) return { message: NOT_ALLOWED }
   }
 
-  const { error } = await supabase.from('competition_events').insert(rows)
-  if (error) return { status: 'error', message: NOT_ALLOWED }
+  const kept: string[] = []
+  const names: string[] = []
+  if (removes.size) {
+    const { data: rows, error } = await supabase
+      .from('competition_events')
+      .select('id, event_code, sex, age_group_id, event_definitions(name), entries(count), registrations(status)')
+      .eq('competition_id', competitionId)
+    if (error) return { message: NOT_ALLOWED }
+    const wanted = rows.filter((r) => removes.has(key(r.event_code, r.sex, r.age_group_id)))
+    const busy = wanted.filter((r) => (r.entries[0]?.count ?? 0) > 0 || r.registrations.some((q) => q.status === 'pending'))
+    for (const r of busy) {
+      kept.push(key(r.event_code, r.sex, r.age_group_id))
+      names.push(r.event_definitions?.name ?? r.event_code)
+    }
+    const free = wanted.filter((r) => !busy.includes(r)).map((r) => r.id)
+    if (free.length) {
+      const { data: gone, error: failed } = await supabase.from('competition_events').delete().in('id', free).select('id')
+      if (failed || gone.length !== free.length) {
+        refresh(competitionId)
+        return { message: NOT_ALLOWED, kept: [...removes] }
+      }
+    }
+  }
 
   refresh(competitionId)
-  return { status: 'success', message: `Added ${rows.length} ${rows.length === 1 ? 'event' : 'events'}, each with a final.` }
+  return kept.length ? { kept, message: `${names.join(', ')} ${names.length === 1 ? 'has' : 'have'} entries or requests now, so ${names.length === 1 ? 'it was' : 'they were'} not removed.` } : {}
+}
+
+/** Back to the list the Remove and Hide buttons are on. */
+function meetList(competitionId: string, form: FormData, notice: string): never {
+  const sex = text(form, 'g')
+  redirect(`/competitions/${competitionId}/events?${isSex(sex) ? `g=${sex}&` : ''}view=meet&notice=${notice}`)
 }
 
 export async function removeEvent(form: FormData) {
@@ -123,9 +146,9 @@ export async function removeEvent(form: FormData) {
 
   const supabase = await createClient()
   const { data, error } = await supabase.from('competition_events').delete().eq('id', id).select('id')
-  if (error || !data?.length) redirect(`/competitions/${competitionId}/events?notice=not-allowed`)
+  if (error || !data?.length) meetList(competitionId, form, 'not-allowed')
   refresh(competitionId)
-  redirect(`/competitions/${competitionId}/events?notice=event-removed`)
+  meetList(competitionId, form, 'event-removed')
 }
 
 /** Hide an event (with its rounds, start lists and results) from the public site, or show it again. */
@@ -141,10 +164,10 @@ export async function setEventHidden(form: FormData) {
     .update({ hidden: hidden === 'true' })
     .eq('id', id)
     .select('id')
-  if (error || !data?.length) redirect(`/competitions/${competitionId}/events?notice=not-allowed`)
+  if (error || !data?.length) meetList(competitionId, form, 'not-allowed')
   refresh(competitionId)
   revalidatePath(`/results/${competitionId}`, 'layout')
-  redirect(`/competitions/${competitionId}/events?notice=${hidden === 'true' ? 'event-hidden' : 'event-shown'}`)
+  meetList(competitionId, form, hidden === 'true' ? 'event-hidden' : 'event-shown')
 }
 
 // ---------------------------------------------------------------- rounds

@@ -25,7 +25,7 @@ const TABS = [
     label: 'Events',
     path: '/events',
     step: 1,
-    help: 'Pick the races and field events your meet will have, such as the 100m or the long jump, and who each one is for (age group, women or men). Everything else is built on this list.',
+    help: 'Pick the races and field events your meet will have, such as the 100m or the long jump, and who each one is for (women, men or mixed, and an age group). Everything else is built on this list.',
   },
   {
     key: 'schedule',

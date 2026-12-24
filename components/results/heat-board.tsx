@@ -126,7 +126,7 @@ function StartList({ heat, unitWord, placeWord, relay, sex, kind, road }: Props)
                 <span className="flex items-center gap-2 font-semibold leading-tight text-night">
                   <Avatar name={a.name} className="size-8 text-[13px]" />
                   <Flag code={a.countryCode} />
-                  <span className={cn(!relay && nameColor(eventAthleteSex(sex)), a.scratched && 'line-through')}>{a.name}</span>
+                  <span className={cn(nameColor(a.sex), a.scratched && 'line-through')}>{a.name}</span>
                 </span>
                 <span className="block text-[15px] text-muted-foreground">
                   <span className={cn(relay && nameColor(eventAthleteSex(sex)))}>{athleteLine(a)}</span>
@@ -203,7 +203,7 @@ function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone, r
                   <span className="flex items-center gap-2 font-semibold leading-tight">
                     <Avatar name={a.name} className="size-8 text-[13px]" />
                     <Flag code={a.countryCode} className="shadow-[0_0_0_1px_rgb(255_255_255/0.3)]" />
-                    <span className={cn(!relay && nameColor(eventAthleteSex(sex)))}>{a.name}</span>
+                    <span className={cn(nameColor(a.sex))}>{a.name}</span>
                   </span>
                   <span className="block text-[14px] text-line/60">
                     <span className="sm:hidden">
@@ -325,7 +325,7 @@ export function RoundSummary({
                   <span className="flex items-center gap-2 font-semibold leading-tight text-night">
                     <Avatar name={a.name} className="size-8 text-[13px]" />
                     <Flag code={a.countryCode} />
-                    <span className={cn(!relay && nameColor(eventAthleteSex(sex)))}>{a.name}</span>
+                    <span className={cn(nameColor(a.sex))}>{a.name}</span>
                   </span>
                   <span className="block text-[14px] text-muted-foreground">
                     <span className="sm:hidden">

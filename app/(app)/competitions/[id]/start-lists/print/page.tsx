@@ -9,7 +9,7 @@ import { ROUND_LABEL } from '@/lib/events'
 import { formatMark, type ResultKind } from '@/lib/results'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { loadRounds, unitOf } from '@/lib/rounds'
-import { eventAthleteSex, nameColor } from '@/lib/athletes'
+import { nameColor } from '@/lib/athletes'
 
 export const metadata: Metadata = { title: 'Start list — EdgeTime' }
 
@@ -81,7 +81,7 @@ async function RoundStartList({ supabase, rounds, selected, bibOf }: { supabase:
     supabase.from('heats').select('id, number, lanes, heat_assignments(id, position, entry_id)').eq('event_round_id', selected.id).order('number'),
     supabase
       .from('entries')
-      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
+      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
       .eq('competition_event_id', selected.eventId),
     supabase.rpc('round_bests', { p_round: selected.id }),
     previous ? loadRoundResults(supabase, previous.id) : Promise.resolve([]),
@@ -153,7 +153,7 @@ async function RoundStartList({ supabase, rounds, selected, bibOf }: { supabase:
                       <td className={`${TD} font-semibold`}>
                         <span className="inline-flex items-center gap-2">
                           <Flag code={r.who.countryCode} />
-                          <span className={relay ? undefined : nameColor(eventAthleteSex(selected.sex))}>{r.who.name}</span>
+                          <span className={nameColor(r.who.sex)}>{r.who.name}</span>
                         </span>
                       </td>
                       <td className={TD}>{r.who.detail ?? 'No club'}</td>

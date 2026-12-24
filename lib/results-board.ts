@@ -1,6 +1,6 @@
 // The public results board: a round's heats, each as a start list until results arrive, then in finishing order.
 // Built from public.public_round_heats rows (migration 20261219000000_public_results). Pure, so it is unit-tested.
-import { listName } from '@/lib/athletes'
+import { listName, type AthleteSex } from '@/lib/athletes'
 import { roundRecordFlags, type RecordMark } from '@/lib/records'
 import { WIND_LIMIT, bestLabel, placeResults, qualify, type Bests, type ResultKind, type ResultStatus } from '@/lib/results'
 
@@ -28,6 +28,8 @@ export type BoardRow = {
   wind: number | null
   /** Field events: how ties on the mark are broken (lib/results.ts Result). */
   tiebreak?: number[] | null
+  /** Missing for a team. */
+  sex?: AthleteSex | null
 }
 
 /**
@@ -45,6 +47,8 @@ export type BoardAthlete = {
   /** The club, or a relay team's runners. */
   club: string | null
   countryCode: string | null
+  /** For the colour of the name; null for a team. */
+  sex: AthleteSex | null
   scratched: boolean
   status: ResultStatus | null
   mark: number | null
@@ -120,6 +124,7 @@ export function buildBoard(
           name: r.team_name ?? listName(r.first_name ?? '', r.last_name ?? ''),
           club: r.team_name ? (r.runners ?? 'Runners to be confirmed') : r.club,
           countryCode: r.country_code,
+          sex: r.sex ?? null,
           scratched: r.scratched,
           status: r.status,
           mark: r.mark,

@@ -236,9 +236,10 @@ export function AddEntriesForm({ competitionId, eventId, candidates, searchAll, 
   )
 }
 
-type CreateOptions = { sex: AthleteSex; country: string; countries: { code: string; name: string }[]; clubs: string[] }
+/** `sex` is null for a mixed event: the form asks. */
+type CreateOptions = { sex: AthleteSex | null; country: string; countries: { code: string; name: string }[]; clubs: string[] }
 
-/** Creates someone the search did not find, on the organization's athlete list, and enters them. The event decides their sex. */
+/** Creates someone the search did not find, on the organization's athlete list, and enters them. The event decides their sex, unless it is mixed. */
 function CreateAthleteForm({ competitionId, eventId, create, state, action, pending, onCancel }: { competitionId: string; eventId: string; create: CreateOptions; state: FormState; action: (form: FormData) => void; pending: boolean; onCancel: () => void }) {
   const v = state.values ?? {}
   const errors = state.fieldErrors ?? {}
@@ -249,13 +250,28 @@ function CreateAthleteForm({ competitionId, eventId, create, state, action, pend
           Create a new athlete
         </h4>
         <p className="mt-1 text-[15px] text-muted-foreground">
-          Added as <span className={cn('font-semibold', nameColor(create.sex))}>{ATHLETE_SEX_LABEL[create.sex].toLowerCase()}</span>, entered in this event and saved to your athlete list. Check the details: afterwards only EdgeTime support can change them.
+          {create.sex ? <>Added as <span className={cn('font-semibold', nameColor(create.sex))}>{ATHLETE_SEX_LABEL[create.sex].toLowerCase()}</span>, entered</> : 'Entered'} in this event and saved to your athlete list. Check the details: afterwards only EdgeTime support can change them.
         </p>
       </div>
       <Message state={state} />
       <input type="hidden" name="competition_id" value={competitionId} />
       <input type="hidden" name="competition_event_id" value={eventId} />
-      <input type="hidden" name="sex" value={create.sex} />
+      {create.sex ? (
+        <input type="hidden" name="sex" value={create.sex} />
+      ) : (
+        <fieldset>
+          <legend className="text-[15px] font-semibold text-night">Runs as</legend>
+          <div className="mt-1 flex gap-6">
+            {(['female', 'male'] as const).map((s) => (
+              <label key={s} className={cn('flex min-h-11 items-center gap-2.5 font-semibold', nameColor(s))}>
+                <input type="radio" name="sex" value={s} defaultChecked={v.sex === s} className="size-5 accent-sprint-deep" />
+                {ATHLETE_SEX_LABEL[s]}
+              </label>
+            ))}
+          </div>
+          {errors.sex && <p className="text-[15px] text-destructive">{errors.sex}</p>}
+        </fieldset>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
         <Field name="firstName" label="First name" autoComplete="off" autoFocus maxLength={NAME_MAX} defaultValue={v.firstName} error={errors.firstName} />
         <Field name="lastName" label="Last name" autoComplete="off" maxLength={NAME_MAX} defaultValue={v.lastName} error={errors.lastName} />

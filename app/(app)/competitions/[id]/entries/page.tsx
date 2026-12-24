@@ -214,7 +214,6 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   }
 
   const isRelay = selected.def.category === 'relay'
-  const newSex = canManage && !isRelay ? eventAthleteSex(selected.sex) : null
   const [{ data: entries }, { data: bibs }, { data: athletes }, { data: clubs }, { data: adders }, allClubs] = await Promise.all([
     supabase
       .from('entries')
@@ -232,7 +231,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
       .limit(3000),
     isRelay ? supabase.from('clubs').select('name').eq('organization_id', org.id).order('name') : Promise.resolve({ data: [] }),
     isRelay ? Promise.resolve({ data: null }) : supabase.rpc('athlete_adders', { p_competition: c.id }),
-    newSex ? clubNames(supabase) : [],
+    canManage && !isRelay ? clubNames(supabase) : [],
   ])
   const addedBy = (adders ?? {}) as Record<string, string>
 
@@ -298,6 +297,8 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
       eligibility({ sex: a.sex, dateOfBirth: '2000-01-01' }, { ...rule, minAge: null, maxAge: null }, ageOnDate).ok,
   ).length
 
+  const listedBy = [selected.sex !== 'mixed' && 'by sex', rule.hasAgeGroup && `by age on ${ageDayLabel(ageOnDate)}`].filter(Boolean).join(' and ')
+
   const eventLink = (eventId: string) => `/competitions/${c.id}/entries?event=${eventId}`
 
   return (
@@ -362,20 +363,20 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                 <div className="mt-3">
                   <AddRelayTeamForm competitionId={c.id} eventId={selected.id} clubs={(clubs ?? []).map((cl) => cl.name)} />
                 </div>
-              ) : newSex && (
+              ) : (
                 <>
                   <p className="mb-4 mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
                     Athletes who registered come first.{' '}
                     {org.verified_at ? 'Search a name to find anyone else on EdgeTime. ' : 'Once EdgeTime verifies your organization, you can search every athlete here. '}
                     If someone is not there, create them from the search.{' '}
                     Only those who fit this event are listed
-                    {rule.hasAgeGroup ? `, by sex and by age on ${ageDayLabel(ageOnDate)}` : ', by sex'}.{' '}
+                    {listedBy && `, ${listedBy}`}.{' '}
                     {missingBirthDate > 0 && `${missingBirthDate} more have no date of birth, which only EdgeTime support can add. `}
                     <Link href={`/organizations/${org.id}/athletes`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
                       See your athletes
                     </Link>
                   </p>
-                  <AddEntriesForm key={selected.id} competitionId={c.id} eventId={selected.id} candidates={candidates} searchAll={Boolean(org.verified_at)} create={{ sex: newSex, country: c.country_code ?? '', countries: countryOptions(), clubs: allClubs }} />
+                  <AddEntriesForm key={selected.id} competitionId={c.id} eventId={selected.id} candidates={candidates} searchAll={Boolean(org.verified_at)} create={{ sex: eventAthleteSex(selected.sex), country: c.country_code ?? '', countries: countryOptions(), clubs: allClubs }} />
                 </>
               )}
             </section>

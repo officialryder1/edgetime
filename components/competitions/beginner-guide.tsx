@@ -21,8 +21,8 @@ const LESSONS = [
     title: 'Choose your events',
     todo: [
       'Add your age groups first, for example Senior or U18.',
-      'Under Add events, tick the races, jumps and throws you want.',
-      'Press Add ticked events.',
+      'Pick Men, Women or Mixed, then an age group.',
+      'Tick the races, jumps and throws you want. Each tick saves by itself.',
     ],
   },
   {
