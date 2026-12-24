@@ -82,11 +82,11 @@ export function roundAdvances(k: RoundKind): boolean {
 
 /** Common age groups. Ages count on the meet's age date (31 December by default, as World Athletics does). */
 export const AGE_GROUP_PRESETS: { name: string; minAge: number | null; maxAge: number | null }[] = [
+  { name: 'U12', minAge: null, maxAge: 11 },
   { name: 'U14', minAge: null, maxAge: 13 },
   { name: 'U16', minAge: null, maxAge: 15 },
   { name: 'U18', minAge: null, maxAge: 17 },
   { name: 'U20', minAge: null, maxAge: 19 },
-  { name: 'U23', minAge: null, maxAge: 22 },
   { name: 'Senior', minAge: null, maxAge: null },
   { name: 'Masters 35+', minAge: 35, maxAge: null },
 ]
