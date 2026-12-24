@@ -279,3 +279,18 @@ export async function decideRegistration(form: FormData) {
   refresh(competitionId)
   redirect(`${back}${sep}notice=${decision === 'accept' ? 'request-accepted' : 'request-declined'}`)
 }
+
+/** Accepts every request the organizer had on screen; ones that can't be accepted stay on the list. */
+export async function acceptAllRegistrations(form: FormData) {
+  const competitionId = text(form, 'competition_id')
+  const ids = text(form, 'registrations').split(',')
+  if (!UUID.test(competitionId) || !ids.every((id) => UUID.test(id))) redirect('/account')
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('accept_registrations', { p_ids: ids })
+  const back = entriesPath(competitionId, text(form, 'competition_event_id'))
+  const sep = back.includes('?') ? '&' : '?'
+  if (error) redirect(`${back}${sep}notice=not-allowed`)
+  refresh(competitionId)
+  redirect(`${back}${sep}accepted=${data}&asked=${ids.length}`)
+}

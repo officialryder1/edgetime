@@ -1442,6 +1442,7 @@ export type Database = {
       }
     }
     Functions: {
+      accept_registrations: { Args: { p_ids: string[] }; Returns: number }
       accept_invitation: { Args: { p_token: string }; Returns: string }
       admin_find_user: {
         Args: { p_email: string }

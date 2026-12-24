@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { decideRegistration, removeEntry, setEntryStatus } from '@/app/(app)/competitions/entry-actions'
+import { acceptAllRegistrations, decideRegistration, removeEntry, setEntryStatus } from '@/app/(app)/competitions/entry-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { AddedBy, AddEntriesForm, AddRelayTeamForm, EntryMarkEditor, RelayTeamEditor } from '@/components/competitions/entry-forms'
 import { PageHeading } from '@/components/site/page-heading'
@@ -113,7 +113,16 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     const detail = `${event}. Born ${p.date_of_birth.slice(0, 4)}${p.club ? `, ${p.club}` : ''}${r.managed_athletes ? '. Entered by their coach' : ''}${r.meet_team_id && meetTeamOf.has(r.meet_team_id) ? `. Team: ${meetTeamOf.get(r.meet_team_id)}` : ''}`
     return [{ id: r.id, name: listName(p.first_name, p.last_name), countryCode: p.country_code, sex: p.sex, detail: <GenderText>{detail}</GenderText>, photo: r.managed_athletes ? undefined : photos.get(r.user_id) }]
   })
-  const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
+  const acceptedNow = Number(query.accepted)
+  const notice =
+    typeof query.notice === 'string'
+      ? NOTICES[query.notice]
+      : query.accepted !== undefined && Number.isInteger(acceptedNow)
+        ? {
+            tone: acceptedNow > 0 ? ('success' as const) : ('error' as const),
+            text: `${acceptedNow === 0 ? 'No requests were accepted.' : `${acceptedNow} ${acceptedNow === 1 ? 'request' : 'requests'} accepted. The athletes are entered and added to yours.`}${acceptedNow < Number(query.asked) ? ' Any still listed below need a look: press Accept on one to see why it could not be accepted.' : ''}`,
+          }
+        : undefined
 
   const header = (
     <>
@@ -131,10 +140,26 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
       <CompetitionTabs id={c.id} current="entries" staff={isStaff} manage={canManage} />
       {canManage && requests.length > 0 && (
         <section aria-labelledby="requests" className="mt-8 rounded-md border border-sprint/40 bg-ice/40 p-4 sm:p-6">
-          <h2 id="requests" className="text-[20px] font-bold italic text-night">
-            Requests to enter
-            <span className="ml-2 font-display text-[16px] font-semibold not-italic tabular-nums text-muted-foreground">{requests.length}</span>
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="requests" className="text-[20px] font-bold italic text-night">
+              Requests to enter
+              <span className="ml-2 font-display text-[16px] font-semibold not-italic tabular-nums text-muted-foreground">{requests.length}</span>
+            </h2>
+            {requests.length > 1 && (
+              <ConfirmAction
+                // New requests or fewer left: start from the plain button again.
+                key={requests.map((r) => r.id).join()}
+                action={acceptAllRegistrations}
+                fields={{ competition_id: c.id, competition_event_id: selected?.id ?? '', registrations: requests.map((r) => r.id).join() }}
+                label="Accept all"
+                question={`Accept all ${requests.length} requests?`}
+                confirmLabel="Accept all"
+                pendingLabel="Accepting…"
+                summary={`${requests.length} requests to enter`}
+                positive
+              />
+            )}
+          </div>
           <p className="mt-1 text-[15px] text-muted-foreground">Athletes and coaches asked on the public site. Accepting enters the athlete or team and adds the athletes to yours.</p>
           <ul className="mt-4 divide-y divide-border border-y border-border">
             {requests.map((r) => {
