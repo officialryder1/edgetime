@@ -249,7 +249,7 @@ function CreateAthleteForm({ competitionId, eventId, create, state, action, pend
           Create a new athlete
         </h4>
         <p className="mt-1 text-[15px] text-muted-foreground">
-          Added as <span className={cn('font-semibold', nameColor(create.sex))}>{ATHLETE_SEX_LABEL[create.sex].toLowerCase()}</span>, entered in this event and saved to your athlete list.
+          Added as <span className={cn('font-semibold', nameColor(create.sex))}>{ATHLETE_SEX_LABEL[create.sex].toLowerCase()}</span>, entered in this event and saved to your athlete list. Check the details: afterwards only EdgeTime support can change them.
         </p>
       </div>
       <Message state={state} />

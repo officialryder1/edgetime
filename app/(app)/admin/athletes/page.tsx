@@ -74,7 +74,7 @@ export default async function AdminAthletesPage({ searchParams }: PageProps<'/ad
                 {picked ? `${listName(picked.first_name, picked.last_name)}, coached athlete` : 'Their own details'}
               </h2>
               <p className="mt-3 max-w-[60ch] text-[15px] text-muted-foreground">
-                Meets they are already entered in keep the old details. Ask those organizers to correct them under Athletes and clubs.
+                Meets they are already entered in keep the old details. Correct those too, under Athletes and clubs of each organization.
               </p>
               {picked && (
                 <Link href={`/admin/athletes?user=${user}`} className="mt-2 inline-block text-[15px] font-semibold text-sprint-deep underline-offset-4 hover:underline">

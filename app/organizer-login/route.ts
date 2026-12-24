@@ -1,4 +1,4 @@
-// "Organizer login" in the public header: the console's own sign-in page.
+// "Admin login" in the public header: the console's own sign-in page.
 import { redirect } from 'next/navigation'
 import { consoleUrl } from '@/lib/hosts'
 

@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 // client navigation, because the organizer link answers with a redirect to another address.
 export const SIGN_IN_CHOICES = [
   { href: '/sign-in', title: 'Sign in', detail: 'Athletes and coaches' },
-  { href: '/organizer-login', title: 'Organizer login', detail: 'Run competitions in the console' },
+  { href: '/organizer-login', title: 'Admin login', detail: 'Run competitions in the console' },
 ] as const
 
 // One request per page load, shared by every component that asks.

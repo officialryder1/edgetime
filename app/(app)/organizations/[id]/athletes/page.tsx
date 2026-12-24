@@ -26,7 +26,7 @@ const LIMIT = 300
 const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   'athlete-saved': { tone: 'success', text: 'Athlete saved.' },
   'athlete-deleted': { tone: 'success', text: 'Athlete deleted.' },
-  'club-removed': { tone: 'success', text: 'Club removed. Its athletes are kept, without a club.' },
+  'club-removed': { tone: 'success', text: 'Club removed.' },
   'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission.' },
 }
 
@@ -40,7 +40,7 @@ function formatBirth(date: string) {
 
 export default async function AthletesPage({ params, searchParams }: PageProps<'/organizations/[id]/athletes'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, org } = await loadRegistry(id, `/organizations/${id}/athletes`)
+  const { supabase, org, isPlatformAdmin } = await loadRegistry(id, `/organizations/${id}/athletes`)
   const q = typeof query.q === 'string' ? query.q.trim().slice(0, 60) : ''
   const clubFilter = typeof query.club === 'string' && /^[0-9a-f-]{36}$/i.test(query.club) ? query.club : ''
 
@@ -86,7 +86,7 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
         </div>
       )}
       <PageHeading title="Athletes and clubs">
-        Everyone {org.name} can enter in its competitions. Only the people who run its competitions can see this list.
+        Everyone {org.name} can enter in its competitions. Only the people who run its competitions can see this list. You can open an athlete to read their details; only EdgeTime support can change them.
       </PageHeading>
 
       <div className="mt-8">
@@ -173,6 +173,7 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
         <h2 id="add-athlete" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
           Add an athlete
         </h2>
+        <p className="mt-4 max-w-[60ch] text-[15px] text-muted-foreground">Check the details before you add them. Afterwards only EdgeTime support can change them.</p>
         <div className="mt-6 max-w-2xl">
           <AthleteForm
             organizationId={org.id}
@@ -200,15 +201,18 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
                     {c.athletes[0]?.count ?? 0} {c.athletes[0]?.count === 1 ? 'athlete' : 'athletes'}
                   </span>
                 </span>
-                <ConfirmAction
-                  action={removeClub}
-                  fields={{ id: c.id, organization_id: org.id }}
-                  label="Remove"
-                  question="Remove? Athletes stay."
-                  confirmLabel="Yes, remove"
-                  pendingLabel="Removing…"
-                  summary={`club ${c.name}`}
-                />
+                {/* Removing a club takes it off its athletes, so organizers can only remove an empty one. */}
+                {(isPlatformAdmin || !c.athletes[0]?.count) && (
+                  <ConfirmAction
+                    action={removeClub}
+                    fields={{ id: c.id, organization_id: org.id }}
+                    label="Remove"
+                    question="Remove? Athletes stay."
+                    confirmLabel="Yes, remove"
+                    pendingLabel="Removing…"
+                    summary={`club ${c.name}`}
+                  />
+                )}
               </li>
             ))}
           </ul>

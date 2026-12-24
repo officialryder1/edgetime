@@ -6,13 +6,14 @@ import { countryName } from '@/lib/orgs'
 
 /** An athlete's details to read, not edit: on the profile, and to check before they are saved for good. */
 export function DetailsList({ values: v }: { values: OnboardingValues }) {
-  const born = new Date(Date.UTC(Number(v.dob_year), Number(v.dob_month) - 1, Number(v.dob_day)))
+  // An organizer's list can hold athletes without a birth date or country.
+  const born = v.dob_year && new Date(Date.UTC(Number(v.dob_year), Number(v.dob_month) - 1, Number(v.dob_day)))
   const rows = [
     ['Name', listName(v.first_name, v.last_name)],
-    ['Date of birth', new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(born)],
+    ['Date of birth', born ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(born) : 'Not given'],
     ['Competes in', v.sex === 'female' ? 'Women’s events' : 'Men’s events'],
     ['Club or school', v.club || 'None'],
-    ['Country', countryName(v.country)],
+    ['Country', v.country ? countryName(v.country) : 'Not given'],
   ]
   return (
     <dl className="divide-y divide-border">
@@ -20,7 +21,7 @@ export function DetailsList({ values: v }: { values: OnboardingValues }) {
         <div key={label} className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2.5">
           <dt className="text-[15px] text-muted-foreground">{label}</dt>
           <dd className="flex min-w-0 items-center gap-2 break-words font-semibold text-night">
-            {label === 'Country' && <Flag code={v.country} className="shrink-0" />}
+            {label === 'Country' && v.country && <Flag code={v.country} className="shrink-0" />}
             {label === 'Name' ? <span className={v.sex === 'female' ? 'text-women' : 'text-men'}>{value}</span> : label === 'Competes in' ? <span><GenderText>{value!}</GenderText></span> : value}
           </dd>
         </div>

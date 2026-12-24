@@ -1,7 +1,7 @@
 'use server'
 
-// An organization's clubs and athletes. RLS lets only its org admins, managers of its competitions and
-// platform admins read or change them; every action re-checks input on the server.
+// An organization's clubs and athletes. RLS lets its org admins, managers of its competitions and platform admins read
+// and add them; only platform admins change or delete an athlete. Every action re-checks input on the server.
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'

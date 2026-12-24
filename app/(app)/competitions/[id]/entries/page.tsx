@@ -345,9 +345,9 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                     If someone is not there, create them from the search.{' '}
                     Only those who fit this event are listed
                     {rule.hasAgeGroup ? `, by sex and by age on ${ageDayLabel(ageOnDate)}` : ', by sex'}.{' '}
-                    {missingBirthDate > 0 && `${missingBirthDate} more need a date of birth first. `}
+                    {missingBirthDate > 0 && `${missingBirthDate} more have no date of birth, which only EdgeTime support can add. `}
                     <Link href={`/organizations/${org.id}/athletes`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-                      Manage athletes
+                      See your athletes
                     </Link>
                   </p>
                   <AddEntriesForm key={selected.id} competitionId={c.id} eventId={selected.id} candidates={candidates} searchAll={Boolean(org.verified_at)} create={{ sex: newSex, country: c.country_code ?? '', countries: countryOptions(), clubs: allClubs }} />

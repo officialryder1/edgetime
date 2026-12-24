@@ -21,7 +21,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
 
   return (
     <>
-      <AuthHeading title={organizers ? 'Organizer login' : 'Sign in'}>
+      <AuthHeading title={organizers ? 'Admin login' : 'Sign in'}>
         {organizers ? 'For the clubs, schools and federations that run competitions on EdgeTime.' : undefined}
       </AuthHeading>
       {linkExpired && (

@@ -1,10 +1,16 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { DetailsList } from '@/components/athlete/details-list'
 import { AthleteForm } from '@/components/athletes/athlete-forms'
 import { PageHeading } from '@/components/site/page-heading'
+import { SupportLink } from '@/components/site/support-link'
+import { Avatar } from '@/components/ui/avatar'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
+import { Flag } from '@/components/ui/flag'
+import { toValues } from '@/lib/athlete-profile'
+import { athletePhotos } from '@/lib/photos'
 import { countryOptions } from '@/lib/orgs'
 import { loadRegistry } from '@/lib/registry-access'
 import { deleteAthlete } from '../actions'
@@ -16,9 +22,9 @@ export const metadata: Metadata = { title: 'Athlete — EdgeTime' }
 export default async function AthletePage({ params, searchParams }: PageProps<'/organizations/[id]/athletes/[athleteId]'>) {
   const [{ id, athleteId }, query] = await Promise.all([params, searchParams])
   if (!UUID.test(athleteId)) notFound()
-  const { supabase, org } = await loadRegistry(id, `/organizations/${id}/athletes/${athleteId}`)
+  const { supabase, org, isPlatformAdmin } = await loadRegistry(id, `/organizations/${id}/athletes/${athleteId}`)
 
-  const [{ data: athlete }, { data: clubs }, { data: entries }] = await Promise.all([
+  const [{ data: athlete }, { data: clubs }, { data: entries }, photos] = await Promise.all([
     supabase
       .from('athletes')
       .select('id, first_name, last_name, sex, date_of_birth, country_code, club_id, organization_id')
@@ -30,6 +36,7 @@ export default async function AthletePage({ params, searchParams }: PageProps<'/
       .from('entries')
       .select('id, competitions(id, name), competition_events(event_definitions(name))')
       .eq('athlete_id', athleteId),
+    athletePhotos(supabase, org.id),
   ])
   if (!athlete) notFound()
 
@@ -41,6 +48,8 @@ export default async function AthletePage({ params, searchParams }: PageProps<'/
     if (e.competition_events?.event_definitions) item.events.push(e.competition_events.event_definitions.name)
     byCompetition.set(e.competitions.id, item)
   }
+  const name = listName(athlete.first_name, athlete.last_name)
+  const club = clubs?.find((c) => c.id === athlete.club_id)?.name ?? null
   const hasEntries = (entries ?? []).length > 0
 
   return (
@@ -55,23 +64,42 @@ export default async function AthletePage({ params, searchParams }: PageProps<'/
           <FormMessage tone="error">This athlete has entries. Remove the entries first, then delete the athlete.</FormMessage>
         </div>
       )}
-      <PageHeading title={<span className={nameColor(athlete.sex)}>{listName(athlete.first_name, athlete.last_name)}</span>} />
+      <div className="flex items-center gap-4">
+        <Avatar src={photos.get(athlete.id)} name={name} className="size-16 shrink-0 text-[22px]" />
+        <PageHeading
+          title={
+            <span className="flex items-center gap-3">
+              <Flag code={athlete.country_code} className="shrink-0" />
+              <span className={nameColor(athlete.sex)}>{name}</span>
+            </span>
+          }
+        />
+      </div>
 
       <div className="mt-8">
-        <AthleteForm
-          organizationId={org.id}
-          athleteId={athlete.id}
-          initial={{
-            firstName: athlete.first_name,
-            lastName: athlete.last_name,
-            sex: athlete.sex,
-            dateOfBirth: athlete.date_of_birth ?? '',
-            countryCode: athlete.country_code ?? '',
-            clubId: athlete.club_id ?? '',
-          }}
-          countries={countryOptions().map((c) => ({ value: c.code, label: c.name }))}
-          clubs={(clubs ?? []).map((c) => ({ value: c.id, label: c.short_name ? `${c.name} (${c.short_name})` : c.name }))}
-        />
+        {isPlatformAdmin ? (
+          <AthleteForm
+            organizationId={org.id}
+            athleteId={athlete.id}
+            initial={{
+              firstName: athlete.first_name,
+              lastName: athlete.last_name,
+              sex: athlete.sex,
+              dateOfBirth: athlete.date_of_birth ?? '',
+              countryCode: athlete.country_code ?? '',
+              clubId: athlete.club_id ?? '',
+            }}
+            countries={countryOptions().map((c) => ({ value: c.code, label: c.name }))}
+            clubs={(clubs ?? []).map((c) => ({ value: c.id, label: c.short_name ? `${c.name} (${c.short_name})` : c.name }))}
+          />
+        ) : (
+          <>
+            <DetailsList values={toValues({ ...athlete, club })} />
+            <p className="mt-4 max-w-[60ch] text-[15px] text-muted-foreground">
+              You can read these details but not change them. Something wrong? <SupportLink subject="Correct an athlete’s details" />.
+            </p>
+          </>
+        )}
       </div>
 
       <section aria-labelledby="entered" className="mt-14">
@@ -94,29 +122,31 @@ export default async function AthletePage({ params, searchParams }: PageProps<'/
         )}
       </section>
 
-      <section aria-labelledby="delete" className="mt-14">
-        <h2 id="delete" className="border-b-2 border-border pb-2 text-[18px] font-bold italic text-night">
-          Delete this athlete
-        </h2>
-        <p className="mt-3 max-w-[60ch] text-[15px] text-muted-foreground">
-          {hasEntries
-            ? 'Their entries must be removed first, from each competition’s Entries page.'
-            : 'Removes the athlete and their bib numbers from this organization’s records.'}
-        </p>
-        {!hasEntries && (
-          <div className="mt-4">
-            <ConfirmAction
-              action={deleteAthlete}
-              fields={{ id: athlete.id, organization_id: org.id }}
-              label="Delete athlete"
-              question="Delete for good?"
-              confirmLabel="Yes, delete"
-              pendingLabel="Deleting…"
-              summary={listName(athlete.first_name, athlete.last_name)}
-            />
-          </div>
-        )}
-      </section>
+      {isPlatformAdmin && (
+        <section aria-labelledby="delete" className="mt-14">
+          <h2 id="delete" className="border-b-2 border-border pb-2 text-[18px] font-bold italic text-night">
+            Delete this athlete
+          </h2>
+          <p className="mt-3 max-w-[60ch] text-[15px] text-muted-foreground">
+            {hasEntries
+              ? 'Their entries must be removed first, from each competition’s Entries page.'
+              : 'Removes the athlete and their bib numbers from this organization’s records.'}
+          </p>
+          {!hasEntries && (
+            <div className="mt-4">
+              <ConfirmAction
+                action={deleteAthlete}
+                fields={{ id: athlete.id, organization_id: org.id }}
+                label="Delete athlete"
+                question="Delete for good?"
+                confirmLabel="Yes, delete"
+                pendingLabel="Deleting…"
+                summary={name}
+              />
+            </div>
+          )}
+        </section>
+      )}
     </main>
   )
 }

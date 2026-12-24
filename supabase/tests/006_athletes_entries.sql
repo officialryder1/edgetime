@@ -255,7 +255,13 @@ begin
   exception when others then err := sqlstate; end;
   perform pg_temp.ok('outsider cannot allocate bibs', err = '42501', err);
 
-  perform pg_temp.act_as('oa');
+end $$;
+
+-- Organizers no longer delete athletes or clubs with athletes in them (042), so these run with full rights.
+reset role;
+do $$
+declare n int; err text;
+begin
   err := null;
   begin delete from public.athletes where id = pg_temp.id('ada');
   exception when others then err := sqlstate; end;

@@ -6,7 +6,8 @@ import { UUID } from '@/lib/auth/validation'
 /**
  * Loads an organization for its athlete registry. Only the people who run its competitions may use it
  * (platform admins, its org admins, managers of one of its competitions): the same rule as
- * private.can_manage_org_athletes, which RLS enforces on every read and write. Anyone else gets a 404,
+ * private.can_manage_org_athletes, which RLS enforces on every read. Only platform admins change
+ * or delete an athlete. Anyone else gets a 404,
  * so the page does not reveal that the registry exists.
  */
 export async function loadRegistry(orgId: string, returnPath: string) {
@@ -33,5 +34,5 @@ export async function loadRegistry(orgId: string, returnPath: string) {
   }
   if (!allowed) notFound()
 
-  return { supabase, org }
+  return { supabase, org, isPlatformAdmin }
 }
