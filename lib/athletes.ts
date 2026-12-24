@@ -36,10 +36,15 @@ export function tidy(value: string): string {
   return value.replace(/\s+/g, ' ').trim()
 }
 
-/** "Ada OKAFOR": how every name is shown, whatever way it was typed. */
+/** The surname: the final word, with joining words before it ("van Niekerk"). */
+const SURNAME = /(?:^|\s)(?:(?:al|bin|da|de|del|della|den|der|di|dos|du|el|ibn|la|le|st|van|von)\s+)*\S+$/i
+
+/** "Ada Grace OKAFOR": how every name is shown, whatever way it was typed. Middle names are often typed with the
+    last name, so only the surname is in capitals. Must stay equal to private.list_name. */
 export function listName(first: string, last: string): string {
-  const given = first.toLocaleLowerCase('en').replace(/(^|[\s'’-])\p{L}/gu, (c) => c.toLocaleUpperCase('en'))
-  return `${given} ${last.toLocaleUpperCase('en')}`.trim()
+  const at = last.search(SURNAME)
+  const given = tidy(`${first} ${last.slice(0, at)}`).toLocaleLowerCase('en').replace(/(^|[\s'’-])\p{L}/gu, (c) => c.toLocaleUpperCase('en'))
+  return `${given} ${last.slice(at).trim().toLocaleUpperCase('en')}`.trim()
 }
 
 export type Eligibility = { ok: true } | { ok: false; reason: string }

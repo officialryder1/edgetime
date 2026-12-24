@@ -8,6 +8,7 @@ the owner saying so.
 
 ## 1. State right now
 - **Client corrections part 1, 2026-12-24 (TODO.md 91):** names pink (women) or blue (men) everywhere via `nameColor`; new name spots must use it, with `Avatar` and `Flag`. Events must have an age group. More client corrections are coming.
+- **Middle names, 2026-12-24 (TODO.md 96):** names read "Ada Grace OKAFOR", even when the middle name was saved with the last name. `listName` and `private.list_name` must stay equal. Migration `20270121000000_middle_names` is on dev; prod waits for the owner's yes and goes before the push.
 - **Search every athlete, and names as "Ada OKAFOR", 2026-12-24 (TODO.md 95):** `search_athletes` in the Entries picker (verified organizations only); every name goes through `listName`. Migrations `20270120000000` and `20270120000100` are on dev and prod (same fingerprint).
 - **Shared club list, 2026-12-24 (TODO.md 94):** `ClubPicker` over `club_directory`; clubs are matched by name without case, spaces or punctuation (`clubKey` in `lib/clubs.ts` must stay equal to `private.club_key`). Migration `20270119000000_club_directory` is on dev and prod (same fingerprint).
 - **Adding athletes to an event, 2026-12-24 (TODO.md 93):** a searchable dropdown that lists people who registered first. Migration `20270118000000_enter_registered` is on dev and prod (same fingerprint). Clubs: see TODO.md 94.
