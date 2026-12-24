@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { FooterAccountLinks } from '@/components/site/account-links'
-import { REGISTER_HREF } from '@/components/site/public-header'
 import { Wordmark } from '@/components/site/wordmark'
 import { SUPPORT_EMAIL, supportHref } from '@/lib/support'
 
@@ -18,7 +17,6 @@ export function SiteFooter() {
           <Link href="/results" className={LINK}>Competitions</Link>
           <Link href="/for-organizers" className={LINK}>For organizers</Link>
           <FooterAccountLinks className={LINK} />
-          <Link href={REGISTER_HREF} className={LINK}>Register your organization</Link>
           <a href={supportHref('EdgeTime question')} className={LINK}>{SUPPORT_EMAIL}</a>
         </nav>
       </div>

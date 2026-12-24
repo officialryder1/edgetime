@@ -1,13 +1,12 @@
 import Link from 'next/link'
 import { SignInMenu } from '@/components/site/sign-in-menu'
 import { Wordmark } from '@/components/site/wordmark'
-import { Button } from '@/components/ui/button'
 
 export const REGISTER_HREF = '/sign-up?next=/organizations/new'
 
 /**
  * Header for public pages: every competition, and the way in. Cached pages leave `dashboard` out and it is looked up
- * in the browser. On phones, registering an organization is in the footer.
+ * in the browser. Registering an organization is on /for-organizers.
  */
 export function PublicHeader({ dashboard }: { dashboard?: string | null }) {
   return (
@@ -20,9 +19,6 @@ export function PublicHeader({ dashboard }: { dashboard?: string | null }) {
             <span className="hidden sm:inline">Competitions</span>
           </Link>
           <SignInMenu dashboard={dashboard} />
-          <Button asChild size="sm" className="hidden text-[15px] font-semibold md:inline-flex">
-            <Link href={REGISTER_HREF}>Register your organization</Link>
-          </Button>
         </nav>
       </div>
     </header>
