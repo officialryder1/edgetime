@@ -22,6 +22,22 @@ export function MeetList({ items, now, label }: { items: Fixture[]; now: Date; l
   )
 }
 
+/** The meet's banner, or the EdgeTime mark on lanes when it has none. */
+export function MeetPicture({ f, className, sizes }: { f: Fixture; className: string; sizes: string }) {
+  return (
+    <span className={cn('relative block overflow-hidden rounded-md bg-sprint-deep', className)}>
+      {f.bannerPath ? (
+        <Image src={bannerUrl(f.bannerPath)} alt="" fill sizes={sizes} className={cn('object-cover', f.status === 'cancelled' && 'grayscale')} />
+      ) : (
+        <>
+          <span aria-hidden="true" className="absolute inset-0" style={{ backgroundImage: LANES }} />
+          <Image src="/brand/edgetime-mark-white.png" alt="" width={56} height={56} className="absolute inset-0 m-auto h-auto w-11 sm:w-14" />
+        </>
+      )}
+    </span>
+  )
+}
+
 function MeetRow({ f, now }: { f: Fixture; now: Date }) {
   const cancelled = f.status === 'cancelled'
   const live = !cancelled && isOn(f, now)
@@ -31,16 +47,7 @@ function MeetRow({ f, now }: { f: Fixture; now: Date }) {
       href={`/results/${f.id}`}
       className="group flex items-center gap-4 py-3 focus-visible:outline-2 focus-visible:outline-sprint-deep sm:gap-5 sm:py-4"
     >
-      <span className="relative h-[4.5rem] w-20 shrink-0 self-start overflow-hidden rounded-md bg-sprint-deep sm:h-[5.25rem] sm:w-36">
-        {f.bannerPath ? (
-          <Image src={bannerUrl(f.bannerPath)} alt="" fill sizes="(min-width: 640px) 144px, 80px" className={cn('object-cover', cancelled && 'grayscale')} />
-        ) : (
-          <>
-            <span aria-hidden="true" className="absolute inset-0" style={{ backgroundImage: LANES }} />
-            <Image src="/brand/edgetime-mark-white.png" alt="" width={56} height={56} className="absolute inset-0 m-auto h-auto w-11 sm:w-14" />
-          </>
-        )}
-      </span>
+      <MeetPicture f={f} className="h-[4.5rem] w-20 shrink-0 self-start sm:h-[5.25rem] sm:w-36" sizes="(min-width: 640px) 144px, 80px" />
 
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold text-muted-foreground">

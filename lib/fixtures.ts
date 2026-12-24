@@ -65,12 +65,10 @@ export async function loadFixtures(now: Date, { limit = 10, pastLimit = 5 }: { l
   return { onNow: (onNow ?? []).map(toFixture), upcoming: (upcoming ?? []).map(toFixture), past: (past ?? []).map(toFixture) }
 }
 
-export const HIGHLIGHTS = 10
-
-/** The front page's meets: on now, then the next ones, topped up with the latest finished ones. */
-export async function loadHighlights(now: Date): Promise<Fixture[]> {
-  const { onNow, upcoming, past } = await loadFixtures(now, { limit: HIGHLIGHTS * 2, pastLimit: HIGHLIGHTS })
-  return [...onNow, ...upcoming, ...past].filter((f) => f.status !== 'cancelled').slice(0, HIGHLIGHTS)
+/** The front page's meets, on now, next and last finished, without cancelled ones. More than it shows, so a meet that finishes makes room. */
+export async function loadHomeMeets(now: Date): Promise<Fixture[]> {
+  const { onNow, upcoming, past } = await loadFixtures(now, { limit: 20, pastLimit: 12 })
+  return [...onNow, ...upcoming, ...past].filter((f) => f.status !== 'cancelled')
 }
 
 // shortcut: a list stops at 100 meets and asks for a narrower filter, add pages when lists get that long.

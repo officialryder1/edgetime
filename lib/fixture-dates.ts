@@ -17,6 +17,26 @@ export function dayOf(f: Span, now: Date): string | null {
 /** Whether the competition is on at this moment. */
 export const isOn = (f: Span, now: Date) => new Date(f.startsAt) <= now && now <= new Date(f.endsAt)
 
+/** Meets still to finish, soonest first, and finished ones, latest first. */
+export function splitMeets<T extends Span>(meets: T[], now: Date): { upcoming: T[]; finished: T[] } {
+  const at = (iso: string) => new Date(iso).getTime()
+  return {
+    upcoming: meets.filter((m) => at(m.endsAt) >= now.getTime()).sort((a, b) => at(a.startsAt) - at(b.startsAt)),
+    finished: meets.filter((m) => at(m.endsAt) < now.getTime()).sort((a, b) => at(b.endsAt) - at(a.endsAt)),
+  }
+}
+
+/** Time left to the start: "Starts in 39 days 4 hours", and on the last day "Starts in 23h 14m 05s". */
+export function countdown(f: Span, now: Date): string {
+  const s = Math.max(0, Math.floor((new Date(f.startsAt).getTime() - now.getTime()) / 1000))
+  const days = Math.floor(s / 86_400)
+  const hours = Math.floor(s / 3600) % 24
+  const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+  if (days > 0) return `Starts in ${count(days, 'day')}${hours ? ` ${count(hours, 'hour')}` : ''}`
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `Starts in ${hours}h ${two(Math.floor(s / 60) % 60)}m ${two(s % 60)}s`
+}
+
 /** Whether any day of the competition, in the venue's calendar, falls between two days (YYYY-MM-DD, '' is no limit). */
 export const overlapsDays = (f: Span, from: string, to: string) =>
   (!from || localDate(f.endsAt, f.timeZone) >= from) && (!to || localDate(f.startsAt, f.timeZone) <= to)

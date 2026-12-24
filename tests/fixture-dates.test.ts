@@ -1,7 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import { dateSpan, dayOf, isOn, startDayMonth } from '@/lib/fixture-dates'
+import { countdown, dateSpan, dayOf, isOn, splitMeets, startDayMonth } from '@/lib/fixture-dates'
 
 const lagos = (startsAt: string, endsAt: string) => ({ startsAt, endsAt, timeZone: 'Africa/Lagos' })
+
+describe('front page lists', () => {
+  const meet = (id: string, startsAt: string, endsAt: string) => ({ id, ...lagos(startsAt, endsAt) })
+  const meets = [
+    meet('later', '2027-04-01T08:00:00Z', '2027-04-01T17:00:00Z'),
+    meet('old', '2027-01-01T08:00:00Z', '2027-01-01T17:00:00Z'),
+    meet('next', '2027-03-06T08:00:00Z', '2027-03-06T17:00:00Z'),
+    meet('recent', '2027-02-01T08:00:00Z', '2027-02-01T17:00:00Z'),
+  ]
+  const ids = (now: string) => {
+    const s = splitMeets(meets, new Date(now))
+    return [s.upcoming.map((m) => m.id), s.finished.map((m) => m.id)]
+  }
+
+  it('puts the soonest first, and moves a meet to the top of the finished ones when it ends', () => {
+    expect(ids('2027-03-01T00:00:00Z')).toEqual([['next', 'later'], ['recent', 'old']])
+    expect(ids('2027-03-06T12:00:00Z')).toEqual([['next', 'later'], ['recent', 'old']])
+    expect(ids('2027-03-06T17:00:01Z')).toEqual([['later'], ['next', 'recent', 'old']])
+  })
+
+  it('counts down in days, then in hours, minutes and seconds', () => {
+    const at = (now: string) => countdown(meets[2]!, new Date(now))
+    expect(at('2027-03-04T07:00:00Z')).toBe('Starts in 2 days 1 hour')
+    expect(at('2027-03-05T08:00:00Z')).toBe('Starts in 1 day')
+    expect(at('2027-03-05T08:00:01Z')).toBe('Starts in 23h 59m 59s')
+    expect(at('2027-03-06T07:59:55Z')).toBe('Starts in 0h 00m 05s')
+  })
+})
 
 describe('competition dates', () => {
   it('writes a span in the venue time zone', () => {
