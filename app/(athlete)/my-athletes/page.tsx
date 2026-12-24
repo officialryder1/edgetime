@@ -12,7 +12,7 @@ import { countryOptions } from '@/lib/orgs'
 import { CsvImportForm } from '@/components/athletes/csv-import-form'
 import { Avatar } from '@/components/ui/avatar'
 import { GenderText } from '@/components/ui/gender-text'
-import { nameColor } from '@/lib/athletes'
+import { listName, nameColor } from '@/lib/athletes'
 import { importManagedAthletes, removeManagedAthlete } from './actions'
 import { ManagedAthleteForm } from './managed-athlete-form'
 
@@ -84,10 +84,10 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
               <li key={a.id} className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
                 <span className="min-w-0">
                   <span className="flex items-center gap-2 font-semibold text-night">
-                    <Avatar name={`${a.first_name} ${a.last_name}`} className="size-8 text-[13px]" />
+                    <Avatar name={listName(a.first_name, a.last_name)} className="size-8 text-[13px]" />
                     <Flag code={a.country_code} />
                     <span className={nameColor(a.sex)}>
-                      {a.first_name} {a.last_name}
+                      {listName(a.first_name, a.last_name)}
                     </span>
                   </span>
                   <span className="block text-[15px] text-muted-foreground">
@@ -103,7 +103,7 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
                     question="Remove from your list?"
                     confirmLabel="Remove"
                     pendingLabel="Removing…"
-                    summary={`${a.first_name} ${a.last_name}`}
+                    summary={listName(a.first_name, a.last_name)}
                   />
                 </span>
               </li>

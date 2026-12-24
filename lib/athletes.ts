@@ -36,9 +36,10 @@ export function tidy(value: string): string {
   return value.replace(/\s+/g, ' ').trim()
 }
 
-/** "OKAFOR, Ada": how start lists and bib sheets print names. */
+/** "Ada OKAFOR": how every name is shown, whatever way it was typed. */
 export function listName(first: string, last: string): string {
-  return `${last.toLocaleUpperCase('en')}, ${first}`
+  const given = first.toLocaleLowerCase('en').replace(/(^|[\s'’-])\p{L}/gu, (c) => c.toLocaleUpperCase('en'))
+  return `${given} ${last.toLocaleUpperCase('en')}`.trim()
 }
 
 export type Eligibility = { ok: true } | { ok: false; reason: string }
@@ -89,7 +90,7 @@ export const ENTRY_ERRORS: Record<string, string> = {
   mixed_two_each: 'A mixed relay runs two women and two men.',
   not_a_team: 'That entry is not a relay team.',
   too_many_members: 'A team has four runners and at most two reserves.',
-  not_registered: 'One of those athletes is no longer registered for this meet. Reload the page and choose again.',
+  not_registered: 'One of those athletes is no longer on EdgeTime, or did not register for this meet. Reload the page and choose again.',
   athlete_other_organization: 'That athlete belongs to another organization.',
 }
 

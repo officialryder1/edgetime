@@ -1563,6 +1563,18 @@ export type Database = {
         Args: { p_round: string }
         Returns: { entry_id: string; pb: number | null; sb: number | null }[]
       }
+      search_athletes: {
+        Args: { p_event: string; p_search: string }
+        Returns: {
+          birth_year: number
+          club: string | null
+          country_code: string
+          first_name: string
+          last_name: string
+          sex: Database["public"]["Enums"]["athlete_sex"]
+          value: string
+        }[]
+      }
       set_check_in: {
         Args: { p_entry: string; p_in: boolean }
         Returns: boolean

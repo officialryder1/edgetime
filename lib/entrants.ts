@@ -11,7 +11,7 @@ export type EntrantRow = {
 }
 
 export type Entrant = {
-  /** "OKON, Ada" or the team name. */
+  /** "Ada OKON" or the team name. */
   name: string
   /** The club, or the team's runners in running order. */
   detail: string | null
@@ -29,7 +29,7 @@ export function entrant(e: EntrantRow): Entrant | null {
     const runners = (e.relay_members ?? [])
       .filter((m) => m.leg <= 4 && m.athletes)
       .sort((a, b) => a.leg - b.leg)
-      .map((m) => `${m.athletes!.first_name} ${m.athletes!.last_name}`)
+      .map((m) => listName(m.athletes!.first_name, m.athletes!.last_name))
     return {
       name: e.team_name,
       detail: runners.length ? runners.join(', ') : 'Runners not picked yet',

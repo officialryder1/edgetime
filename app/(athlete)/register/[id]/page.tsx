@@ -11,7 +11,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { GenderText } from '@/components/ui/gender-text'
 import { photoUrls } from '@/lib/photos'
 import { bannerUrl } from '@/lib/banners'
-import { eligibility, RELAY_LEGS, TEAM_NAME_MAX, nameColor } from '@/lib/athletes'
+import { listName, eligibility, RELAY_LEGS, TEAM_NAME_MAX, nameColor } from '@/lib/athletes'
 import { requireViewer } from '@/lib/auth/session'
 import { formatCompetitionDay, formatCompetitionTime, zoneName } from '@/lib/competitions'
 import { ageDate, ageDayLabel, ageOn, bornIn, compareEvents, eventFor } from '@/lib/events'
@@ -105,7 +105,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
   const picked = (meetTeams ?? []).find((t) => t.id === pickedId)
 
   // Relay teams come from the account's athletes: each relay lists who of them fits it.
-  const athleteName = new Map(athletes.map((a) => [a.id, `${a.first_name} ${a.last_name}`]))
+  const athleteName = new Map(athletes.map((a) => [a.id, listName(a.first_name, a.last_name)]))
   const meetTeamName = new Map((meetTeams ?? []).map((t) => [t.id, t.name]))
   const relays = (eventRows ?? [])
     .flatMap((e) => (e.event_definitions?.category === 'relay' ? [{ ...e, def: e.event_definitions }] : []))
@@ -193,10 +193,10 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                       current ? 'border-sprint-deep bg-ice font-semibold' : 'border-input bg-line hover:border-sprint-deep',
                     )}
                   >
-                    <Avatar src={a.id ? undefined : photos.get(user.id)} name={a.id ? `${a.first_name} ${a.last_name}` : `${me.first_name} ${me.last_name}`} className="size-7 text-[12px]" />
+                    <Avatar src={a.id ? undefined : photos.get(user.id)} name={a.id ? listName(a.first_name, a.last_name) : listName(me.first_name, me.last_name)} className="size-7 text-[12px]" />
                     <Flag code={a.country_code} />
                     <span className={nameColor(a.sex)}>
-                      {a.first_name} {a.last_name}
+                      {listName(a.first_name, a.last_name)}
                     </span>
                   </Link>
                 </li>
@@ -205,11 +205,11 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
           </ul>
         )}
         <div className="mt-4 flex items-center gap-3 text-[17px] text-night">
-          <Avatar src={own ? photos.get(user.id) : undefined} name={`${chosen.first_name} ${chosen.last_name}`} />
+          <Avatar src={own ? photos.get(user.id) : undefined} name={listName(chosen.first_name, chosen.last_name)} />
           <p>
             <Flag code={chosen.country_code} className="mr-2" />
             <span className={cn('font-semibold', nameColor(chosen.sex))}>
-              {chosen.first_name} {chosen.last_name}
+              {listName(chosen.first_name, chosen.last_name)}
             </span>
             , <GenderText>{chosen.sex === 'female' ? 'women’s' : 'men’s'}</GenderText> events, {ageOn(chosen.date_of_birth, ageOnDate)} on {ageDayLabel(ageOnDate)}.
             {picked && (
@@ -442,7 +442,7 @@ function TeamForm({
               <option value="">{i < 4 ? 'Choose a runner' : 'Nobody'}</option>
               {relay.fits.map((a) => (
                 <option key={a.id} value={a.id} className={nameColor(a.sex)}>
-                  {a.first_name} {a.last_name}
+                  {listName(a.first_name, a.last_name)}
                   {relay.sex === 'mixed' ? (a.sex === 'female' ? ' (woman)' : ' (man)') : ''}
                 </option>
               ))}

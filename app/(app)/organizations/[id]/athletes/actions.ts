@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { text, UUID } from '@/lib/auth/validation'
-import { validateAthlete, validateClub } from '@/lib/athletes'
+import { listName, validateAthlete, validateClub } from '@/lib/athletes'
 import { athleteKey, readUpload, type ImportState } from '@/lib/athlete-import'
 import { clubKey } from '@/lib/clubs'
 import { createClient } from '@/lib/supabase/server'
@@ -43,7 +43,7 @@ export async function addAthlete(_prev: FormState, form: FormData): Promise<Form
   // Keep the country and club for the next athlete: organizers usually enter a club's squad in one go.
   return {
     status: 'success',
-    message: `Added ${checked.row.first_name} ${checked.row.last_name}.`,
+    message: `Added ${listName(checked.row.first_name, checked.row.last_name)}.`,
     values: { countryCode: values.countryCode, clubId: values.clubId },
   }
 }

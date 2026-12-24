@@ -15,7 +15,7 @@ export type ParticipantRow = {
 }
 
 export type Entered = { eventId: string; event: string; scratched: boolean }
-export type Athlete = { id: string; name: string; club: string | null; countryCode: string | null; bib: number | null; events: Entered[] }
+export type Athlete = { id: string; name: string; sortName: string; club: string | null; countryCode: string | null; bib: number | null; events: Entered[] }
 export type Team = { id: string; name: string; runners: string | null; eventId: string; event: string; scratched: boolean }
 
 /** Folds accents and case so "adebayo" finds "Adébáyọ̀". */
@@ -36,6 +36,7 @@ export function participantList(rows: ParticipantRow[], eventLabel: (eventId: st
       const a = athletes.get(r.athlete_id) ?? {
         id: r.athlete_id,
         name: listName(r.first_name ?? '', r.last_name ?? ''),
+        sortName: `${r.last_name} ${r.first_name}`,
         club: r.club,
         countryCode: r.country_code,
         bib: r.bib,
@@ -51,7 +52,7 @@ export function participantList(rows: ParticipantRow[], eventLabel: (eventId: st
     return words.every((w) => text.includes(w))
   }
   return {
-    athletes: [...athletes.values()].filter((a) => matches(a.name, a.club)).sort((a, b) => a.name.localeCompare(b.name)),
+    athletes: [...athletes.values()].filter((a) => matches(a.name, a.club)).sort((a, b) => a.sortName.localeCompare(b.sortName)),
     teams: teams.filter((t) => matches(t.name, t.runners)).sort((a, b) => a.name.localeCompare(b.name) || a.event.localeCompare(b.event)),
   }
 }

@@ -1,3 +1,4 @@
+import { listName } from '@/lib/athletes'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { DetailsList } from '@/components/athlete/details-list'
 import { SupportLink } from '@/components/site/support-link'
@@ -21,7 +22,7 @@ export async function YourDetails({ supabase, userId }: { supabase: SupabaseClie
         Your details
       </h2>
       <div className="mt-6 grid max-w-lg gap-7">
-        <PhotoPicker name={athlete ? `${athlete.first_name} ${athlete.last_name}` : (profile?.full_name ?? '')} src={photos.get(userId) ?? null} locks={athlete !== null} />
+        <PhotoPicker name={athlete ? listName(athlete.first_name, athlete.last_name) : (profile?.full_name ?? '')} src={photos.get(userId) ?? null} locks={athlete !== null} />
         {athlete ? (
           <>
             <div>

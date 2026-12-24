@@ -1,3 +1,4 @@
+import { listName } from '@/lib/athletes'
 import { Flag } from '@/components/ui/flag'
 import { GenderText } from '@/components/ui/gender-text'
 import type { OnboardingValues } from '@/lib/athlete-profile'
@@ -7,7 +8,7 @@ import { countryName } from '@/lib/orgs'
 export function DetailsList({ values: v }: { values: OnboardingValues }) {
   const born = new Date(Date.UTC(Number(v.dob_year), Number(v.dob_month) - 1, Number(v.dob_day)))
   const rows = [
-    ['Name', `${v.first_name} ${v.last_name}`],
+    ['Name', listName(v.first_name, v.last_name)],
     ['Date of birth', new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(born)],
     ['Competes in', v.sex === 'female' ? 'Women’s events' : 'Men’s events'],
     ['Club or school', v.club || 'None'],

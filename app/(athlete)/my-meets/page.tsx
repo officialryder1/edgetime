@@ -14,7 +14,7 @@ import { STATUS_MEANING, formatMark, formatWind, type ResultKind } from '@/lib/r
 import { loadRounds, unitOf, type Round } from '@/lib/rounds'
 import { ordinal } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { nameColor } from '@/lib/athletes'
+import { listName, nameColor } from '@/lib/athletes'
 
 export const metadata: Metadata = { title: 'My meets — EdgeTime' }
 
@@ -139,8 +139,8 @@ export default async function MyMeetsPage() {
     r.team_name
       ? { name: r.team_name, country: null, sex: null, photo: undefined }
       : r.managed_athletes
-        ? { name: `${r.managed_athletes.first_name} ${r.managed_athletes.last_name}`, country: r.managed_athletes.country_code, sex: r.managed_athletes.sex, photo: undefined }
-        : { name: me ? `${me.first_name} ${me.last_name}` : 'You', country: me?.country_code ?? null, sex: me?.sex, photo: photos.get(user.id) }
+        ? { name: listName(r.managed_athletes.first_name, r.managed_athletes.last_name), country: r.managed_athletes.country_code, sex: r.managed_athletes.sex, photo: undefined }
+        : { name: me ? listName(me.first_name, me.last_name) : 'You', country: me?.country_code ?? null, sex: me?.sex, photo: photos.get(user.id) }
 
   const Meet = ({ c, regs: rs, past }: (typeof all)[number] & { past: boolean }) => {
     const days = formatCompetitionDay(c.starts_at, c.timezone)

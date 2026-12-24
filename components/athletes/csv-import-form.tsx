@@ -8,7 +8,7 @@ import { Flag } from '@/components/ui/flag'
 import { Avatar } from '@/components/ui/avatar'
 import { IMPORT_MAX_BYTES, parseCsv, readAthletes, type ImportedAthlete, type ImportProblem, type ImportState } from '@/lib/athlete-import'
 import { cn } from '@/lib/utils'
-import { nameColor } from '@/lib/athletes'
+import { listName, nameColor } from '@/lib/athletes'
 
 type Checked = { name: string; athletes: ImportedAthlete[]; problems: ImportProblem[] }
 const PREVIEW = 5
@@ -203,10 +203,10 @@ export function CsvImportForm({
               <ul className="mt-3 divide-y divide-border border-y border-border">
                 {checked.athletes.slice(0, PREVIEW).map((a) => (
                   <li key={`${a.first_name}|${a.last_name}|${a.date_of_birth}`} className="flex items-center gap-2 py-2 text-[15px]">
-                    <Avatar name={`${a.first_name} ${a.last_name}`} className="size-8 text-[13px]" />
+                    <Avatar name={listName(a.first_name, a.last_name)} className="size-8 text-[13px]" />
                     <Flag code={a.country_code ?? (dateOfBirthNeeded ? 'NG' : null)} />
                     <span className={cn('min-w-0 flex-1 truncate font-semibold', nameColor(a.sex))}>
-                      {a.last_name.toLocaleUpperCase('en')}, {a.first_name}
+                      {listName(a.first_name, a.last_name)}
                     </span>
                     <span className="shrink-0 text-muted-foreground">
                       <span className={nameColor(a.sex)}>{a.sex === 'female' ? 'F' : 'M'}</span>

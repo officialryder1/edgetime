@@ -62,7 +62,9 @@ describe('athlete and club input', () => {
     expect(validateClub('L', '').ok).toBe(false)
   })
   it('print names the way start lists do', () => {
-    expect(listName('Ada', 'Okafor')).toBe('OKAFOR, Ada')
+    expect(listName('Ada', 'Okafor')).toBe('Ada OKAFOR')
+    expect(listName('mary-jane ANNE', "o'neil")).toBe("Mary-Jane Anne O'NEIL")
+    expect(listName('Myself', '')).toBe('Myself')
     expect(tidy('  a   b ')).toBe('a b')
   })
 })

@@ -11,6 +11,8 @@ declare comp uuid := '616be094-533c-43fc-88b7-daa192e1f66a'; coach uuid := 'f099
   mgr uuid; org uuid; ada uuid; ben uuid; dan uuid; own uuid; team uuid; n integer; before integer;
 begin
   select c.organization_id into org from public.competitions c where c.id = comp;
+  -- Verified organizations may enter anyone (038), so these refusals are checked for one that is not.
+  update public.organizations set verified_at = null where id = org;
   select ra.user_id into mgr from public.role_assignments ra where ra.organization_id = org and ra.role = 'org_admin' limit 1;
   insert into public.managed_athletes (manager_id, first_name, last_name, sex, date_of_birth, club, country_code)
     values (coach, 'Test', 'Ben', 'male', '2007-01-01', 'Test School', 'NG') returning id into ben;

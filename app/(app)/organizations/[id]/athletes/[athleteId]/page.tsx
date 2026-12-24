@@ -9,7 +9,7 @@ import { countryOptions } from '@/lib/orgs'
 import { loadRegistry } from '@/lib/registry-access'
 import { deleteAthlete } from '../actions'
 import { UUID } from '@/lib/auth/validation'
-import { nameColor } from '@/lib/athletes'
+import { listName, nameColor } from '@/lib/athletes'
 
 export const metadata: Metadata = { title: 'Athlete — EdgeTime' }
 
@@ -55,7 +55,7 @@ export default async function AthletePage({ params, searchParams }: PageProps<'/
           <FormMessage tone="error">This athlete has entries. Remove the entries first, then delete the athlete.</FormMessage>
         </div>
       )}
-      <PageHeading title={<span className={nameColor(athlete.sex)}>{`${athlete.first_name} ${athlete.last_name}`}</span>} />
+      <PageHeading title={<span className={nameColor(athlete.sex)}>{listName(athlete.first_name, athlete.last_name)}</span>} />
 
       <div className="mt-8">
         <AthleteForm
@@ -112,7 +112,7 @@ export default async function AthletePage({ params, searchParams }: PageProps<'/
               question="Delete for good?"
               confirmLabel="Yes, delete"
               pendingLabel="Deleting…"
-              summary={`${athlete.first_name} ${athlete.last_name}`}
+              summary={listName(athlete.first_name, athlete.last_name)}
             />
           </div>
         )}

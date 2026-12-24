@@ -44,7 +44,7 @@ describe('buildStandings', () => {
     expect(t('women')).toEqual([[1, 'Lagos', 2, 0, 0, 2], [2, 'Benin', 0, 1, 1, 2]])
     expect(t('men')).toEqual([[1, 'Benin', 1, 0, 0, 1]])
     expect(st.tables.map((x) => x.key)).toEqual(['overall', 'women', 'men', 'age:U18', 'age:U20'])
-    expect(st.medallists.women[0]).toMatchObject({ rank: 1, athleteId: 'ada', name: expect.stringMatching(/^TEST, A/), medals: [2, 0, 0], total: 2 })
+    expect(st.medallists.women[0]).toMatchObject({ rank: 1, athleteId: 'ada', name: expect.stringMatching(/^A\d* TEST$/), medals: [2, 0, 0], total: 2 })
     expect(st.medallists.women).toHaveLength(3)
   })
 

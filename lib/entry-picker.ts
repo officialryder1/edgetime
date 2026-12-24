@@ -1,14 +1,18 @@
-// Who an organizer can add to an event: people who registered for the meet first, then the rest of the organization's list.
+// Who an organizer can add to an event: people who registered for the meet first, then the rest of the
+// organization's list. A search adds everyone else registered on EdgeTime (search_athletes).
 import { listName, type AthleteSex } from '@/lib/athletes'
 
-export type PickerGroup = 'event' | 'meet' | 'others'
+export type PickerGroup = 'event' | 'meet' | 'others' | 'edgetime'
 
 /** `value` is what the form sends: an athlete's id, or managed:<id> / account:<id> for someone not on the list yet. */
 export type PickerAthlete = {
   value: string
   name: string
+  /** Last name first, for the order. */
+  sortName: string
   sex: AthleteSex
   club: string | null
+  born: number | null
   countryCode: string | null
   group: PickerGroup
   photo?: string
@@ -26,7 +30,9 @@ export type ListedAthlete = Details & {
   photo?: string
 }
 
-const ORDER: Record<PickerGroup, number> = { event: 0, meet: 1, others: 2 }
+const ORDER: Record<PickerGroup, number> = { event: 0, meet: 1, others: 2, edgetime: 3 }
+
+const birthYear = (date: string | null) => (date ? Number(date.slice(0, 4)) : null)
 
 export function pickerAthletes({
   listed,
@@ -59,8 +65,10 @@ export function pickerAthletes({
     list.push({
       value: a.id,
       name: listName(a.first_name, a.last_name),
+      sortName: `${a.last_name} ${a.first_name}`,
       sex: a.sex,
       club: a.club || person?.details?.club || null,
+      born: birthYear(a.date_of_birth),
       countryCode: a.country_code,
       group: person?.askedEvent ? 'event' : person || enteredInMeet.has(a.id) ? 'meet' : 'others',
       photo: a.photo,
@@ -68,7 +76,17 @@ export function pickerAthletes({
   }
   for (const { key, details: d, askedEvent, photo } of people.values()) {
     if (!d || !fits({ sex: d.sex, dateOfBirth: d.date_of_birth })) continue
-    list.push({ value: key, name: listName(d.first_name, d.last_name), sex: d.sex, club: d.club || null, countryCode: d.country_code, group: askedEvent ? 'event' : 'meet', photo })
+    list.push({
+      value: key,
+      name: listName(d.first_name, d.last_name),
+      sortName: `${d.last_name} ${d.first_name}`,
+      sex: d.sex,
+      club: d.club || null,
+      born: birthYear(d.date_of_birth),
+      countryCode: d.country_code,
+      group: askedEvent ? 'event' : 'meet',
+      photo,
+    })
   }
-  return list.sort((a, b) => ORDER[a.group] - ORDER[b.group] || a.name.localeCompare(b.name))
+  return list.sort((a, b) => ORDER[a.group] - ORDER[b.group] || a.sortName.localeCompare(b.sortName))
 }

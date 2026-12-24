@@ -10,7 +10,7 @@ import { UUID } from '@/lib/auth/validation'
 import { clubNames } from '@/lib/clubs'
 import { countryOptions } from '@/lib/orgs'
 import { photoUrls } from '@/lib/photos'
-import { nameColor } from '@/lib/athletes'
+import { listName, nameColor } from '@/lib/athletes'
 import { removePhoto } from './actions'
 import { CorrectForm, CorrectPhoneForm, FindForm } from './forms'
 
@@ -34,7 +34,7 @@ export default async function AdminAthletesPage({ searchParams }: PageProps<'/ad
     : [{ data: null }, { data: null }, { data: null }, { data: null }, new Map<string, string>(), []]
   const picked = (managed ?? []).find((a) => a.id === query.athlete)
   const editing = picked ?? own
-  const name = own ? `${own.first_name} ${own.last_name}` : profile?.full_name || 'Name not set'
+  const name = own ? listName(own.first_name, own.last_name) : profile?.full_name || 'Name not set'
   const photo = user ? photos.get(user) : undefined
 
   return (
@@ -71,7 +71,7 @@ export default async function AdminAthletesPage({ searchParams }: PageProps<'/ad
           {editing ? (
             <section aria-labelledby="correct">
               <h2 id="correct" className={H2}>
-                {picked ? `${picked.first_name} ${picked.last_name}, coached athlete` : 'Their own details'}
+                {picked ? `${listName(picked.first_name, picked.last_name)}, coached athlete` : 'Their own details'}
               </h2>
               <p className="mt-3 max-w-[60ch] text-[15px] text-muted-foreground">
                 Meets they are already entered in keep the old details. Ask those organizers to correct them under Athletes and clubs.
@@ -109,14 +109,14 @@ export default async function AdminAthletesPage({ searchParams }: PageProps<'/ad
                 {managed.map((a) => (
                   <li key={a.id} className="flex items-center justify-between gap-4 py-3">
                     <span className="flex min-w-0 items-center gap-2 font-semibold text-night">
-                      <Avatar name={`${a.first_name} ${a.last_name}`} className="size-8 text-[13px]" />
+                      <Avatar name={listName(a.first_name, a.last_name)} className="size-8 text-[13px]" />
                       <Flag code={a.country_code} />
-                      <span className={nameColor(a.sex)}>{a.first_name} {a.last_name}</span>
+                      <span className={nameColor(a.sex)}>{listName(a.first_name, a.last_name)}</span>
                       <span className="font-normal text-muted-foreground">{a.date_of_birth.slice(0, 4)}</span>
                     </span>
                     <Link
                       href={`/admin/athletes?user=${user}&athlete=${a.id}`}
-                      aria-label={`Correct ${a.first_name} ${a.last_name}`}
+                      aria-label={`Correct ${listName(a.first_name, a.last_name)}`}
                       className="rounded-md px-3 py-2 text-[15px] font-semibold text-sprint-deep hover:bg-ice"
                     >
                       Correct

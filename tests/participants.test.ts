@@ -26,7 +26,7 @@ const label = (id: string) => ({ e100: '100m', elj: 'Long jump', erelay: '4 × 1
 describe('participantList', () => {
   it('lists each athlete once with all their events, and each team on its own', () => {
     const { athletes, teams } = participantList(rows, label)
-    expect(athletes.map((a) => a.name)).toEqual(['ADÉBÁYỌ̀, Bísí', 'OKAFOR, Ada'])
+    expect(athletes.map((a) => a.name)).toEqual(['Bísí ADÉBÁYỌ̀', 'Ada OKAFOR'])
     expect(athletes[1]!.events).toMatchObject([
       { event: '100m', scratched: false },
       { event: 'Long jump', scratched: true },

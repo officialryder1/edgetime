@@ -6,7 +6,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { text, UUID } from '@/lib/auth/validation'
-import { BIB_MAX, ENTRY_ERRORS, RELAY_LEGS, TEAM_NAME_MAX, parseEntryMark } from '@/lib/athletes'
+import { listName, BIB_MAX, ENTRY_ERRORS, RELAY_LEGS, TEAM_NAME_MAX, parseEntryMark } from '@/lib/athletes'
+import type { PickerAthlete } from '@/lib/entry-picker'
 import { createClient } from '@/lib/supabase/server'
 
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
@@ -26,7 +27,25 @@ function entriesPath(competitionId: string, eventId: string) {
 
 // ---------------------------------------------------------------- entries
 
-/** Enters the ticked athletes: ids of the organization's athletes, managed:<id> or account:<id> for those who registered. */
+/** Everyone registered on EdgeTime whose name or club matches and who can enter this event; null when it failed. */
+export async function searchAthletes(eventId: string, search: string): Promise<PickerAthlete[] | null> {
+  if (!UUID.test(eventId) || typeof search !== 'string') return null
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('search_athletes', { p_event: eventId, p_search: search.slice(0, 80) })
+  if (error) return null
+  return data.map((a) => ({
+    value: a.value,
+    name: listName(a.first_name, a.last_name),
+    sortName: `${a.last_name} ${a.first_name}`,
+    sex: a.sex,
+    club: a.club,
+    born: a.birth_year,
+    countryCode: a.country_code,
+    group: 'edgetime',
+  }))
+}
+
+/** Enters the ticked athletes: ids of the organization's athletes, managed:<id> or account:<id> for others on EdgeTime. */
 export async function addEntries(_prev: FormState, form: FormData): Promise<FormState> {
   const competitionId = text(form, 'competition_id')
   const eventId = text(form, 'competition_event_id')
@@ -49,7 +68,7 @@ export async function addEntries(_prev: FormState, form: FormData): Promise<Form
 export async function addRelayTeam(_prev: FormState, form: FormData): Promise<FormState> {
   const competitionId = text(form, 'competition_id')
   const eventId = text(form, 'competition_event_id')
-  const name = text(form, 'team_name').replace(/s+/g, ' ')
+  const name = text(form, 'team_name').replace(/\s+/g, ' ')
   if (!UUID.test(competitionId) || !UUID.test(eventId)) return { status: 'error', message: NOT_ALLOWED }
   if (!name) return { status: 'error', fieldErrors: { team_name: 'Give the team a name, for example Kings College A.' } }
   if (name.length > TEAM_NAME_MAX) return { status: 'error', fieldErrors: { team_name: `Use at most ${TEAM_NAME_MAX} characters.` }, values: { team_name: name } }

@@ -1,4 +1,5 @@
 // Turns raw audit_log rows into sentences a person can read ("Verified Lagos Athletics Club").
+import { listName } from '@/lib/athletes'
 import type { Json, Tables } from '@/lib/supabase/database.types'
 import { formatDate, formatTime } from '@/lib/format'
 import { countryName, ORG_KIND_LABEL, ROLE_LABELS, type AppRole, type OrgKind } from '@/lib/orgs'
@@ -155,7 +156,7 @@ export function describe(row: AuditRow, look: Lookup): string {
     }
     case 'public.athlete_profiles':
     case 'public.managed_athletes':
-      return `Corrected the details of ${str(data.first_name) ?? ''} ${str(data.last_name) ?? 'an athlete'}`
+      return `Corrected the details of ${listName(str(data.first_name) ?? '', str(data.last_name) ?? '') || 'an athlete'}`
     case 'public.invitations': {
       const role = (ROLE_LABELS[str(data.role) as AppRole] ?? 'a role').toLowerCase()
       const email = str(data.email) ?? 'someone'
@@ -196,7 +197,7 @@ export function describe(row: AuditRow, look: Lookup): string {
       return `Changed the age group ${name}`
     }
     case 'public.athletes': {
-      const name = [str(data.first_name), str(data.last_name)].filter(Boolean).join(' ') || 'an athlete'
+      const name = listName(str(data.first_name) ?? '', str(data.last_name) ?? '') || 'an athlete'
       if (row.action === 'INSERT') return `Added the athlete ${name}`
       if (row.action === 'DELETE') return `Deleted the athlete ${name}`
       return `Edited the athlete ${name}`

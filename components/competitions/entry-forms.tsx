@@ -1,12 +1,13 @@
 'use client'
 
 import { ChevronDown } from 'lucide-react'
-import { useActionState, useRef, useState } from 'react'
-import { addEntries, addRelayTeam, allocateBibs, saveRelayTeam, setBib, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
+import { useActionState, useEffect, useRef, useState } from 'react'
+import { addEntries, addRelayTeam, allocateBibs, saveRelayTeam, searchAthletes, setBib, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Flag } from '@/components/ui/flag'
 import { Field, FormMessage } from '@/components/ui/field'
+import { GenderText } from '@/components/ui/gender-text'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { ATHLETE_SEX_LABEL, nameColor, RELAY_LEGS, TEAM_NAME_MAX, type AthleteSex } from '@/lib/athletes'
@@ -29,33 +30,57 @@ const GROUP_LABEL: Record<PickerGroup, string> = {
   event: 'Registered for this event',
   meet: 'Registered for this meet',
   others: 'Others on your athlete list',
+  edgetime: 'Everyone else on EdgeTime',
 }
 
 /**
- * A dropdown with a search bar: athletes who can enter one event, those who registered first. The search only hides
- * rows; ticks are kept. The boxes sit outside the form, so React's reset after a refusal does not clear them.
+ * A dropdown with a search bar: athletes who can enter one event, those who registered first. The search also
+ * brings in anyone else registered on EdgeTime (`searchAll`). Ticks are kept while searching. The boxes sit outside the form, so React's reset after a refusal does not clear them.
  */
-export function AddEntriesForm({ competitionId, eventId, candidates }: { competitionId: string; eventId: string; candidates: PickerAthlete[] }) {
+export function AddEntriesForm({ competitionId, eventId, candidates, searchAll }: { competitionId: string; eventId: string; candidates: PickerAthlete[]; searchAll: boolean }) {
   const [filter, setFilter] = useState('')
   const [open, setOpen] = useState(false)
   const [ticks, setTicks] = useState<string[]>([])
+  // Everyone the searches brought in so far, so a tick survives the next search.
+  const [found, setFound] = useState<PickerAthlete[]>([])
+  const [finished, setFinished] = useState<{ term: string; ok: boolean }>({ term: '', ok: true })
   const [state, action, pending] = useActionState(async (prev: FormState, form: FormData) => {
     const next = await addEntries(prev, form)
     if (next.status === 'success') {
       setFilter('')
       setOpen(false)
       setTicks([])
+      setFound([])
+      setFinished({ term: '', ok: true })
     }
     return next
   }, IDLE)
   const search = useRef<HTMLInputElement>(null)
-  const ticked = candidates.filter((c) => ticks.includes(c.value))
-  const words = filter.trim().toLocaleLowerCase('en').split(/\s+/)
-  const shown = candidates.filter((c) => {
+  const term = filter.trim()
+  const searching = searchAll && term.length >= 2 && finished.term !== term
+  useEffect(() => {
+    if (!searching) return
+    let current = true
+    const wait = setTimeout(async () => {
+      const people = await searchAthletes(eventId, term).catch(() => null)
+      if (!current) return
+      if (people) setFound((old) => [...old, ...people.filter((p) => !old.some((o) => o.value === p.value))])
+      setFinished({ term, ok: people !== null })
+    }, 300)
+    return () => {
+      current = false
+      clearTimeout(wait)
+    }
+  }, [searching, term, eventId])
+
+  const everyone = [...candidates, ...found.filter((f) => !candidates.some((c) => c.value === f.value))]
+  const ticked = everyone.filter((c) => ticks.includes(c.value))
+  const words = term.toLocaleLowerCase('en').split(/\s+/)
+  const shown = everyone.filter((c) => {
     const text = `${c.name} ${c.club ?? ''}`.toLocaleLowerCase('en')
     return words.every((w) => text.includes(w))
   })
-  const groups = (['event', 'meet', 'others'] as const).map((g) => ({ group: g, list: shown.filter((c) => c.group === g) })).filter((g) => g.list.length > 0)
+  const groups = (['event', 'meet', 'others', 'edgetime'] as const).map((g) => ({ group: g, list: shown.filter((c) => c.group === g) })).filter((g) => g.list.length > 0)
 
   return (
     <div className="grid gap-4">
@@ -125,7 +150,8 @@ export function AddEntriesForm({ competitionId, eventId, candidates }: { competi
                       <span className="min-w-0">
                         <span className={cn('block truncate text-[15px] font-semibold', nameColor(c.sex))}>{c.name}</span>
                         <span className="block truncate text-sm text-muted-foreground">
-                          {ATHLETE_SEX_LABEL[c.sex]}
+                          <GenderText>{ATHLETE_SEX_LABEL[c.sex]}</GenderText>
+                          {c.born && `, born ${c.born}`}
                           {c.club && `, ${c.club}`}
                         </span>
                       </span>
@@ -135,7 +161,17 @@ export function AddEntriesForm({ competitionId, eventId, candidates }: { competi
               </ul>
             </section>
           ))}
-          {groups.length === 0 && <p className="px-3 py-4 text-[15px] text-muted-foreground">Nobody matches “{filter.trim()}”.</p>}
+          <p role="status" className="px-3 py-3 text-[15px] text-muted-foreground empty:hidden">
+            {searching
+              ? 'Searching everyone on EdgeTime…'
+              : !finished.ok && finished.term === term
+                ? 'The search did not work. Check your connection and type the name again.'
+                : term && groups.length === 0
+                  ? `Nobody who can enter this event matches “${term}”.`
+                  : searchAll && !term
+                    ? 'Type at least 2 letters to search everyone registered on EdgeTime.'
+                    : null}
+          </p>
         </div>
         {state.fieldErrors?.athlete && ticked.length === 0 && (
           <p id="athlete-error" className="text-sm font-medium text-destructive">

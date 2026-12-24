@@ -90,7 +90,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     photoUrls(supabase, selfIds),
   ])
   const meetTeamOf = new Map((meetTeams ?? []).map((t) => [t.id, t.name]))
-  const runnerOf = new Map((runners ?? []).map((m) => [m.id, { label: `${m.first_name} ${m.last_name} (${m.date_of_birth.slice(0, 4)})`, sex: m.sex }]))
+  const runnerOf = new Map((runners ?? []).map((m) => [m.id, { label: `${listName(m.first_name, m.last_name)} (${m.date_of_birth.slice(0, 4)})`, sex: m.sex }]))
   const requesterOf = new Map((requesters ?? []).map((p) => [p.user_id, p]))
   const eventLabel = new Map(events.map((e) => [e.id, e.label]))
   const requests = (pending ?? []).flatMap((r): { id: string; name: string; countryCode: string | null; detail: ReactNode; sex?: 'female' | 'male'; photo?: string }[] => {
@@ -331,7 +331,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                 <div className="mt-3">
                   <AddRelayTeamForm competitionId={c.id} eventId={selected.id} clubs={(clubs ?? []).map((cl) => cl.name)} />
                 </div>
-              ) : candidates.length === 0 ? (
+              ) : candidates.length === 0 && !org.verified_at ? (
                 <p className="mt-3 max-w-[60ch] text-muted-foreground">
                   {(athletes ?? []).length === 0 ? 'Nobody has registered yet and your athlete list is empty. ' : 'Everyone who can enter this event is entered. '}
                   <Link href={`/organizations/${org.id}/athletes`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
@@ -341,14 +341,16 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
               ) : (
                 <>
                   <p className="mb-4 mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
-                    Athletes who registered come first. Only those who fit this event are listed
+                    Athletes who registered come first.{' '}
+                    {org.verified_at ? 'Search a name to find anyone else on EdgeTime. ' : 'Once EdgeTime verifies your organization, you can search every athlete here. '}
+                    Only those who fit this event are listed
                     {rule.hasAgeGroup ? `, by sex and by age on ${ageDayLabel(ageOnDate)}` : ', by sex'}.{' '}
                     {missingBirthDate > 0 && `${missingBirthDate} more need a date of birth first. `}
                     <Link href={`/organizations/${org.id}/athletes`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
                       Manage athletes
                     </Link>
                   </p>
-                  <AddEntriesForm key={selected.id} competitionId={c.id} eventId={selected.id} candidates={candidates} />
+                  <AddEntriesForm key={selected.id} competitionId={c.id} eventId={selected.id} candidates={candidates} searchAll={Boolean(org.verified_at)} />
                 </>
               )}
             </section>
@@ -376,7 +378,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                     list.map((m, i) => (
                       <span key={m.athlete_id}>
                         {i > 0 && ', '}
-                        <span className={nameColor(m.athletes?.sex)}>{m.athletes && `${m.athletes.first_name} ${m.athletes.last_name}`}</span>
+                        <span className={nameColor(m.athletes?.sex)}>{m.athletes && listName(m.athletes.first_name, m.athletes.last_name)}</span>
                       </span>
                     ))
                   return (

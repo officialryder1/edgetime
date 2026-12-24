@@ -40,7 +40,7 @@ export type BoardAthlete = {
   entryId: string
   position: number
   bib: number | null
-  /** "OKON, Ada" or the relay team name. */
+  /** "Ada OKON" or the relay team name. */
   name: string
   /** The club, or a relay team's runners. */
   club: string | null
