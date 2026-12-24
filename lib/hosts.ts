@@ -4,7 +4,7 @@
 // itself only lets in accounts with a part in running competitions.
 
 /** Paths only the console serves. */
-export const CONSOLE_PREFIXES = ['/account', '/admin', '/organizations', '/competitions', '/invite']
+export const CONSOLE_PREFIXES = ['/account', '/admin', '/organizations', '/competitions', '/invite', '/help']
 /** Paths both addresses serve: signing in, password resets and the email-link landing point. */
 export const SHARED_PREFIXES = ['/sign-in', '/forgot-password', '/reset-password', '/auth']
 

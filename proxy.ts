@@ -4,7 +4,7 @@ import { PATH_HEADER } from '@/lib/auth/validation'
 import { updateSession } from '@/lib/supabase/proxy'
 
 // Pages that need a signed-in user. Pages still check the user themselves; this only saves a round trip.
-const PRIVATE_PREFIXES = ['/account', '/admin', '/organizations', '/competitions', '/feed', '/profile', '/onboarding', '/register', '/my-athletes']
+const PRIVATE_PREFIXES = ['/account', '/admin', '/organizations', '/competitions', '/feed', '/profile', '/onboarding', '/register', '/my-athletes', '/help']
 // Pages a signed-in user has no reason to see.
 const GUEST_ONLY = ['/sign-in', '/sign-up']
 

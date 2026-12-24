@@ -5,6 +5,7 @@ import {
   Building2,
   CalendarClock,
   CalendarPlus,
+  CircleHelp,
   ClipboardList,
   Contact,
   ExternalLink,
@@ -161,6 +162,9 @@ export function ConsoleNav({
       </nav>
 
       <div className={cn('border-t border-white/10 py-3', pad)}>
+        <ul className="mb-0.5" onClick={onNavigate}>
+          <Item href="/help" icon={CircleHelp} label="Help" active={is('/help')} collapsed={c} />
+        </ul>
         <Link
           href="/account"
           onClick={onNavigate}

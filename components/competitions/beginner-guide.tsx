@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, Lightbulb, LocateFixed, RotateCcw, X } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Lightbulb, LocateFixed, RotateCcw, X } from 'lucide-react'
 import Image from 'next/image'
 import Link, { useLinkStatus } from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -129,13 +129,9 @@ export function BeginnerGuide({ id, current }: { id: string; current: string }) 
         <div className="grid gap-x-8 gap-y-5 p-4 sm:p-6 md:grid-cols-[minmax(0,1fr)_17rem] md:items-start">
           <div className="min-w-0">
             <h3 className="text-[22px] font-bold italic leading-tight text-night">{lesson.title}</h3>
-            <ol className="mt-3 grid list-decimal gap-1.5 pl-5 text-[16px] text-night marker:font-semibold marker:text-sprint-deep">
-              {lesson.todo.map((t) => (
-                <li key={t} className="pl-1">
-                  {t}
-                </li>
-              ))}
-            </ol>
+            <div className="mt-3">
+              <Steps todo={lesson.todo} />
+            </div>
             <ShowWhere lesson={lesson} />
           </div>
           <Scene name={lesson.key} />
@@ -172,6 +168,15 @@ export function BeginnerGuide({ id, current }: { id: string; current: string }) 
     )
   }
 
+  if (at >= 0) {
+    return (
+      <Button type="button" variant="outline" onClick={() => go(current)} className="mt-5 print:hidden">
+        <CircleHelp aria-hidden="true" />
+        Help with this page
+      </Button>
+    )
+  }
+
   if (current !== 'overview') return null
   const start = LESSONS[0]
 
@@ -183,7 +188,7 @@ export function BeginnerGuide({ id, current }: { id: string; current: string }) 
           <h2 className="text-[22px] font-bold italic text-night">You have finished the guide</h2>
           <p className="mt-1.5 max-w-[62ch] text-[16px] text-night">
             This is the Overview, your starting point for the meet. Follow the steps under Get the meet ready: the blue one is always next. Pages marked
-            Optional can wait.
+            Optional can wait. You can come back to any lesson from Help in the menu.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <a href="#steps" onClick={() => go('off')} className={buttonVariants()}>
@@ -218,7 +223,7 @@ export function BeginnerGuide({ id, current }: { id: string; current: string }) 
         <h2 className="text-[22px] font-bold italic leading-tight text-night">New to EdgeTime? Run through the beginner guide</h2>
         <p className="mt-1.5 max-w-[62ch] text-[16px] text-night">
           {LESSONS.length} short lessons with moving examples, one on each page, from choosing events to posting results. Then it brings you back here. Nothing changes in your meet unless
-          you press a button on the page.
+          you press a button on the page. It is always under Help in the menu too.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href={`${base}/${start.key}`} onClick={() => go(start.key, 0)} className={buttonVariants()}>
@@ -230,6 +235,88 @@ export function BeginnerGuide({ id, current }: { id: string; current: string }) 
         </div>
       </div>
     </Card>
+  )
+}
+
+/** The Help page: every lesson to read on the spot, or to open on its real page in `meet`. */
+export function HelpLessons({ meet }: { meet: { id: string; name: string } | null }) {
+  const { go } = use(GuideContext)
+  const [open, setOpen] = useState<string | null>(null)
+  const start = LESSONS[0]
+  const href = (key: string) => `/competitions/${meet?.id}/${key}`
+  return (
+    <div className="guide-motion mt-8">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 rounded-lg border border-sprint/40 bg-ice p-4 sm:px-6">
+        <p className="max-w-[56ch] text-[16px] text-night">
+          {meet ? (
+            <>
+              Lessons open in <strong className="font-semibold">{meet.name}</strong>. Nothing in it changes unless you press a button on the page.
+            </>
+          ) : (
+            'You can read every lesson here. Create a competition to follow them on the real pages.'
+          )}
+        </p>
+        {meet ? (
+          <Link href={href(start.key)} onClick={() => go(start.key, 0)} className={buttonVariants()}>
+            <Opening>Start from lesson 1</Opening>
+          </Link>
+        ) : (
+          <Link href="/competitions/new" className={buttonVariants()}>
+            <Opening>Create a competition</Opening>
+          </Link>
+        )}
+      </div>
+      <ol className="mt-6 divide-y divide-border border-y border-border">
+        {LESSONS.map((l, i) => {
+          const shown = open === l.key
+          return (
+            <li key={l.key}>
+              <h2>
+                <button
+                  type="button"
+                  aria-expanded={shown}
+                  aria-controls={`help-${l.key}`}
+                  onClick={() => setOpen(shown ? null : l.key)}
+                  className="flex min-h-14 w-full items-center gap-4 px-1 py-2 text-left text-[18px] font-semibold text-night hover:text-sprint-deep"
+                >
+                  <span className="w-6 shrink-0 text-center font-display text-[24px] font-bold tabular-nums text-sprint-deep">{i + 1}</span>
+                  <span className="flex-1">{l.title}</span>
+                  <ChevronDown aria-hidden="true" className={`size-5 shrink-0 transition-transform motion-reduce:transition-none ${shown ? 'rotate-180' : ''}`} />
+                </button>
+              </h2>
+              <div id={`help-${l.key}`} hidden={!shown}>
+                {shown && (
+                  <div className="grid gap-x-8 gap-y-4 pb-6 pt-1 md:grid-cols-[minmax(0,1fr)_17rem] md:items-start md:pl-11">
+                    <div>
+                      <Steps todo={l.todo} />
+                      {meet && (
+                        <Link href={href(l.key)} onClick={() => go(l.key, i)} className={buttonVariants({ variant: 'outline', className: 'mt-4' })}>
+                          <Opening>Show me on the page</Opening>
+                          <ChevronRight aria-hidden="true" />
+                        </Link>
+                      )}
+                    </div>
+                    <Scene name={l.key} />
+                  </div>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
+function Steps({ todo }: { todo: readonly string[] }) {
+  return (
+    <ol className="grid list-decimal gap-1.5 pl-5 text-[16px] text-night marker:font-semibold marker:text-sprint-deep">
+      {todo.map((t) => (
+        <li key={t} className="pl-1">
+          {t}
+        </li>
+      ))}
+    </ol>
   )
 }
 
