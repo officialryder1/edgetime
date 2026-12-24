@@ -13,10 +13,10 @@ import { saveOnboarding } from './actions'
 type Countries = { code: string; name: string }[]
 
 /** `saved`: their details are already locked and only the terms are asked again. */
-export function OnboardingForm({ values, next, countries, saved }: { values: OnboardingValues; next: string; countries: Countries; saved: boolean }) {
+export function OnboardingForm({ values, next, countries, clubs, saved }: { values: OnboardingValues; next: string; countries: Countries; clubs: string[]; saved: boolean }) {
   const [state, action, pending] = useActionState(saveOnboarding, IDLE)
   // Remount after each answer from the server so the person's answers stay on screen.
-  return <Fields key={JSON.stringify(state)} state={state} action={action} pending={pending} initial={values} next={next} countries={countries} saved={saved} />
+  return <Fields key={JSON.stringify(state)} state={state} action={action} pending={pending} initial={values} next={next} countries={countries} clubs={clubs} saved={saved} />
 }
 
 function Fields({
@@ -26,6 +26,7 @@ function Fields({
   initial,
   next,
   countries,
+  clubs,
   saved,
 }: {
   state: FormState
@@ -34,6 +35,7 @@ function Fields({
   initial: OnboardingValues
   next: string
   countries: Countries
+  clubs: string[]
   saved: boolean
 }) {
   const v = { ...initial, ...state.values }
@@ -69,7 +71,7 @@ function Fields({
       {state.status === 'error' && state.message && <FormMessage tone="error">{state.message}</FormMessage>}
       <input type="hidden" name="next" value={next} />
 
-      {saved ? <DetailsList values={initial} /> : <AthleteDetailsFields values={v} errors={errors} countries={countries} who="you" />}
+      {saved ? <DetailsList values={initial} /> : <AthleteDetailsFields values={v} errors={errors} countries={countries} clubs={clubs} who="you" />}
 
       <Button type="button" size="lg" onClick={review}>
         {saved ? 'Read the terms' : 'Continue'}

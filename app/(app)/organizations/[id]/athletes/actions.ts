@@ -8,6 +8,7 @@ import type { FormState } from '@/lib/auth/form-state'
 import { text, UUID } from '@/lib/auth/validation'
 import { validateAthlete, validateClub } from '@/lib/athletes'
 import { athleteKey, readUpload, type ImportState } from '@/lib/athlete-import'
+import { clubKey } from '@/lib/clubs'
 import { createClient } from '@/lib/supabase/server'
 
 const NOT_ALLOWED = 'That change was not made. You may not have permission to manage this organization’s athletes.'
@@ -88,7 +89,7 @@ export async function addClub(_prev: FormState, form: FormData): Promise<FormSta
   const { error } = await supabase
     .from('clubs')
     .insert({ organization_id: orgId, name: checked.name, short_name: checked.shortName, country_code: org?.country_code ?? null })
-  if (error?.code === '23505') return { status: 'error', message: `There is already a club called ${checked.name}.`, values }
+  if (error?.code === '23505') return { status: 'error', message: `${checked.name} is already on your list.`, values }
   if (error) return { status: 'error', message: NOT_ALLOWED, values }
 
   revalidatePath(`/organizations/${orgId}/athletes`)
@@ -129,8 +130,10 @@ export async function importAthletes(_prev: ImportState, form: FormData): Promis
   const fresh = read.athletes.filter((a) => !known.has(athleteKey(a)))
 
   const clubId = new Map<string, string>()
-  for (const c of clubs ?? []) for (const n of [c.name, c.short_name]) if (n) clubId.set(n.toLowerCase(), c.id)
-  const missing = [...new Set(fresh.map((a) => a.club).filter((c): c is string => !!c && !clubId.has(c.toLowerCase())))]
+  for (const c of clubs ?? []) for (const n of [c.short_name, c.name]) if (n) clubId.set(clubKey(n), c.id)
+  const newClubs = new Map<string, string>()
+  for (const { club } of fresh) if (club && !clubId.has(clubKey(club)) && !newClubs.has(clubKey(club))) newClubs.set(clubKey(club), club)
+  const missing = [...newClubs.values()]
   if (missing.length) {
     const { data: org } = await supabase.from('organizations').select('country_code').eq('id', orgId).maybeSingle()
     const { data: made, error } = await supabase
@@ -138,12 +141,12 @@ export async function importAthletes(_prev: ImportState, form: FormData): Promis
       .insert(missing.map((name) => ({ organization_id: orgId, name, country_code: org?.country_code ?? null })))
       .select('id, name')
     if (error) return { status: 'error', message: 'Nothing was added: a club name could not be saved (club names need 2 to 80 characters).' }
-    for (const c of made ?? []) clubId.set(c.name.toLowerCase(), c.id)
+    for (const c of made ?? []) clubId.set(clubKey(c.name), c.id)
   }
 
   if (fresh.length) {
     const { error } = await supabase.from('athletes').insert(
-      fresh.map(({ club, ...a }) => ({ ...a, organization_id: orgId, club_id: club ? (clubId.get(club.toLowerCase()) ?? null) : null })),
+      fresh.map(({ club, ...a }) => ({ ...a, organization_id: orgId, club_id: club ? (clubId.get(clubKey(club)) ?? null) : null })),
     )
     if (error) return { status: 'error', message: NOT_ALLOWED }
   }

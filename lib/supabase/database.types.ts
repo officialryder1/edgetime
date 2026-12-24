@@ -61,6 +61,7 @@ export type Database = {
           club: string | null
           country_code: string
           created_at: string
+          directory_id: string | null
           date_of_birth: string
           first_name: string
           last_name: string
@@ -75,6 +76,7 @@ export type Database = {
           club?: string | null
           country_code?: string
           created_at?: string
+          directory_id?: string | null
           date_of_birth: string
           first_name: string
           last_name: string
@@ -88,6 +90,7 @@ export type Database = {
           club?: string | null
           country_code?: string
           created_at?: string
+          directory_id?: string | null
           date_of_birth?: string
           first_name?: string
           last_name?: string
@@ -435,10 +438,17 @@ export type Database = {
           },
         ]
       }
+      club_directory: {
+        Row: { created_at: string; created_by: string | null; id: string; key: string; name: string }
+        Insert: { created_at?: string; created_by?: string | null; id?: string; key?: never; name: string }
+        Update: { created_at?: string; created_by?: string | null; id?: string; key?: never; name?: string }
+        Relationships: []
+      }
       clubs: {
         Row: {
           country_code: string | null
           created_at: string
+          directory_id: string
           id: string
           name: string
           organization_id: string
@@ -449,6 +459,7 @@ export type Database = {
         Insert: {
           country_code?: string | null
           created_at?: string
+          directory_id?: string
           id?: string
           name: string
           organization_id: string
@@ -458,6 +469,7 @@ export type Database = {
         Update: {
           country_code?: string | null
           created_at?: string
+          directory_id?: string
           id?: string
           name?: string
           organization_id?: string
@@ -994,6 +1006,7 @@ export type Database = {
           club: string | null
           country_code: string
           created_at: string
+          directory_id: string | null
           date_of_birth: string
           first_name: string
           id: string
@@ -1007,6 +1020,7 @@ export type Database = {
           club?: string | null
           country_code?: string
           created_at?: string
+          directory_id?: string | null
           date_of_birth: string
           first_name: string
           id?: string
@@ -1019,6 +1033,7 @@ export type Database = {
           club?: string | null
           country_code?: string
           created_at?: string
+          directory_id?: string | null
           date_of_birth?: string
           first_name?: string
           id?: string

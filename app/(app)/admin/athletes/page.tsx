@@ -7,6 +7,7 @@ import { Flag } from '@/components/ui/flag'
 import { toValues } from '@/lib/athlete-profile'
 import { requirePlatformAdmin } from '@/lib/auth/session'
 import { UUID } from '@/lib/auth/validation'
+import { clubNames } from '@/lib/clubs'
 import { countryOptions } from '@/lib/orgs'
 import { photoUrls } from '@/lib/photos'
 import { nameColor } from '@/lib/athletes'
@@ -21,15 +22,16 @@ export default async function AdminAthletesPage({ searchParams }: PageProps<'/ad
   const [{ supabase }, query] = await Promise.all([requirePlatformAdmin('/admin/athletes'), searchParams])
   const user = typeof query.user === 'string' && UUID.test(query.user) ? query.user : null
 
-  const [{ data: profile }, { data: own }, { data: managed }, { data: emails }, photos] = user
+  const [{ data: profile }, { data: own }, { data: managed }, { data: emails }, photos, clubs] = user
     ? await Promise.all([
         supabase.from('profiles').select('full_name, phone').eq('id', user).maybeSingle(),
         supabase.from('athlete_profiles').select(DETAILS).eq('user_id', user).maybeSingle(),
         supabase.from('managed_athletes').select(`id, ${DETAILS}`).eq('manager_id', user).order('last_name').order('first_name'),
         supabase.rpc('admin_user_emails', { p_ids: [user] }),
         photoUrls(supabase, [user]),
+        clubNames(supabase),
       ])
-    : [{ data: null }, { data: null }, { data: null }, { data: null }, new Map<string, string>()]
+    : [{ data: null }, { data: null }, { data: null }, { data: null }, new Map<string, string>(), []]
   const picked = (managed ?? []).find((a) => a.id === query.athlete)
   const editing = picked ?? own
   const name = own ? `${own.first_name} ${own.last_name}` : profile?.full_name || 'Name not set'
@@ -80,7 +82,7 @@ export default async function AdminAthletesPage({ searchParams }: PageProps<'/ad
                 </Link>
               )}
               <div className="mt-6 max-w-xl">
-                <CorrectForm key={picked?.id ?? user} user={user} athlete={picked?.id} values={toValues(editing)} countries={countryOptions()} />
+                <CorrectForm key={picked?.id ?? user} user={user} athlete={picked?.id} values={toValues(editing)} countries={countryOptions()} clubs={clubs} />
               </div>
             </section>
           ) : (

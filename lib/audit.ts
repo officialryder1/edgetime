@@ -33,7 +33,7 @@ const rec = (j: Json | null): Rec => (j && typeof j === 'object' && !Array.isArr
 const str = (v: Json | undefined): string | null => (typeof v === 'string' ? v : null)
 
 // Fields that change on every write and say nothing to a reader, or (token_hash) should not be shown.
-const NOISE = new Set(['updated_at', 'token_hash'])
+const NOISE = new Set(['updated_at', 'token_hash', 'directory_id'])
 
 /** Plain-language names for database columns shown in entry details. */
 const FIELD_LABELS: Record<string, string> = {

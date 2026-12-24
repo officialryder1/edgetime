@@ -7,6 +7,7 @@ import { FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
 import { requireViewer } from '@/lib/auth/session'
 import { safeNextPath } from '@/lib/auth/validation'
+import { clubNames } from '@/lib/clubs'
 import { countryOptions } from '@/lib/orgs'
 import { CsvImportForm } from '@/components/athletes/csv-import-form'
 import { Avatar } from '@/components/ui/avatar'
@@ -22,12 +23,15 @@ const EMPTY = { first_name: '', last_name: '', dob_day: '', dob_month: '', dob_y
 /** Coaches, parents and schools keep the athletes they enter here, once, and enter them into any competition. */
 export default async function MyAthletesPage({ searchParams }: PageProps<'/my-athletes'>) {
   const [{ supabase, user }, query] = await Promise.all([requireViewer('/my-athletes'), searchParams])
-  const { data } = await supabase
-    .from('managed_athletes')
-    .select('id, first_name, last_name, sex, date_of_birth, club, country_code')
-    .eq('manager_id', user.id)
-    .order('last_name')
-    .order('first_name')
+  const [{ data }, clubs] = await Promise.all([
+    supabase
+      .from('managed_athletes')
+      .select('id, first_name, last_name, sex, date_of_birth, club, country_code')
+      .eq('manager_id', user.id)
+      .order('last_name')
+      .order('first_name'),
+    clubNames(supabase),
+  ])
   const athletes = data ?? []
   const next = safeNextPath(query.next)
   const backToRegistration = next.startsWith('/register/') ? next : ''
@@ -118,7 +122,7 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
           Add an athlete
         </h2>
         <div className="mt-6">
-          <ManagedAthleteForm values={EMPTY} countries={countryOptions()} next={backToRegistration || undefined} />
+          <ManagedAthleteForm values={EMPTY} countries={countryOptions()} clubs={clubs} next={backToRegistration || undefined} />
         </div>
       </section>
     </main>

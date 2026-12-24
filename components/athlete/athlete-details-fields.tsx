@@ -1,10 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import { ClubPicker } from '@/components/athlete/club-picker'
 import { Field } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
 import { Select } from '@/components/ui/select'
-import { CLUB_MAX, NAME_MAX, type OnboardingValues } from '@/lib/athlete-profile'
+import { NAME_MAX, type OnboardingValues } from '@/lib/athlete-profile'
 import type { FieldErrors } from '@/lib/auth/validation'
 import { nameColor } from '@/lib/athletes'
 
@@ -20,11 +21,13 @@ export function AthleteDetailsFields({
   values: v,
   errors,
   countries,
+  clubs,
   who,
 }: {
   values: OnboardingValues
   errors: FieldErrors
   countries: { code: string; name: string }[]
+  clubs: string[]
   who: 'you' | 'they'
 }) {
   const [country, setCountry] = useState(v.country || 'NG')
@@ -99,11 +102,11 @@ export function AthleteDetailsFields({
       </fieldset>
 
       <div className="grid gap-7">
-        <Field
+        <ClubPicker
           name="club"
           label="Club or school (optional)"
-          hint={own ? 'Leave empty if you compete unattached.' : 'Leave empty if they compete unattached.'}
-          maxLength={CLUB_MAX}
+          hint={`Pick it from the list, or type its full name to add it. Leave empty if ${own ? 'you' : 'they'} compete unattached.`}
+          clubs={clubs}
           defaultValue={v.club}
           error={errors.club}
         />

@@ -2,12 +2,13 @@
 
 import { useActionState } from 'react'
 import { addAthlete, addClub, updateAthlete } from '@/app/(app)/organizations/[id]/athletes/actions'
+import { ClubPicker } from '@/components/athlete/club-picker'
 import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { GenderText } from '@/components/ui/gender-text'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
-import { ATHLETE_SEXES, CLUB_NAME_MAX, CLUB_SHORT_MAX, NAME_MAX } from '@/lib/athletes'
+import { ATHLETE_SEXES, CLUB_SHORT_MAX, NAME_MAX } from '@/lib/athletes'
 
 function Message({ state }: { state: FormState }) {
   if (state.status === 'error' && state.message) return <FormMessage tone="error">{state.message}</FormMessage>
@@ -121,7 +122,7 @@ export function AthleteForm({
   )
 }
 
-export function ClubForm({ organizationId }: { organizationId: string }) {
+export function ClubForm({ organizationId, clubs }: { organizationId: string; clubs: string[] }) {
   const [state, action, pending] = useActionState(addClub, IDLE)
   const values = state.status === 'error' ? (state.values ?? {}) : {}
   const errors = state.fieldErrors ?? {}
@@ -130,7 +131,7 @@ export function ClubForm({ organizationId }: { organizationId: string }) {
       <input type="hidden" name="organization_id" value={organizationId} />
       <Message state={state} />
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">
-        <Field name="name" label="Club or school" maxLength={CLUB_NAME_MAX} defaultValue={values.name} error={errors.name} />
+        <ClubPicker name="name" label="Club or school" clubs={clubs} defaultValue={values.name} error={errors.name} />
         <Field
           name="shortName"
           label="Short name"

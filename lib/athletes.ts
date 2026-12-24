@@ -1,5 +1,6 @@
 // Labels and rules for clubs, athletes, entries and bibs. The database enforces the same rules
 // (migration 20261216000000_athletes_entries); these give the organizer a clear message first.
+import { clubError } from '@/lib/clubs'
 import type { Enums } from '@/lib/supabase/database.types'
 import { ageDayLabel, ageOn, type EventSex } from '@/lib/events'
 
@@ -27,7 +28,6 @@ export function isAthleteSex(v: string): v is AthleteSex {
 }
 
 export const NAME_MAX = 60
-export const CLUB_NAME_MAX = 80
 export const CLUB_SHORT_MAX = 12
 export const BIB_MAX = 99999
 
@@ -135,8 +135,8 @@ export function validateClub(name: string, shortName: string) {
   const errors: Partial<Record<'name' | 'shortName', string>> = {}
   const n = tidy(name)
   const s = tidy(shortName).toLocaleUpperCase('en')
-  if (n.length < 2) errors.name = 'Enter the club or school name.'
-  else if (n.length > CLUB_NAME_MAX) errors.name = `Use at most ${CLUB_NAME_MAX} characters.`
+  const problem = n ? clubError(n) : 'Enter the club or school name.'
+  if (problem) errors.name = problem
   if (s.length > CLUB_SHORT_MAX) errors.shortName = `Use at most ${CLUB_SHORT_MAX} characters.`
   return Object.keys(errors).length
     ? ({ ok: false, fieldErrors: errors } as const)

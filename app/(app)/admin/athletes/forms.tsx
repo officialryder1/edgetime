@@ -21,14 +21,14 @@ export function FindForm() {
   )
 }
 
-export function CorrectForm({ user, athlete, values, countries }: { user: string; athlete?: string; values: OnboardingValues; countries: { code: string; name: string }[] }) {
+export function CorrectForm({ user, athlete, values, countries, clubs }: { user: string; athlete?: string; values: OnboardingValues; countries: { code: string; name: string }[]; clubs: string[] }) {
   const [state, action, pending] = useActionState(correctAthlete, IDLE)
   return (
     <form key={JSON.stringify(state)} action={action} className="grid gap-7">
       {state.status === 'error' && state.message && <FormMessage tone="error">{state.message}</FormMessage>}
       <input type="hidden" name="user" value={user} />
       {athlete && <input type="hidden" name="athlete" value={athlete} />}
-      <AthleteDetailsFields values={{ ...values, ...state.values }} errors={state.fieldErrors ?? {}} countries={countries} who="they" />
+      <AthleteDetailsFields values={{ ...values, ...state.values }} errors={state.fieldErrors ?? {}} countries={countries} clubs={clubs} who="they" />
       <Button type="submit" disabled={pending} className="justify-self-start">
         {pending ? 'Saving…' : 'Save correction'}
       </Button>

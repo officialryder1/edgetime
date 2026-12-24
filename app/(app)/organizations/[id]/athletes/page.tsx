@@ -13,6 +13,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { GenderText } from '@/components/ui/gender-text'
 import { athletePhotos } from '@/lib/photos'
 import { ATHLETE_SEX_LABEL, listName, nameColor } from '@/lib/athletes'
+import { clubKey, clubNames } from '@/lib/clubs'
 import { countryOptions } from '@/lib/orgs'
 import { loadRegistry } from '@/lib/registry-access'
 import { cn } from '@/lib/utils'
@@ -57,15 +58,14 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
   }
   if (clubFilter) athleteQuery = athleteQuery.eq('club_id', clubFilter)
 
-  const [{ data: athletes, count }, { data: clubs }, { count: total }, photos] = await Promise.all([
+  const [{ data: athletes, count }, { data: clubs }, { count: total }, photos, directory] = await Promise.all([
     athleteQuery,
-    supabase.from('clubs').select('id, name, short_name').eq('organization_id', org.id).order('name'),
+    supabase.from('clubs').select('id, name, short_name, athletes(count)').eq('organization_id', org.id).order('name'),
     supabase.from('athletes').select('id', { count: 'exact', head: true }).eq('organization_id', org.id),
     athletePhotos(supabase, org.id),
+    clubNames(supabase),
   ])
-  const { data: clubMembers } = await supabase.from('athletes').select('club_id').eq('organization_id', org.id).not('club_id', 'is', null)
-  const perClub = new Map<string, number>()
-  for (const a of clubMembers ?? []) if (a.club_id) perClub.set(a.club_id, (perClub.get(a.club_id) ?? 0) + 1)
+  const openClub = clubs?.find((c) => c.id === clubFilter)
 
   const clubName = new Map((clubs ?? []).map((c) => [c.id, c.short_name ?? c.name]))
   const clubOptions = (clubs ?? []).map((c) => ({ value: c.id, label: c.short_name ? `${c.name} (${c.short_name})` : c.name }))
@@ -94,13 +94,13 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
       </div>
 
       <section aria-labelledby="athletes" className="mt-10">
-        <h2 id="athletes" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
-          Athletes
-          <span className="ml-2 font-display text-[18px] font-semibold not-italic tabular-nums text-muted-foreground">{total ?? 0}</span>
+        <h2 id="athletes" className="scroll-mt-20 border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
+          {openClub ? `Athletes of ${openClub.name}` : 'Athletes'}
+          <span className="ml-2 font-display text-[18px] font-semibold not-italic tabular-nums text-muted-foreground">{(openClub ? count : total) ?? 0}</span>
         </h2>
 
         {(total ?? 0) > 0 && (
-          <form role="search" className="mt-5 flex flex-wrap items-end gap-3" action={`/organizations/${org.id}/athletes`}>
+          <form key={`${q}|${clubFilter}`} role="search" className="mt-5 flex flex-wrap items-end gap-3" action={`/organizations/${org.id}/athletes`}>
             <div className="grid min-w-0 flex-1 basis-56 gap-1.5">
               <label htmlFor="q" className="text-[15px] font-semibold text-night">
                 Find by name
@@ -192,10 +192,12 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
             {clubs.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3">
                 <span className="min-w-0">
-                  <span className="font-semibold text-night">{c.name}</span>
+                  <Link href={`/organizations/${org.id}/athletes?club=${c.id}#athletes`} className="font-semibold text-sprint-deep underline-offset-4 hover:underline">
+                    {c.name}
+                  </Link>
                   {c.short_name && <span className="ml-2 font-display text-[15px] font-semibold text-muted-foreground">{c.short_name}</span>}
                   <span className="ml-3 text-[15px] tabular-nums text-muted-foreground">
-                    {perClub.get(c.id) ?? 0} {perClub.get(c.id) === 1 ? 'athlete' : 'athletes'}
+                    {c.athletes[0]?.count ?? 0} {c.athletes[0]?.count === 1 ? 'athlete' : 'athletes'}
                   </span>
                 </span>
                 <ConfirmAction
@@ -212,11 +214,11 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
           </ul>
         ) : (
           <p className="mt-4 max-w-[60ch] text-muted-foreground">
-            No clubs yet. Add the clubs or schools your athletes come from, so start lists show them.
+            No clubs yet. A club comes on this list with the first athlete you accept from it, or add one here.
           </p>
         )}
         <div className="mt-6">
-          <ClubForm organizationId={org.id} />
+          <ClubForm organizationId={org.id} clubs={directory.filter((n) => !clubs?.some((c) => clubKey(c.name) === clubKey(n)))} />
         </div>
       </section>
     </main>

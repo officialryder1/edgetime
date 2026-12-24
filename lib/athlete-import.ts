@@ -1,10 +1,10 @@
+import { clubError } from '@/lib/clubs'
 import { NAME_MAX, type AthleteSex } from '@/lib/athletes'
 import { COUNTRY_CODE_SET, countryOptions } from '@/lib/orgs'
 
 /** A spreadsheet saved as CSV; the same columns as `public/templates/athletes.csv`. */
 export const IMPORT_MAX_ROWS = 500
 export const IMPORT_MAX_BYTES = 512 * 1024
-const CLUB_MAX = 80
 
 export type ImportedAthlete = {
   first_name: string
@@ -122,7 +122,7 @@ export function readAthletes(rows: string[][], opts: { today: string; requireDat
     const cc = header.includes('country_code') ? country(get('country_code')) : null
     if (cc === undefined) return say(`Country "${get('country_code')}" is not recognised. Use a code like NG or a name like Ghana.`)
     const club = get('club') || null
-    if (club && club.length > CLUB_MAX) return say(`The club can be at most ${CLUB_MAX} characters.`)
+    if (club && clubError(club)) return say(`Club "${club}": ${clubError(club)}`)
     const key = athleteKey({ first_name: first, last_name: last, date_of_birth: dob })
     if (seen.has(key)) return say(`${first} ${last} is in the file twice.`)
     seen.add(key)

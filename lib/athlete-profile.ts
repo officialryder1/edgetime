@@ -1,10 +1,10 @@
 // Reading an athlete's details (onboarding, and the athletes a coach adds): names, date of birth from three selects,
 // sex, an optional club or school, and the country they represent.
 import type { FieldErrors } from '@/lib/auth/validation'
+import { clubError } from '@/lib/clubs'
 import { COUNTRY_CODE_SET } from '@/lib/orgs'
 
 export const NAME_MAX = 60
-export const CLUB_MAX = 100
 
 export type OnboardingValues = {
   first_name: string
@@ -58,7 +58,7 @@ export function readOnboarding(form: FormData, today = new Date()) {
     last_name: name(values.last_name),
     dob,
     sex: values.sex === 'female' || values.sex === 'male' ? undefined : 'Choose one.',
-    club: values.club.length > CLUB_MAX ? `Use at most ${CLUB_MAX} characters.` : undefined,
+    club: values.club ? clubError(values.club) : undefined,
     country: COUNTRY_CODE_SET.has(values.country) ? undefined : 'Choose a country.',
   }
   if (Object.values(fieldErrors).some(Boolean)) return { ok: false as const, fieldErrors, values }

@@ -9,7 +9,7 @@ import { readOnboarding, type OnboardingValues } from '@/lib/athlete-profile'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
 import { addManagedAthlete } from './actions'
 
-type Props = { values: OnboardingValues; countries: { code: string; name: string }[]; next?: string }
+type Props = { values: OnboardingValues; countries: { code: string; name: string }[]; clubs: string[]; next?: string }
 
 /** Add an athlete to a coach's list, with a last look before their details lock. */
 export function ManagedAthleteForm(props: Props) {
@@ -18,7 +18,7 @@ export function ManagedAthleteForm(props: Props) {
   return <Fields key={JSON.stringify(state)} {...props} state={state} action={action} pending={pending} />
 }
 
-function Fields({ values, countries, next, state, action, pending }: Props & { state: FormState; action: (form: FormData) => void; pending: boolean }) {
+function Fields({ values, countries, clubs, next, state, action, pending }: Props & { state: FormState; action: (form: FormData) => void; pending: boolean }) {
   const form = useRef<HTMLFormElement>(null)
   const check = useRef<HTMLDialogElement>(null)
   const [answers, setAnswers] = useState<OnboardingValues | null>(null)
@@ -47,7 +47,7 @@ function Fields({ values, countries, next, state, action, pending }: Props & { s
     >
       {state.status === 'error' && state.message && <FormMessage tone="error">{state.message}</FormMessage>}
       {next && <input type="hidden" name="next" value={next} />}
-      <AthleteDetailsFields values={{ ...values, ...state.values }} errors={state.fieldErrors ?? {}} countries={countries} who="they" />
+      <AthleteDetailsFields values={{ ...values, ...state.values }} errors={state.fieldErrors ?? {}} countries={countries} clubs={clubs} who="they" />
       <Button type="button" size="lg" onClick={review} className="w-full sm:w-auto sm:justify-self-start">
         Add athlete
       </Button>
