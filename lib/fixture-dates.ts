@@ -14,8 +14,12 @@ export function dayOf(f: Span, now: Date): string | null {
   return `Day ${Math.min(Math.max(today, 1), total)} of ${total}`
 }
 
-/** "6 Mar" or "6 to 7 Mar" or "30 Mar to 2 Apr", in the venue's time zone. */
-export function dateSpan(f: Span): string {
+/** Whether the competition is on at this moment. */
+export const isOn = (f: Span, now: Date) => new Date(f.startsAt) <= now && now <= new Date(f.endsAt)
+
+/** "6 Mar" or "6 to 7 Mar" or "30 Mar to 2 Apr", in the venue's time zone; `year` adds the year it ends in. */
+export function dateSpan(f: Span, year = false): string {
+  if (year) return `${dateSpan(f)} ${localDate(f.endsAt, f.timeZone).slice(0, 4)}`
   const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...o, timeZone: f.timeZone }).format(new Date(iso))
   const a = localDate(f.startsAt, f.timeZone)
   const b = localDate(f.endsAt, f.timeZone)

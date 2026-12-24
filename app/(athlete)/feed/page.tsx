@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Fixtures } from '@/components/site/fixtures'
+import { MeetSection } from '@/components/competitions/meet-list'
 import { PageHeading } from '@/components/site/page-heading'
 import { loadFixtures } from '@/lib/fixtures'
 
@@ -9,10 +9,10 @@ export const metadata: Metadata = { title: 'Your feed — EdgeTime' }
 /** The athlete's front page: competitions on now and coming up. Entering them comes with registration. */
 export default async function FeedPage() {
   const now = new Date()
-  const { onNow, upcoming } = await loadFixtures(now, 30)
+  const { onNow, upcoming } = await loadFixtures(now, { limit: 30, pastLimit: 1 })
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
-      <PageHeading title="Competitions coming up">
+      <PageHeading title="Competitions">
         Open one to see its events, start lists and results. Coaching athletes?{' '}
         <Link href="/my-athletes" className="font-semibold text-sprint-deep underline-offset-4 hover:underline">
           Add them to My athletes
@@ -29,7 +29,10 @@ export default async function FeedPage() {
             .
           </p>
         ) : (
-          <Fixtures onNow={onNow} upcoming={upcoming} now={now} bare />
+          <div className="grid gap-10">
+            <MeetSection title="On now" items={onNow} now={now} />
+            <MeetSection title="Coming up" items={upcoming} now={now} />
+          </div>
         )}
       </div>
     </main>

@@ -84,36 +84,6 @@
 .crumb a { display: inline-block; padding-block: 0.875rem; margin-block: -0.875rem; }
 details > summary:not(.list-none) { padding-block: 0.625rem; }
 
-/* Results board: times fill in once, in finishing order */
-@keyframes board-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
-}
-.board-time {
-  animation: board-in 280ms ease-out both;
-  animation-delay: calc(600ms + var(--place) * 260ms);
-}
-@media (prefers-reduced-motion: reduce) {
-  .board-time { animation: none; }
-}
-
-/* Live competition card: the timing beam crossing the lanes, the one moving thing on a list of meets. */
-@keyframes beam-sweep {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(400%); }
-}
-.live-beam { animation: beam-sweep 3.2s cubic-bezier(.45, 0, .55, 1) infinite; }
-/* The Live pill breathes a red glow, like an on-air light. */
-@keyframes live-glow {
-  0%, 100% { box-shadow: 0 0 0 1px rgb(255 46 62 / .55), 0 0 10px 1px rgb(255 46 62 / .45); }
-  50% { box-shadow: 0 0 0 1px rgb(255 46 62 / .8), 0 0 22px 5px rgb(255 46 62 / .7); }
-}
-.live-glow { animation: live-glow 1.8s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .live-beam { animation: none; transform: translateX(150%); }
-  .live-glow { animation: none; box-shadow: 0 0 0 1px rgb(255 46 62 / .7), 0 0 16px 3px rgb(255 46 62 / .55); }
-}
-
 /* Printing (start lists, results, bib sheet): A4, black on white. The console chrome hides itself with print:hidden. */
 @page { size: A4; margin: 12mm; }
 @media print {

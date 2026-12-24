@@ -14,16 +14,11 @@ export type CompetitionListItem = {
   banner_path?: string | null
 }
 
-/** Competitions as cards, grouped under month headings. */
+/** The console's competitions as cards, grouped under month headings. */
 export function CompetitionList({
   items,
-  basePath = '/competitions',
-  publicView = false,
 }: {
   items: CompetitionListItem[]
-  basePath?: string
-  /** On public pages every competition is public, so only a cancellation is worth saying. */
-  publicView?: boolean
 }) {
   const groups = new Map<string, CompetitionListItem[]>()
   for (const item of items) {
@@ -40,7 +35,7 @@ export function CompetitionList({
             {rows.map((c) => (
               <li key={c.id}>
                 <CompetitionCard
-                  href={`${basePath}/${c.id}`}
+                  href={`/competitions/${c.id}`}
                   name={c.name}
                   startsAt={c.starts_at}
                   endsAt={c.ends_at}
@@ -49,8 +44,7 @@ export function CompetitionList({
                   countryCode={c.country_code}
                   bannerPath={c.banner_path}
                   status={c.status}
-                  showStatus={!publicView}
-                  action={publicView ? 'Start lists and results' : 'Open competition'}
+                  action="Open competition"
                 />
               </li>
             ))}
