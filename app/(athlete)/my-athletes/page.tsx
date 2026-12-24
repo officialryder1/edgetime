@@ -82,7 +82,7 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
       )}
 
       <div className="mt-8">
-        <CsvImportForm action={importManagedAthletes} dateOfBirthNeeded title="Add your whole team at once" />
+        <CsvImportForm action={importManagedAthletes} emptyCountry="NG" title="Add your whole team at once" />
       </div>
 
       <section aria-labelledby="list" className="mt-10">

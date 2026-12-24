@@ -90,7 +90,7 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
       </PageHeading>
 
       <div className="mt-8">
-        <CsvImportForm action={importAthletes} hidden={{ organization_id: org.id }} dateOfBirthNeeded={false} title="Add a whole squad at once" />
+        <CsvImportForm action={importAthletes} hidden={{ organization_id: org.id }} emptyCountry={null} title="Add a whole squad at once" />
       </div>
 
       <section aria-labelledby="athletes" className="mt-10">

@@ -105,9 +105,11 @@ type AthleteField = 'firstName' | 'lastName' | 'sex' | 'dateOfBirth' | 'countryC
 
 export type AthleteInput = Record<AthleteField, string>
 
+/** `birthDateNeeded` is off only when support corrects an athlete who was saved without one. */
 export function validateAthlete(
   input: AthleteInput,
   today: string,
+  birthDateNeeded = true,
 ): { ok: true; row: { first_name: string; last_name: string; sex: AthleteSex; date_of_birth: string | null; country_code: string | null; club_id: string | null } } | { ok: false; fieldErrors: Partial<Record<AthleteField, string>> } {
   const errors: Partial<Record<AthleteField, string>> = {}
   const first = tidy(input.firstName)
@@ -118,7 +120,9 @@ export function validateAthlete(
   else if (last.length > NAME_MAX) errors.lastName = `Use at most ${NAME_MAX} characters.`
   if (!isAthleteSex(input.sex)) errors.sex = 'Choose female or male.'
   const dob = input.dateOfBirth
-  if (dob && (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || Number.isNaN(Date.parse(`${dob}T00:00:00Z`)))) {
+  if (!dob && birthDateNeeded) {
+    errors.dateOfBirth = 'Enter their date of birth.'
+  } else if (dob && (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || Number.isNaN(Date.parse(`${dob}T00:00:00Z`)))) {
     errors.dateOfBirth = 'Enter the date of birth as day, month and year.'
   } else if (dob && (dob < '1900-01-01' || dob > today)) {
     errors.dateOfBirth = 'Enter a date of birth in the past.'

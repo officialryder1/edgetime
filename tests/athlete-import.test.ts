@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseCsv, readAthletes, readDate } from '@/lib/athlete-import'
 
-const opts = { today: '2026-12-16', requireDateOfBirth: true }
-const read = (csv: string, o = opts) => readAthletes(parseCsv(csv), o)
+const read = (csv: string) => readAthletes(parseCsv(csv), '2026-12-16')
 
 describe('parseCsv', () => {
   it('reads quotes, doubled quotes, line breaks in fields, CRLF, a BOM and semicolons', () => {
@@ -40,10 +39,9 @@ describe('readAthletes', () => {
     expect(r.athletes).toHaveLength(1)
   })
 
-  it('needs the name and sex columns, and date of birth only when asked', () => {
+  it('needs the name, sex and date of birth columns', () => {
     expect(read('name,sex\nAda,F').problems[0]?.message).toMatch(/first_name/)
-    const noDob = read('first_name,last_name,sex\nAda,Obi,F', { ...opts, requireDateOfBirth: false })
-    expect(noDob.problems).toEqual([])
-    expect(noDob.athletes[0]).toMatchObject({ date_of_birth: null, country_code: null })
+    expect(read('first_name,last_name,sex\nAda,Obi,F').problems[0]?.message).toMatch(/date_of_birth/)
+    expect(read('first_name,last_name,sex,date_of_birth\nAda,Obi,F,2010-01-01').athletes[0]).toMatchObject({ country_code: null, club: null })
   })
 })

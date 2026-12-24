@@ -53,7 +53,7 @@ export async function updateAthlete(_prev: FormState, form: FormData): Promise<F
   const id = text(form, 'id')
   const values = athleteInput(form)
   if (!UUID.test(orgId) || !UUID.test(id)) return { status: 'error', message: NOT_ALLOWED, values }
-  const checked = validateAthlete(values, today())
+  const checked = validateAthlete(values, today(), false)
   if (!checked.ok) return { status: 'error', fieldErrors: checked.fieldErrors, values }
 
   const supabase = await createClient()
@@ -116,7 +116,7 @@ export async function removeClub(form: FormData) {
 export async function importAthletes(_prev: ImportState, form: FormData): Promise<ImportState> {
   const orgId = text(form, 'organization_id')
   if (!UUID.test(orgId)) return { status: 'error', message: NOT_ALLOWED }
-  const read = await readUpload(form, { today: today(), requireDateOfBirth: false })
+  const read = await readUpload(form, today())
   if ('error' in read) return { status: 'error', message: read.error }
   if (read.problems.length) return { status: 'error', message: 'Nothing was added. Fix these rows and choose the file again.', problems: read.problems }
 

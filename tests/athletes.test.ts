@@ -57,6 +57,10 @@ describe('athlete and club input', () => {
     expect(r.ok).toBe(false)
     if (!r.ok) expect(Object.keys(r.fieldErrors).sort()).toEqual(['dateOfBirth', 'firstName', 'sex'])
   })
+  it('need a birth date, except when support corrects an athlete without one', () => {
+    expect(validateAthlete({ ...base, dateOfBirth: '' }, '2026-12-15')).toEqual({ ok: false, fieldErrors: { dateOfBirth: 'Enter their date of birth.' } })
+    expect(validateAthlete({ ...base, dateOfBirth: '' }, '2026-12-15', false)).toMatchObject({ ok: true, row: { date_of_birth: null } })
+  })
   it('upper-case club short names', () => {
     expect(validateClub('Lagos  Sprinters', 'lagsp')).toEqual({ ok: true, name: 'Lagos Sprinters', shortName: 'LAGSP' })
     expect(validateClub('L', '').ok).toBe(false)

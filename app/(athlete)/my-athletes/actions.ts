@@ -34,7 +34,7 @@ export async function removeManagedAthlete(form: FormData) {
 
 /** Adds a team from a CSV file to the coach's list. Nothing is saved if any row has a problem; athletes already listed are skipped. */
 export async function importManagedAthletes(_prev: ImportState, form: FormData): Promise<ImportState> {
-  const read = await readUpload(form, { today: new Date().toISOString().slice(0, 10), requireDateOfBirth: true })
+  const read = await readUpload(form, new Date().toISOString().slice(0, 10))
   if ('error' in read) return { status: 'error', message: read.error }
   if (read.problems.length) return { status: 'error', message: 'Nothing was added. Fix these rows and choose the file again.', problems: read.problems }
 
@@ -48,7 +48,7 @@ export async function importManagedAthletes(_prev: ImportState, form: FormData):
   if (fresh.length) {
     const { error } = await supabase
       .from('managed_athletes')
-      .insert(fresh.map((a) => ({ ...a, date_of_birth: a.date_of_birth!, country_code: a.country_code ?? 'NG' })))
+      .insert(fresh.map((a) => ({ ...a, country_code: a.country_code ?? 'NG' })))
     if (error) return { status: 'error', message: 'The athletes could not be added. Try again.' }
   }
 

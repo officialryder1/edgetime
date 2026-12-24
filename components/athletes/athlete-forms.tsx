@@ -80,9 +80,9 @@ export function AthleteForm({
           name="dateOfBirth"
           label="Date of birth"
           type="date"
+          required={!athleteId}
           defaultValue={v.dateOfBirth}
           error={errors.dateOfBirth}
-          hint="Needed for age-group events."
         />
       </div>
 

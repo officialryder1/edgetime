@@ -21,12 +21,13 @@ const PREVIEW = 5
 export function CsvImportForm({
   action,
   hidden,
-  dateOfBirthNeeded,
+  emptyCountry,
   title,
 }: {
   action: (prev: ImportState, form: FormData) => Promise<ImportState>
   hidden?: Record<string, string>
-  dateOfBirthNeeded: boolean
+  /** The country an athlete gets when the file gives none. */
+  emptyCountry: 'NG' | null
   title: string
 }) {
   const [state, run, pending] = useActionState(action, { status: 'idle' } as ImportState)
@@ -54,7 +55,7 @@ export function CsvImportForm({
     const text = tooBig ? '' : await file.text()
     const read = tooBig
       ? { athletes: [], problems: [{ line: 1, message: 'The file is too big. Import at most 500 athletes at a time.' }] }
-      : readAthletes(parseCsv(text), { today: new Date().toISOString().slice(0, 10), requireDateOfBirth: dateOfBirthNeeded })
+      : readAthletes(parseCsv(text), new Date().toISOString().slice(0, 10))
     setChecked({ name: file.name, ...read })
   }
 
@@ -130,9 +131,9 @@ export function CsvImportForm({
               <dt className="font-semibold text-night">Sex</dt>
               <dd>F or M.</dd>
               <dt className="font-semibold text-night">Date of birth</dt>
-              <dd>Day/month/year, like 25/03/2010{dateOfBirthNeeded ? '.' : '. Optional.'}</dd>
+              <dd>Day/month/year, like 25/03/2010.</dd>
               <dt className="font-semibold text-night">Country</dt>
-              <dd>NG, or a name like Ghana. Empty means {dateOfBirthNeeded ? 'Nigeria' : 'none'}.</dd>
+              <dd>NG, or a name like Ghana. Empty means {emptyCountry ? 'Nigeria' : 'none'}.</dd>
               <dt className="font-semibold text-night">Club</dt>
               <dd>Club or school. Optional.</dd>
             </dl>
@@ -204,13 +205,13 @@ export function CsvImportForm({
                 {checked.athletes.slice(0, PREVIEW).map((a) => (
                   <li key={`${a.first_name}|${a.last_name}|${a.date_of_birth}`} className="flex items-center gap-2 py-2 text-[15px]">
                     <Avatar name={listName(a.first_name, a.last_name)} className="size-8 text-[13px]" />
-                    <Flag code={a.country_code ?? (dateOfBirthNeeded ? 'NG' : null)} />
+                    <Flag code={a.country_code ?? emptyCountry} />
                     <span className={cn('min-w-0 flex-1 truncate font-semibold', nameColor(a.sex))}>
                       {listName(a.first_name, a.last_name)}
                     </span>
                     <span className="shrink-0 text-muted-foreground">
                       <span className={nameColor(a.sex)}>{a.sex === 'female' ? 'F' : 'M'}</span>
-                      {a.date_of_birth && ` · ${a.date_of_birth.slice(0, 4)}`}
+                      {` · ${a.date_of_birth.slice(0, 4)}`}
                     </span>
                   </li>
                 ))}

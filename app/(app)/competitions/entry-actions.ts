@@ -77,9 +77,8 @@ export async function createEntrant(_prev: FormState, form: FormData): Promise<F
   const club = tidy(values.club)
   const clubProblem = club ? clubError(club) : undefined
   const checked = validateAthlete({ ...values, clubId: '' }, new Date().toISOString().slice(0, 10))
-  const noBirthDate = values.dateOfBirth ? undefined : 'Enter their date of birth.'
-  if (!checked.ok || clubProblem || noBirthDate) {
-    return { status: 'error', fieldErrors: { dateOfBirth: noBirthDate, ...(checked.ok ? {} : checked.fieldErrors), club: clubProblem }, values }
+  if (!checked.ok || clubProblem) {
+    return { status: 'error', fieldErrors: { ...(checked.ok ? {} : checked.fieldErrors), club: clubProblem }, values }
   }
 
   const { row } = checked

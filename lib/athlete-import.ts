@@ -10,7 +10,7 @@ export type ImportedAthlete = {
   first_name: string
   last_name: string
   sex: AthleteSex
-  date_of_birth: string | null
+  date_of_birth: string
   /** Two-letter code, or null when the cell was empty. */
   country_code: string | null
   club: string | null
@@ -88,11 +88,11 @@ export function readDate(raw: string): string | undefined {
  * Reads athletes from a parsed CSV whose first row names the columns. Every problem is reported with the
  * spreadsheet's line number; callers save nothing unless the list of problems is empty.
  */
-export function readAthletes(rows: string[][], opts: { today: string; requireDateOfBirth: boolean }) {
+export function readAthletes(rows: string[][], today: string) {
   const problems: ImportProblem[] = []
   const athletes: ImportedAthlete[] = []
   const header = (rows[0] ?? []).map((h) => HEADERS[h.toLowerCase().replace(/[^a-z]/g, '')])
-  const needed: (keyof ImportedAthlete)[] = ['first_name', 'last_name', 'sex', ...(opts.requireDateOfBirth ? (['date_of_birth'] as const) : [])]
+  const needed: (keyof ImportedAthlete)[] = ['first_name', 'last_name', 'sex', 'date_of_birth']
   for (const need of needed) {
     if (!header.includes(need)) problems.push({ line: 1, message: `The first row needs a "${need}" column. Start from the template.` })
   }
@@ -115,10 +115,10 @@ export function readAthletes(rows: string[][], opts: { today: string; requireDat
     const sex = SEX[get('sex').toLowerCase()]
     if (!sex) return say(`Sex "${get('sex')}" is not F or M.`)
     const dobRaw = get('date_of_birth')
-    const dob = dobRaw ? readDate(dobRaw) : null
-    if (dob === undefined) return say(`Date of birth "${dobRaw}" is not a date like 25/03/2010.`)
-    if (dob && (dob < '1900-01-01' || dob > opts.today)) return say('The date of birth must be in the past.')
-    if (!dob && opts.requireDateOfBirth) return say('The date of birth is needed.')
+    if (!dobRaw) return say('The date of birth is needed.')
+    const dob = readDate(dobRaw)
+    if (!dob) return say(`Date of birth "${dobRaw}" is not a date like 25/03/2010.`)
+    if (dob < '1900-01-01' || dob > today) return say('The date of birth must be in the past.')
     const cc = header.includes('country_code') ? country(get('country_code')) : null
     if (cc === undefined) return say(`Country "${get('country_code')}" is not recognised. Use a code like NG or a name like Ghana.`)
     const club = get('club') || null
@@ -140,12 +140,12 @@ export const athleteKey = (a: { first_name: string; last_name: string; date_of_b
 export type ImportState = { status: 'idle' | 'error' | 'success'; message?: string; problems?: ImportProblem[] }
 
 /** Reads the uploaded file field `file`; refuses anything that is not a small text file. */
-export async function readUpload(form: FormData, opts: { today: string; requireDateOfBirth: boolean }) {
+export async function readUpload(form: FormData, today: string) {
   const file = form.get('file')
   if (!(file instanceof File) || file.size === 0) return { error: 'Choose a CSV file first.' } as const
   if (file.size > IMPORT_MAX_BYTES) return { error: 'The file is too big. Import at most 500 athletes at a time.' } as const
   if (!/\.(csv|txt)$/i.test(file.name)) return { error: 'Save the spreadsheet as CSV (File, Save as, CSV) and choose that file.' } as const
   const text = await file.text()
   if (text.includes('\u0000')) return { error: 'That is not a CSV file. Save the spreadsheet as CSV and try again.' } as const
-  return readAthletes(parseCsv(text), opts)
+  return readAthletes(parseCsv(text), today)
 }
