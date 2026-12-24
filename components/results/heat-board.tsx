@@ -92,12 +92,13 @@ function RecordTag({ record, onDark }: { record?: string | null; onDark?: boolea
   )
 }
 
-function StartList({ heat, unitWord, placeWord, relay, sex, kind, road }: Props) {
+function StartList({ heat, unitWord, placeWord, relay, sex, kind, road, timeZone }: Props) {
   return (
     <section aria-label={`${unitWord} ${heat.number}, start list`} className="rounded-lg border border-border bg-line">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3 sm:px-5">
         <h3 className="text-[22px] font-bold italic leading-tight text-night">
           {unitWord} {heat.number}
+          {heat.startsAt && <span className="ml-3 text-[17px] font-semibold not-italic tabular-nums">{formatCompetitionTime(heat.startsAt, timeZone)}</span>}
         </h3>
         <span className="text-[15px] font-medium text-muted-foreground">Start list</span>
       </header>

@@ -30,6 +30,8 @@ export type BoardRow = {
   tiebreak?: number[] | null
   /** Missing for a team. */
   sex?: AthleteSex | null
+  /** When it has a time of its own, different from the round's. */
+  heat_starts_at?: string | null
 }
 
 /**
@@ -68,6 +70,8 @@ export type BoardHeat = {
   id: string
   number: number
   lanes: number | null
+  /** Only when the heat has a time of its own. */
+  startsAt: string | null
   wind: number | null
   state: HeatState
   officialAt: string | null
@@ -147,6 +151,7 @@ export function buildBoard(
         number: first.heat_number,
         lanes: first.lanes,
         wind: first.heat_wind,
+        startsAt: first.heat_starts_at ?? null,
         state,
         officialAt: first.official_at,
         athletes,

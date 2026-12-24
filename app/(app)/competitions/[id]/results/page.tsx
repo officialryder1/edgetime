@@ -225,6 +225,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
               wind: null,
               state: 'provisional' as const,
               officialAt: null,
+              startsAt: null,
               athletes: h.assigned.map((a) => {
                 const e = entryOf.get(a.entry_id)
                 const r = resultOf.get(a.entry_id)

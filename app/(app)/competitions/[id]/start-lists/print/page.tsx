@@ -48,7 +48,7 @@ export default async function StartListPrintPage({ params, searchParams }: PageP
                 {r.label}
                 <span className="block text-[14px] font-semibold not-italic">{when(r, c.timezone)}</span>
               </h2>
-              <RoundStartList supabase={supabase} rounds={rounds} selected={r} bibOf={bibOf} />
+              <RoundStartList supabase={supabase} rounds={rounds} selected={r} tz={c.timezone} bibOf={bibOf} />
             </div>
           ))
         )}
@@ -66,7 +66,7 @@ export default async function StartListPrintPage({ params, searchParams }: PageP
   }
   return (
     <PrintSheet competition={c} back={back} title={`${selected.label}: start list`} subtitle={when(selected, c.timezone)}>
-      <RoundStartList supabase={supabase} rounds={rounds} selected={selected} bibOf={bibOf} />
+      <RoundStartList supabase={supabase} rounds={rounds} selected={selected} tz={c.timezone} bibOf={bibOf} />
     </PrintSheet>
   )
 }
@@ -75,10 +75,10 @@ const when = (r: Round, tz: string) =>
   `${ROUND_LABEL[r.kind]}${r.startsAt ? `, ${formatCompetitionDay(r.startsAt, tz)}, ${formatCompetitionTime(r.startsAt, tz)}` : ''}`
 
 /** The heats of one round with lanes or order, bibs, clubs, PB and SB, and for later rounds how each athlete got through. */
-async function RoundStartList({ supabase, rounds, selected, bibOf }: { supabase: Client; rounds: Round[]; selected: Round; bibOf: Map<string, number> }) {
+async function RoundStartList({ supabase, rounds, selected, tz, bibOf }: { supabase: Client; rounds: Round[]; selected: Round; tz: string; bibOf: Map<string, number> }) {
   const previous = selected.previous ? rounds.find((r) => r.id === selected.previous!.id) : undefined
   const [{ data: heatRows }, { data: entries }, { data: bestRows }, prevRound] = await Promise.all([
-    supabase.from('heats').select('id, number, lanes, heat_assignments(id, position, entry_id)').eq('event_round_id', selected.id).order('number'),
+    supabase.from('heats').select('id, number, lanes, starts_at, heat_assignments(id, position, entry_id)').eq('event_round_id', selected.id).order('number'),
     supabase
       .from('entries')
       .select('id, status, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
@@ -128,6 +128,7 @@ async function RoundStartList({ supabase, rounds, selected, bibOf }: { supabase:
               <span className={`${NUM} text-[14px] font-semibold not-italic`}>
                 {h.rows.length} {relay ? (h.rows.length === 1 ? 'team' : 'teams') : h.rows.length === 1 ? 'athlete' : 'athletes'}
                 {h.lanes ? `, ${h.lanes} lanes` : ''}
+                {h.starts_at && `, ${formatCompetitionTime(h.starts_at, tz)}`}
               </span>
             </h2>
             <PrintTable>

@@ -36,7 +36,7 @@ export async function roundsData(supabase: ReturnType<typeof createPublicClient>
   return { rounds, progress: progress ?? [] }
 }
 
-export const sharedRounds = unstable_cache((competitionId: string) => roundsData(createPublicClient(), competitionId), ['public-rounds-2'], {
+export const sharedRounds = unstable_cache((competitionId: string) => roundsData(createPublicClient(), competitionId), ['public-rounds-3'], {
   revalidate: SHARED_SECONDS,
 })
 
@@ -53,7 +53,7 @@ export async function roundBoardData(supabase: ReturnType<typeof createPublicCli
 
 export const sharedRoundBoard = unstable_cache(
   (roundId: string, eventId: string, field: boolean) => roundBoardData(createPublicClient(), roundId, eventId, field),
-  ['public-round-board-2'],
+  ['public-round-board-3'],
   { revalidate: SHARED_SECONDS },
 )
 

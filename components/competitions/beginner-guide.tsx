@@ -30,7 +30,7 @@ const LESSONS = [
     where: 'li:has([name="date"])',
     missing: 'Your rounds appear here once you have added events.',
     title: 'Give each round a time',
-    todo: ['Find a round in the list and set its day and start time.', 'Press Save.', 'Big event? Add heats or semifinals with Add round.'],
+    todo: ['Find a round in the list and set its day and start time. It saves by itself.', 'Tick several rounds to time them together.', 'Big event? Press the plus on its row to add heats or semifinals.'],
   },
   {
     key: 'entries',

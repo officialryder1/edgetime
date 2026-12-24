@@ -1,147 +1,71 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { removeRound } from '@/app/(app)/competitions/program-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
-import { AddRoundForm, RoundEditor } from '@/components/competitions/program-forms'
+import { ScheduleBoard, type ScheduleRow } from '@/components/competitions/schedule-board'
 import { PageHeading } from '@/components/site/page-heading'
-import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { loadCompetition } from '@/lib/competition-access'
-import { formatCompetitionDay, formatCompetitionTime, utcToLocal, zoneName } from '@/lib/competitions'
-import { GenderText } from '@/components/ui/gender-text'
-import { advanceRule, compareEvents, compareKeys, eventFor, eventKey, ROUND_LABEL, roundAdvances, roundOrder, scheduleProblems } from '@/lib/events'
+import { formatCompetitionDay, utcToLocal, zoneName } from '@/lib/competitions'
+import { ageDate, ageDayLabel, compareEvents, describeAgeRange, roundOrder, scheduleProblems } from '@/lib/events'
 
 export const metadata: Metadata = { title: 'Schedule — EdgeTime' }
 
-const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
-  'round-removed': { tone: 'success', text: 'Round removed.' },
-  'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission, or it was the final.' },
-}
-
-export default async function SchedulePage({ params, searchParams }: PageProps<'/competitions/[id]/schedule'>) {
-  const [{ id }, query] = await Promise.all([params, searchParams])
+export default async function SchedulePage({ params }: PageProps<'/competitions/[id]/schedule'>) {
+  const { id } = await params
   const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/schedule`)
   const tz = c.timezone
 
-  const { data: events } = await supabase
-    .from('competition_events')
-    .select(
-      'id, sex, age_groups(name, sort_order), event_definitions(name, category, sort_order), event_rounds(id, kind, starts_at, advance_by_place, advance_by_time)',
-    )
-    .eq('competition_id', c.id)
-
-  type Row = {
-    roundId: string
-    eventId: string
-    kind: Parameters<typeof roundAdvances>[0]
-    startsAt: string | null
-    place: number | null
-    byTime: number | null
-    eventName: string
-    eventFor: string
-    eventLabel: string
-    sortKey: number[]
-  }
-  const rows: Row[] = (events ?? []).flatMap((e) => {
-    if (!e.event_definitions) return []
-    const def = e.event_definitions
-    const who = eventFor(e.sex, e.age_groups?.name ?? null)
-    return e.event_rounds.map((r) => ({
-      roundId: r.id,
-      eventId: e.id,
-      kind: r.kind,
-      startsAt: r.starts_at,
-      place: r.advance_by_place,
-      byTime: r.advance_by_time,
-      eventName: def.name,
-      eventFor: who,
-      eventLabel: `${def.name}, ${who}`,
-      sortKey: [...eventKey(e), roundOrder(r.kind)],
-    }))
-  })
-  const byKey = (a: Row, b: Row) => compareKeys(a.sortKey, b.sortKey)
+  const [{ data: eventRows }, { data: ageGroups }] = await Promise.all([
+    supabase
+      .from('competition_events')
+      .select(
+        'id, event_code, sex, age_group_id, age_groups(name, sort_order), event_definitions(name, category, sort_order, result_type), entries(status), registrations(status), event_rounds(id, kind, title, starts_at, advance_by_place, advance_by_time, heats(id, number, starts_at))',
+      )
+      .eq('competition_id', c.id),
+    supabase.from('age_groups').select('id, name, min_age, max_age').eq('competition_id', c.id).order('sort_order'),
+  ])
+  const events = [...(eventRows ?? [])].sort(compareEvents)
 
   const problems = scheduleProblems(
-    rows.map((r) => ({ id: r.roundId, eventId: r.eventId, kind: r.kind, startsAt: r.startsAt })),
+    events.flatMap((e) => e.event_rounds.map((r) => ({ id: r.id, eventId: e.id, kind: r.kind, startsAt: r.starts_at }))),
     c,
   )
-  const timed = rows.filter((r) => r.startsAt).sort((a, b) => a.startsAt!.localeCompare(b.startsAt!) || byKey(a, b))
-  const untimed = rows.filter((r) => !r.startsAt).sort(byKey)
-  const days = new Map<string, Row[]>()
-  for (const r of timed) {
-    const day = formatCompetitionDay(r.startsAt!, tz)
-    days.set(day, [...(days.get(day) ?? []), r])
-  }
-  const firstDay = utcToLocal(c.starts_at, tz).date
-  const eventOptions = [...(events ?? [])]
-    .sort(compareEvents)
-    .flatMap((e) => (e.event_definitions ? [{ id: e.id, label: `${e.event_definitions.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}` }] : []))
-  const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
-
-  const renderRow = (r: Row) => {
-    const local = r.startsAt ? utcToLocal(r.startsAt, tz) : { date: firstDay, time: '' }
-    const rule = roundAdvances(r.kind) ? advanceRule(r.place, r.byTime) : null
-    return (
-      <li key={r.roundId} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)_auto]">
-        <span className="font-display text-[24px] font-bold tabular-nums leading-none text-night">
-          {r.startsAt ? formatCompetitionTime(r.startsAt, tz) : <span className="text-muted-foreground">--:--</span>}
-        </span>
-        <span className="min-w-0">
-          <span className="block font-semibold text-night">
-            {r.eventName} <span className="font-normal text-muted-foreground">{ROUND_LABEL[r.kind]}</span>
-          </span>
-          <span className="block text-[15px] text-muted-foreground">
-            <GenderText>{r.eventFor}</GenderText>
-            {rule && <span className="ml-2 font-semibold tabular-nums text-sprint-deep">{rule}</span>}
-          </span>
-          {problems.get(r.roundId)?.map((p) => (
-            <span key={p} className="mt-1 block text-[15px] font-semibold text-destructive">
-              {p}
-            </span>
-          ))}
-        </span>
-        {canManage && r.kind !== 'final' ? (
-          <span className="col-start-2 sm:col-start-3 sm:row-start-1 sm:justify-self-end">
-            <ConfirmAction
-              action={removeRound}
-              fields={{ id: r.roundId, competition_id: c.id }}
-              label="Remove"
-              question="Remove?"
-              confirmLabel="Yes, remove"
-              pendingLabel="Removing…"
-              summary={`${ROUND_LABEL[r.kind]}, ${r.eventLabel}`}
-            />
-          </span>
-        ) : null}
-        {canManage && (
-          <div className="col-span-2 sm:col-span-2 sm:col-start-2">
-            <RoundEditor
-              id={r.roundId}
-              date={local.date}
-              time={local.time}
-              place={r.place}
-              byTime={r.byTime}
-              advances={roundAdvances(r.kind)}
-              label={`${ROUND_LABEL[r.kind]}, ${r.eventLabel}`}
-            />
-          </div>
-        )}
-      </li>
-    )
-  }
+  const rows: ScheduleRow[] = events.flatMap((e) => {
+    const def = e.event_definitions
+    if (!def) return []
+    return [...e.event_rounds]
+      .sort((a, b) => roundOrder(a.kind) - roundOrder(b.kind))
+      .map((r) => ({
+        id: r.id,
+        eventId: e.id,
+        code: e.event_code,
+        name: def.name,
+        title: r.title,
+        sex: e.sex,
+        ageGroupId: e.age_group_id,
+        age: e.age_groups?.name ?? null,
+        kind: r.kind,
+        ...(r.starts_at ? utcToLocal(r.starts_at, tz) : { date: '', time: '' }),
+        day: r.starts_at ? formatCompetitionDay(r.starts_at, tz) : '',
+        place: r.advance_by_place,
+        byTime: r.advance_by_time,
+        entries: e.entries.filter((x) => x.status === 'entered').length,
+        waiting: e.registrations.filter((x) => x.status === 'pending').length,
+        unit: def.result_type === 'time' ? ('Heat' as const) : ('Group' as const),
+        heats: [...r.heats]
+          .sort((a, b) => a.number - b.number)
+          .map((h) => ({ id: h.id, number: h.number, time: h.starts_at ? utcToLocal(h.starts_at, tz).time : '' })),
+        problems: problems.get(r.id) ?? [],
+      }))
+  })
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
+    <main className="mx-auto w-full max-w-7xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
       <p className="crumb mb-4 text-[15px]">
         <Link href={`/organizations/${org.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
           {org.name}
         </Link>
       </p>
-      {notice && (
-        <div className="mb-8">
-          <FormMessage tone={notice.tone}>{notice.text}</FormMessage>
-        </div>
-      )}
       <PageHeading title={c.name} />
       <CompetitionTabs id={c.id} current="schedule" staff={isStaff} manage={canManage} />
 
@@ -156,50 +80,27 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
         </p>
       ) : (
         <>
-          <p className="mt-8 max-w-[65ch] text-muted-foreground">
-            All times are {zoneName(tz)}.
-            {canManage && ' Q is how many go through on place in each heat; q is how many more go through on time.'}
-          </p>
-          {isStaff && (
-            <p className="mt-2">
-              <Link href={`/competitions/${c.id}/schedule/print`} className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
-                Print the schedule (PDF)
-              </Link>
-            </p>
-          )}
+          <p className="mt-8 max-w-[65ch] text-muted-foreground">All times are {zoneName(tz)}.</p>
           {problems.size > 0 && (
-            <div className="mt-6">
+            <div className="mt-4">
               <FormMessage tone="error">
                 {problems.size === 1 ? '1 round needs' : `${problems.size} rounds need`} a look: marked in red below. You can still save and publish; the times
                 show publicly as set.
               </FormMessage>
             </div>
           )}
-
-          {canManage && (
-            <section aria-labelledby="add-round" className="mt-8 rounded-md border border-border p-5">
-              <h2 id="add-round" className="mb-4 text-[18px] font-bold italic text-night">
-                Add heats, semifinals or other rounds
-              </h2>
-              <AddRoundForm competitionId={c.id} events={eventOptions} />
-            </section>
-          )}
-
-          {[...days].map(([day, list]) => (
-            <section key={day} aria-label={day} className="mt-12">
-              <h2 className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">{day}</h2>
-              <ol className="divide-y divide-border border-b border-border">{list.map(renderRow)}</ol>
-            </section>
-          ))}
-
-          {untimed.length > 0 && (
-            <section aria-labelledby="untimed" className="mt-12">
-              <h2 id="untimed" className="border-b-2 border-border pb-2 text-[22px] font-bold italic text-muted-foreground">
-                No time yet <span className="font-display not-italic tabular-nums">{untimed.length}</span>
-              </h2>
-              <ul className="divide-y divide-border border-b border-border">{untimed.map(renderRow)}</ul>
-            </section>
-          )}
+          <ScheduleBoard
+            competitionId={c.id}
+            rows={rows}
+            ages={(ageGroups ?? []).map((g) => ({
+              id: g.id,
+              name: g.name,
+              range: `${describeAgeRange(g.min_age, g.max_age)}${g.min_age !== null || g.max_age !== null ? ` on ${ageDayLabel(ageDate(c))}` : ''}`,
+            }))}
+            firstDay={utcToLocal(c.starts_at, tz).date}
+            canManage={canManage}
+            isStaff={isStaff}
+          />
         </>
       )}
     </main>

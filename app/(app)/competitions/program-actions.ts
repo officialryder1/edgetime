@@ -1,20 +1,16 @@
 'use server'
 
-// Age groups, events and rounds of a competition. RLS allows these writes only to org admins,
+// Age groups and events of a competition (rounds: schedule-actions.ts). RLS allows these writes only to org admins,
 // platform admins and the competition's managers; every action re-checks input on the server.
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { text, UUID } from '@/lib/auth/validation'
-import { localToUtc } from '@/lib/competitions'
 import {
   AGE_GROUP_PRESETS,
   eventAllowed,
   type EventSex,
-  isRoundKind,
   isSex,
-  parseAdvance,
-  roundAdvances,
   validateAgeGroup,
 } from '@/lib/events'
 import { createClient } from '@/lib/supabase/server'
@@ -168,95 +164,6 @@ export async function setEventHidden(form: FormData) {
   refresh(competitionId)
   revalidatePath(`/results/${competitionId}`, 'layout')
   meetList(competitionId, form, hidden === 'true' ? 'event-hidden' : 'event-shown')
-}
-
-// ---------------------------------------------------------------- rounds
-
-export async function addRound(_prev: FormState, form: FormData): Promise<FormState> {
-  const competitionId = text(form, 'competition_id')
-  const eventId = text(form, 'competition_event_id')
-  const kind = text(form, 'kind')
-  if (!UUID.test(competitionId)) return { status: 'error', message: NOT_ALLOWED }
-
-  const fieldErrors = {
-    competition_event_id: UUID.test(eventId) ? undefined : 'Choose an event.',
-    kind: isRoundKind(kind) ? undefined : 'Choose a round.',
-  }
-  if (fieldErrors.competition_event_id || fieldErrors.kind || !isRoundKind(kind)) {
-    return { status: 'error', fieldErrors, values: { competition_event_id: eventId, kind } }
-  }
-
-  const supabase = await createClient()
-  const { error } = await supabase.from('event_rounds').insert({ competition_event_id: eventId, kind })
-  if (error?.code === '23505') {
-    return { status: 'error', message: 'That event already has this round.', values: { competition_event_id: eventId, kind } }
-  }
-  if (error) return { status: 'error', message: NOT_ALLOWED }
-
-  refresh(competitionId)
-  return { status: 'success', message: 'Round added. Give it a time below.' }
-}
-
-/** Sets a round's start (venue local time) and its Q / q rule. */
-export async function updateRound(_prev: FormState, form: FormData): Promise<FormState> {
-  const id = text(form, 'id')
-  const date = text(form, 'date')
-  const time = text(form, 'time')
-  const values = { date, time, place: text(form, 'place'), byTime: text(form, 'byTime') }
-  if (!UUID.test(id)) return { status: 'error', message: NOT_ALLOWED, values }
-
-  const supabase = await createClient()
-  const { data: round } = await supabase
-    .from('event_rounds')
-    .select('id, kind, competition_events(competition_id, competitions(timezone))')
-    .eq('id', id)
-    .maybeSingle()
-  const competition = round?.competition_events?.competitions
-  const competitionId = round?.competition_events?.competition_id
-  if (!round || !competition || !competitionId) return { status: 'error', message: NOT_ALLOWED, values }
-
-  const fieldErrors: Record<string, string | undefined> = {}
-  let startsAt: string | null = null
-  if (date || time) {
-    const at = localToUtc(date, time, competition.timezone)
-    if (at) startsAt = at.toISOString()
-    else fieldErrors.date = 'Enter both the day and the time, or leave both empty.'
-  }
-  const place = parseAdvance(values.place)
-  const byTime = parseAdvance(values.byTime)
-  const advances = roundAdvances(round.kind)
-  if (place === undefined) fieldErrors.place = 'Use a whole number from 1 to 99.'
-  if (byTime === undefined) fieldErrors.byTime = 'Use a whole number from 1 to 99.'
-  if (Object.values(fieldErrors).some(Boolean) || place === undefined || byTime === undefined) {
-    return { status: 'error', fieldErrors, values }
-  }
-
-  const { data, error } = await supabase
-    .from('event_rounds')
-    .update({
-      starts_at: startsAt,
-      advance_by_place: advances ? place : null,
-      advance_by_time: advances ? byTime : null,
-    })
-    .eq('id', id)
-    .select('id')
-  if (error || !data?.length) return { status: 'error', message: NOT_ALLOWED, values }
-
-  refresh(competitionId)
-  return { status: 'success', message: 'Saved.', values }
-}
-
-export async function removeRound(form: FormData) {
-  const id = text(form, 'id')
-  const competitionId = text(form, 'competition_id')
-  if (!UUID.test(id) || !UUID.test(competitionId)) redirect('/account')
-
-  const supabase = await createClient()
-  // The final stays: every event keeps at least one round.
-  const { data, error } = await supabase.from('event_rounds').delete().eq('id', id).neq('kind', 'final').select('id')
-  if (error || !data?.length) redirect(`/competitions/${competitionId}/schedule?notice=not-allowed`)
-  refresh(competitionId)
-  redirect(`/competitions/${competitionId}/schedule?notice=round-removed`)
 }
 
 // ---------------------------------------------------------------- use as template

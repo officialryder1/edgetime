@@ -140,6 +140,9 @@ export function roundOrder(k: RoundKind): number {
 export function isRoundKind(v: string): v is RoundKind {
   return ROUND_ORDER.has(v as RoundKind)
 }
+/** A round's own title, shown instead of the event's name. Mirrors the check on event_rounds.title. */
+export const ROUND_TITLE_MAX = 60
+
 /** Finals decide places; only earlier rounds send athletes on. */
 export function roundAdvances(k: RoundKind): boolean {
   return k !== 'final' && k !== 'final_b'

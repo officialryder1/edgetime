@@ -401,6 +401,7 @@ export type Database = {
       }
       heats: {
         Row: {
+          starts_at: string | null
           bar_heights: number[] | null
           created_at: string
           event_round_id: string
@@ -411,6 +412,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          starts_at?: string | null
           bar_heights?: number[] | null
           created_at?: string
           event_round_id: string
@@ -420,6 +422,7 @@ export type Database = {
           wind?: number | null
         }
         Update: {
+          starts_at?: string | null
           bar_heights?: number[] | null
           created_at?: string
           event_round_id?: string
@@ -915,6 +918,7 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["round_kind"]
           starts_at: string | null
+          title: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -926,6 +930,7 @@ export type Database = {
           id?: string
           kind: Database["public"]["Enums"]["round_kind"]
           starts_at?: string | null
+          title?: string | null
           updated_at?: string
         }
         Update: {
@@ -936,6 +941,7 @@ export type Database = {
           id?: string
           kind?: Database["public"]["Enums"]["round_kind"]
           starts_at?: string | null
+          title?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1539,6 +1545,10 @@ export type Database = {
           team_name: string | null
         }[]
       }
+      set_event_age_groups: {
+        Args: { p_event: string; p_groups: string[] }
+        Returns: undefined
+      }
       public_round_heats: {
         Args: { p_round: string }
         Returns: {
@@ -1564,6 +1574,7 @@ export type Database = {
           wind: number | null
           tiebreak: number[] | null
           sex: Database["public"]["Enums"]["athlete_sex"] | null
+          heat_starts_at: string | null
         }[]
       }
       public_field_attempts: {

@@ -95,7 +95,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const [{ data: heatRows }, { data: entries }, { data: bibs }, thisRound, prevRound, { data: bestRows }, photos] = await Promise.all([
     supabase
       .from('heats')
-      .select('id, number, lanes, heat_assignments(id, position, entry_id)')
+      .select('id, number, lanes, starts_at, heat_assignments(id, position, entry_id)')
       .eq('event_round_id', selected.id)
       .order('number'),
     supabase
@@ -271,6 +271,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                     <span className="font-display text-[16px] font-semibold not-italic tabular-nums text-muted-foreground">
                       {h.rows.length} {h.rows.length === 1 ? one : many}
                       {h.lanes ? `, ${h.lanes} lanes` : ''}
+                      {h.starts_at && `, ${formatCompetitionTime(h.starts_at, c.timezone)}`}
                     </span>
                   </h3>
                   <ol className="mt-3 divide-y divide-border border-y border-border">

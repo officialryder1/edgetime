@@ -158,3 +158,9 @@ The flow follows Roster's Details page, which the client's team already knows: o
 ## Events page (2026-12-24)
 
 Roster's flow again: gender first, then every event as a tick box, with a panel at the side to narrow the list. Ours: women pink and men blue, counts beside every choice, ticked rows on ice, the same lane mark as Details for the current choice, and a locked box that says why ("4 entries"). Ticks save by themselves; the status sits beside the heading. On phones the panel becomes three gender buttons and one menu, and events run in two columns.
+
+## Schedule page (2026-12-24)
+
+- One row per round; cards below 54rem of list width. Every field saves by itself, and refusals say why and put the old value back.
+- Nothing moves under a click: rows hold their order while focus is in the list, the bar for ticked rows is pinned to the bottom, and the save message is pinned to the top.
+- Tick boxes look 20px but have a 44px touch area (`TICK`).
