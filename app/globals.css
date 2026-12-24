@@ -93,3 +93,26 @@ details > summary:not(.list-none) { padding-block: 0.625rem; }
 @media print {
   html, body { background: #fff !important; color: #000 !important; font-size: 13px; }
 }
+
+/* Beginner guide: short demos that play once. Elements sit in their last frame, so without motion they simply show it. */
+@keyframes guide-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes guide-pop { from { opacity: 0; transform: scale(0.3); } 70% { opacity: 1; transform: scale(1.15); } }
+@keyframes guide-drop { from { opacity: 0; transform: translateY(-48px) rotate(-10deg); } 60% { opacity: 1; transform: translateY(5px) rotate(3deg); } }
+@keyframes guide-slide { from { transform: translateX(-120%); } }
+@keyframes guide-type { from { clip-path: inset(0 100% 0 0); } }
+@keyframes guide-press { 50% { transform: scale(0.92); } }
+@keyframes guide-point { from { opacity: 0; transform: translate(40px, 24px); } }
+@keyframes guide-stamp { from { opacity: 0; transform: scale(2.2) rotate(-12deg); } }
+@keyframes guide-draw { from { transform: scaleX(0); } }
+@keyframes guide-hour { from { transform: rotate(-150deg); } }
+@keyframes guide-minute { from { transform: rotate(-1800deg); } }
+@keyframes guide-run { from { left: var(--from); } }
+@keyframes guide-trail { from { width: var(--from); } }
+@keyframes guide-gallop { 50% { transform: translateY(-5px) rotate(-5deg); } }
+@keyframes guide-confetti { from { opacity: 0; transform: none; } 5% { opacity: 1; } to { opacity: 0; transform: translate(var(--x), var(--y)) rotate(540deg); } }
+@keyframes guide-spot { 0%, 100% { outline-color: transparent; } 50% { outline-color: var(--sprint); } }
+.guide-spot { outline: 4px solid transparent; outline-offset: 10px; border-radius: 4px; scroll-margin-top: 6rem; animation: guide-spot 0.9s ease-in-out 3; }
+@media (prefers-reduced-motion: reduce) {
+  .guide-motion, .guide-motion * { animation: none !important; }
+  .guide-spot { outline-color: var(--sprint); animation: none; }
+}

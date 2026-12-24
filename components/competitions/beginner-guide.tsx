@@ -1,16 +1,23 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, Lightbulb, X } from 'lucide-react'
-import Link from 'next/link'
-import { createContext, use, useState, type ReactNode } from 'react'
+import { ChevronLeft, ChevronRight, Lightbulb, LocateFixed, RotateCcw, X } from 'lucide-react'
+import Image from 'next/image'
+import Link, { useLinkStatus } from 'next/link'
+import { usePathname } from 'next/navigation'
+import { createContext, use, useState, type CSSProperties, type ReactNode } from 'react'
+import { play, SCENES } from '@/components/competitions/guide-scenes'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { GUIDE } from '@/lib/hosts'
-import { cn } from '@/lib/utils'
 
-/** One lesson per page, in the order a meet is run. `todo` names the page's real buttons: change them together. */
+/**
+ * One lesson per page, in the order a meet is run. `todo` names the page's real buttons: change them together.
+ * `where` finds the part of the page it is about, and `missing` says why that part may not be there yet.
+ */
 const LESSONS = [
   {
     key: 'events',
+    where: '[aria-labelledby="add-events"]',
+    missing: 'This part is not on the page right now.',
     title: 'Choose your events',
     todo: [
       'Add your age groups first, for example Senior or U18.',
@@ -20,11 +27,15 @@ const LESSONS = [
   },
   {
     key: 'schedule',
+    where: 'li:has([name="date"])',
+    missing: 'Your rounds appear here once you have added events.',
     title: 'Give each round a time',
     todo: ['Find a round in the list and set its day and start time.', 'Press Save.', 'Big event? Add heats or semifinals with Add round.'],
   },
   {
     key: 'entries',
+    where: '[aria-labelledby="add-entries"]',
+    missing: 'This appears once you have added events.',
     title: 'Put athletes in events',
     todo: [
       'Pick an event, then search for an athlete by name.',
@@ -34,26 +45,36 @@ const LESSONS = [
   },
   {
     key: 'participants',
+    where: '[aria-labelledby="bibs"]',
+    missing: 'Bib numbers appear here once athletes are entered.',
     title: 'Hand out bib numbers',
     todo: ['Choose the first number, for example 100.', 'Press Number athletes without a bib. EdgeTime numbers everyone for you.', 'Print the bib list for the day.'],
   },
   {
     key: 'check-in',
+    where: '[aria-labelledby="mode"]',
+    missing: 'This part is not on the page right now.',
     title: 'See who has arrived',
     todo: ['This one is optional. To use it, press Turn check-in on.', 'On the day, press Check in as each athlete arrives.', 'Those who did not come can be scratched together.'],
   },
   {
     key: 'start-lists',
+    where: '[aria-labelledby="seed"], [aria-labelledby^="heat-"]',
+    missing: 'This appears once athletes are entered in the event.',
     title: 'Make heats and lanes',
     todo: ['Pick an event and round.', 'Press Seed start list. EdgeTime puts athletes into heats and lanes.', 'Check it, move anyone you need to, then print it.'],
   },
   {
     key: 'results',
+    where: '[aria-labelledby^="heat-"]',
+    missing: 'The boxes for times appear here once the start list is made.',
     title: 'Post the results',
     todo: ['After the race, type each time or mark and press Save results.', 'Fans see it at once as provisional.', 'Check it, then press Approve results to make it official. If your meet needs two people, another official does this.'],
   },
   {
     key: 'access',
+    where: '[aria-labelledby="invite"]',
+    missing: 'This part is not on the page right now.',
     title: 'Invite people to help',
     todo: ['Under Invite someone, type their email and choose their job.', 'Send them the invite link.', 'Each person sees only what their job needs.'],
   },
@@ -62,16 +83,27 @@ const LESSONS = [
 /** Where someone is in the guide: a lesson's key, `done` after the last one, `off` when closed; null has never seen it. */
 type Place = string | null
 
-const GuideContext = createContext<{ place: Place; go: (place: string) => void }>({ place: null, go: () => {} })
+/** `from` is the lesson just left (0 before the first), so the horse runs from there; null after a reload, when it stands still. */
+const GuideContext = createContext<{ place: Place; from: number | null; go: (place: string, from?: number) => void }>({ place: null, from: null, go: () => {} })
 
 /** Remembers the guide's place in a cookie, so the server draws the right card and nothing jumps. */
 export function GuideProvider({ initial, children }: { initial: Place; children: ReactNode }) {
-  const [place, setPlace] = useState(initial)
-  const go = (next: string) => {
-    setPlace(next)
+  const pathname = usePathname()
+  const [{ place, from }, setGuide] = useState<{ place: Place; from: number | null }>({ place: initial, from: null })
+  // A link (it passes `left`) moves the guide on when its page arrives, so the card pressed stays up while it loads.
+  const [coming, setComing] = useState<{ place: string; from: number; leaving: string } | null>(null)
+  if (coming && pathname !== coming.leaving) {
+    setComing(null)
+    setGuide({ place: coming.place, from: coming.from })
+  }
+  const go = (next: string, left?: number) => {
+    if (left === undefined) {
+      setComing(null)
+      setGuide({ place: next, from: null })
+    } else setComing({ place: next, from: left, leaving: pathname })
     document.cookie = `${GUIDE}=${next}; path=/; max-age=31536000; samesite=lax`
   }
-  return <GuideContext value={{ place, go }}>{children}</GuideContext>
+  return <GuideContext value={{ place, from, go }}>{children}</GuideContext>
 }
 
 /** Is a lesson showing on this page? Its own Next button then replaces the page's. */
@@ -82,7 +114,7 @@ export function useLesson(current: string) {
 
 /** The guide for new organizers: an invitation on the overview, a lesson on each page, and the overview again at the end. */
 export function BeginnerGuide({ id, current }: { id: string; current: string }) {
-  const { place, go } = use(GuideContext)
+  const { place, from, go } = use(GuideContext)
   const base = `/competitions/${id}`
   const saved = LESSONS.find((l) => l.key === place)
   const at = LESSONS.findIndex((l) => l.key === current)
@@ -93,37 +125,32 @@ export function BeginnerGuide({ id, current }: { id: string; current: string }) 
     const next = LESSONS[at + 1]
     return (
       <Card>
-        <div className="flex items-start justify-between gap-4">
-          <p className="text-[15px] font-medium text-muted-foreground">
-            Lesson {at + 1} of {LESSONS.length}
-          </p>
-          <CloseButton onClick={() => go('off')} />
-        </div>
-        <div aria-hidden="true" className="mt-2 flex gap-1">
-          {LESSONS.map((l, i) => (
-            <span key={l.key} className={cn('h-1.5 flex-1 rounded-full', i <= at ? 'bg-sprint-deep' : 'bg-night/15')} />
-          ))}
-        </div>
-        <h3 className="mt-4 text-[20px] font-bold italic text-night">{lesson.title}</h3>
-        <ol className="mt-2 grid max-w-[62ch] list-decimal gap-1.5 pl-5 text-[16px] text-night marker:font-semibold marker:text-sprint-deep">
-          {lesson.todo.map((t) => (
-            <li key={t} className="pl-1">
-              {t}
-            </li>
-          ))}
-        </ol>
-        <p className="mt-3 text-[15px] text-muted-foreground">Try it below now, or read on and come back later.</p>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Link href={next ? `${base}/${next.key}` : base} onClick={() => go(next ? next.key : 'done')} className={buttonVariants()}>
-            {next ? `Next: ${next.title}` : 'Finish and go to Overview'}
-            <ChevronRight aria-hidden="true" />
-          </Link>
-          {back && (
-            <Link href={`${base}/${back.key}`} onClick={() => go(back.key)} className={buttonVariants({ variant: 'ghost' })}>
-              <ChevronLeft aria-hidden="true" />
-              Back
+        <Track at={at + 1} from={place === current ? from : null} label={`Lesson ${at + 1} of ${LESSONS.length}`} onClose={() => go('off')} />
+        <div className="grid gap-x-8 gap-y-5 p-4 sm:p-6 md:grid-cols-[minmax(0,1fr)_17rem] md:items-start">
+          <div className="min-w-0">
+            <h3 className="text-[22px] font-bold italic leading-tight text-night">{lesson.title}</h3>
+            <ol className="mt-3 grid list-decimal gap-1.5 pl-5 text-[16px] text-night marker:font-semibold marker:text-sprint-deep">
+              {lesson.todo.map((t) => (
+                <li key={t} className="pl-1">
+                  {t}
+                </li>
+              ))}
+            </ol>
+            <ShowWhere lesson={lesson} />
+          </div>
+          <Scene name={lesson.key} />
+          <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+            <Link href={next ? `${base}/${next.key}` : base} onClick={() => go(next ? next.key : 'done', at + 1)} className={buttonVariants()}>
+              <Opening>{next ? `Next: ${next.title}` : 'Finish and go to Overview'}</Opening>
+              <ChevronRight aria-hidden="true" />
             </Link>
-          )}
+            {back && (
+              <Link href={`${base}/${back.key}`} onClick={() => go(back.key, at + 1)} className={buttonVariants({ variant: 'ghost', className: 'hover:bg-line' })}>
+                <ChevronLeft aria-hidden="true" />
+                <Opening>Back</Opening>
+              </Link>
+            )}
+          </div>
         </div>
       </Card>
     )
@@ -132,11 +159,11 @@ export function BeginnerGuide({ id, current }: { id: string; current: string }) 
   if (saved) {
     return (
       <Card>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
           <p className="font-semibold text-night">You are in the middle of the beginner guide.</p>
           <div className="flex items-center gap-2">
             <Link href={`${base}/${saved.key}`} className={buttonVariants()}>
-              Continue: {saved.title}
+              <Opening>{`Continue: ${saved.title}`}</Opening>
             </Link>
             <CloseButton onClick={() => go('off')} />
           </div>
@@ -151,18 +178,21 @@ export function BeginnerGuide({ id, current }: { id: string; current: string }) 
   if (place === 'done') {
     return (
       <Card>
-        <h2 className="text-[20px] font-bold italic text-night">You have finished the guide</h2>
-        <p className="mt-1.5 max-w-[62ch] text-[16px] text-night">
-          This is the Overview, your starting point for the meet. Follow the steps under Get the meet ready: the blue one is always next. Pages marked
-          Optional can wait.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <a href="#steps" onClick={() => go('off')} className={buttonVariants()}>
-            Show me the steps
-          </a>
-          <Link href={`${base}/${start.key}`} onClick={() => go(start.key)} className={buttonVariants({ variant: 'ghost' })}>
-            Start the guide again
-          </Link>
+        <Track at={LESSONS.length + 1} from={from} label="Finished" celebrate />
+        <div className="p-4 sm:p-6">
+          <h2 className="text-[22px] font-bold italic text-night">You have finished the guide</h2>
+          <p className="mt-1.5 max-w-[62ch] text-[16px] text-night">
+            This is the Overview, your starting point for the meet. Follow the steps under Get the meet ready: the blue one is always next. Pages marked
+            Optional can wait.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <a href="#steps" onClick={() => go('off')} className={buttonVariants()}>
+              Show me the steps
+            </a>
+            <Link href={`${base}/${start.key}`} onClick={() => go(start.key, 0)} className={buttonVariants({ variant: 'ghost' })}>
+              <Opening>Start the guide again</Opening>
+            </Link>
+          </div>
         </div>
       </Card>
     )
@@ -172,29 +202,32 @@ export function BeginnerGuide({ id, current }: { id: string; current: string }) 
     return (
       <Link
         href={`${base}/${start.key}`}
-        onClick={() => go(start.key)}
+        onClick={() => go(start.key, 0)}
         className="crumb mt-5 inline-flex items-center gap-2 text-[15px] font-semibold text-sprint-deep underline-offset-4 hover:underline print:hidden"
       >
         <Lightbulb aria-hidden="true" className="size-4" />
-        Open the beginner guide
+        <Opening>Open the beginner guide</Opening>
       </Link>
     )
   }
 
   return (
     <Card>
-      <h2 className="text-[20px] font-bold italic text-night">New to EdgeTime? Take the beginner guide</h2>
-      <p className="mt-1.5 max-w-[62ch] text-[16px] text-night">
-        {LESSONS.length} short lessons, one on each page, from choosing events to posting results. Then it brings you back here. Nothing changes in your meet unless
-        you press a button on the page.
-      </p>
-      <div className="mt-4 flex flex-wrap gap-3">
-        <Link href={`${base}/${start.key}`} onClick={() => go(start.key)} className={buttonVariants()}>
-          Start the guide
-        </Link>
-        <Button type="button" variant="ghost" onClick={() => go('off')}>
-          Not now
-        </Button>
+      <Track at={0} from={null} label="Beginner guide" />
+      <div className="p-4 sm:p-6">
+        <h2 className="text-[22px] font-bold italic leading-tight text-night">New to EdgeTime? Run through the beginner guide</h2>
+        <p className="mt-1.5 max-w-[62ch] text-[16px] text-night">
+          {LESSONS.length} short lessons with moving examples, one on each page, from choosing events to posting results. Then it brings you back here. Nothing changes in your meet unless
+          you press a button on the page.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link href={`${base}/${start.key}`} onClick={() => go(start.key, 0)} className={buttonVariants()}>
+            <Opening>Start the guide</Opening>
+          </Link>
+          <Button type="button" variant="ghost" onClick={() => go('off')}>
+            Not now
+          </Button>
+        </div>
       </div>
     </Card>
   )
@@ -202,9 +235,106 @@ export function BeginnerGuide({ id, current }: { id: string; current: string }) 
 
 function Card({ children }: { children: ReactNode }) {
   return (
-    <section aria-label="Beginner guide" className="mt-6 rounded-lg border border-sprint/40 bg-ice p-4 sm:p-6 print:hidden">
+    <section aria-label="Beginner guide" className="guide-motion mt-6 overflow-hidden rounded-lg border border-sprint/40 bg-ice print:hidden">
       {children}
     </section>
+  )
+}
+
+/** A link's words, swapped for "Opening…" from the press until its page arrives. */
+function Opening({ children }: { children: ReactNode }) {
+  const { pending } = useLinkStatus()
+  return <span aria-live="polite">{pending ? 'Opening…' : children}</span>
+}
+
+/** The guide's progress as a race: the EdgeTime horse runs from the lesson just left to this one, up to the finish line. */
+function Track({ at, from, label, celebrate = false, onClose }: { at: number; from: number | null; label: string; celebrate?: boolean; onClose?: () => void }) {
+  const share = (n: number) => `${(n / (LESSONS.length + 1)) * 100}%`
+  const moves = from !== null && from !== at
+  const run = (name: string): CSSProperties => (moves ? play(name, 200, 1300) : {})
+  return (
+    <div className="bg-night px-4 pb-3 pt-2 text-white sm:px-6">
+      <div className="flex min-h-11 items-center justify-between gap-4">
+        <p className="text-[16px] font-semibold">{label}</p>
+        {onClose && (
+          <Button type="button" variant="ghost" size="sm" onClick={onClose} className="-mr-2 shrink-0 text-white hover:bg-white/10 hover:text-white">
+            <X aria-hidden="true" />
+            Close guide
+          </Button>
+        )}
+      </div>
+      <div aria-hidden="true" className="relative h-14 border-y border-white/25 pr-3">
+        <span className="absolute inset-x-0 top-1/2 border-t border-dashed border-white/25" />
+        <span className="absolute inset-y-0 right-0 w-3 bg-[repeating-conic-gradient(#fff_0_25%,#0c1e30_0_50%)] bg-[length:12px_12px]" />
+        {/* The horse is 3.5rem wide, so its run ends with its nose on the line. */}
+        <div className="relative mr-14 h-full" style={{ '--from': share(from ?? at) } as CSSProperties}>
+          <span className="absolute bottom-1 left-0 h-1 rounded-full bg-sprint" style={{ width: share(at), ...run('trail') }} />
+          <span className="absolute bottom-2.5" style={{ left: share(at), ...run('run') }}>
+            <Image
+              src="/brand/edgetime-mark-white.png"
+              alt=""
+              width={655}
+              height={417}
+              className="h-auto w-14 max-w-none"
+              style={moves ? { animation: 'guide-gallop 260ms ease-in-out 200ms 5' } : undefined}
+            />
+          </span>
+        </div>
+        {celebrate && moves && CONFETTI.map((c, i) => <span key={i} className="absolute right-6 top-1/2 h-2.5 w-1.5 rounded-[1px] opacity-0" style={{ background: c.colour, '--x': c.x, '--y': c.y, animation: `guide-confetti 1500ms ease-out ${1350 + (i % 4) * 60}ms backwards` } as CSSProperties} />)}
+      </div>
+    </div>
+  )
+}
+
+const CONFETTI = Array.from({ length: 22 }, (_, i) => ({
+  colour: ['#009bff', '#f4b41a', '#ffffff', '#e0182b'][i % 4],
+  x: `${-20 - ((i * 53) % 260)}px`,
+  y: `${-60 + ((i * 37) % 130)}px`,
+}))
+
+/** A short acted-out example of the lesson. It plays once; the words beside it say the same, so screen readers skip it. */
+function Scene({ name }: { name: string }) {
+  const [round, setRound] = useState(0)
+  return (
+    <div className="order-first min-w-0 md:order-none">
+      <div key={round} aria-hidden="true" className="grid h-40 content-center overflow-hidden rounded-md border border-border bg-line px-4 text-[16px] leading-snug text-night">
+        {SCENES[name]}
+      </div>
+      <div className="mt-1 flex min-h-11 items-center justify-between gap-3 text-[15px] text-muted-foreground md:min-h-9">
+        Example
+        <Button type="button" variant="ghost" size="sm" onClick={() => setRound(round + 1)} className="-mr-2 hover:bg-line motion-reduce:hidden">
+          <RotateCcw aria-hidden="true" />
+          Play again
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/** Scrolls to the part of the page the lesson is about and lights it up. */
+function ShowWhere({ lesson }: { lesson: { where: string; missing: string } }) {
+  const [missing, setMissing] = useState(false)
+  const show = () => {
+    const part = document.querySelector<HTMLElement>(`main :is(${lesson.where})`)
+    setMissing(!part)
+    if (!part) return
+    part.classList.remove('guide-spot')
+    void part.offsetWidth // restarts the glow on a second press
+    part.classList.add('guide-spot')
+    part.tabIndex = -1
+    part.focus({ preventScroll: true })
+    part.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+  }
+  return (
+    <div className="mt-4">
+      <Button type="button" variant="outline" onClick={show} className="border-sprint-deep bg-line text-sprint-deep">
+        <LocateFixed aria-hidden="true" />
+        Show me where
+      </Button>
+      <p role="status" className="mt-2 text-[15px] text-night empty:hidden">
+        {missing && lesson.missing}
+      </p>
+    </div>
   )
 }
 
