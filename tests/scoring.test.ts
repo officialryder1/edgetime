@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildStandings, placeFinal, type ScoringRow } from '@/lib/scoring'
+import { buildStandings, DEFAULT_POINTS, placeFinal, readPoints, type ScoringRow } from '@/lib/scoring'
 
 let n = 0
 function row(p: Partial<ScoringRow> & { mark: number | null }): ScoringRow {
@@ -36,7 +36,7 @@ describe('buildStandings', () => {
       row({ round_id: 'rrel', sex: 'mixed', relay: true, athlete_id: null, mark: 42000, club: null, team_name: 'Mixed Stars' }),
       row({ round_id: 'rrel', sex: 'mixed', relay: true, athlete_id: null, mark: 43000, club: 'Benin', team_name: 'Benin A' }),
     ]
-    const st = buildStandings(rows)
+    const st = buildStandings(rows, DEFAULT_POINTS)
     expect(st.finals).toBe(4)
     const t = (k: string) => st.tables.find((x) => x.key === k)?.teams.map((x) => [x.rank, x.team, ...x.medals, x.total])
     // Lagos 2 golds beat Benin 1 gold however many silvers and bronzes Benin has; 4th place wins nothing.
@@ -54,7 +54,37 @@ describe('buildStandings', () => {
       row({ round_id: 'y', mark: 11000, club: 'D' }), row({ round_id: 'y', mark: 11100, club: 'C' }),
     ]
     // x: A and B tie for gold, C is 3rd (bronze, no silver). y: D gold, C silver.
-    const teams = buildStandings(rows).tables[0]!.teams
+    const teams = buildStandings(rows, DEFAULT_POINTS).tables[0]!.teams
     expect(teams.map((x) => [x.rank, x.team, ...x.medals])).toEqual([[1, 'A', 1, 0, 0], [1, 'B', 1, 0, 0], [1, 'D', 1, 0, 0], [4, 'C', 0, 1, 1]])
+  })
+})
+
+describe('athlete points', () => {
+  it('adds up the points of every final, shares them on a tie and leaves out relays and places without points', () => {
+    const rows = [
+      row({ mark: 11000, athlete_id: 'ada', first_name: 'Ada' }), row({ mark: 11100, athlete_id: 'bisi', first_name: 'Bisi' }), row({ mark: 11100, athlete_id: 'chi', first_name: 'Chi' }), row({ mark: 11900, athlete_id: 'last' }),
+      row({ round_id: 'r200w', event_name: '200m', mark: 24000, athlete_id: 'ada', first_name: 'Ada' }), row({ round_id: 'r200w', event_name: '200m', mark: 23000, athlete_id: 'bisi', first_name: 'Bisi' }),
+      row({ round_id: 'r200w', event_name: '200m', mark: null, status: 'dq', athlete_id: 'chi' }),
+      row({ round_id: 'rrel', relay: true, athlete_id: null, mark: 42000, team_name: 'Stars' }),
+    ]
+    const { women, men } = buildStandings(rows, [5, 3, 1]).points
+    // Tie for 2nd covers 2nd and 3rd: (3 + 1) / 2 = 2 each. Ada 5 + 3, Bisi 2 + 5, Chi 2, and 4th place gets nothing.
+    expect(women.map((p) => [p.rank, p.athleteId, p.points])).toEqual([[1, 'ada', 8], [2, 'bisi', 7], [3, 'chi', 2]])
+    expect(women[0]!.events).toEqual([{ name: '100m', points: 5 }, { name: '200m', points: 3 }])
+    expect(men).toEqual([])
+  })
+
+  it('shares the rank on equal totals', () => {
+    const rows = [row({ round_id: 'x', mark: 11000 }), row({ round_id: 'y', mark: 11000 }), row({ round_id: 'y', mark: 11500 })]
+    expect(buildStandings(rows, DEFAULT_POINTS).points.women.map((p) => p.rank)).toEqual([1, 1, 3])
+  })
+})
+
+describe('readPoints', () => {
+  it('reads the boxes and ignores empty ones at the end', () => {
+    expect(readPoints(['10', ' 8 ', '6', '', ''])).toEqual({ ok: true, points: [10, 8, 6] })
+  })
+  it.each([[['', '']], [['5', '', '1']], [['0']], [['5', 'x']], [['5.5']], [['100']], [['3', '5']]])('refuses %j', (boxes) => {
+    expect(readPoints(boxes).ok).toBe(false)
   })
 })

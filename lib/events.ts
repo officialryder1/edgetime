@@ -36,6 +36,9 @@ export const SEXES: { value: EventSex; label: string }[] = [
 ]
 export const SEX_LABEL: Record<EventSex, string> = { women: 'Women', men: 'Men', mixed: 'Mixed' }
 
+/** Events held for one sex only, by event code. The database refuses the other (private.guard_competition_event). */
+export const ONE_SEX: Record<string, EventSex | undefined> = { Dec: 'men', Hep: 'women' }
+
 export function isSex(v: string): v is EventSex {
   return v === 'men' || v === 'women' || v === 'mixed'
 }

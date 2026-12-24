@@ -1,13 +1,14 @@
 'use server'
 
-// Whether a competition shows a medal table, and whether it counts clubs or the meet's own teams.
+// Whether a competition shows standings, the points per place, and whether it counts clubs or the meet's own teams.
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import type { FormState } from '@/lib/auth/form-state'
 import { text, UUID } from '@/lib/auth/validation'
-import { MEDAL_TABLE_ON } from '@/lib/scoring'
+import { DEFAULT_POINTS, readPoints } from '@/lib/scoring'
 import { createClient } from '@/lib/supabase/server'
 
-/** Turns the medal table on or off (stored in scoring_points: not empty means on). */
+/** Turns the standings on or off (stored in scoring_points: not empty means on). */
 export async function setMedalTable(form: FormData) {
   const competitionId = text(form, 'competition_id')
   const on = text(form, 'medals') === 'on'
@@ -15,7 +16,7 @@ export async function setMedalTable(form: FormData) {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('competitions')
-    .update({ scoring_points: on ? [...MEDAL_TABLE_ON] : [] })
+    .update({ scoring_points: on ? DEFAULT_POINTS : [] })
     .eq('id', competitionId)
     .select('id')
   // RLS hides the row from non-managers, so a refused update comes back empty rather than as an error.
@@ -23,6 +24,23 @@ export async function setMedalTable(form: FormData) {
   revalidatePath(`/competitions/${competitionId}`, 'layout')
   revalidatePath(`/results/${competitionId}`, 'layout')
   redirect(`/competitions/${competitionId}/scoring?notice=${notice}`)
+}
+
+/** Saves the points an athlete gets for each place. */
+export async function savePoints(_prev: FormState, form: FormData): Promise<FormState> {
+  const competitionId = text(form, 'competition_id')
+  const raw = form.getAll('points').map(String)
+  const values = Object.fromEntries(raw.map((v, i) => [`p${i}`, v]))
+  const read = readPoints(raw)
+  if (!read.ok) return { status: 'error', message: read.message, values }
+  const notAllowed: FormState = { status: 'error', message: 'The points were not saved. You may not have permission to change this competition.', values }
+  if (!UUID.test(competitionId)) return notAllowed
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('competitions').update({ scoring_points: read.points }).eq('id', competitionId).select('id')
+  if (error || !data?.length) return notAllowed
+  revalidatePath(`/competitions/${competitionId}`, 'layout')
+  revalidatePath(`/results/${competitionId}`, 'layout')
+  return { status: 'success', message: 'Points saved. The athlete points below use them now.' }
 }
 
 /** Whether team standings count athletes' clubs or the meet's own teams (Teams tab). */

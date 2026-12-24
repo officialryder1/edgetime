@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Flag } from '@/components/ui/flag'
 import { Avatar } from '@/components/ui/avatar'
 import { GenderText } from '@/components/ui/gender-text'
-import type { MedallistStanding, Standings, TeamStanding } from '@/lib/scoring'
+import { formatPoints, type MedallistStanding, type PointsStanding, type Standings, type TeamStanding } from '@/lib/scoring'
 import { cn } from '@/lib/utils'
 import { nameColor, type AthleteSex } from '@/lib/athletes'
 
@@ -11,19 +11,19 @@ const SHOWN = 10
 
 /**
  * The medal table for teams (one table at a time, chosen with ?table=, so it works without JavaScript) and the
- * athletes with the most medals. Used by the console and the public Standings tab.
+ * athletes with the most medals, then the points each athlete collected. Used by the console and the public Standings tab.
  */
 export function StandingsView({ standings, table, basePath }: { standings: Standings; table?: string; basePath: string }) {
-  const { tables, medallists, finals } = standings
-  if (tables.length === 0) {
-    return <p className="mt-6 max-w-[60ch] text-[17px] text-muted-foreground">The medal table appears when the first final is official.</p>
+  const { tables, medallists, points, finals } = standings
+  if (finals === 0) {
+    return <p className="mt-6 max-w-[60ch] text-[17px] text-muted-foreground">Standings appear when the first final is official.</p>
   }
-  const current = tables.find((t) => t.key === table) ?? tables[0]!
+  const current = tables.find((t) => t.key === table) ?? tables[0]
 
   return (
     <div id="standings" className="mt-6 scroll-mt-4">
       <p className="max-w-[68ch] text-[15px] text-muted-foreground">
-        {finals} {finals === 1 ? 'final' : 'finals'} counted. Teams are ranked by gold medals, then silver, then bronze. Only official finals count, athletes who tie for a place both get its medal, and relay medals go to the team only.
+        {finals} {finals === 1 ? 'final' : 'finals'} counted. Teams are ranked by gold medals, then silver, then bronze. Only official finals count, athletes who tie for a place both get its medal, and relays count for the team only.
       </p>
 
       <div className="mt-8 grid items-start gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -31,10 +31,11 @@ export function StandingsView({ standings, table, basePath }: { standings: Stand
           <h2 id="teams" className={H2}>
             Medal table
           </h2>
+          {!current && <p className="mt-4 text-[15px] text-muted-foreground">No team has won a medal yet.</p>}
           <nav aria-label="Standings table" className="mt-3">
             <ul className="flex flex-wrap gap-2">
               {tables.map((t) => {
-                const active = t.key === current.key
+                const active = t.key === current?.key
                 return (
                   <li key={t.key}>
                     <Link
@@ -53,7 +54,7 @@ export function StandingsView({ standings, table, basePath }: { standings: Stand
               })}
             </ul>
           </nav>
-          <Teams teams={current.teams} title={current.title} />
+          {current && <Teams teams={current.teams} title={current.title} />}
         </section>
 
         <div className="grid gap-10">
@@ -61,6 +62,18 @@ export function StandingsView({ standings, table, basePath }: { standings: Stand
           <Medallists id="medallists-men" title="Most medals, men" sex="male" list={medallists.men} />
         </div>
       </div>
+
+      {points.women.length + points.men.length > 0 && (
+        <div className="mt-14">
+          <p className="max-w-[68ch] text-[15px] text-muted-foreground">
+            Each athlete gets points for their place in every final, added up over the whole meet. Athletes who tie share the points.
+          </p>
+          <div className="mt-6 grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
+            <Points id="points-women" title="Athlete points, women" sex="female" list={points.women} />
+            <Points id="points-men" title="Athlete points, men" sex="male" list={points.men} />
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -148,16 +161,46 @@ function Medallists({ id, title, sex, list }: { id: string; title: string; sex: 
       </span>
     </li>
   )
+  return <Ranking id={id} title={title} rows={list.map(row)} />
+}
+
+function Points({ id, title, sex, list }: { id: string; title: string; sex: AthleteSex; list: PointsStanding[] }) {
+  if (list.length === 0) return null
+  const row = (s: PointsStanding) => (
+    <li key={s.athleteId} className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 py-3">
+      <span className="pl-1 font-display text-[20px] font-bold leading-none tabular-nums text-night">{s.rank}</span>
+      <span className="min-w-0">
+        <span className="flex items-center gap-2 font-semibold text-night">
+          <Avatar name={s.name} className="size-8 text-[13px]" />
+          <Flag code={s.countryCode} />
+          <span className={cn('truncate', nameColor(sex))}>{s.name}</span>
+        </span>
+        {s.club && <span className="block truncate text-[14px] text-muted-foreground">{s.club}</span>}
+        <span className="block text-[14px] text-muted-foreground">{s.events.map((e) => `${e.name}: ${formatPoints(e.points)}`).join(', ')}</span>
+      </span>
+      <span className="pr-1 text-right font-display text-[24px] font-bold leading-none tabular-nums text-night">
+        {formatPoints(s.points)}
+        <span className="sr-only"> points</span>
+      </span>
+    </li>
+  )
+  return <Ranking id={id} title={title} rows={list.map(row)} />
+}
+
+/** A titled list that shows the first ten and folds the rest. */
+function Ranking({ id, title, rows }: { id: string; title: string; rows: React.ReactNode[] }) {
   return (
     <section aria-labelledby={id}>
       <h2 id={id} className={H2}>
-        <GenderText>{title}</GenderText>
+        <span>
+          <GenderText>{title}</GenderText>
+        </span>
       </h2>
-      <ol className="divide-y divide-border border-b border-border">{list.slice(0, SHOWN).map(row)}</ol>
-      {list.length > SHOWN && (
+      <ol className="divide-y divide-border border-b border-border">{rows.slice(0, SHOWN)}</ol>
+      {rows.length > SHOWN && (
         <details className="group">
-          <summary className="cursor-pointer text-[15px] font-medium text-sprint-deep group-open:hidden">Show all {list.length}</summary>
-          <ol className="divide-y divide-border border-b border-border">{list.slice(SHOWN).map(row)}</ol>
+          <summary className="cursor-pointer text-[15px] font-medium text-sprint-deep group-open:hidden">Show all {rows.length}</summary>
+          <ol className="divide-y divide-border border-b border-border">{rows.slice(SHOWN)}</ol>
         </details>
       )}
     </section>

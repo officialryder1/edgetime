@@ -11,14 +11,14 @@ export async function generateMetadata({ params }: PageProps<'/results/[id]/stan
   return { title: loaded ? `${loaded.competition.name}: standings — EdgeTime` : 'Standings — EdgeTime' }
 }
 
-/** The medal table from the official finals; only for meets that show one. */
+/** The medal table and athlete points from the official finals; only for meets that show one. */
 export default async function PublicStandingsPage({ params, searchParams }: PageProps<'/results/[id]/standings'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
   const loaded = await loadPublicCompetition(id)
   if (!loaded || loaded.competition.scoring_points.length === 0) notFound()
   const { supabase, competition: c } = loaded
 
-  const standings = loaded.shared ? await sharedStandings(c.id) : await loadStandings(supabase, c.id)
+  const standings = loaded.shared ? await sharedStandings(c.id, c.scoring_points) : await loadStandings(supabase, c.id, c.scoring_points)
   const renderedAt = new Date().toISOString()
   // Same window as the Results tab: from the morning of the first day to the evening of the last.
   const now = new Date(renderedAt).getTime()

@@ -15,6 +15,7 @@ import {
   parseAdvance,
   roundAdvances,
   validateAgeGroup,
+  ONE_SEX,
 } from '@/lib/events'
 import { createClient } from '@/lib/supabase/server'
 
@@ -99,11 +100,12 @@ export async function addEvents(_prev: FormState, form: FormData): Promise<FormS
 
   const rows = codes
     .filter((code) => known.has(code))
-    .flatMap((code) => sexes.filter((sex) => sex !== 'mixed' || relay.has(code)).map((sex) => ({ code, sex })))
+    .flatMap((code) => sexes.filter((sex) => (ONE_SEX[code] ?? sex) === sex && (sex !== 'mixed' || relay.has(code))).map((sex) => ({ code, sex })))
     .filter(({ code, sex }) => !taken.has(`${code}|${sex}|${ageGroupId}`))
     .map(({ code, sex }) => ({ competition_id: competitionId, event_code: code, sex, age_group_id: ageGroupId }))
 
   if (rows.length === 0) {
+    if (codes.every((code) => ONE_SEX[code] && !sexes.includes(ONE_SEX[code]))) return { status: 'error', message: 'The decathlon is for men and the heptathlon is for women. Change who it is for above.' }
     return { status: 'error', message: 'Those events are already in the programme (mixed is only for relays).' }
   }
 

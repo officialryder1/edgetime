@@ -12,7 +12,9 @@ import {
   AGE_GROUP_PRESETS,
   CATEGORY_LABEL,
   type EventCategory,
+  ONE_SEX,
   ROUNDS,
+  SEX_LABEL,
   SEXES,
 } from '@/lib/events'
 
@@ -172,7 +174,10 @@ export function AddEventsForm({
                   <li key={e.code}>
                     <label className="flex cursor-pointer items-center gap-3 rounded-sm py-1.5 pl-1 pr-2 hover:bg-ice/60">
                       <input type="checkbox" name="event" value={e.code} className="size-[18px] shrink-0 accent-sprint-deep" />
-                      <span className="text-[15px] text-night">{e.name}</span>
+                      <span className="text-[15px] text-night">
+                        {e.name}
+                        {ONE_SEX[e.code] && <GenderText>{` (${SEX_LABEL[ONE_SEX[e.code]!].toLowerCase()} only)`}</GenderText>}
+                      </span>
                     </label>
                   </li>
                 ))}

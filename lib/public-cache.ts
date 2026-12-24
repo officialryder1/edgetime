@@ -57,11 +57,11 @@ export const sharedRoundBoard = unstable_cache(
   { revalidate: SHARED_SECONDS },
 )
 
-/** The medal table of a published competition. */
+/** The medal table and athlete points of a published competition. */
 export const sharedStandings = unstable_cache(
-  async (competitionId: string) => {
+  async (competitionId: string, points: number[]) => {
     const { data } = await createPublicClient().rpc('competition_scoring', { p_competition: competitionId })
-    return buildStandings((data ?? []) as ScoringRow[])
+    return buildStandings((data ?? []) as ScoringRow[], points)
   },
   ['public-standings'],
   { revalidate: SHARED_SECONDS },
