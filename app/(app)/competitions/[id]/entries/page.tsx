@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { decideRegistration, removeEntry, setEntryStatus } from '@/app/(app)/competitions/entry-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
-import { AddEntriesForm, AddRelayTeamForm, EntryMarkEditor, RelayTeamEditor } from '@/components/competitions/entry-forms'
+import { AddedBy, AddEntriesForm, AddRelayTeamForm, EntryMarkEditor, RelayTeamEditor } from '@/components/competitions/entry-forms'
 import { PageHeading } from '@/components/site/page-heading'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -14,10 +14,12 @@ import { Flag } from '@/components/ui/flag'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { GenderText } from '@/components/ui/gender-text'
-import { RELAY_LEGS, eligibility, listName, nameColor } from '@/lib/athletes'
+import { RELAY_LEGS, eligibility, eventAthleteSex, listName, nameColor } from '@/lib/athletes'
+import { clubNames } from '@/lib/clubs'
 import { pickerAthletes } from '@/lib/entry-picker'
 import { loadCompetition } from '@/lib/competition-access'
 import { ageDate, ageDayLabel, compareEvents, eventFor } from '@/lib/events'
+import { countryOptions } from '@/lib/orgs'
 import { cn } from '@/lib/utils'
 import { athletePhotos, photoUrls } from '@/lib/photos'
 
@@ -187,7 +189,8 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   }
 
   const isRelay = selected.def.category === 'relay'
-  const [{ data: entries }, { data: bibs }, { data: athletes }, { data: clubs }] = await Promise.all([
+  const newSex = canManage && !isRelay ? eventAthleteSex(selected.sex) : null
+  const [{ data: entries }, { data: bibs }, { data: athletes }, { data: clubs }, { data: adders }, allClubs] = await Promise.all([
     supabase
       .from('entries')
       .select(
@@ -203,7 +206,10 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
       .order('first_name')
       .limit(3000),
     isRelay ? supabase.from('clubs').select('name').eq('organization_id', org.id).order('name') : Promise.resolve({ data: [] }),
+    isRelay ? Promise.resolve({ data: null }) : supabase.rpc('athlete_adders', { p_competition: c.id }),
+    newSex ? clubNames(supabase) : [],
   ])
+  const addedBy = (adders ?? {}) as Record<string, string>
 
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
   const facePhotos = await athletePhotos(supabase, org.id)
@@ -254,7 +260,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     ),
   ]
   const candidates = pickerAthletes({
-    listed: (athletes ?? []).map((a) => ({ ...a, club: a.clubs?.short_name ?? a.clubs?.name ?? null, photo: facePhotos.get(a.id) })),
+    listed: (athletes ?? []).map((a) => ({ ...a, club: a.clubs?.short_name ?? a.clubs?.name ?? null, photo: facePhotos.get(a.id), addedBy: addedBy[a.id] })),
     registered,
     enteredHere: enteredIds,
     enteredInMeet: new Set(events.flatMap((e) => e.entries.flatMap((x) => x.athlete_id ?? []))),
@@ -331,18 +337,12 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                 <div className="mt-3">
                   <AddRelayTeamForm competitionId={c.id} eventId={selected.id} clubs={(clubs ?? []).map((cl) => cl.name)} />
                 </div>
-              ) : candidates.length === 0 && !org.verified_at ? (
-                <p className="mt-3 max-w-[60ch] text-muted-foreground">
-                  {(athletes ?? []).length === 0 ? 'Nobody has registered yet and your athlete list is empty. ' : 'Everyone who can enter this event is entered. '}
-                  <Link href={`/organizations/${org.id}/athletes`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-                    Add athletes to {org.name}
-                  </Link>
-                </p>
-              ) : (
+              ) : newSex && (
                 <>
                   <p className="mb-4 mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
                     Athletes who registered come first.{' '}
                     {org.verified_at ? 'Search a name to find anyone else on EdgeTime. ' : 'Once EdgeTime verifies your organization, you can search every athlete here. '}
+                    If someone is not there, create them from the search.{' '}
                     Only those who fit this event are listed
                     {rule.hasAgeGroup ? `, by sex and by age on ${ageDayLabel(ageOnDate)}` : ', by sex'}.{' '}
                     {missingBirthDate > 0 && `${missingBirthDate} more need a date of birth first. `}
@@ -350,7 +350,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                       Manage athletes
                     </Link>
                   </p>
-                  <AddEntriesForm key={selected.id} competitionId={c.id} eventId={selected.id} candidates={candidates} searchAll={Boolean(org.verified_at)} />
+                  <AddEntriesForm key={selected.id} competitionId={c.id} eventId={selected.id} candidates={candidates} searchAll={Boolean(org.verified_at)} create={{ sex: newSex, country: c.country_code ?? '', countries: countryOptions(), clubs: allClubs }} />
                 </>
               )}
             </section>
@@ -456,6 +456,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                         {r.athlete.clubs?.name ?? 'No club'}
                         {scratched && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
                       </span>
+                      {addedBy[r.athleteId] && <AddedBy name={addedBy[r.athleteId]!} />}
                     </span>
                     <div className="col-start-2 xl:col-start-auto">
                       {canManage ? (

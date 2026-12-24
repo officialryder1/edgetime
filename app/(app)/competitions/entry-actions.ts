@@ -6,7 +6,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { text, UUID } from '@/lib/auth/validation'
-import { listName, BIB_MAX, ENTRY_ERRORS, RELAY_LEGS, TEAM_NAME_MAX, parseEntryMark } from '@/lib/athletes'
+import { listName, BIB_MAX, ENTRY_ERRORS, RELAY_LEGS, TEAM_NAME_MAX, parseEntryMark, tidy, validateAthlete } from '@/lib/athletes'
+import { clubError } from '@/lib/clubs'
 import type { PickerAthlete } from '@/lib/entry-picker'
 import { createClient } from '@/lib/supabase/server'
 
@@ -62,6 +63,41 @@ export async function addEntries(_prev: FormState, form: FormData): Promise<Form
 
   refresh(competitionId)
   return { status: 'success', message: `Entered ${added} ${added === 1 ? 'athlete' : 'athletes'}.` }
+}
+
+/** Creates an athlete on the organization's list and enters them, when the search did not find them. */
+export async function createEntrant(_prev: FormState, form: FormData): Promise<FormState> {
+  const competitionId = text(form, 'competition_id')
+  const eventId = text(form, 'competition_event_id')
+  const values = Object.fromEntries(['firstName', 'lastName', 'sex', 'dateOfBirth', 'countryCode', 'club'].map((k) => [k, text(form, k)])) as Record<
+    'firstName' | 'lastName' | 'sex' | 'dateOfBirth' | 'countryCode' | 'club',
+    string
+  >
+  if (!UUID.test(competitionId) || !UUID.test(eventId)) return { status: 'error', message: NOT_ALLOWED, values }
+  const club = tidy(values.club)
+  const clubProblem = club ? clubError(club) : undefined
+  const checked = validateAthlete({ ...values, clubId: '' }, new Date().toISOString().slice(0, 10))
+  const noBirthDate = values.dateOfBirth ? undefined : 'Enter their date of birth.'
+  if (!checked.ok || clubProblem || noBirthDate) {
+    return { status: 'error', fieldErrors: { dateOfBirth: noBirthDate, ...(checked.ok ? {} : checked.fieldErrors), club: clubProblem }, values }
+  }
+
+  const { row } = checked
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('create_entrant', {
+    p_event: eventId,
+    p_first: row.first_name,
+    p_last: row.last_name,
+    p_sex: row.sex,
+    p_born: values.dateOfBirth,
+    p_country: row.country_code ?? undefined,
+    p_club: club || undefined,
+  })
+  if (error?.message === 'outside_age_group') return { status: 'error', fieldErrors: { dateOfBirth: ENTRY_ERRORS.outside_age_group }, values }
+  if (error) return { status: 'error', message: `${entryError(error.message)} Nobody was added.`, values }
+
+  refresh(competitionId)
+  return { status: 'success', message: `${listName(row.first_name, row.last_name)} is created, entered in this event and saved to your athlete list.` }
 }
 
 /** Enters a relay team by name; its runners are added next (saveRelayTeam). */

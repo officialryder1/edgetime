@@ -16,6 +16,8 @@ export type PickerAthlete = {
   countryCode: string | null
   group: PickerGroup
   photo?: string
+  /** Who added them to the list by hand; none for someone with an account or a coach. */
+  addedBy?: string
 }
 
 type Details = { first_name: string; last_name: string; sex: AthleteSex; date_of_birth: string | null; club?: string | null; country_code: string | null }
@@ -28,6 +30,7 @@ export type ListedAthlete = Details & {
   user_id: string | null
   managed_athlete_id: string | null
   photo?: string
+  addedBy?: string
 }
 
 const ORDER: Record<PickerGroup, number> = { event: 0, meet: 1, others: 2, edgetime: 3 }
@@ -72,6 +75,7 @@ export function pickerAthletes({
       countryCode: a.country_code,
       group: person?.askedEvent ? 'event' : person || enteredInMeet.has(a.id) ? 'meet' : 'others',
       photo: a.photo,
+      addedBy: a.addedBy,
     })
   }
   for (const { key, details: d, askedEvent, photo } of people.values()) {

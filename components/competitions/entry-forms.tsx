@@ -1,8 +1,9 @@
 'use client'
 
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, UserPlus } from 'lucide-react'
 import { useActionState, useEffect, useRef, useState } from 'react'
-import { addEntries, addRelayTeam, allocateBibs, saveRelayTeam, searchAthletes, setBib, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
+import { addEntries, addRelayTeam, allocateBibs, createEntrant, saveRelayTeam, searchAthletes, setBib, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
+import { ClubPicker } from '@/components/athlete/club-picker'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Flag } from '@/components/ui/flag'
@@ -10,7 +11,7 @@ import { Field, FormMessage } from '@/components/ui/field'
 import { GenderText } from '@/components/ui/gender-text'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { ATHLETE_SEX_LABEL, nameColor, RELAY_LEGS, TEAM_NAME_MAX, type AthleteSex } from '@/lib/athletes'
+import { ATHLETE_SEX_LABEL, NAME_MAX, nameColor, RELAY_LEGS, TEAM_NAME_MAX, type AthleteSex } from '@/lib/athletes'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
 import type { PickerAthlete, PickerGroup } from '@/lib/entry-picker'
 import { cn } from '@/lib/utils'
@@ -35,16 +36,25 @@ const GROUP_LABEL: Record<PickerGroup, string> = {
 
 /**
  * A dropdown with a search bar: athletes who can enter one event, those who registered first. The search also
- * brings in anyone else registered on EdgeTime (`searchAll`). Ticks are kept while searching. The boxes sit outside the form, so React's reset after a refusal does not clear them.
+ * brings in anyone else registered on EdgeTime (`searchAll`), and someone it does not find can be created. Ticks are kept while searching. The boxes sit outside the form, so React's reset after a refusal does not clear them.
  */
-export function AddEntriesForm({ competitionId, eventId, candidates, searchAll }: { competitionId: string; eventId: string; candidates: PickerAthlete[]; searchAll: boolean }) {
+export function AddEntriesForm({ competitionId, eventId, candidates, searchAll, create }: { competitionId: string; eventId: string; candidates: PickerAthlete[]; searchAll: boolean; create: CreateOptions }) {
   const [filter, setFilter] = useState('')
   const [open, setOpen] = useState(false)
   const [ticks, setTicks] = useState<string[]>([])
   // Everyone the searches brought in so far, so a tick survives the next search.
   const [found, setFound] = useState<PickerAthlete[]>([])
   const [finished, setFinished] = useState<{ term: string; ok: boolean }>({ term: '', ok: true })
+  // The new athlete being created: what was typed, and the server's answer to it.
+  const [creating, setCreating] = useState<FormState | null>(null)
   const [state, action, pending] = useActionState(async (prev: FormState, form: FormData) => {
+    if (form.has('firstName')) {
+      const made = await createEntrant(prev, form)
+      // Ticks stay: they are for other athletes.
+      setCreating(made.status === 'success' ? null : made)
+      if (made.status === 'success') setFilter('')
+      return made.status === 'success' ? made : IDLE
+    }
     const next = await addEntries(prev, form)
     if (next.status === 'success') {
       setFilter('')
@@ -80,6 +90,12 @@ export function AddEntriesForm({ competitionId, eventId, candidates, searchAll }
     const text = `${c.name} ${c.club ?? ''}`.toLocaleLowerCase('en')
     return words.every((w) => text.includes(w))
   })
+  function startCreating() {
+    // "ada grace obi": the last word is the last name.
+    const at = term.lastIndexOf(' ')
+    setCreating({ status: 'idle', values: { firstName: at < 0 ? term : term.slice(0, at), lastName: at < 0 ? '' : term.slice(at + 1) } })
+    setOpen(false)
+  }
   const groups = (['event', 'meet', 'others', 'edgetime'] as const).map((g) => ({ group: g, list: shown.filter((c) => c.group === g) })).filter((g) => g.list.length > 0)
 
   return (
@@ -154,6 +170,7 @@ export function AddEntriesForm({ competitionId, eventId, candidates, searchAll }
                           {c.born && `, born ${c.born}`}
                           {c.club && `, ${c.club}`}
                         </span>
+                        {c.addedBy && <AddedBy name={c.addedBy} />}
                       </span>
                     </label>
                   </li>
@@ -170,8 +187,19 @@ export function AddEntriesForm({ competitionId, eventId, candidates, searchAll }
                   ? `Nobody who can enter this event matches “${term}”.`
                   : searchAll && !term
                     ? 'Type at least 2 letters to search everyone registered on EdgeTime.'
-                    : null}
+                    : !term && groups.length === 0
+                      ? 'Nobody else on your athlete list can enter this event. Type a name to create a new athlete.'
+                      : null}
           </p>
+          {term.length >= 2 && !searching && (
+            <div className="sticky bottom-0 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border bg-line px-3 py-3">
+              {groups.length > 0 && <span className="text-[15px] text-muted-foreground">Not the right person?</span>}
+              <Button type="button" variant={groups.length > 0 ? 'outline' : 'default'} onClick={startCreating} className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-left">
+                <UserPlus aria-hidden="true" />
+                <span className="min-w-0 break-words">Create “{term}”</span>
+              </Button>
+            </div>
+          )}
         </div>
         {state.fieldErrors?.athlete && ticked.length === 0 && (
           <p id="athlete-error" className="text-sm font-medium text-destructive">
@@ -179,7 +207,22 @@ export function AddEntriesForm({ competitionId, eventId, candidates, searchAll }
           </p>
         )}
       </div>
-      <form action={action}>
+      {creating && (
+        <CreateAthleteForm
+          key={JSON.stringify(creating)}
+          competitionId={competitionId}
+          eventId={eventId}
+          create={create}
+          state={creating}
+          action={action}
+          pending={pending}
+          onCancel={() => {
+            setCreating(null)
+            search.current?.focus()
+          }}
+        />
+      )}
+      <form action={action} hidden={creating !== null}>
         <input type="hidden" name="competition_id" value={competitionId} />
         <input type="hidden" name="competition_event_id" value={eventId} />
         {ticked.map((c) => (
@@ -191,6 +234,62 @@ export function AddEntriesForm({ competitionId, eventId, candidates, searchAll }
       </form>
     </div>
   )
+}
+
+type CreateOptions = { sex: AthleteSex; country: string; countries: { code: string; name: string }[]; clubs: string[] }
+
+/** Creates someone the search did not find, on the organization's athlete list, and enters them. The event decides their sex. */
+function CreateAthleteForm({ competitionId, eventId, create, state, action, pending, onCancel }: { competitionId: string; eventId: string; create: CreateOptions; state: FormState; action: (form: FormData) => void; pending: boolean; onCancel: () => void }) {
+  const v = state.values ?? {}
+  const errors = state.fieldErrors ?? {}
+  return (
+    <form action={action} aria-labelledby="create-athlete" className="grid gap-5 rounded-md border border-sprint/40 bg-ice/40 p-4 sm:p-5" noValidate>
+      <div>
+        <h4 id="create-athlete" className="text-[18px] font-bold italic text-night">
+          Create a new athlete
+        </h4>
+        <p className="mt-1 text-[15px] text-muted-foreground">
+          Added as <span className={cn('font-semibold', nameColor(create.sex))}>{ATHLETE_SEX_LABEL[create.sex].toLowerCase()}</span>, entered in this event and saved to your athlete list.
+        </p>
+      </div>
+      <Message state={state} />
+      <input type="hidden" name="competition_id" value={competitionId} />
+      <input type="hidden" name="competition_event_id" value={eventId} />
+      <input type="hidden" name="sex" value={create.sex} />
+      <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+        <Field name="firstName" label="First name" autoComplete="off" autoFocus maxLength={NAME_MAX} defaultValue={v.firstName} error={errors.firstName} />
+        <Field name="lastName" label="Last name" autoComplete="off" maxLength={NAME_MAX} defaultValue={v.lastName} error={errors.lastName} />
+        <Field name="dateOfBirth" label="Date of birth" required type="date" defaultValue={v.dateOfBirth} error={errors.dateOfBirth} />
+        <div className="grid gap-1.5">
+          <label htmlFor="countryCode" className="text-[15px] font-semibold text-night">
+            Country they represent
+          </label>
+          <Select id="countryCode" name="countryCode" defaultValue={v.countryCode ?? create.country}>
+            <option value="">Not set</option>
+            {create.countries.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+      <ClubPicker name="club" label="Club or school (optional)" clubs={create.clubs} defaultValue={v.club} error={errors.club} />
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={pending} className="w-full sm:w-auto">
+          {pending ? 'Creating…' : 'Create and enter'}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel} className="w-full sm:w-auto">
+          Cancel
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+/** Marks an athlete someone added by hand, so the organizer can tell them from people with an account or a coach. */
+export function AddedBy({ name }: { name: string }) {
+  return <span className="mt-1 inline-block max-w-full truncate rounded-sm bg-ice px-2 py-0.5 text-sm font-medium text-night">Added by {name}</span>
 }
 
 /** Enters a relay team by name. Club names are offered as suggestions. */

@@ -1474,6 +1474,19 @@ export type Database = {
         Args: { p_athletes: string[]; p_id: string; p_meet_team?: string; p_team_name: string }
         Returns: string
       }
+      athlete_adders: { Args: { p_competition: string }; Returns: Json }
+      create_entrant: {
+        Args: {
+          p_born: string
+          p_club?: string
+          p_country?: string
+          p_event: string
+          p_first: string
+          p_last: string
+          p_sex: Database["public"]["Enums"]["athlete_sex"]
+        }
+        Returns: string
+      }
       enter_athletes: {
         Args: {
           p_accounts?: string[]

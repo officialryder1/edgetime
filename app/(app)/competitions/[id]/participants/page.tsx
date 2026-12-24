@@ -125,13 +125,13 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
 
           {canManage && (
           <section aria-labelledby="bibs" className="mt-10 rounded-md border border-border p-5">
-            <h2 id="bibs" className="mb-4 text-[18px] font-bold italic text-night">
-              Bib numbers
-            </h2>
-            <BibAllocationForm competitionId={c.id} nextStart={maxBib + 1} ageGroups={ageGroups} />
-            {withBib > 0 && (
-              <div className="mt-5 border-t border-border pt-4">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 id="bibs" className="text-[18px] font-bold italic text-night">
+                Bib numbers
+              </h2>
+              {withBib > 0 && (
                 <ConfirmAction
+                  prominent
                   action={clearBibs}
                   fields={{ competition_id: c.id }}
                   label="Clear all bib numbers"
@@ -140,8 +140,9 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
                   pendingLabel="Clearing…"
                   summary={`every bib number in ${c.name}`}
                 />
-              </div>
-            )}
+              )}
+            </div>
+            <BibAllocationForm competitionId={c.id} nextStart={maxBib + 1} ageGroups={ageGroups} />
           </section>
           )}
 

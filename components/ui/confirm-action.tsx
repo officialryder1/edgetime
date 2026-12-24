@@ -1,5 +1,6 @@
 'use client'
 
+import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,7 @@ export function ConfirmAction({
   confirmLabel,
   pendingLabel,
   summary,
+  prominent = false,
 }: {
   action: (form: FormData) => void | Promise<void>
   fields: Record<string, string>
@@ -25,6 +27,8 @@ export function ConfirmAction({
   pendingLabel: string
   /** What is being acted on, for screen readers: "Remove Ada Obi, coach?" */
   summary: string
+  /** A red outlined button with a bin, for an action people look for. */
+  prominent?: boolean
 }) {
   const [confirming, setConfirming] = useState(false)
 
@@ -32,12 +36,13 @@ export function ConfirmAction({
     return (
       <Button
         type="button"
-        size="sm"
-        variant="ghost"
-        className="text-muted-foreground"
+        size={prominent ? 'default' : 'sm'}
+        variant={prominent ? 'outline' : 'ghost'}
+        className={prominent ? 'border-destructive text-destructive hover:bg-destructive hover:text-white' : 'text-muted-foreground'}
         aria-label={`${label}: ${summary}`}
         onClick={() => setConfirming(true)}
       >
+        {prominent && <Trash2 aria-hidden="true" />}
         {label}
       </Button>
     )
