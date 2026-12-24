@@ -2,7 +2,9 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import type { FormState } from '@/lib/auth/form-state'
 import { text, UUID } from '@/lib/auth/validation'
+import { refusalMessage } from '@/lib/registration'
 import { createClient } from '@/lib/supabase/server'
 
 // The registration page for the account holder, or for one of their athletes (?for=).
@@ -30,6 +32,34 @@ export async function requestEntries(form: FormData) {
   if (error) redirect(`${back}error=${encodeURIComponent(error.message)}`)
   revalidatePath(`/register/${competitionId}`)
   redirect(`${back}sent=${data ?? 0}`)
+}
+
+/** Sends every ticked "athlete:event" pair of a coach's team in one go; the database takes all of them or none. */
+export async function requestSquad(_prev: FormState, form: FormData): Promise<FormState> {
+  const competitionId = text(form, 'competition_id')
+  const picks = form.getAll('pick').map((v) => String(v).split(':'))
+  if (!UUID.test(competitionId) || picks.length === 0 || !picks.every((p) => p.length === 2 && p.every((v) => UUID.test(v)))) {
+    return { status: 'error', message: refusalMessage('choose_events') }
+  }
+  const women = text(form, 'women_team')
+  const men = text(form, 'men_team')
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('register_squad', {
+    p_competition: competitionId,
+    p_athletes: picks.map((p) => p[0]!),
+    p_events: picks.map((p) => p[1]!),
+    ...(UUID.test(women) ? { p_women_team: women } : {}),
+    ...(UUID.test(men) ? { p_men_team: men } : {}),
+  })
+  if (error) return { status: 'error', message: `${refusalMessage(error.message)} Nothing was sent.` }
+  revalidatePath(`/register/${competitionId}`, 'layout')
+  const people = new Set(picks.map((p) => p[0])).size
+  return {
+    status: 'success',
+    message: data
+      ? `Sent ${data} ${data === 1 ? 'entry' : 'entries'} for ${people} ${people === 1 ? 'athlete' : 'athletes'}. The organizer will accept or decline each one.`
+      : 'Those events were already asked for.',
+  }
 }
 
 // The runners picked in a team form: legs 1 to 4 run, empty reserves are left out. Empty if a leg is missing.

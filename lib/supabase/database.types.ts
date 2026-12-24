@@ -1604,6 +1604,10 @@ export type Database = {
         Args: { p_leave?: boolean; p_managed?: string }
         Returns: undefined
       }
+      register_squad: {
+        Args: { p_athletes: string[]; p_competition: string; p_events: string[]; p_men_team?: string; p_women_team?: string }
+        Returns: number
+      }
       search_athletes: {
         Args: { p_event: string; p_search: string }
         Returns: {

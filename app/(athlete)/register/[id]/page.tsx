@@ -3,7 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { PageHeading } from '@/components/site/page-heading'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
 import { Select } from '@/components/ui/select'
@@ -179,6 +179,14 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
         <h2 id="you" className="border-b-2 border-sprint pb-2 text-[20px] font-bold italic text-night">
           Entering as
         </h2>
+        {athletes.length > 0 && open && (
+          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-muted-foreground">
+            <Link href={`/register/${c.id}/squad`} className={buttonVariants({})}>
+              Enter your whole team
+            </Link>
+            or pick one person:
+          </p>
+        )}
         {athletes.length > 0 && (
           <ul aria-label="Who to enter" className="mt-4 flex flex-wrap gap-2">
             {[{ id: null, first_name: 'Myself', last_name: '', sex: me.sex, country_code: me.country_code }, ...athletes].map((a) => {

@@ -49,22 +49,19 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
+      {backToRegistration && (
+        <p className="crumb mb-4 text-[15px]">
+          <Link href={backToRegistration} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+            Back to registration
+          </Link>
+        </p>
+      )}
       {(notice || query.error) && (
         <div className="mb-8">
           {query.error ? (
             <FormMessage tone="error">This athlete has been entered in a competition, so they stay on your list.</FormMessage>
           ) : (
-            <FormMessage tone="success">
-              {notice}
-              {backToRegistration && (
-                <>
-                  {' '}
-                  <Link href={backToRegistration} className="font-semibold underline underline-offset-4">
-                    Back to registration
-                  </Link>
-                </>
-              )}
-            </FormMessage>
+            <FormMessage tone="success">{notice}</FormMessage>
           )}
         </div>
       )}
