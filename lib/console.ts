@@ -20,7 +20,8 @@ export type ConsoleCompetition = {
   canManage: boolean
 }
 
-export type ConsoleOrganization = { id: string; name: string; isAdmin: boolean }
+/** `clubWaiting`: athletes waiting for this club's answer; null when the organization is not a club on EdgeTime. */
+export type ConsoleOrganization = { id: string; name: string; isAdmin: boolean; clubWaiting: number | null }
 
 const LIMIT = 500
 
@@ -32,10 +33,11 @@ export const loadConsole = cache(async () => {
   const { supabase, user, isPlatformAdmin } = await getViewer()
   if (!user) return { competitions: [] as ConsoleCompetition[], organizations: [] as ConsoleOrganization[], isPlatformAdmin, isOrganizer: false }
 
-  const { data: roles } = await supabase
-    .from('role_assignments')
-    .select('role, organization_id, competition_id, organizations(id, name)')
-    .eq('user_id', user.id)
+  const [{ data: roles }, { data: clubs }] = await Promise.all([
+    supabase.from('role_assignments').select('role, organization_id, competition_id, organizations(id, name)').eq('user_id', user.id),
+    supabase.rpc('my_club_accounts'),
+  ])
+  const clubWaiting = new Map((clubs ?? []).map((c) => [c.organization_id, c.waiting]))
 
   // The console is for people with a part in running competitions: any role, or EdgeTime staff. Everyone else
   // (athletes, coaches, people who have just signed up) gets the welcome page instead.
@@ -45,7 +47,7 @@ export const loadConsole = cache(async () => {
   for (const r of roles ?? []) {
     if (!r.organizations) continue
     const known = orgs.get(r.organizations.id)
-    orgs.set(r.organizations.id, { id: r.organizations.id, name: r.organizations.name, isAdmin: Boolean(known?.isAdmin) || r.role === 'org_admin' })
+    orgs.set(r.organizations.id, { id: r.organizations.id, name: r.organizations.name, isAdmin: Boolean(known?.isAdmin) || r.role === 'org_admin', clubWaiting: clubWaiting.get(r.organizations.id) ?? null })
   }
   const adminOrgs = (roles ?? []).filter((r) => r.role === 'org_admin' && r.organization_id).map((r) => r.organization_id!)
   // Every competition the person has a role in: managers, officials and viewers.

@@ -27,6 +27,7 @@ import {
   UserCheck,
   UserRound,
   Users,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -77,6 +78,7 @@ export function ConsoleNav({
   const currentId = here?.id ?? data.rememberedId
   const current = data.competitions.find((c) => c.id === currentId) ?? null
   const orgId = current?.organizationId ?? (data.organizations.length === 1 ? data.organizations[0]!.id : null)
+  const clubs = data.organizations.filter((o) => o.clubWaiting !== null)
   const is = (href: string) => pathname === href
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
   const c = collapsed
@@ -125,6 +127,18 @@ export function ConsoleNav({
 
         <Group title="Overview" collapsed={c}>
           {orgId && <Item href={`/organizations/${orgId}/athletes`} icon={Contact} label="Athletes and clubs" active={under(`/organizations/${orgId}/athletes`)} collapsed={c} />}
+          {clubs.map((o) => (
+            <Item
+              key={`members-${o.id}`}
+              href={`/organizations/${o.id}/members`}
+              icon={UsersRound}
+              label={clubs.length > 1 ? `Members of ${o.name}` : 'Club members'}
+              active={is(`/organizations/${o.id}/members`)}
+              count={o.clubWaiting ?? 0}
+              countLabel="waiting"
+              collapsed={c}
+            />
+          ))}
           {data.organizations.slice(0, ORG_LIMIT).map((o) => (
             <Item key={o.id} href={`/organizations/${o.id}`} icon={Building2} label={o.name} active={is(`/organizations/${o.id}`)} collapsed={c} />
           ))}

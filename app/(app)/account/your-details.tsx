@@ -1,5 +1,6 @@
 import { listName } from '@/lib/athletes'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { ClubStatus } from '@/components/athlete/club-status'
 import { DetailsList } from '@/components/athlete/details-list'
 import { SupportLink } from '@/components/site/support-link'
 import { toValues } from '@/lib/athlete-profile'
@@ -11,11 +12,13 @@ import { ProfileForm } from './profile-form'
 
 /** Picture, name and phone. An athlete's are read-only once given; an organizer with no athlete profile edits theirs. */
 export async function YourDetails({ supabase, userId }: { supabase: SupabaseClient<Database>; userId: string }) {
-  const [{ data: profile }, { data: athlete }, photos] = await Promise.all([
+  const [{ data: profile }, { data: athlete }, photos, { data: standings }] = await Promise.all([
     supabase.from('profiles').select('full_name, phone').eq('id', userId).single(),
     supabase.from('athlete_profiles').select('first_name, last_name, date_of_birth, sex, club, country_code').eq('user_id', userId).maybeSingle(),
     photoUrls(supabase, [userId]),
+    supabase.rpc('my_clubs'),
   ])
+  const standing = standings?.find((s) => s.managed_athlete_id === null)
   return (
     <section aria-labelledby="details" className="mt-10">
       <h2 id="details" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
@@ -27,6 +30,11 @@ export async function YourDetails({ supabase, userId }: { supabase: SupabaseClie
           <>
             <div>
               <DetailsList values={toValues(athlete)} />
+              {standing && (
+                <div className="border-t border-border py-1.5">
+                  <ClubStatus standing={standing} />
+                </div>
+              )}
               {profile?.phone && (
                 <dl className="border-t border-border">
                   <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2.5">

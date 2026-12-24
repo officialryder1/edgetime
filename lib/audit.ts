@@ -19,6 +19,7 @@ export const AUDIT_FILTERS = [
   { value: 'profiles', label: 'Accounts', table: 'public.profiles' },
   { value: 'corrections', label: 'Athlete details', table: 'public.athlete_profiles' },
   { value: 'coached', label: 'Coached athletes', table: 'public.managed_athletes' },
+  { value: 'members', label: 'Club members', table: 'public.club_members' },
   { value: 'competitions', label: 'Competitions', table: 'public.competitions' },
   { value: 'events', label: 'Events', table: 'public.competition_events' },
   { value: 'rounds', label: 'Schedule', table: 'public.event_rounds' },
@@ -86,9 +87,12 @@ const FIELD_LABELS: Record<string, string> = {
   revoke_reason: 'Reason withdrawn',
   two_person_approval: 'Two-person approval',
   number: 'Bib',
+  managed_athlete_id: 'Coached athlete',
+  decided_by: 'Decided by',
+  decided_at: 'Decided',
 }
 
-const PERSON_FIELDS = new Set(['user_id', 'created_by', 'granted_by', 'invited_by', 'accepted_by', 'approved_by', 'revoked_by'])
+const PERSON_FIELDS = new Set(['user_id', 'created_by', 'granted_by', 'invited_by', 'accepted_by', 'approved_by', 'revoked_by', 'decided_by'])
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
 
 export function fieldLabel(field: string): string {
@@ -157,6 +161,12 @@ export function describe(row: AuditRow, look: Lookup): string {
     case 'public.athlete_profiles':
     case 'public.managed_athletes':
       return `Corrected the details of ${listName(str(data.first_name) ?? '', str(data.last_name) ?? '') || 'an athlete'}`
+    case 'public.club_members': {
+      const org = look.org(str(data.organization_id))
+      const status = str(data.status)
+      if (row.action === 'DELETE') return `Cleared an athlete’s place at ${org}`
+      return status === 'accepted' ? `Accepted an athlete into ${org}` : status === 'declined' ? `Declined or removed an athlete at ${org}` : `Took an athlete out of ${org}`
+    }
     case 'public.invitations': {
       const role = (ROLE_LABELS[str(data.role) as AppRole] ?? 'a role').toLowerCase()
       const email = str(data.email) ?? 'someone'

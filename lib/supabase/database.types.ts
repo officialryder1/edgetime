@@ -439,9 +439,9 @@ export type Database = {
         ]
       }
       club_directory: {
-        Row: { created_at: string; created_by: string | null; id: string; key: string; name: string }
-        Insert: { created_at?: string; created_by?: string | null; id?: string; key?: never; name: string }
-        Update: { created_at?: string; created_by?: string | null; id?: string; key?: never; name?: string }
+        Row: { created_at: string; created_by: string | null; id: string; key: string; name: string; organization_id: string | null }
+        Insert: { created_at?: string; created_by?: string | null; id?: string; key?: never; name: string; organization_id?: string | null }
+        Update: { created_at?: string; created_by?: string | null; id?: string; key?: never; name?: string; organization_id?: string | null }
         Relationships: []
       }
       clubs: {
@@ -1562,6 +1562,34 @@ export type Database = {
       round_bests: {
         Args: { p_round: string }
         Returns: { entry_id: string; pb: number | null; sb: number | null }[]
+      }
+      club_people: {
+        Args: { p_org: string }
+        Returns: {
+          birth_year: number
+          country_code: string
+          first_name: string
+          last_name: string
+          sex: Database["public"]["Enums"]["athlete_sex"]
+          status: string
+          value: string
+        }[]
+      }
+      decide_club_people: {
+        Args: { p_accept: boolean; p_org: string; p_people: string[] }
+        Returns: number
+      }
+      my_club_accounts: {
+        Args: never
+        Returns: { organization_id: string; waiting: number }[]
+      }
+      my_clubs: {
+        Args: never
+        Returns: { club: string; managed_athlete_id: string | null; status: string }[]
+      }
+      leave_club: {
+        Args: { p_leave?: boolean; p_managed?: string }
+        Returns: undefined
       }
       search_athletes: {
         Args: { p_event: string; p_search: string }

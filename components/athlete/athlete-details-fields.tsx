@@ -105,7 +105,7 @@ export function AthleteDetailsFields({
         <ClubPicker
           name="club"
           label="Club or school (optional)"
-          hint={`Pick it from the list, or type its full name to add it. Leave empty if ${own ? 'you' : 'they'} compete unattached.`}
+          hint={`Pick it from the list, or type its full name to add it. Leave empty if ${own ? 'you' : 'they'} compete unattached. If the club is on EdgeTime, it sees ${own ? 'your' : 'their'} name, sex, year of birth and country, and confirms ${own ? 'you' : 'them'}.`}
           clubs={clubs}
           defaultValue={v.club}
           error={errors.club}

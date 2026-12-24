@@ -33,8 +33,8 @@ export default async function AdminOrganizationsPage() {
   return (
     <div className="grid gap-14">
       <PageHeading title="Organizations">
-        Check each new organization is real before it can host public meets. Verifying lists it publicly; you can undo
-        it.
+        Check each new organization is real before it can host public meets. Verifying lists it publicly. A club, school or university
+        also sees the athletes who chose that name, many of them under 18, so check the person really runs it. You can undo it.
       </PageHeading>
 
       <section aria-labelledby="waiting">

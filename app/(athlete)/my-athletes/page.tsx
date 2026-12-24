@@ -9,6 +9,7 @@ import { requireViewer } from '@/lib/auth/session'
 import { safeNextPath } from '@/lib/auth/validation'
 import { clubNames } from '@/lib/clubs'
 import { countryOptions } from '@/lib/orgs'
+import { ClubStatus } from '@/components/athlete/club-status'
 import { CsvImportForm } from '@/components/athletes/csv-import-form'
 import { Avatar } from '@/components/ui/avatar'
 import { GenderText } from '@/components/ui/gender-text'
@@ -23,7 +24,7 @@ const EMPTY = { first_name: '', last_name: '', dob_day: '', dob_month: '', dob_y
 /** Coaches, parents and schools keep the athletes they enter here, once, and enter them into any competition. */
 export default async function MyAthletesPage({ searchParams }: PageProps<'/my-athletes'>) {
   const [{ supabase, user }, query] = await Promise.all([requireViewer('/my-athletes'), searchParams])
-  const [{ data }, clubs] = await Promise.all([
+  const [{ data }, clubs, { data: standings }] = await Promise.all([
     supabase
       .from('managed_athletes')
       .select('id, first_name, last_name, sex, date_of_birth, club, country_code')
@@ -31,7 +32,9 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
       .order('last_name')
       .order('first_name'),
     clubNames(supabase),
+    supabase.rpc('my_clubs'),
   ])
+  const standing = new Map((standings ?? []).map((s) => [s.managed_athlete_id, s]))
   const athletes = data ?? []
   const next = safeNextPath(query.next)
   const backToRegistration = next.startsWith('/register/') ? next : ''
@@ -94,6 +97,7 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
                     <GenderText>{a.sex === 'female' ? 'Women' : 'Men'}</GenderText>, born {a.date_of_birth.slice(0, 4)}
                     {a.club && `, ${a.club}`}
                   </span>
+                  {standing.has(a.id) && <ClubStatus standing={standing.get(a.id)!} id={a.id} name={listName(a.first_name, a.last_name)} />}
                 </span>
                 <span className="flex items-center gap-1">
                   <ConfirmAction

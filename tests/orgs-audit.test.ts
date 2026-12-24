@@ -47,6 +47,13 @@ group('audit sentences', () => {
     ...over,
   })
 
+  it('describes a club accepting and declining athletes', () => {
+    const member = (status: string) => describe(row({ table_name: 'public.club_members', new_data: { status, organization_id: 'o1' } }), look)
+    expect(member('accepted')).toBe('Accepted an athlete into Lagos Athletics Club')
+    expect(member('declined')).toBe('Declined or removed an athlete at Lagos Athletics Club')
+    expect(member('left')).toBe('Took an athlete out of Lagos Athletics Club')
+  })
+
   it('describes verification, grants and profile edits in plain words', () => {
     expect(
       describe(

@@ -8,6 +8,7 @@ import { VerificationStatus } from '@/components/site/verification-status'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { requireViewer } from '@/lib/auth/session'
+import { loadConsole } from '@/lib/console'
 import { emailConfigured } from '@/lib/email'
 import { formatDate } from '@/lib/format'
 import { countryName, ORG_KIND_LABEL, ROLE_LABELS } from '@/lib/orgs'
@@ -73,6 +74,8 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
     : { data: [] }
 
   const { upcoming, past } = splitByDate(competitions ?? [])
+  const isClub = org.kind === 'club' || org.kind === 'school' || org.kind === 'university'
+  const waiting = (await loadConsole()).organizations.find((o) => o.id === org.id)?.clubWaiting ?? 0
 
   const facts = [
     { label: 'Type', value: ORG_KIND_LABEL[org.kind] },
@@ -160,6 +163,22 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
             <p className="mt-4 max-w-[60ch] text-muted-foreground">
               Keep the athletes you enter in competitions here, with their club and date of birth. Only the people who
               run {org.name}’s competitions can see it.
+            </p>
+          </section>
+        )}
+
+        {canManage && isClub && (
+          <section aria-labelledby="club-members" className="mt-12">
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-sprint pb-2">
+              <h2 id="club-members" className="text-[22px] font-bold italic">
+                Club members
+              </h2>
+              <Button asChild size="sm" variant={waiting ? 'default' : 'outline'} className="mb-1">
+                <Link href={`/organizations/${org.id}/members`}>{waiting ? `Answer ${waiting} waiting` : 'Open club members'}</Link>
+              </Button>
+            </div>
+            <p className="mt-4 max-w-[60ch] text-muted-foreground">
+              Athletes who chose {org.name} as their club or school wait here for you to accept them.
             </p>
           </section>
         )}
