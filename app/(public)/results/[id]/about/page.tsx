@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { formatCompetitionDay, formatCompetitionTime, zoneName } from '@/lib/competitions'
+import { formatCompetitionDay, formatCompetitionTime, registrationWindow, zoneName } from '@/lib/competitions'
 import { countryName } from '@/lib/orgs'
-import { loadPublicCompetition, registrationWindow } from '../competition'
+import { loadPublicCompetition } from '../competition'
 
 export async function generateMetadata({ params }: PageProps<'/results/[id]/about'>): Promise<Metadata> {
   const loaded = await loadPublicCompetition((await params).id)
@@ -30,7 +30,7 @@ export default async function PublicAboutPage({ params }: PageProps<'/results/[i
   const at = (iso: string) => `${formatCompetitionDay(iso, tz)}, ${formatCompetitionTime(iso, tz)}`
   const { closesAt, open } = registrationWindow(c)
   // A city that is also its state (Abuja, Lagos) is named once.
-  const place = [...new Set([c.venue_name, c.city, c.region, countryName(c.country_code)].filter(Boolean))].join(', ')
+  const place = [...new Set([c.venue_name, c.street_address, [c.city, c.postal_code].filter(Boolean).join(' '), c.region, countryName(c.country_code)].filter(Boolean))].join(', ')
   const sameDay = formatCompetitionDay(c.starts_at, tz) === formatCompetitionDay(c.ends_at, tz)
 
   return (
@@ -47,7 +47,7 @@ export default async function PublicAboutPage({ params }: PageProps<'/results/[i
           {place && <Item label="Where">{place}</Item>}
           <Item label="Organizer">{c.organizations?.name ?? 'An EdgeTime organization'}</Item>
           <Item label="Registration">
-            {c.status === 'cancelled' ? 'Cancelled' : open ? `Open until ${at(closesAt)}` : `Closed ${at(closesAt)}`}
+            {c.status === 'cancelled' ? 'Cancelled' : open ? `Open until ${at(closesAt)}` : c.registration_open ? `Closed ${at(closesAt)}` : 'Switched off. Ask the organizer if you would like to enter.'}
           </Item>
           {c.stream_url && (
             <Item label="Live stream">

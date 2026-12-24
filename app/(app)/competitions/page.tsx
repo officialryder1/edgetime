@@ -26,7 +26,7 @@ export default async function CompetitionsPage({ searchParams }: PageProps<'/com
 
   const shown = competitions.filter(
     (c) =>
-      (!q || c.name.toLowerCase().includes(q.toLowerCase()) || (c.city ?? '').toLowerCase().includes(q.toLowerCase())) &&
+      (!q || `${c.name}\n${c.searchNames}`.toLowerCase().includes(q.toLowerCase()) || (c.city ?? '').toLowerCase().includes(q.toLowerCase())) &&
       (!status || c.status === status) &&
       (!year || yearOf(c.starts_at, c.timezone) === year),
   )

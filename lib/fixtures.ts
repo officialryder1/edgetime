@@ -45,11 +45,11 @@ function toFixture(r: Row): Fixture {
   }
 }
 
-/** A PostgREST filter for a typed search over name, venue and city, or null when nothing searchable was typed. */
+/** A PostgREST filter for a typed search over name, other names, venue and city, or null when nothing searchable was typed. */
 export function searchFilter(q: string): string | null {
   // Letters, digits and the punctuation names use; the rest (%, _, quotes, commas, brackets) has a meaning in the filter.
   const words = q.replace(/[^\p{L}\p{M}\p{N}\s'’&.-]/gu, ' ').trim().replace(/\s+/g, ' ')
-  return words ? ['name', 'venue_name', 'city'].map((c) => `${c}.ilike."%${words}%"`).join(',') : null
+  return words ? ['name', 'search_names', 'venue_name', 'city'].map((c) => `${c}.ilike."%${words}%"`).join(',') : null
 }
 
 /** Published competitions of verified organizations (the anon rules decide): on now, coming up, and the ones that finished last. */
@@ -88,8 +88,8 @@ export async function findMeets(f: MeetFilters, now: Date): Promise<{ meets: Fix
     if (f.country) all = all.eq('country_code', f.country)
     if (f.from) all = all.gte('ends_at', nearby(f.from, -1))
     if (f.to) all = all.lt('starts_at', nearby(f.to, 2))
-    // The same rule as registrationWindow: until the deadline, or the start when there is none.
-    if (f.entries) all = all.or(`entries_close_at.gt."${at}",and(entries_close_at.is.null,starts_at.gt."${at}")`)
+    // The same rule as registrationWindow: switched on, and until the deadline, or the start when there is none.
+    if (f.entries) all = all.eq('registration_open', true).or(`entries_close_at.gt."${at}",and(entries_close_at.is.null,starts_at.gt."${at}")`)
     return all.limit(MEETS_MAX + 1)
   }
   const answers = await Promise.all(

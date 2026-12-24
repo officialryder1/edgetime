@@ -5,7 +5,7 @@ const { searchFilter } = await import('@/lib/fixtures')
 
 describe('searching competitions', () => {
   it('looks in the name, the venue and the city', () => {
-    expect(searchFilter('  Benin   Open ')).toBe('name.ilike."%Benin Open%",venue_name.ilike."%Benin Open%",city.ilike."%Benin Open%"')
+    expect(searchFilter('  Benin   Open ')).toBe('name.ilike."%Benin Open%",search_names.ilike."%Benin Open%",venue_name.ilike."%Benin Open%",city.ilike."%Benin Open%"')
   })
 
   it('drops characters that mean something in the filter', () => {

@@ -5,9 +5,9 @@ import { PublicTabs } from '@/components/results/public-tabs'
 import { buttonVariants } from '@/components/ui/button'
 import { Flag } from '@/components/ui/flag'
 import { bannerUrl } from '@/lib/banners'
-import { formatCompetitionDay, formatCompetitionTime, zoneName } from '@/lib/competitions'
+import { formatCompetitionDay, formatCompetitionTime, registrationWindow, zoneName } from '@/lib/competitions'
 import { cn } from '@/lib/utils'
-import { loadPublicCompetition, registrationWindow } from './competition'
+import { loadPublicCompetition } from './competition'
 
 /** The competition's banner header and section tabs, shared by Results, Schedule, Events, Participants and About. */
 export default async function PublicCompetitionLayout({ params, children }: LayoutProps<'/results/[id]'>) {

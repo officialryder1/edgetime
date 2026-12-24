@@ -46,7 +46,7 @@ export function CompetitionSwitcher({
   }, [open])
 
   const q = query.trim().toLowerCase()
-  const shown = competitions.filter((c) => !q || c.name.toLowerCase().includes(q) || c.organizationName.toLowerCase().includes(q)).slice(0, 40)
+  const shown = competitions.filter((c) => !q || `${c.name}\n${c.searchNames}`.toLowerCase().includes(q) || c.organizationName.toLowerCase().includes(q)).slice(0, 40)
 
   const choose = (c: ConsoleCompetition) => {
     setOpen(false)

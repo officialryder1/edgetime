@@ -7,7 +7,7 @@ import { competitionDates } from '@/components/console/competition-switcher'
 import { COMPETITION_SECTIONS, type ConsoleData } from '@/components/console/console-data'
 import { cn } from '@/lib/utils'
 
-type Hit = { key: string; label: string; detail: string; href: string }
+type Hit = { key: string; label: string; detail: string; href: string; also?: string }
 
 /** Ctrl K: jump to any competition, any section of the current one, or any console page by typing. */
 export function CommandPalette({ data, currentId, open, onClose }: { data: ConsoleData; currentId: string | null; open: boolean; onClose: () => void }) {
@@ -53,9 +53,10 @@ export function CommandPalette({ data, currentId, open, onClose }: { data: Conso
     label: c.name,
     detail: `${competitionDates(c)} · ${c.organizationName}`,
     href: `/competitions/${c.id}`,
+    also: c.searchNames,
   }))
   const q = query.trim().toLowerCase()
-  const match = (h: Hit) => !q || h.label.toLowerCase().includes(q) || h.detail.toLowerCase().includes(q)
+  const match = (h: Hit) => !q || h.label.toLowerCase().includes(q) || h.detail.toLowerCase().includes(q) || (h.also ?? '').toLowerCase().includes(q)
   const hits = [...comps.filter(match).slice(0, q ? 8 : 5), ...pages.filter(match).slice(0, 10)]
   const pick = Math.min(active, Math.max(hits.length - 1, 0))
 

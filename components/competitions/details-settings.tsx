@@ -31,6 +31,18 @@ export function AgeRow({ initial }: { initial: string }) {
   )
 }
 
+export function RegistrationRow() {
+  return (
+    <SettingRow
+      label="Registration"
+      htmlFor="registrationOpen"
+      hint="When off, athletes and coaches cannot ask to enter, even before the closing day. You can still add athletes yourself and answer requests already sent."
+    >
+      <SwitchSetting name="registrationOpen" on="On, until it closes" off="Off" />
+    </SettingRow>
+  )
+}
+
 export function CheckInRow() {
   return (
     <SettingRow label="Check-in" htmlFor="checkIn" hint="When on, helpers tick athletes off as they arrive, and only those who arrived go into the first start lists.">

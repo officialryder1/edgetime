@@ -44,6 +44,9 @@ export const STATUS_LABEL: Record<CompetitionStatus, string> = {
 export const COMPETITION_NAME_MIN = 3
 export const COMPETITION_NAME_MAX = 200
 export const VENUE_MAX = 200
+export const STREET_MAX = 200
+export const POSTAL_CODE_MAX = 20
+export const SEARCH_NAMES_MAX = 500
 export const CITY_MAX = 100
 export const ABOUT_MAX = 5000
 export const DEFAULT_TIME_ZONE = 'Africa/Lagos'
@@ -154,6 +157,7 @@ export function dayParts(iso: string, tz: string): { day: string; weekday: strin
 export type CompetitionInput = {
   profile: string
   name: string
+  searchNames: string
   level: string
   startDate: string
   startTime: string
@@ -161,8 +165,11 @@ export type CompetitionInput = {
   endTime: string
   closeDate: string
   closeTime: string
+  registrationOpen: string
   timezone: string
   venue: string
+  streetAddress: string
+  postalCode: string
   city: string
   region: string
   country: string
@@ -187,12 +194,16 @@ export type CompetitionInput = {
 export type CompetitionRow = {
   profile: CompetitionProfile
   name: string
+  search_names: string | null
   level: CompetitionLevel
   starts_at: string
   ends_at: string
   entries_close_at: string | null
+  registration_open: boolean
   timezone: string
   venue_name: string | null
+  street_address: string | null
+  postal_code: string | null
   city: string | null
   region: string | null
   country_code: string
@@ -216,7 +227,7 @@ export type CompetitionRow = {
 
 /** The columns behind CompetitionInput, for a select. */
 export const COMPETITION_COLUMNS =
-  'profile, name, level, starts_at, ends_at, entries_close_at, timezone, venue_name, city, region, country_code, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, sponsor_about, sponsor_email, sponsor_phone, sponsor_facebook, sponsor_x, sponsor_instagram, sponsor_linkedin, hide_scratched, age_counted, age_date' as const
+  'profile, name, search_names, level, starts_at, ends_at, entries_close_at, registration_open, timezone, venue_name, street_address, postal_code, city, region, country_code, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, sponsor_about, sponsor_email, sponsor_phone, sponsor_facebook, sponsor_x, sponsor_instagram, sponsor_linkedin, hide_scratched, age_counted, age_date' as const
 
 /** A saved competition as the form fields that edit it, with its times on the venue's clock. */
 export function competitionInput(c: CompetitionRow): CompetitionInput {
@@ -226,6 +237,7 @@ export function competitionInput(c: CompetitionRow): CompetitionInput {
   return {
     profile: c.profile,
     name: c.name,
+    searchNames: c.search_names ?? '',
     level: c.level,
     startDate: start.date,
     startTime: start.time,
@@ -233,8 +245,11 @@ export function competitionInput(c: CompetitionRow): CompetitionInput {
     endTime: end.time,
     closeDate: close?.date ?? '',
     closeTime: close?.time ?? '23:59',
+    registrationOpen: c.registration_open ? 'on' : '',
     timezone: c.timezone,
     venue: c.venue_name ?? '',
+    streetAddress: c.street_address ?? '',
+    postalCode: c.postal_code ?? '',
     city: c.city ?? '',
     region: c.region ?? '',
     country: c.country_code,
@@ -288,6 +303,13 @@ export function validateCompetition(
 ): { ok: false; fieldErrors: Partial<Record<keyof CompetitionInput, string>> } | { ok: true; row: CompetitionRow } {
   const e: Partial<Record<keyof CompetitionInput, string>> = {}
 
+  // One name per line, without blank lines.
+  const searchNames = input.searchNames
+    .split(/\r?\n/)
+    .map((n) => n.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n')
+
   if (!isProfile(input.profile)) e.profile = 'Choose what kind of competition it is.'
   if (input.name.length < COMPETITION_NAME_MIN) e.name = 'Enter the competition’s name.'
   else if (input.name.length > COMPETITION_NAME_MAX) e.name = `Use at most ${COMPETITION_NAME_MAX} characters.`
@@ -306,6 +328,9 @@ export function validateCompetition(
   else if (closes && starts && closes > starts) e.closeDate = 'Registration must close before the competition starts.'
 
   if (input.venue.length > VENUE_MAX) e.venue = `Use at most ${VENUE_MAX} characters.`
+  if (searchNames.length > SEARCH_NAMES_MAX) e.searchNames = `Use at most ${SEARCH_NAMES_MAX} characters.`
+  if (input.streetAddress.length > STREET_MAX) e.streetAddress = `Use at most ${STREET_MAX} characters.`
+  if (input.postalCode.length > POSTAL_CODE_MAX) e.postalCode = `Use at most ${POSTAL_CODE_MAX} characters.`
   if (input.city.length > CITY_MAX) e.city = `Use at most ${CITY_MAX} characters.`
   if (input.region.length > REGION_MAX) e.region = `Use at most ${REGION_MAX} characters.`
   if (!COUNTRY_CODE_SET.has(input.country)) e.country = 'Choose a country.'
@@ -344,12 +369,16 @@ export function validateCompetition(
     row: {
       profile: input.profile,
       name: input.name,
+      search_names: searchNames || null,
       level: input.level,
       starts_at: starts.toISOString(),
       ends_at: ends.toISOString(),
       entries_close_at: closes ? closes.toISOString() : null,
+      registration_open: input.registrationOpen === 'on',
       timezone: tz,
       venue_name: input.venue || null,
+      street_address: input.streetAddress || null,
+      postal_code: input.postalCode || null,
       city: input.city || null,
       region: input.region || null,
       country_code: input.country,
@@ -371,6 +400,24 @@ export function validateCompetition(
       age_date: ageCounted === 'date' ? input.ageDate : null,
     },
   }
+}
+
+/**
+ * Whether athletes and coaches can ask to enter: the meet is public, the organizer has registration switched on, and
+ * it is before the deadline, or the start when there is none. The database refuses the same (register_for_events and
+ * the guard on registrations). `closedText` says why not, or is null while open.
+ */
+export function registrationWindow(c: { status: string; registration_open: boolean; entries_close_at: string | null; starts_at: string }, now = new Date()) {
+  const closesAt = c.entries_close_at ?? c.starts_at
+  const closedText =
+    c.status === 'cancelled'
+      ? 'This competition was cancelled.'
+      : !c.registration_open
+        ? 'Registration is switched off for this competition. Ask the organizer if you would like to enter.'
+        : now >= new Date(closesAt)
+          ? 'Registration has closed.'
+          : null
+  return { closesAt, open: c.status === 'published' && closedText === null, closedText }
 }
 
 /** "Lagos time": how a competition's time zone is named next to its times. */

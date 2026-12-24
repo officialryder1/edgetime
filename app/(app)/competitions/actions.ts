@@ -16,6 +16,7 @@ function readInput(form: FormData): CompetitionInput {
   return {
     profile: text(form, 'profile'),
     name: text(form, 'name').replace(/\s+/g, ' '),
+    searchNames: '',
     level: text(form, 'level'),
     startDate: text(form, 'startDate'),
     startTime: text(form, 'startTime'),
@@ -23,8 +24,12 @@ function readInput(form: FormData): CompetitionInput {
     endTime: text(form, 'endTime'),
     closeDate: text(form, 'closeDate'),
     closeTime: text(form, 'closeTime'),
+    // A new meet takes registrations; the Details page switches them off and holds its other names.
+    registrationOpen: 'on',
     timezone: text(form, 'timezone'),
     venue: text(form, 'venue'),
+    streetAddress: text(form, 'streetAddress'),
+    postalCode: text(form, 'postalCode'),
     city: text(form, 'city'),
     region: text(form, 'region'),
     country: text(form, 'country').toUpperCase(),

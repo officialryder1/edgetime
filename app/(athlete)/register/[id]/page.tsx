@@ -13,7 +13,7 @@ import { photoUrls } from '@/lib/photos'
 import { bannerUrl } from '@/lib/banners'
 import { listName, eligibility, RELAY_LEGS, TEAM_NAME_MAX, nameColor } from '@/lib/athletes'
 import { requireViewer } from '@/lib/auth/session'
-import { formatCompetitionDay, formatCompetitionTime, zoneName } from '@/lib/competitions'
+import { formatCompetitionDay, formatCompetitionTime, registrationWindow, zoneName } from '@/lib/competitions'
 import { ageDate, ageDayLabel, ageOn, bornIn, compareEvents, eventFor } from '@/lib/events'
 import { refusalMessage } from '@/lib/registration'
 import { cn } from '@/lib/utils'
@@ -48,7 +48,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
   const [{ data: c }, { data: me }, { data: eventRows }, { data: requests }, { data: mine }, { data: teamRequests }, { data: meetTeams }, photos] = await Promise.all([
     supabase
       .from('competitions')
-      .select('id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, banner_path, age_counted, age_date, organizations(name)')
+      .select('id, name, status, starts_at, ends_at, entries_close_at, registration_open, timezone, venue_name, city, banner_path, age_counted, age_date, organizations(name)')
       .eq('id', id)
       .maybeSingle(),
     supabase.from('athlete_profiles').select('first_name, last_name, sex, date_of_birth, country_code').eq('user_id', user.id).maybeSingle(),
@@ -76,8 +76,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
 
   const tz = c.timezone
   const ageOnDate = ageDate(c)
-  const closesAt = c.entries_close_at ?? c.starts_at
-  const open = c.status === 'published' && new Date() < new Date(closesAt)
+  const { closesAt, open, closedText } = registrationWindow(c)
   const requestOf = new Map((requests ?? []).map((r) => [r.competition_event_id, r]))
 
   const events = (eventRows ?? [])
@@ -168,11 +167,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
       </PageHeading>
 
       <p className={cn('mt-6 border-l-4 py-1 pl-4 text-[17px]', open ? 'border-sprint text-night' : 'border-destructive text-destructive')}>
-        {c.status === 'cancelled'
-          ? 'This competition was cancelled.'
-          : open
-            ? `Registration closes ${formatCompetitionDay(closesAt, tz)} at ${formatCompetitionTime(closesAt, tz)} (${zoneName(tz)}).`
-            : 'Registration has closed.'}
+        {closedText ?? `Registration closes ${formatCompetitionDay(closesAt, tz)} at ${formatCompetitionTime(closesAt, tz)} (${zoneName(tz)}).`}
       </p>
 
       <section aria-labelledby="you" className="mt-10">

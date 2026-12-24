@@ -20,7 +20,7 @@ import {
   TextSetting,
 } from '@/components/competitions/details-fields'
 import { DetailsIndex, type IndexItem } from '@/components/competitions/details-index'
-import { AgeRow, CheckInRow, DatesRow, ScoreByRow } from '@/components/competitions/details-settings'
+import { AgeRow, CheckInRow, DatesRow, RegistrationRow, ScoreByRow } from '@/components/competitions/details-settings'
 import { StatusControls } from '@/components/competitions/status-controls'
 import { PageHeading } from '@/components/site/page-heading'
 import { ConfirmAction } from '@/components/ui/confirm-action'
@@ -35,10 +35,13 @@ import {
   COMPETITION_NAME_MAX,
   competitionInput,
   LEVELS,
+  POSTAL_CODE_MAX,
   PROFILES,
+  SEARCH_NAMES_MAX,
   SPONSOR_ABOUT_MAX,
   SPONSOR_NAME_MAX,
   SPONSOR_SOCIALS,
+  STREET_MAX,
   timeZoneOptions,
   VENUE_MAX,
 } from '@/lib/competitions'
@@ -103,7 +106,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
     { id: 'general', label: 'General' },
     { id: 'image', label: 'About and image', empty: !d.about && !c.banner_path },
     { id: 'contact', label: 'Contact', empty: !d.contact_email && !d.contact_phone },
-    { id: 'location', label: 'Location', empty: !d.venue_name && !d.city },
+    { id: 'location', label: 'Location', empty: !d.venue_name && !d.street_address && !d.city },
     { id: 'ages', label: 'Age groups' },
     { id: 'public-page', label: 'Public page' },
     ...(isStaff ? [{ id: 'timing', label: 'Timing system' }] : []),
@@ -198,6 +201,9 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
               <SettingRow label="Competition name" htmlFor="name" hint="As athletes and spectators will see it.">
                 <TextSetting name="name" maxLength={COMPETITION_NAME_MAX} />
               </SettingRow>
+              <SettingRow label="Other names for search" htmlFor="searchNames" hint="Short names or old names people may type, such as BOC 2027. One per line. They help people find the meet and are never shown.">
+                <LongTextSetting name="searchNames" maxLength={SEARCH_NAMES_MAX} rows={2} />
+              </SettingRow>
               <SettingRow label="Kind" htmlFor="profile">
                 <SelectSetting name="profile" options={PROFILES} />
               </SettingRow>
@@ -205,6 +211,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
                 <SelectSetting name="level" options={LEVELS} />
               </SettingRow>
               <DatesRow />
+              <RegistrationRow />
               <CheckInRow />
               <ScoreByRow />
             </DetailsSection>
@@ -248,6 +255,12 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
             <DetailsSection id="location" title="Location">
               <SettingRow label="Venue" htmlFor="venue" hint="Stadium, school field or start line.">
                 <TextSetting name="venue" maxLength={VENUE_MAX} />
+              </SettingRow>
+              <SettingRow label="Street address" htmlFor="streetAddress" hint="So visitors can find the gate. It shows on the About tab of the public page.">
+                <TextSetting name="streetAddress" maxLength={STREET_MAX} autoComplete="street-address" />
+              </SettingRow>
+              <SettingRow label="Postal code" htmlFor="postalCode">
+                <TextSetting name="postalCode" maxLength={POSTAL_CODE_MAX} autoComplete="postal-code" />
               </SettingRow>
               <SettingRow label="Town or city" htmlFor="city">
                 <TextSetting name="city" maxLength={CITY_MAX} autoComplete="address-level2" />

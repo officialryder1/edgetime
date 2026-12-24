@@ -642,6 +642,10 @@ export type Database = {
           contact_phone: string | null
           check_in: boolean
           hide_scratched: boolean
+          postal_code: string | null
+          registration_open: boolean
+          search_names: string | null
+          street_address: string | null
           sponsor_name: string | null
           sponsor_logo_path: string | null
           sponsor_url: string | null
@@ -686,6 +690,10 @@ export type Database = {
           contact_phone?: string | null
           check_in?: boolean
           hide_scratched?: boolean
+          postal_code?: string | null
+          registration_open?: boolean
+          search_names?: string | null
+          street_address?: string | null
           sponsor_name?: string | null
           sponsor_logo_path?: string | null
           sponsor_url?: string | null
@@ -729,6 +737,10 @@ export type Database = {
           contact_phone?: string | null
           check_in?: boolean
           hide_scratched?: boolean
+          postal_code?: string | null
+          registration_open?: boolean
+          search_names?: string | null
+          street_address?: string | null
           sponsor_name?: string | null
           sponsor_logo_path?: string | null
           sponsor_url?: string | null

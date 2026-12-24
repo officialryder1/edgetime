@@ -11,10 +11,12 @@ import {
   COMPETITION_NAME_MAX,
   type CompetitionInput,
   LEVELS,
+  POSTAL_CODE_MAX,
   PROFILES,
   SPONSOR_ABOUT_MAX,
   SPONSOR_NAME_MAX,
   SPONSOR_SOCIALS,
+  STREET_MAX,
   VENUE_MAX,
 } from '@/lib/competitions'
 import { AGE_RULES } from '@/lib/events'
@@ -167,6 +169,10 @@ function Fields({
 
       <Section title="Where">
         <Field name="venue" label="Venue (optional)" hint="Stadium, school field or start line." maxLength={VENUE_MAX} defaultValue={values.venue} error={errors.venue} />
+        <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
+          <Field name="streetAddress" label="Street address (optional)" maxLength={STREET_MAX} autoComplete="street-address" defaultValue={values.streetAddress} error={errors.streetAddress} />
+          <Field name="postalCode" label="Postal code (optional)" maxLength={POSTAL_CODE_MAX} autoComplete="postal-code" defaultValue={values.postalCode} error={errors.postalCode} />
+        </div>
         <div className="grid gap-5 sm:grid-cols-3">
           <Field name="city" label="Town or city (optional)" maxLength={CITY_MAX} autoComplete="address-level2" defaultValue={values.city} error={errors.city} />
           <Field

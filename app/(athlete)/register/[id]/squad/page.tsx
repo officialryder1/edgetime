@@ -6,7 +6,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { eligibility } from '@/lib/athletes'
 import { requireViewer } from '@/lib/auth/session'
 import { UUID } from '@/lib/auth/validation'
-import { formatCompetitionDay, formatCompetitionTime, zoneName } from '@/lib/competitions'
+import { formatCompetitionDay, formatCompetitionTime, registrationWindow, zoneName } from '@/lib/competitions'
 import { ageDate, compareEvents } from '@/lib/events'
 import { SquadForm } from './squad-form'
 
@@ -18,7 +18,7 @@ export default async function SquadPage({ params }: PageProps<'/register/[id]/sq
   if (!UUID.test(id)) notFound()
   const { supabase, user } = await requireViewer(`/register/${id}/squad`)
   const [{ data: c }, { data: eventRows }, { data: mine }, { data: requests }, { data: meetTeams }] = await Promise.all([
-    supabase.from('competitions').select('id, name, status, starts_at, entries_close_at, timezone, age_counted, age_date').eq('id', id).maybeSingle(),
+    supabase.from('competitions').select('id, name, status, starts_at, entries_close_at, registration_open, timezone, age_counted, age_date').eq('id', id).maybeSingle(),
     supabase
       .from('competition_events')
       .select('id, sex, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order)')
@@ -35,8 +35,7 @@ export default async function SquadPage({ params }: PageProps<'/register/[id]/sq
   ])
   if (!c || c.status === 'draft') notFound()
 
-  const closesAt = c.entries_close_at ?? c.starts_at
-  const open = c.status === 'published' && new Date() < new Date(closesAt)
+  const { closesAt, open, closedText } = registrationWindow(c)
   const ageOnDate = ageDate(c)
   const events = (eventRows ?? []).flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : [])).sort(compareEvents)
   const statusOf = new Map((requests ?? []).map((r) => [`${r.managed_athlete_id}:${r.competition_event_id}`, r.status]))
@@ -62,11 +61,8 @@ export default async function SquadPage({ params }: PageProps<'/register/[id]/sq
         </Link>
       </p>
       <PageHeading title="Enter your team">
-        {open
-          ? `Tick the events for each athlete, then send them all together. Registration closes ${formatCompetitionDay(closesAt, c.timezone)} at ${formatCompetitionTime(closesAt, c.timezone)} (${zoneName(c.timezone)}).`
-          : c.status === 'cancelled'
-            ? 'This competition was cancelled.'
-            : 'Registration has closed.'}
+        {closedText ??
+          `Tick the events for each athlete, then send them all together. Registration closes ${formatCompetitionDay(closesAt, c.timezone)} at ${formatCompetitionTime(closesAt, c.timezone)} (${zoneName(c.timezone)}).`}
       </PageHeading>
       {athletes.length === 0 ? (
         <div className="mt-8">

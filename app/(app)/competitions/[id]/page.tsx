@@ -72,7 +72,7 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
       done: c.status !== 'draft',
       detail:
         c.status !== 'draft'
-          ? 'Anyone can find it on EdgeTime and athletes can sign up.'
+          ? `Anyone can find it on EdgeTime${c.registration_open ? ' and athletes can sign up' : ''}.`
           : org.verified_at
             ? 'Right now only your organization can see it. Publish it so athletes can find it and sign up.'
             : `Publishing opens once EdgeTime has checked ${org.name}.`,
@@ -87,7 +87,9 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
       detail:
         (entryCount ?? 0) > 0
           ? `${plural(entryCount ?? 0, 'entry', 'entries')} so far. Each athlete in each event counts once.`
-          : 'Athletes sign up on the public page, or you add them yourself.',
+          : c.registration_open
+            ? 'Athletes sign up on the public page, or you add them yourself.'
+            : 'Registration is switched off on the Details page, so you add athletes yourself.',
       href: `${base}/entries`,
       action: 'Open entries',
       review: 'See entries',

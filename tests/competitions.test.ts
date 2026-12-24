@@ -5,6 +5,7 @@ import {
   competitionInput,
   dayParts,
   localToUtc,
+  registrationWindow,
   utcToLocal,
   validateCompetition,
   zoneName,
@@ -13,6 +14,7 @@ import {
 const base: CompetitionInput = {
   profile: 'track_and_field',
   name: 'Lagos Open 2027',
+  searchNames: '',
   level: 'state',
   startDate: '2027-03-06',
   startTime: '09:00',
@@ -20,6 +22,8 @@ const base: CompetitionInput = {
   endTime: '18:00',
   timezone: 'Africa/Lagos',
   venue: 'Teslim Balogun Stadium',
+  streetAddress: '',
+  postalCode: '',
   city: 'Lagos',
   region: 'Lagos',
   country: 'NG',
@@ -28,6 +32,7 @@ const base: CompetitionInput = {
   contactPhone: '',
   closeDate: '',
   closeTime: '',
+  registrationOpen: 'on',
   streamUrl: '',
   sponsorName: '',
   sponsorUrl: '',
@@ -181,6 +186,20 @@ describe('the Details page', () => {
     const asStored = { ...saved, starts_at: saved.starts_at.replace('.000Z', '+00:00') }
     expect(changedColumns(asStored, row({ city: 'Ibadan' }))).toEqual({ city: 'Ibadan' })
     expect(Object.keys(changedColumns(asStored, row({ startTime: '08:00' })))).toEqual(['starts_at'])
+  })
+
+  it('keeps other search names one per line', () => {
+    expect(row({ searchNames: '  LO   2027 \r\n\r\nLagos meet\n' }).search_names).toBe('LO 2027\nLagos meet')
+    expect(row().search_names).toBeNull()
+  })
+
+  it('closes registration when it is switched off, whatever the day', () => {
+    const meet = { status: 'published', registration_open: true, entries_close_at: null, starts_at: '2027-03-06T08:00:00Z' }
+    const before = new Date('2027-03-01T00:00:00Z')
+    expect(registrationWindow(meet, before)).toMatchObject({ open: true, closedText: null })
+    expect(registrationWindow({ ...meet, registration_open: false }, before)).toMatchObject({ open: false, closedText: expect.stringContaining('switched off') })
+    expect(registrationWindow(meet, new Date('2027-03-06T08:00:00Z')).open).toBe(false)
+    expect(registrationWindow({ ...meet, status: 'draft' }, before).open).toBe(false)
   })
 
   it('keeps the clock times when the time zone changes', () => {

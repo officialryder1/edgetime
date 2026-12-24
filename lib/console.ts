@@ -6,6 +6,8 @@ import type { CompetitionStatus } from '@/lib/competitions'
 export type ConsoleCompetition = {
   id: string
   name: string
+  /** Other names people type for it, one per line; searched, never shown. */
+  searchNames: string
   status: CompetitionStatus
   starts_at: string
   ends_at: string
@@ -53,7 +55,7 @@ export const loadConsole = cache(async () => {
   // Every competition the person has a role in: managers, officials and viewers.
   const managed = [...new Set((roles ?? []).filter((r) => r.competition_id).map((r) => r.competition_id!))]
 
-  const select = 'id, name, status, starts_at, ends_at, timezone, venue_name, city, country_code, banner_path, organization_id, organizations(name)'
+  const select = 'id, name, search_names, status, starts_at, ends_at, timezone, venue_name, city, country_code, banner_path, organization_id, organizations(name)'
   let query = supabase.from('competitions').select(select).order('starts_at', { ascending: false }).limit(LIMIT)
   if (!isPlatformAdmin) {
     const parts = [
@@ -68,6 +70,7 @@ export const loadConsole = cache(async () => {
   const competitions: ConsoleCompetition[] = (data ?? []).map((c) => ({
     id: c.id,
     name: c.name,
+    searchNames: c.search_names ?? '',
     status: c.status,
     starts_at: c.starts_at,
     ends_at: c.ends_at,
