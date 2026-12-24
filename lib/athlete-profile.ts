@@ -17,6 +17,12 @@ export type OnboardingValues = {
   country: string
 }
 
+/** A saved athlete as the form and the read-only list take it. */
+export function toValues(a: { first_name: string; last_name: string; date_of_birth: string; sex: string; club: string | null; country_code: string }): OnboardingValues {
+  const [y = '', m = '', d = ''] = a.date_of_birth.split('-')
+  return { first_name: a.first_name, last_name: a.last_name, dob_day: String(Number(d)), dob_month: String(Number(m)), dob_year: y, sex: a.sex, club: a.club ?? '', country: a.country_code }
+}
+
 const get = (form: FormData, key: string) => {
   const v = form.get(key)
   return typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : ''

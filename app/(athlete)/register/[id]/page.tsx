@@ -212,8 +212,8 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
         </p>
         <p className="mt-1 max-w-[65ch] text-[15px] text-muted-foreground">
           {own
-            ? 'Only events that fit you are listed. Your name, date of birth and events category are locked once you ask to enter.'
-            : 'Only events that fit this athlete are listed. Their name, date of birth and events category are locked once you ask to enter.'}{' '}
+            ? 'Only events that fit you are listed.'
+            : 'Only events that fit this athlete are listed.'}{' '}
           <Link href={`/my-athletes?next=/register/${c.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
             {athletes.length > 0 ? 'Add another athlete' : 'Entering athletes you coach? Add them first'}
           </Link>

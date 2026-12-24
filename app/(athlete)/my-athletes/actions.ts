@@ -8,27 +8,18 @@ import type { FormState } from '@/lib/auth/form-state'
 import { safeNextPath, text, UUID } from '@/lib/auth/validation'
 import { createClient } from '@/lib/supabase/server'
 
-/** Adds an athlete to the coach's list, or saves changes to one (RLS keeps it to the coach's own). */
-export async function saveManagedAthlete(_prev: FormState, form: FormData): Promise<FormState> {
+/** Adds an athlete to the coach's list. Their details lock at once; support corrects them. */
+export async function addManagedAthlete(_prev: FormState, form: FormData): Promise<FormState> {
   const read = readOnboarding(form)
   if (!read.ok) return { status: 'error', fieldErrors: read.fieldErrors, values: read.values }
-  const id = text(form, 'id')
   const next = safeNextPath(form.get('next'))
 
   const supabase = await createClient()
-  const { data, error } = UUID.test(id)
-    ? await supabase.from('managed_athletes').update(read.row).eq('id', id).select('id')
-    : await supabase.from('managed_athletes').insert(read.row).select('id')
-  if (error || !data?.length) {
-    const message =
-      error?.message === 'details_locked'
-        ? 'Their name, date of birth and category are locked because they have been entered in a competition. Ask the organizer to correct them.'
-        : 'The athlete could not be saved. Try again.'
-    return { status: 'error', message, values: read.values }
-  }
+  const { error } = await supabase.from('managed_athletes').insert(read.row)
+  if (error) return { status: 'error', message: 'The athlete could not be saved. Try again.', values: read.values }
 
   revalidatePath('/my-athletes')
-  redirect(`/my-athletes?${UUID.test(id) ? 'saved' : 'added'}=1${next ? `&next=${encodeURIComponent(next)}` : ''}`)
+  redirect(`/my-athletes?added=1${next ? `&next=${encodeURIComponent(next)}` : ''}`)
 }
 
 /** Removes an athlete from the list; refused while one of their entry requests is waiting or accepted. */
@@ -48,7 +39,9 @@ export async function importManagedAthletes(_prev: ImportState, form: FormData):
   if (read.problems.length) return { status: 'error', message: 'Nothing was added. Fix these rows and choose the file again.', problems: read.problems }
 
   const supabase = await createClient()
-  const { data: existing, error: readError } = await supabase.from('managed_athletes').select('first_name, last_name, date_of_birth')
+  const { data: userData } = await supabase.auth.getUser()
+  if (!userData.user) return { status: 'error', message: 'Your session has ended. Sign in again.' }
+  const { data: existing, error: readError } = await supabase.from('managed_athletes').select('first_name, last_name, date_of_birth').eq('manager_id', userData.user.id)
   if (readError) return { status: 'error', message: 'The athletes could not be added. Try again.' }
   const known = new Set((existing ?? []).map(athleteKey))
   const fresh = read.athletes.filter((a) => !known.has(athleteKey(a)))

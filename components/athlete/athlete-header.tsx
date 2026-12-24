@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut } from '@/app/(auth)/actions'
 import { Wordmark } from '@/components/site/wordmark'
+import { Avatar } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 
 // Registering is part of the feed's job, so its pages keep Feed marked.
@@ -22,7 +23,7 @@ const isUnder = (path: string, roots: readonly string[]) => roots.some((r) => pa
  * Header for an athlete's or coach's own pages on the public site. From tablets up every link is in the header;
  * on phones the five places live in a tab bar at the thumb, and the header keeps only the wordmark and Sign out.
  */
-export function AthleteHeader({ name, console: consoleHref = null }: { name: string; console?: string | null }) {
+export function AthleteHeader({ name, photo = null, console: consoleHref = null }: { name: string; photo?: string | null; console?: string | null }) {
   const path = usePathname()
   return (
     <>
@@ -39,11 +40,18 @@ export function AthleteHeader({ name, console: consoleHref = null }: { name: str
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'relative whitespace-nowrap rounded-md px-2.5 py-2 text-[15px] font-semibold hover:bg-ice',
-                    l.href === '/profile' && 'max-w-[12rem] truncate',
+                    l.href === '/profile' && 'flex max-w-[13rem] items-center gap-2',
                     active ? 'text-night' : 'text-night/75',
                   )}
                 >
-                  {l.href === '/profile' ? name || 'Your profile' : l.label}
+                  {l.href === '/profile' ? (
+                    <>
+                      {photo && <Avatar src={photo} name={name} className="-my-1 size-7" />}
+                      <span className="truncate">{name || 'Your profile'}</span>
+                    </>
+                  ) : (
+                    l.label
+                  )}
                   <span aria-hidden="true" className={cn('absolute inset-x-2.5 -bottom-[15px] h-[3px] bg-sprint', active ? 'opacity-100' : 'opacity-0')} />
                 </Link>
               )
@@ -80,7 +88,11 @@ export function AthleteHeader({ name, console: consoleHref = null }: { name: str
               className={cn('relative flex h-16 flex-col items-center justify-center gap-1 whitespace-nowrap text-[12px] min-[400px]:text-[13px]', active ? 'font-semibold text-sprint-deep' : 'font-medium text-muted-foreground')}
             >
               <span aria-hidden="true" className={cn('absolute inset-x-4 top-0 h-[3px] bg-sprint-deep', active ? 'opacity-100' : 'opacity-0')} />
-              <l.icon aria-hidden="true" className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} />
+              {l.href === '/profile' && photo ? (
+                <Avatar src={photo} name={name} className="size-[22px]" />
+              ) : (
+                <l.icon aria-hidden="true" className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} />
+              )}
               {l.label}
             </Link>
           )

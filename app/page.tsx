@@ -8,12 +8,12 @@ import { Wordmark } from '@/components/site/wordmark'
 import { FooterAccountLinks, HeroAccountLine } from '@/components/site/account-links'
 import { REGISTER_HREF, SiteHeader } from '@/components/site/site-header'
 import { loadFixtures } from '@/lib/fixtures'
+import { SUPPORT_EMAIL, supportHref } from '@/lib/support'
 
 // The competitions list is refreshed at most once a minute and shared by every visitor.
 export const revalidate = 60
 
-const CONTACT_EMAIL = 'premauxedgetime@gmail.com'
-const CONTACT_MAILTO = `mailto:${CONTACT_EMAIL}?subject=EdgeTime%20for%20our%20meet`
+const CONTACT_MAILTO = supportHref('EdgeTime for our meet')
 
 // Sample heat with fictional athletes, shown in finishing order.
 const RESULTS = [
@@ -400,7 +400,7 @@ export default async function Home() {
             <Link href="/results" className="py-2.5 hover:text-night">Results</Link>
             <FooterAccountLinks className="py-2.5 hover:text-night" />
             <Link href={REGISTER_HREF} className="py-2.5 hover:text-night">Register your organization</Link>
-            <a href={CONTACT_MAILTO} className="py-2.5 hover:text-night sm:col-span-2">{CONTACT_EMAIL}</a>
+            <a href={CONTACT_MAILTO} className="py-2.5 hover:text-night sm:col-span-2">{SUPPORT_EMAIL}</a>
           </nav>
         </div>
         <p className="border-t border-border py-5 text-center text-[14px] text-muted-foreground">© {new Date().getFullYear()} EdgeTime</p>

@@ -5,6 +5,7 @@ import { decideRegistration, removeEntry, setEntryStatus } from '@/app/(app)/com
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { AddEntriesForm, AddRelayTeamForm, EntryMarkEditor, RelayTeamEditor } from '@/components/competitions/entry-forms'
 import { PageHeading } from '@/components/site/page-heading'
+import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
@@ -15,6 +16,7 @@ import { RELAY_LEGS, eligibility, listName } from '@/lib/athletes'
 import { loadCompetition } from '@/lib/competition-access'
 import { ageDate, ageDayLabel, compareEvents, eventFor } from '@/lib/events'
 import { cn } from '@/lib/utils'
+import { photoUrls } from '@/lib/photos'
 
 export const metadata: Metadata = { title: 'Entries — EdgeTime' }
 
@@ -64,7 +66,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     : { data: null }
   const selfIds = [...new Set((pending ?? []).filter((p) => !p.managed_athletes && !p.team_name).map((p) => p.user_id))]
   const runnerIds = [...new Set((pending ?? []).flatMap((p) => p.team_members ?? []))]
-  const [{ data: requesters }, { data: runners }, { data: meetTeams }] = await Promise.all([
+  const [{ data: requesters }, { data: runners }, { data: meetTeams }, photos] = await Promise.all([
     selfIds.length
       ? supabase.from('athlete_profiles').select('user_id, first_name, last_name, date_of_birth, club, country_code').in('user_id', selfIds)
       : Promise.resolve({ data: [] }),
@@ -74,12 +76,13 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     (pending ?? []).some((p) => p.meet_team_id)
       ? supabase.from('competition_teams').select('id, name').eq('competition_id', c.id)
       : Promise.resolve({ data: [] }),
+    photoUrls(supabase, selfIds),
   ])
   const meetTeamOf = new Map((meetTeams ?? []).map((t) => [t.id, t.name]))
   const runnerOf = new Map((runners ?? []).map((m) => [m.id, `${m.first_name} ${m.last_name} (${m.date_of_birth.slice(0, 4)})`]))
   const requesterOf = new Map((requesters ?? []).map((p) => [p.user_id, p]))
   const eventLabel = new Map(events.map((e) => [e.id, e.label]))
-  const requests = (pending ?? []).flatMap((r): { id: string; name: string; countryCode: string | null; detail: string }[] => {
+  const requests = (pending ?? []).flatMap((r): { id: string; name: string; countryCode: string | null; detail: string; photo?: string }[] => {
     const event = eventLabel.get(r.competition_event_id) ?? 'Event'
     if (r.team_name) {
       const legs = (r.team_members ?? []).map((m, i) => `${i < 4 ? '' : 'reserve '}${runnerOf.get(m) ?? 'unknown'}`)
@@ -88,7 +91,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     const p = r.managed_athletes ?? requesterOf.get(r.user_id)
     if (!p) return []
     const detail = `${event}. Born ${p.date_of_birth.slice(0, 4)}${p.club ? `, ${p.club}` : ''}${r.managed_athletes ? '. Entered by their coach' : ''}${r.meet_team_id && meetTeamOf.has(r.meet_team_id) ? `. Team: ${meetTeamOf.get(r.meet_team_id)}` : ''}`
-    return [{ id: r.id, name: listName(p.first_name, p.last_name), countryCode: p.country_code, detail }]
+    return [{ id: r.id, name: listName(p.first_name, p.last_name), countryCode: p.country_code, detail, photo: r.managed_athletes ? undefined : photos.get(r.user_id) }]
   })
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
 
@@ -122,12 +125,15 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                     <input type="hidden" name="registration" value={r.id} />
                     <input type="hidden" name="competition_id" value={c.id} />
                     <input type="hidden" name="competition_event_id" value={selected?.id ?? ''} />
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-2 font-semibold text-night">
-                        <Flag code={r.countryCode} />
-                        {name}
+                    <span className="flex min-w-0 items-center gap-3">
+                      {r.photo && <Avatar src={r.photo} name={name} className="size-12" />}
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-2 font-semibold text-night">
+                          <Flag code={r.countryCode} />
+                          {name}
+                        </span>
+                        <span className="block text-[15px] text-muted-foreground">{r.detail}</span>
                       </span>
-                      <span className="block text-[15px] text-muted-foreground">{r.detail}</span>
                     </span>
                     <Input name="note" maxLength={200} placeholder="Reason, if you decline" aria-label={`Reason for declining ${name} (optional)`} className="h-10" />
                     <span className="flex gap-2">

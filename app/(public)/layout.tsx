@@ -3,6 +3,7 @@ import { AthleteHeader } from '@/components/athlete/athlete-header'
 import { OfflineReading } from '@/components/results/offline-reading'
 import { PublicHeader } from '@/components/site/public-header'
 import { dashboardHref } from '@/lib/dashboard'
+import { photoUrls } from '@/lib/photos'
 import { createClient } from '@/lib/supabase/server'
 
 /**
@@ -22,9 +23,10 @@ export default async function PublicLayout({ children }: { children: ReactNode }
     : [{ data: null }, { data: null }]
   const renderedAt = new Date().toISOString()
   if (athlete) {
+    const photos = await photoUrls(supabase, [athlete.user_id])
     return (
       <div className="flex min-h-dvh flex-col pb-16 md:pb-0">
-        <AthleteHeader name={profile?.full_name ?? ''} console={dashboard !== '/feed' ? dashboard : null} />
+        <AthleteHeader name={profile?.full_name ?? ''} photo={photos.get(athlete.user_id)} console={dashboard !== '/feed' ? dashboard : null} />
         {children}
         <OfflineReading renderedAt={renderedAt} />
         <div aria-hidden="true" className="h-2 bg-sprint-deep" />

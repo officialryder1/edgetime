@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PageHeading } from '@/components/site/page-heading'
+import { SupportLink } from '@/components/site/support-link'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
@@ -30,11 +31,9 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
 
   const notice = query.added
     ? 'Athlete added.'
-    : query.saved
-      ? 'Changes saved.'
-      : query.removed
-        ? 'Athlete removed.'
-        : null
+    : query.removed
+      ? 'Athlete removed.'
+      : null
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
@@ -58,7 +57,7 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
         </div>
       )}
       <PageHeading title="My athletes">
-        Coaches, parents and schools: add each athlete once, then enter them into any competition from its Register button.
+        Coaches, parents and schools: add each athlete once, then enter them into any competition from its Register button. Check each one before you save: their details lock, and only support can change them.
       </PageHeading>
 
       <div className="mt-8">
@@ -87,13 +86,6 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
                   </span>
                 </span>
                 <span className="flex items-center gap-1">
-                  <Link
-                    href={`/my-athletes/${a.id}`}
-                    aria-label={`Edit ${a.first_name} ${a.last_name}`}
-                    className="rounded-md px-3 py-2 text-[15px] font-semibold text-sprint-deep hover:bg-ice"
-                  >
-                    Edit
-                  </Link>
                   <ConfirmAction
                     action={removeManagedAthlete}
                     fields={{ id: a.id }}
@@ -107,6 +99,11 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
               </li>
             ))}
           </ul>
+        )}
+        {athletes.length > 0 && (
+          <p className="mt-4 text-[15px] text-muted-foreground">
+            Something wrong? <SupportLink subject="Correct an athlete’s details" />.
+          </p>
         )}
       </section>
 

@@ -83,8 +83,8 @@ begin
 
   e := pg_temp.err(format('update public.managed_athletes set date_of_birth = %L where id = %L', '2008-01-01', pg_temp.id('kid')));
   perform pg_temp.ok('an entered athlete''s birth date is locked', e = 'details_locked', e);
-  update public.managed_athletes set club = 'Kings College' where id = pg_temp.id('kid');
-  perform pg_temp.ok('their club can still change', true);
+  e := pg_temp.err(format('update public.managed_athletes set club = %L where id = %L', 'Kings College', pg_temp.id('kid')));
+  perform pg_temp.ok('and so is their club', e = 'details_locked', e);
   delete from public.managed_athletes where id = pg_temp.id('kid');
   get diagnostics n = row_count;
   perform pg_temp.ok('an athlete with open requests cannot be removed', n = 0, n::text);
@@ -118,16 +118,6 @@ begin
   perform pg_temp.ok('the coach''s own accepted request locks the coach''s details', e = 'details_locked', e);
 end $$;
 
--- The coach's details are locked only by the coach's own requests, not by their athletes'.
-do $$
-begin
-  perform pg_temp.act_as('ot');
-  insert into public.managed_athletes (first_name, last_name, date_of_birth, sex) values ('Kemi', 'Ola', '2011-05-05', 'female');
-  perform public.register_for_events(pg_temp.id('c1'), array[pg_temp.id('ev1')], (select id from public.managed_athletes limit 1));
-  update public.athlete_profiles set first_name = 'Changed' where user_id = pg_temp.id('ot');
-  perform pg_temp.ok('an athlete''s request does not lock the coach''s own details', true);
-end $$;
-
 -- Banners: only under the competition's own folder, written only by its managers.
 do $$
 declare e text;
@@ -148,7 +138,7 @@ end $$;
 reset role;
 select pg_temp.ok('signed-out visitors have no access',
   not has_table_privilege('anon', 'public.managed_athletes', 'select')
-  and not has_function_privilege('anon', 'public.register_for_events(uuid, uuid[], uuid)', 'execute'));
+  and not has_function_privilege('anon', 'public.register_for_events(uuid, uuid[], uuid, uuid)', 'execute'));
 select pg_temp.ok('banners are public', (select public from storage.buckets where id = 'competition-banners'));
 
 select count(*) filter (where pass) as passed, count(*) as total,

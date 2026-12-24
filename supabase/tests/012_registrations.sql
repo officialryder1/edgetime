@@ -92,8 +92,8 @@ begin
 
   e := pg_temp.err(format('update public.athlete_profiles set date_of_birth = %L where user_id = %L', '2009-01-01', pg_temp.id('ada')));
   perform pg_temp.ok('birth date is locked while a request is pending', e = 'details_locked', e);
-  update public.athlete_profiles set terms_version = 'demo-2026-12', club = 'Lagos Striders' where user_id = pg_temp.id('ada');
-  perform pg_temp.ok('other details can still change', true);
+  update public.athlete_profiles set terms_version = 'demo-2026-12' where user_id = pg_temp.id('ada');
+  perform pg_temp.ok('new terms can still be accepted', true);
 
   perform pg_temp.act_as('ben');
   e := pg_temp.err(format('select public.register_for_events(%L, array[%L]::uuid[])', pg_temp.id('c1'), pg_temp.id('evU')));
@@ -146,14 +146,14 @@ begin
   perform pg_temp.act_as('ben');
   perform pg_temp.ok('a declined request shows the note to the athlete',
     (select status = 'declined' and note = 'Entry standard not met' from public.registrations where id = r));
-  update public.athlete_profiles set last_name = 'Udoh' where user_id = pg_temp.id('ben');
-  perform pg_temp.ok('after a decline the details unlock', true);
+  perform pg_temp.ok('after a decline the details stay locked',
+    pg_temp.err(format('update public.athlete_profiles set last_name = %L where user_id = %L', 'Udoh', pg_temp.id('ben'))) = 'details_locked');
 end $$;
 
 reset role;
 select pg_temp.ok('signed-out visitors have no access',
   not has_table_privilege('anon', 'public.registrations', 'select')
-  and not has_function_privilege('anon', 'public.register_for_events(uuid, uuid[], uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.register_for_events(uuid, uuid[], uuid, uuid)', 'execute')
   and not has_function_privilege('anon', 'public.decide_registration(uuid, boolean, text)', 'execute'));
 
 select count(*) filter (where pass) as passed, count(*) as total,

@@ -19,6 +19,7 @@ import {
   Repeat,
   Rows3,
   ScrollText,
+  UserPen,
   Shield,
   Search,
   Timer,
@@ -139,6 +140,7 @@ export function ConsoleNav({
           <Group title="Administration" collapsed={c}>
             <Item href="/admin" icon={BadgeCheck} label="Verify organizations" active={is('/admin')} count={data.pendingVerifications} countLabel="waiting" collapsed={c} />
             <Item href="/admin/roles" icon={KeyRound} label="Roles" active={under('/admin/roles')} collapsed={c} />
+            <Item href="/admin/athletes" icon={UserPen} label="Correct details" active={under('/admin/athletes')} collapsed={c} />
             <Item href="/admin/audit" icon={ScrollText} label="Audit log" active={under('/admin/audit')} collapsed={c} />
           </Group>
         )}

@@ -16,6 +16,8 @@ export const AUDIT_FILTERS = [
   { value: 'roles', label: 'Roles', table: 'public.role_assignments' },
   { value: 'invitations', label: 'Invitations', table: 'public.invitations' },
   { value: 'profiles', label: 'Accounts', table: 'public.profiles' },
+  { value: 'corrections', label: 'Athlete details', table: 'public.athlete_profiles' },
+  { value: 'coached', label: 'Coached athletes', table: 'public.managed_athletes' },
   { value: 'competitions', label: 'Competitions', table: 'public.competitions' },
   { value: 'events', label: 'Events', table: 'public.competition_events' },
   { value: 'rounds', label: 'Schedule', table: 'public.event_rounds' },
@@ -71,6 +73,7 @@ const FIELD_LABELS: Record<string, string> = {
   first_name: 'First name',
   last_name: 'Last name',
   date_of_birth: 'Date of birth',
+  club: 'Club or school',
   club_id: 'Club',
   short_name: 'Short name',
   entry_mark: 'Entry mark',
@@ -150,6 +153,9 @@ export function describe(row: AuditRow, look: Lookup): string {
       if (row.action === 'DELETE') return `Account of ${who} was deleted`
       return row.actor_id === row.row_id ? `${who} updated their details` : `Updated the details of ${who}`
     }
+    case 'public.athlete_profiles':
+    case 'public.managed_athletes':
+      return `Corrected the details of ${str(data.first_name) ?? ''} ${str(data.last_name) ?? 'an athlete'}`
     case 'public.invitations': {
       const role = (ROLE_LABELS[str(data.role) as AppRole] ?? 'a role').toLowerCase()
       const email = str(data.email) ?? 'someone'

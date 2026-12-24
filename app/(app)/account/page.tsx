@@ -5,15 +5,14 @@ import { buttonVariants } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
 import { requireViewer } from '@/lib/auth/session'
 import { ROLE_LABELS } from '@/lib/orgs'
-import { ProfileForm } from './profile-form'
+import { YourDetails } from './your-details'
 
 export const metadata: Metadata = { title: 'Your account — EdgeTime' }
 
 export default async function AccountPage({ searchParams }: PageProps<'/account'>) {
   const { supabase, user } = await requireViewer('/account')
 
-  const [{ data: profile }, { data: roles }, params] = await Promise.all([
-    supabase.from('profiles').select('full_name, phone').eq('id', user.id).single(),
+  const [{ data: roles }, params] = await Promise.all([
     supabase
       .from('role_assignments')
       .select('id, role, organization_id, competition_id, organizations(name)')
@@ -32,14 +31,7 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
           </div>
         )}
 
-        <section aria-labelledby="details" className="mt-10">
-          <h2 id="details" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
-            Your details
-          </h2>
-          <div className="mt-5 max-w-md">
-            <ProfileForm fullName={profile?.full_name ?? ''} phone={profile?.phone ?? ''} />
-          </div>
-        </section>
+        <YourDetails supabase={supabase} userId={user.id} />
 
         <section aria-labelledby="roles" className="mt-12">
           <h2 id="roles" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">

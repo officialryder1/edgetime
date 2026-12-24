@@ -41,6 +41,7 @@ export function CommandPalette({ data, currentId, open, onClose }: { data: Conso
       ? [
           { key: 'verify', label: 'Verify organizations', detail: 'Administration', href: '/admin' },
           { key: 'roles', label: 'Roles', detail: 'Administration', href: '/admin/roles' },
+          { key: 'correct', label: 'Correct athlete details', detail: 'Administration', href: '/admin/athletes' },
           { key: 'audit', label: 'Audit log', detail: 'Administration', href: '/admin/audit' },
         ]
       : []),

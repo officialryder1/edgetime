@@ -7,6 +7,10 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
+- **Waiting for go-live (2026-12-24, TODO.md 85 and 86), committed but not pushed:** Google sign-in button (hidden until
+  the owner switches Google on in Supabase) and locked profiles with pictures. The second needs migration
+  `20270117000000_locked_profiles_photos` on prod BEFORE the push. The onboarding check step still needs a browser test.
+  Support corrects locked details at `/admin/athletes`.
 - Everything is committed, pushed and live on https://edgetime.ng and https://admin.edgetime.ng (last code commit
   `dfede0b`, then its go-live docs commit). Nothing uncommitted (check with `git status`).
 - Prod and dev have every migration in `supabase/migrations/`, the last four being `20270112000000_copy_age_rule`,

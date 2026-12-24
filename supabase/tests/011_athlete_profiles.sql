@@ -26,8 +26,8 @@ begin
   values ('00000000-0000-4000-8000-0000000011a1', 'Ada', 'Okon', '2008-05-14', 'female', 'Lagos Striders', 'demo-2026-12');
   perform pg_temp.ok('an athlete saves their own profile', true);
 
-  update public.athlete_profiles set club = null where user_id = '00000000-0000-4000-8000-0000000011a1';
-  perform pg_temp.ok('and changes it', (select club is null from public.athlete_profiles where user_id = '00000000-0000-4000-8000-0000000011a1'));
+  update public.athlete_profiles set terms_version = 'next' where user_id = '00000000-0000-4000-8000-0000000011a1';
+  perform pg_temp.ok('and accepts new terms (details lock: test 035)', (select terms_version = 'next' from public.athlete_profiles where user_id = '00000000-0000-4000-8000-0000000011a1'));
 
   begin
     insert into public.athlete_profiles (user_id, first_name, last_name, date_of_birth, sex, terms_version)

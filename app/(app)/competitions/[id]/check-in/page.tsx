@@ -5,6 +5,7 @@ import { scratchNoShows, setCheckInMode } from '@/app/(app)/competitions/check-i
 import { CheckInButton } from '@/components/competitions/check-in-button'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { PageHeading } from '@/components/site/page-heading'
+import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
@@ -15,6 +16,7 @@ import { Select } from '@/components/ui/select'
 import { loadCompetition } from '@/lib/competition-access'
 import { entrant } from '@/lib/entrants'
 import { compareEvents, eventFor } from '@/lib/events'
+import { photoUrls } from '@/lib/photos'
 
 export const metadata: Metadata = { title: 'Check-in — EdgeTime' }
 
@@ -49,14 +51,16 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
   const { data: entries } = selected
     ? await supabase
         .from('entries')
-        .select('id, status, athlete_id, team_name, checked_in_at, athletes(first_name, last_name, country_code, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
+        .select('id, status, athlete_id, team_name, checked_in_at, athletes(first_name, last_name, country_code, user_id, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
         .eq('competition_event_id', selected.id)
     : { data: [] }
+  // Faces for the call room, where the athlete added one (managers only: the bucket's rules).
+  const photos = await photoUrls(supabase, (entries ?? []).flatMap((e) => e.athletes?.user_id ?? []))
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
   const people = (entries ?? [])
     .flatMap((e) => {
       const who = entrant(e)
-      return who ? [{ id: e.id, who, bib: who.athleteId ? (bibOf.get(who.athleteId) ?? null) : null, scratched: e.status === 'scratched', in: e.checked_in_at !== null }] : []
+      return who ? [{ id: e.id, who, photo: photos.get(e.athletes?.user_id ?? ''), bib: who.athleteId ? (bibOf.get(who.athleteId) ?? null) : null, scratched: e.status === 'scratched', in: e.checked_in_at !== null }] : []
     })
     .sort((a, b) => (a.bib ?? 99999) - (b.bib ?? 99999) || a.who.name.localeCompare(b.who.name))
   const active = people.filter((p) => !p.scratched)
@@ -178,6 +182,7 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
                 <li key={p.id} className="flex items-center justify-between gap-4 py-3">
                   <span className="flex min-w-0 items-center gap-3">
                     <span className="w-11 shrink-0 font-display text-[22px] font-bold tabular-nums text-night sm:w-14 sm:text-[24px]">{p.bib ?? '—'}</span>
+                    {p.photo && <Avatar src={p.photo} name={p.who.name} className="size-12" />}
                     <span className="min-w-0">
                       <span className={p.scratched ? 'flex items-start gap-2 font-semibold leading-snug text-muted-foreground line-through' : 'flex items-start gap-2 font-semibold leading-snug text-night'}>
                         <Flag code={p.who.countryCode} className="mt-1 shrink-0" />

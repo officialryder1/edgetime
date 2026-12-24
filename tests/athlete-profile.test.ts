@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readOnboarding } from '@/lib/athlete-profile'
+import { readOnboarding, toValues } from '@/lib/athlete-profile'
 
 const form = (over: Record<string, string> = {}) => {
   const f = new FormData()
@@ -13,6 +13,11 @@ describe('onboarding form', () => {
   it('gives the row to save', () => {
     const r = readOnboarding(form({ club: '  Lagos   Striders ' }), today)
     expect(r.ok && r.row).toEqual({ first_name: 'Ada', last_name: 'Okon', date_of_birth: '2008-05-14', sex: 'female', club: 'Lagos Striders', country_code: 'NG' })
+  })
+
+  it('reads a saved athlete back as the same answers', () => {
+    const r = readOnboarding(form({ club: 'Lagos Striders' }), today)
+    expect(r.ok && toValues(r.row)).toEqual(r.values)
   })
 
   it('keeps an empty club as none', () => {
