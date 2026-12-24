@@ -214,6 +214,62 @@ export type CompetitionRow = {
   age_date: string | null
 }
 
+/** The columns behind CompetitionInput, for a select. */
+export const COMPETITION_COLUMNS =
+  'profile, name, level, starts_at, ends_at, entries_close_at, timezone, venue_name, city, region, country_code, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, sponsor_about, sponsor_email, sponsor_phone, sponsor_facebook, sponsor_x, sponsor_instagram, sponsor_linkedin, hide_scratched, age_counted, age_date' as const
+
+/** A saved competition as the form fields that edit it, with its times on the venue's clock. */
+export function competitionInput(c: CompetitionRow): CompetitionInput {
+  const start = utcToLocal(c.starts_at, c.timezone)
+  const end = utcToLocal(c.ends_at, c.timezone)
+  const close = c.entries_close_at ? utcToLocal(c.entries_close_at, c.timezone) : null
+  return {
+    profile: c.profile,
+    name: c.name,
+    level: c.level,
+    startDate: start.date,
+    startTime: start.time,
+    endDate: end.date,
+    endTime: end.time,
+    closeDate: close?.date ?? '',
+    closeTime: close?.time ?? '23:59',
+    timezone: c.timezone,
+    venue: c.venue_name ?? '',
+    city: c.city ?? '',
+    region: c.region ?? '',
+    country: c.country_code,
+    about: c.about ?? '',
+    contactEmail: c.contact_email ?? '',
+    contactPhone: c.contact_phone ?? '',
+    streamUrl: c.stream_url ?? '',
+    sponsorName: c.sponsor_name ?? '',
+    sponsorUrl: c.sponsor_url ?? '',
+    sponsorAbout: c.sponsor_about ?? '',
+    sponsorEmail: c.sponsor_email ?? '',
+    sponsorPhone: c.sponsor_phone ?? '',
+    sponsorFacebook: c.sponsor_facebook ?? '',
+    sponsorX: c.sponsor_x ?? '',
+    sponsorInstagram: c.sponsor_instagram ?? '',
+    sponsorLinkedin: c.sponsor_linkedin ?? '',
+    hideScratched: c.hide_scratched ? 'on' : '',
+    ageCounted: c.age_counted,
+    ageDate: c.age_date ?? '',
+  }
+}
+
+const TIMES = ['starts_at', 'ends_at', 'entries_close_at']
+
+/** The columns of `after` that differ from what is saved; times count as equal when they are the same minute. */
+export function changedColumns(before: CompetitionRow, after: CompetitionRow): Partial<CompetitionRow> {
+  const minute = (v: unknown) => (typeof v === 'string' ? Math.floor(Date.parse(v) / 60_000) : v)
+  return Object.fromEntries(
+    Object.entries(after).filter(([column, value]) => {
+      const old = before[column as keyof CompetitionRow]
+      return TIMES.includes(column) ? minute(old) !== minute(value) : old !== value
+    }),
+  )
+}
+
 export const SPONSOR_NAME_MAX = 120
 export const SPONSOR_ABOUT_MAX = 2000
 /** Each social link must be an https address on its own platform (the database checks the same). */

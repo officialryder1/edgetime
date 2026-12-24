@@ -150,3 +150,7 @@ Rule: every screen says what it is for in one sentence a first-timer (or a child
 - **Overview steps** ("Get the meet ready"): numbered discs like lanes (check icon when done, plus sr-only "done / do this next / not done yet", so status is never colour alone); the next step gets the ice tint, the 3px sprint-deep bar and the only filled button. Count "N of 6 done" beside the title.
 - **Results key**: a closed `details` under every public board; terms in Barlow Condensed, meanings in muted body text, two columns from `sm`.
 - Copy keeps the house rules (no em dashes, no all-caps, buttons say what happens) and explains jargon in passing: bib number = "the number they pin on their vest", entry mark = "their best time or distance before this meet".
+
+## Details page (2026-12-24)
+
+The flow follows Roster's Details page, which the client's team already knows: one long page, a section list always in reach, actions under it, no Save button. The look is ours: white cards with a 3px sprint top edge, label left and answer right split by hairlines, the lane marker on the current section, and an Empty mark on sections with nothing in them. Help is a plain sentence under the setting, never behind an icon. Every setting says Saving, Saved, or what to fix, beside itself.

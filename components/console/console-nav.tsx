@@ -23,6 +23,7 @@ import {
   UserPen,
   Shield,
   Search,
+  SlidersHorizontal,
   Timer,
   Trophy,
   UserCheck,
@@ -40,6 +41,7 @@ import { cn } from '@/lib/utils'
 
 const SECTION_ICON: Record<string, LucideIcon> = {
   '': Gauge,
+  '/details': SlidersHorizontal,
   '/events': ListChecks,
   '/schedule': CalendarClock,
   '/entries': ClipboardList,

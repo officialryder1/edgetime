@@ -14,6 +14,7 @@ export type ConsoleData = {
 /** The sections of one competition, in the order a meet is prepared and run. */
 export const COMPETITION_SECTIONS = [
   { path: '', label: 'Overview' },
+  { path: '/details', label: 'Details' },
   { path: '/events', label: 'Events' },
   { path: '/schedule', label: 'Schedule' },
   { path: '/entries', label: 'Entries' },

@@ -14,6 +14,13 @@ import { cn } from '@/lib/utils'
 const TABS = [
   { key: 'overview', label: 'Overview', path: '' },
   {
+    key: 'details',
+    label: 'Details',
+    path: '/details',
+    step: 0,
+    help: 'Everything about the meet itself, on one page: its name, dates, place, contact, sponsor and settings. Each change saves by itself as soon as you leave the box.',
+  },
+  {
     key: 'events',
     label: 'Events',
     path: '/events',

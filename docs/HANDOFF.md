@@ -8,6 +8,7 @@ the owner saying so.
 
 ## 1. State right now
 - **Client corrections part 1, 2026-12-24 (TODO.md 91):** names pink (women) or blue (men) everywhere via `nameColor`; new name spots must use it, with `Avatar` and `Flag`. Events must have an age group. More client corrections are coming.
+- **Details page, 2026-12-24 (TODO.md 108):** `/competitions/[id]/details` replaces the edit form (`/edit` redirects), modelled on Roster's Details because the client's team knows it. Settings save themselves through `saveDetails`; to add one, add it to `CompetitionInput`, `COMPETITION_COLUMNS` and `competitionInput`, then a `SettingRow` on the page. No migration.
 - **Accept all requests, 2026-12-24 (TODO.md 107):** button on Entries, `accept_registrations(ids)` runs `decide_registration` for each. Migration `20270127000000_accept_registrations` is on dev and prod (same fingerprint).
 - **Whole-team entry, 2026-12-24 (TODO.md 106):** `/register/[id]/squad` sends many athletes' requests through `register_squad`, which calls `register_for_events` per athlete, all or nothing. Migration `20270126000000_register_squad` is on dev and prod (same fingerprint).
 - **Athlete points and one-sex events, 2026-12-24 (TODO.md 104):** standings show the team medal table and, apart from it, points per athlete (`pointsTable` in `lib/scoring.ts`). `scoring_points` holds real points again and is still the on/off switch (empty = off). Migration `20270125000000_one_sex_events` is on dev and prod (same fingerprint). A women's decathlon added before the rule can be hidden or removed, but a meet holding one can't be copied with "Start from a past competition".
@@ -306,7 +307,7 @@ Roster Athletics; their organizer console was reviewed read-only and summarized 
 - **Shell:** desktop sidebar with icons (lg+), header on phones; landing page reworked (visible Sign in, phone menu, timing journey, roadmap, FAQ).
 - **Organizer console step 1, competitions** (commit `f1583ed`, fix `0a97d7a`):
   - Migration `20261215000000_competitions` on dev and prod (fingerprints identical); DB tests 20/20.
-  - Competitions section on `/organizations/[id]`; create at `/organizations/[id]/competitions/new`; `/competitions/[id]` (status: draft / public / cancelled with publish, back to draft, cancel, restore, delete draft); `/competitions/[id]/edit`.
+  - Competitions section on `/organizations/[id]`; create at `/organizations/[id]/competitions/new`; `/competitions/[id]` (status: draft / public / cancelled with publish, back to draft, cancel, restore); `/competitions/[id]/details` (every setting, delete draft; `/edit` redirects here).
   - Times are typed in venue local time and stored as UTC (`lib/competitions.ts`, unit-tested).
   - Rules in the database: members see drafts; public sees published ones of verified organizations; publishing needs a verified organization; org admins create and delete drafts; org admins and `competition_manager`s edit.
 

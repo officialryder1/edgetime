@@ -5,14 +5,14 @@ import { createCompetition } from '@/app/(app)/competitions/actions'
 import { CompetitionForm } from '@/components/competitions/competition-form'
 import { PageHeading } from '@/components/site/page-heading'
 import { requireViewer } from '@/lib/auth/session'
-import { timeZoneOptions } from '@/lib/competitions'
+import { COMPETITION_COLUMNS, competitionInput, timeZoneOptions } from '@/lib/competitions'
 import { countryOptions } from '@/lib/orgs'
 import { UUID } from '@/lib/auth/validation'
 
 export const metadata: Metadata = { title: 'Create a competition — EdgeTime' }
 
-export default async function NewCompetitionPage({ params }: PageProps<'/organizations/[id]/competitions/new'>) {
-  const { id } = await params
+export default async function NewCompetitionPage({ params, searchParams }: PageProps<'/organizations/[id]/competitions/new'>) {
+  const [{ id }, { from }] = await Promise.all([params, searchParams])
   if (!UUID.test(id)) notFound()
   const { supabase, user, isPlatformAdmin } = await requireViewer(`/organizations/${id}/competitions/new`)
 
@@ -29,6 +29,12 @@ export default async function NewCompetitionPage({ params }: PageProps<'/organiz
   if (!org) notFound()
   const canCreate = isPlatformAdmin || Boolean(adminRole)
 
+  // "Use as template" on another meet's Details page: its answers, without its days.
+  const { data: template } =
+    canCreate && typeof from === 'string' && UUID.test(from)
+      ? await supabase.from('competitions').select(COMPETITION_COLUMNS).eq('id', from).eq('organization_id', id).maybeSingle()
+      : { data: null }
+
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
       <p className="crumb mb-4 text-[15px]">
@@ -37,15 +43,21 @@ export default async function NewCompetitionPage({ params }: PageProps<'/organiz
         </Link>
       </p>
       <PageHeading title="Create a competition">
-        Start with what it is, when and where. You add events, the schedule and entries once it exists.
+        {template
+          ? `Started from ${template.name}. Its answers are filled in below; give the new meet its own name and days. Its events, age groups and schedule come along too, but no athletes or results.`
+          : 'Start with what it is, when and where. You add events, the schedule and entries once it exists.'}
       </PageHeading>
 
       <div className="mt-10">
         {canCreate ? (
           <CompetitionForm
             action={createCompetition}
-            hidden={{ organization_id: org.id }}
-            initial={{ country: org.country_code, region: org.region ?? '' }}
+            hidden={{ organization_id: org.id, ...(template && typeof from === 'string' && { template: from }) }}
+            initial={
+              template
+                ? { ...competitionInput(template), startDate: '', endDate: '', closeDate: '', ageDate: '' }
+                : { country: org.country_code, region: org.region ?? '' }
+            }
             countries={countryOptions()}
             timeZones={timeZoneOptions()}
             withBanner

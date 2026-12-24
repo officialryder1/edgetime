@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  changedColumns,
   type CompetitionInput,
+  competitionInput,
   dayParts,
   localToUtc,
   utcToLocal,
@@ -158,5 +160,31 @@ describe('competition validation', () => {
       )
       expect(r.fieldErrors.endDate).toMatch(/finish after it starts/)
     }
+  })
+})
+
+describe('the Details page', () => {
+  const row = (over: Partial<CompetitionInput> = {}) => {
+    const r = validateCompetition({ ...base, ...over })
+    if (!r.ok) throw new Error('fixture')
+    return r.row
+  }
+
+  it('reads a saved meet back into the same answers', () => {
+    const saved = row({ closeDate: '2027-03-01', closeTime: '20:00', sponsorName: 'Acme', hideScratched: 'on' })
+    expect(competitionInput(saved)).toMatchObject({ startDate: '2027-03-06', startTime: '09:00', closeDate: '2027-03-01', closeTime: '20:00', sponsorName: 'Acme', hideScratched: 'on', about: '' })
+    expect(changedColumns(saved, row(competitionInput(saved)))).toEqual({})
+  })
+
+  it('writes only what changed, however the database spells the time', () => {
+    const saved = row()
+    const asStored = { ...saved, starts_at: saved.starts_at.replace('.000Z', '+00:00') }
+    expect(changedColumns(asStored, row({ city: 'Ibadan' }))).toEqual({ city: 'Ibadan' })
+    expect(Object.keys(changedColumns(asStored, row({ startTime: '08:00' })))).toEqual(['starts_at'])
+  })
+
+  it('keeps the clock times when the time zone changes', () => {
+    const moved = row({ ...competitionInput(row()), timezone: 'Europe/London' })
+    expect(competitionInput(moved)).toMatchObject({ startDate: '2027-03-06', startTime: '09:00' })
   })
 })

@@ -90,37 +90,23 @@ export async function createCompetition(_prev: FormState, form: FormData): Promi
   if (!created) return { status: 'error', message: 'The competition could not be created. Try again.', values }
 
   if (bytes && banner?.ok) {
-    // The competition exists now; a failed upload sends the organizer to the edit page to try again.
+    // The competition exists now; a failed upload sends the organizer to the Details page to try again.
     const failed = await storeBanner(supabase, created.id, bytes, banner, null)
-    if (failed) redirect(`/competitions/${created.id}/edit?banner=${failed}`)
+    if (failed) redirect(`/competitions/${created.id}/details?banner=${failed}#image`)
+  }
+
+  // "Use as template": the events, age groups and schedule of the meet it was started from.
+  const template = text(form, 'template')
+  let notice = 'created'
+  if (UUID.test(template)) {
+    const { error } = await supabase.rpc('copy_competition_setup', { p_from: template, p_to: created.id })
+    notice = error ? 'created-without-events' : 'created-from-template'
+    // Copying brings the old meet's age rule along; the one just chosen on the form wins.
+    if (!error) await supabase.from('competitions').update({ age_counted: checked.row.age_counted, age_date: checked.row.age_date }).eq('id', created.id)
   }
 
   revalidatePath(`/organizations/${organizationId}`)
-  redirect(`/competitions/${created.id}?notice=created`)
-}
-
-export async function updateCompetition(_prev: FormState, form: FormData): Promise<FormState> {
-  const id = text(form, 'id')
-  const input = readInput(form)
-  const values = { ...input }
-  if (!UUID.test(id)) return { status: 'error', message: 'This competition could not be found.', values }
-
-  const checked = validateCompetition(input)
-  if (!checked.ok) return { status: 'error', fieldErrors: checked.fieldErrors, values }
-
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  if (!userData.user) return { status: 'error', message: SESSION_ENDED, values }
-
-  const { data, error } = await supabase.from('competitions').update(checked.row).eq('id', id).select('id, organization_id')
-  const saved = data?.[0]
-  if (error || !saved) {
-    return { status: 'error', message: 'Your changes could not be saved. You may not have permission to edit this competition.', values }
-  }
-
-  revalidatePath(`/competitions/${id}`)
-  revalidatePath(`/organizations/${saved.organization_id}`)
-  redirect(`/competitions/${id}?notice=saved`)
+  redirect(`/competitions/${created.id}?notice=${notice}`)
 }
 
 const STATUS_CHANGES = {
@@ -135,6 +121,7 @@ export async function changeCompetitionStatus(form: FormData) {
   const id = text(form, 'id')
   const change = STATUS_CHANGES[text(form, 'change') as keyof typeof STATUS_CHANGES]
   if (!UUID.test(id) || !change) redirect('/account')
+  const back = `/competitions/${id}${text(form, 'from') === 'details' ? '/details' : ''}`
 
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -142,13 +129,13 @@ export async function changeCompetitionStatus(form: FormData) {
     .update({ status: change.status })
     .eq('id', id)
     .select('organization_id')
-  if (error?.message === 'org_not_verified') redirect(`/competitions/${id}?notice=not-verified`)
+  if (error?.message === 'org_not_verified') redirect(`${back}?notice=not-verified`)
   const changed = data?.[0]
-  if (error || !changed) redirect(`/competitions/${id}?notice=not-allowed`)
+  if (error || !changed) redirect(`${back}?notice=not-allowed`)
 
   revalidatePath(`/competitions/${id}`)
   revalidatePath(`/organizations/${changed.organization_id}`)
-  redirect(`/competitions/${id}?notice=${change.notice}`)
+  redirect(`${back}?notice=${change.notice}`)
 }
 
 /** Only drafts can be deleted, and only by org admins (RLS). Public ones are cancelled instead. */
@@ -159,7 +146,7 @@ export async function deleteCompetition(form: FormData) {
   const supabase = await createClient()
   const { data, error } = await supabase.from('competitions').delete().eq('id', id).select('organization_id, name')
   const deleted = data?.[0]
-  if (error || !deleted) redirect(`/competitions/${id}?notice=not-allowed`)
+  if (error || !deleted) redirect(`/competitions/${id}/details?notice=not-allowed`)
 
   revalidatePath(`/organizations/${deleted.organization_id}`)
   redirect(`/organizations/${deleted.organization_id}?notice=competition-deleted`)

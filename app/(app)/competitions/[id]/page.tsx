@@ -2,31 +2,27 @@ import { Check } from 'lucide-react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import { CompetitionStatusLabel } from '@/components/competitions/competition-status'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
+import { StatusButton, StatusControls } from '@/components/competitions/status-controls'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
-import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { bannerUrl } from '@/lib/banners'
 import { loadCompetition } from '@/lib/competition-access'
 import {
   formatCompetitionDay,
   formatCompetitionTime,
-  LEVEL_LABEL,
-  PROFILE_LABEL,
   zoneName,
 } from '@/lib/competitions'
-import { formatDate } from '@/lib/format'
 import { countryName } from '@/lib/orgs'
 import { cn } from '@/lib/utils'
-import { changeCompetitionStatus, deleteCompetition } from '../actions'
 
 export const metadata: Metadata = { title: 'Competition — EdgeTime' }
 
 const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   created: { tone: 'success', text: 'Competition created as a draft.' },
-  saved: { tone: 'success', text: 'Changes saved.' },
+  'created-from-template': { tone: 'success', text: 'Competition created as a draft, with the events, age groups and schedule of the meet you started from.' },
+  'created-without-events': { tone: 'error', text: 'Competition created as a draft, but the events could not be copied. Add them on the Events page.' },
   published: { tone: 'success', text: 'Published. Anyone can now find this competition on EdgeTime.' },
   unpublished: { tone: 'success', text: 'Moved back to draft. Only your organization can see it now.' },
   cancelled: { tone: 'success', text: 'Marked as cancelled. It stays listed so people know it is not going ahead.' },
@@ -37,7 +33,7 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
 
 export default async function CompetitionPage({ params, searchParams }: PageProps<'/competitions/[id]'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage, canDelete, isStaff } = await loadCompetition(id, `/competitions/${id}`)
+  const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}`)
 
   const [{ data: events }, { count: entryCount }, { data: progress }] = await Promise.all([
     supabase.from('competition_events').select('id, event_rounds(id, starts_at)').eq('competition_id', c.id),
@@ -83,7 +79,7 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
       href: null,
       action: '',
       review: '',
-      button: c.status === 'draft' && org.verified_at ? <StatusButton id={c.id} change="publish" label="Publish" primary /> : undefined,
+      button: c.status === 'draft' && org.verified_at ? <StatusButton fields={{ id: c.id }} change="publish" label="Publish" primary /> : undefined,
     },
     {
       title: 'Take entries',
@@ -152,97 +148,28 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
         aside={
           canManage ? (
             <Button asChild variant="outline">
-              <Link href={`/competitions/${c.id}/edit`}>Edit details</Link>
+              <Link href={`/competitions/${c.id}/details`}>Open details</Link>
             </Button>
           ) : undefined
         }
       />
       <CompetitionTabs id={c.id} current="overview" staff={isStaff} manage={canManage} />
 
-      <div className="mt-8 grid gap-x-10 gap-y-5 border-y border-border py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-        <div className="grid gap-1">
-          <CompetitionStatusLabel status={c.status} className="text-[17px]" />
-          <p className="max-w-[60ch] text-[15px] text-muted-foreground">
-            {c.status === 'draft' &&
-              (org.verified_at
-                ? `Only people in ${org.name} can see it. Publish it when the details are right.`
-                : `Only people in ${org.name} can see it. Publishing opens once EdgeTime has verified ${org.name}.`)}
-            {c.status === 'published' && `Anyone can find it on EdgeTime. Published ${formatDate(c.published_at ?? c.updated_at)}.`}
-            {c.status !== 'draft' && (
-              <>
-                {' '}
-                <Link href={`/results/${c.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-                  Open the public results page
-                </Link>
-                , to share with athletes and fans.
-              </>
-            )}
-            {c.status === 'draft' && (
-              <>
-                {' '}
-                <Link href={`/results/${c.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-                  Preview the public results page
-                </Link>
-                .
-              </>
-            )}
-            {c.status === 'cancelled' && 'It is not going ahead. It stays listed so athletes and coaches know.'}
-          </p>
-        </div>
-        {canManage && (
-          <div className="flex flex-wrap items-center gap-2">
-            {c.status === 'draft' && org.verified_at && <StatusButton id={c.id} change="publish" label="Publish" primary />}
-            {c.status === 'published' && (
-              <>
-                <StatusButton id={c.id} change="unpublish" label="Move back to draft" />
-                <ConfirmAction
-                  action={changeCompetitionStatus}
-                  fields={{ id: c.id, change: 'cancel' }}
-                  label="Cancel competition"
-                  question="Cancel it?"
-                  confirmLabel="Yes, cancel"
-                  pendingLabel="Cancelling…"
-                  summary={c.name}
-                />
-              </>
-            )}
-            {c.status === 'cancelled' && <StatusButton id={c.id} change="restore" label="Restore as draft" />}
-          </div>
-        )}
+      <div className="mt-8 border-y border-border py-5">
+        <StatusControls meet={c} org={org} canManage={canManage}>
+          {' '}
+          <Link href={`/results/${c.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+            {c.status === 'draft' ? 'Preview the public results page' : 'Open the public results page'}
+          </Link>
+          {c.status === 'draft' ? '.' : ', to share with athletes and fans.'}
+        </StatusControls>
       </div>
 
-      <dl className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2">
-        <Fact label="When">
-          {when}
-          <span className="block text-[15px] font-normal text-muted-foreground">{zoneName(tz)}</span>
-        </Fact>
-        <Fact label="Where">{where}</Fact>
-        <Fact label="Kind">{PROFILE_LABEL[c.profile]}</Fact>
-        <Fact label="Level">{LEVEL_LABEL[c.level]}</Fact>
-        {(c.contact_email || c.contact_phone) && (
-          <Fact label="Contact">
-            {c.contact_email && (
-              <a href={`mailto:${c.contact_email}`} className="block text-sprint-deep underline-offset-4 hover:underline">
-                {c.contact_email}
-              </a>
-            )}
-            {c.contact_phone && (
-              <a href={`tel:${c.contact_phone.replace(/[^+\d]/g, '')}`} className="block text-sprint-deep underline-offset-4 hover:underline">
-                {c.contact_phone}
-              </a>
-            )}
-          </Fact>
-        )}
-      </dl>
-
-      {c.about && (
-        <section aria-labelledby="about" className="mt-12">
-          <h2 id="about" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
-            About
-          </h2>
-          <p className="mt-4 max-w-[68ch] whitespace-pre-line leading-relaxed">{c.about}</p>
-        </section>
-      )}
+      <p className="mt-6 text-[16px] text-night">
+        <span className="font-semibold">{when}</span>
+        <span className="text-muted-foreground"> ({zoneName(tz)})</span>
+        {where && <span className="block text-muted-foreground">{where}</span>}
+      </p>
 
       <section aria-labelledby="steps" className="mt-12">
         <h2 id="steps" className="flex scroll-mt-24 items-baseline justify-between gap-4 border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
@@ -263,20 +190,6 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
         </ol>
       </section>
 
-      {canDelete && c.status === 'draft' && (
-        <div className="mt-16 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-6">
-          <p className="text-[15px] text-muted-foreground">Created this by mistake? Drafts can be deleted.</p>
-          <ConfirmAction
-            action={deleteCompetition}
-            fields={{ id: c.id }}
-            label="Delete draft"
-            question="Delete for good?"
-            confirmLabel="Yes, delete"
-            pendingLabel="Deleting…"
-            summary={c.name}
-          />
-        </div>
-      )}
     </main>
   )
 }
@@ -325,26 +238,5 @@ function StepRow({ step, number, next, canManage }: { step: Step; number: number
           </Link>
         ))}
     </li>
-  )
-}
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 font-semibold text-night">{children}</dd>
-    </div>
-  )
-}
-
-function StatusButton({ id, change, label, primary = false }: { id: string; change: string; label: string; primary?: boolean }) {
-  return (
-    <form action={changeCompetitionStatus}>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="change" value={change} />
-      <Button type="submit" size="sm" variant={primary ? 'default' : 'outline'}>
-        {label}
-      </Button>
-    </form>
   )
 }
