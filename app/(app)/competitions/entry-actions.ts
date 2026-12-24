@@ -26,22 +26,23 @@ function entriesPath(competitionId: string, eventId: string) {
 
 // ---------------------------------------------------------------- entries
 
+/** Enters the ticked athletes: ids of the organization's athletes, managed:<id> or account:<id> for those who registered. */
 export async function addEntries(_prev: FormState, form: FormData): Promise<FormState> {
   const competitionId = text(form, 'competition_id')
   const eventId = text(form, 'competition_event_id')
-  const athletes = [...new Set(form.getAll('athlete').filter((v): v is string => typeof v === 'string' && UUID.test(v)))]
+  const ticked = [...new Set(form.getAll('athlete').filter((v): v is string => typeof v === 'string'))]
+  const withPrefix = (prefix: string) => ticked.flatMap((v) => (v.startsWith(prefix) && UUID.test(v.slice(prefix.length)) ? [v.slice(prefix.length)] : []))
+  const people = { p_athletes: withPrefix(''), p_managed: withPrefix('managed:'), p_accounts: withPrefix('account:') }
   if (!UUID.test(competitionId) || !UUID.test(eventId)) return { status: 'error', message: NOT_ALLOWED }
-  if (athletes.length === 0) return { status: 'error', fieldErrors: { athlete: 'Tick at least one athlete.' } }
+  if (Object.values(people).every((ids) => ids.length === 0)) return { status: 'error', fieldErrors: { athlete: 'Tick at least one athlete.' } }
 
   const supabase = await createClient()
-  const { error } = await supabase
-    .from('entries')
-    .insert(athletes.map((athlete_id) => ({ competition_id: competitionId, competition_event_id: eventId, athlete_id })))
+  const { data: added, error } = await supabase.rpc('enter_athletes', { p_event: eventId, ...people })
   if (error?.code === '23505') return { status: 'error', message: 'One of those athletes is already entered. Nothing was added.' }
   if (error) return { status: 'error', message: `${entryError(error.message)} Nothing was added.` }
 
   refresh(competitionId)
-  return { status: 'success', message: `Entered ${athletes.length} ${athletes.length === 1 ? 'athlete' : 'athletes'}.` }
+  return { status: 'success', message: `Entered ${added} ${added === 1 ? 'athlete' : 'athletes'}.` }
 }
 
 /** Enters a relay team by name; its runners are added next (saveRelayTeam). */

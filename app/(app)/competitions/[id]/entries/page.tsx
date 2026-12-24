@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { GenderText } from '@/components/ui/gender-text'
 import { RELAY_LEGS, eligibility, listName, nameColor } from '@/lib/athletes'
+import { pickerAthletes } from '@/lib/entry-picker'
 import { loadCompetition } from '@/lib/competition-access'
 import { ageDate, ageDayLabel, compareEvents, eventFor } from '@/lib/events'
 import { cn } from '@/lib/utils'
@@ -42,7 +43,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
 
   const { data: eventRows } = await supabase
     .from('competition_events')
-    .select('id, sex, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order), entries(status)')
+    .select('id, sex, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order), entries(status, athlete_id)')
     .eq('competition_id', c.id)
   const events = (eventRows ?? [])
     .flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : []))
@@ -58,14 +59,22 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   // Requests to enter, waiting for a decision (registration on the public site): an athlete for themselves,
   // a coach for one of their athletes (managed_athletes), or a coach's relay team (team_name, team_members).
   // Managers only: registrations hold athletes' personal data.
-  const { data: pending } = canManage
-    ? await supabase
-        .from('registrations')
-        .select('id, user_id, competition_event_id, created_at, team_name, team_members, meet_team_id, managed_athletes(first_name, last_name, sex, date_of_birth, club, country_code)')
-        .eq('competition_id', c.id)
-        .eq('status', 'pending')
-        .order('created_at')
-    : { data: null }
+  const [{ data: pending }, { data: accepted }] = canManage
+    ? await Promise.all([
+        supabase
+          .from('registrations')
+          .select('id, user_id, managed_athlete_id, competition_event_id, created_at, team_name, team_members, meet_team_id, managed_athletes(first_name, last_name, sex, date_of_birth, club, country_code)')
+          .eq('competition_id', c.id)
+          .eq('status', 'pending')
+          .order('created_at'),
+        supabase
+          .from('registrations')
+          .select('user_id, managed_athlete_id, team_members, managed_athletes(first_name, last_name, sex, date_of_birth, club, country_code)')
+          .eq('competition_id', c.id)
+          .eq('status', 'accepted'),
+      ])
+    : [{ data: null }, { data: null }]
+  const waiting = (pending ?? []).filter((p) => !p.team_name)
   const selfIds = [...new Set((pending ?? []).filter((p) => !p.managed_athletes && !p.team_name).map((p) => p.user_id))]
   const runnerIds = [...new Set((pending ?? []).flatMap((p) => p.team_members ?? []))]
   const [{ data: requesters }, { data: runners }, { data: meetTeams }, photos] = await Promise.all([
@@ -73,7 +82,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
       ? supabase.from('athlete_profiles').select('user_id, first_name, last_name, sex, date_of_birth, club, country_code').in('user_id', selfIds)
       : Promise.resolve({ data: [] }),
     runnerIds.length
-      ? supabase.from('managed_athletes').select('id, first_name, last_name, sex, date_of_birth').in('id', runnerIds)
+      ? supabase.from('managed_athletes').select('id, first_name, last_name, sex, date_of_birth, club, country_code').in('id', runnerIds)
       : Promise.resolve({ data: [] }),
     (pending ?? []).some((p) => p.meet_team_id)
       ? supabase.from('competition_teams').select('id, name').eq('competition_id', c.id)
@@ -188,7 +197,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     supabase
       .from('athletes')
-      .select('id, first_name, last_name, sex, date_of_birth, country_code, clubs(name, short_name)')
+      .select('id, user_id, managed_athlete_id, first_name, last_name, sex, date_of_birth, country_code, clubs(name, short_name)')
       .eq('organization_id', org.id)
       .order('last_name')
       .order('first_name')
@@ -229,9 +238,28 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
         club: [a.clubs?.short_name ?? a.clubs?.name, selected.sex === 'mixed' ? (a.sex === 'female' ? 'woman' : 'man') : null].filter(Boolean).join(', ') || null,
       }))
   const notEntered = (athletes ?? []).filter((a) => !enteredIds.has(a.id))
-  const candidates = notEntered
-    .filter((a) => eligibility({ sex: a.sex, dateOfBirth: a.date_of_birth }, rule, ageOnDate).ok)
-    .map((a) => ({ id: a.id, name: listName(a.first_name, a.last_name), sex: a.sex, club: a.clubs?.short_name ?? a.clubs?.name ?? null, countryCode: a.country_code, photo: facePhotos.get(a.id) }))
+  const registered = [
+    ...waiting.map((r) => ({
+      key: r.managed_athlete_id ? `managed:${r.managed_athlete_id}` : `account:${r.user_id}`,
+      askedEvent: r.competition_event_id === selected.id,
+      details: r.managed_athletes ?? requesterOf.get(r.user_id) ?? null,
+      photo: r.managed_athlete_id ? undefined : photos.get(r.user_id),
+    })),
+    ...(runners ?? []).map((m) => ({ key: `managed:${m.id}`, askedEvent: false, details: m })),
+    // Accepted ones are on the organization's list already; only the club their coach typed is still of use.
+    ...(accepted ?? []).flatMap((r) =>
+      r.team_members
+        ? r.team_members.map((m) => ({ key: `managed:${m}`, askedEvent: false, details: null }))
+        : [{ key: r.managed_athlete_id ? `managed:${r.managed_athlete_id}` : `account:${r.user_id}`, askedEvent: false, details: r.managed_athletes }],
+    ),
+  ]
+  const candidates = pickerAthletes({
+    listed: (athletes ?? []).map((a) => ({ ...a, club: a.clubs?.short_name ?? a.clubs?.name ?? null, photo: facePhotos.get(a.id) })),
+    registered,
+    enteredHere: enteredIds,
+    enteredInMeet: new Set(events.flatMap((e) => e.entries.flatMap((x) => x.athlete_id ?? []))),
+    fits: (a) => eligibility(a, rule, ageOnDate).ok,
+  })
   const missingBirthDate = notEntered.filter(
     (a) =>
       !a.date_of_birth &&
@@ -294,6 +322,38 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
               {selected.entered} entered
             </span>
           </h2>
+          {canManage && (
+            <section aria-labelledby="add-entries" className="mt-5 border-b border-border pb-8">
+              <h3 id="add-entries" className="text-[20px] font-bold italic text-night">
+                {isRelay ? 'Enter a team' : 'Enter athletes'}
+              </h3>
+              {isRelay ? (
+                <div className="mt-3">
+                  <AddRelayTeamForm competitionId={c.id} eventId={selected.id} clubs={(clubs ?? []).map((cl) => cl.name)} />
+                </div>
+              ) : candidates.length === 0 ? (
+                <p className="mt-3 max-w-[60ch] text-muted-foreground">
+                  {(athletes ?? []).length === 0 ? 'Nobody has registered yet and your athlete list is empty. ' : 'Everyone who can enter this event is entered. '}
+                  <Link href={`/organizations/${org.id}/athletes`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                    Add athletes to {org.name}
+                  </Link>
+                </p>
+              ) : (
+                <>
+                  <p className="mb-4 mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
+                    Athletes who registered come first. Only those who fit this event are listed
+                    {rule.hasAgeGroup ? `, by sex and by age on ${ageDayLabel(ageOnDate)}` : ', by sex'}.{' '}
+                    {missingBirthDate > 0 && `${missingBirthDate} more need a date of birth first. `}
+                    <Link href={`/organizations/${org.id}/athletes`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                      Manage athletes
+                    </Link>
+                  </p>
+                  <AddEntriesForm key={selected.id} competitionId={c.id} eventId={selected.id} candidates={candidates} />
+                </>
+              )}
+            </section>
+          )}
+
           {canManage && selected.entered > 0 && (
             <p className="mt-3 max-w-[62ch] text-[15px] text-muted-foreground">
               The box beside each {isRelay ? 'team' : 'athlete'} is the entry mark: their best {isRelay ? 'time' : 'time or distance'} before
@@ -442,39 +502,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
             </p>
           )}
 
-          {!canManage ? (
-            <p className="mt-10 max-w-[60ch] text-muted-foreground">Only the meet’s managers change the entries.</p>
-          ) : (
-          <section aria-labelledby="add-entries" className="mt-12">
-            <h3 id="add-entries" className="text-[20px] font-bold italic text-night">
-              {isRelay ? 'Enter a team' : 'Enter athletes'}
-            </h3>
-            {isRelay ? (
-              <div className="mt-3">
-                <AddRelayTeamForm competitionId={c.id} eventId={selected.id} clubs={(clubs ?? []).map((cl) => cl.name)} />
-              </div>
-            ) : candidates.length === 0 ? (
-              <p className="mt-3 max-w-[60ch] text-muted-foreground">
-                {(athletes ?? []).length === 0 ? 'The athlete list is empty. ' : 'Everyone who can enter this event is entered. '}
-                <Link href={`/organizations/${org.id}/athletes`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-                  Add athletes to {org.name}
-                </Link>
-              </p>
-            ) : (
-              <>
-                <p className="mb-4 mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
-                  Only athletes who fit this event are listed
-                  {rule.hasAgeGroup ? `, by sex and by age on ${ageDayLabel(ageOnDate)}` : ', by sex'}.{' '}
-                  {missingBirthDate > 0 && `${missingBirthDate} more need a date of birth first. `}
-                  <Link href={`/organizations/${org.id}/athletes`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-                    Manage athletes
-                  </Link>
-                </p>
-                <AddEntriesForm competitionId={c.id} eventId={selected.id} candidates={candidates} />
-              </>
-            )}
-          </section>
-          )}
+          {!canManage && <p className="mt-10 max-w-[60ch] text-muted-foreground">Only the meet’s managers change the entries.</p>}
         </div>
       </div>
     </main>

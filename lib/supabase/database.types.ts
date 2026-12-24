@@ -1459,6 +1459,15 @@ export type Database = {
         Args: { p_athletes: string[]; p_id: string; p_meet_team?: string; p_team_name: string }
         Returns: string
       }
+      enter_athletes: {
+        Args: {
+          p_accounts?: string[]
+          p_athletes?: string[]
+          p_event: string
+          p_managed?: string[]
+        }
+        Returns: number
+      }
       my_entries: {
         Args: never
         Returns: {

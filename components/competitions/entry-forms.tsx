@@ -1,6 +1,7 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { useActionState, useRef, useState } from 'react'
 import { addEntries, addRelayTeam, allocateBibs, saveRelayTeam, setBib, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -10,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { ATHLETE_SEX_LABEL, nameColor, RELAY_LEGS, TEAM_NAME_MAX, type AthleteSex } from '@/lib/athletes'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
+import type { PickerAthlete, PickerGroup } from '@/lib/entry-picker'
 import { cn } from '@/lib/utils'
 
 function Message({ state }: { state: FormState }) {
@@ -23,66 +25,135 @@ const SMALL_INPUT =
 
 export type Candidate = { id: string; name: string; sex: AthleteSex; club: string | null }
 
-/** Tick athletes from the registry to enter them in one event. The filter only hides rows; ticks are kept. */
-export function AddEntriesForm({
-  competitionId,
-  eventId,
-  candidates,
-}: {
-  competitionId: string
-  eventId: string
-  candidates: (Candidate & { countryCode: string | null; photo?: string })[]
-}) {
-  const [state, action, pending] = useActionState(addEntries, IDLE)
+const GROUP_LABEL: Record<PickerGroup, string> = {
+  event: 'Registered for this event',
+  meet: 'Registered for this meet',
+  others: 'Others on your athlete list',
+}
+
+/**
+ * A dropdown with a search bar: athletes who can enter one event, those who registered first. The search only hides
+ * rows; ticks are kept. The boxes sit outside the form, so React's reset after a refusal does not clear them.
+ */
+export function AddEntriesForm({ competitionId, eventId, candidates }: { competitionId: string; eventId: string; candidates: PickerAthlete[] }) {
   const [filter, setFilter] = useState('')
-  const term = filter.trim().toLocaleLowerCase('en')
-  const shown = (c: Candidate) => !term || `${c.name} ${c.club ?? ''}`.toLocaleLowerCase('en').includes(term)
-  const visible = candidates.filter(shown).length
+  const [open, setOpen] = useState(false)
+  const [ticks, setTicks] = useState<string[]>([])
+  const [state, action, pending] = useActionState(async (prev: FormState, form: FormData) => {
+    const next = await addEntries(prev, form)
+    if (next.status === 'success') {
+      setFilter('')
+      setOpen(false)
+      setTicks([])
+    }
+    return next
+  }, IDLE)
+  const search = useRef<HTMLInputElement>(null)
+  const ticked = candidates.filter((c) => ticks.includes(c.value))
+  const words = filter.trim().toLocaleLowerCase('en').split(/\s+/)
+  const shown = candidates.filter((c) => {
+    const text = `${c.name} ${c.club ?? ''}`.toLocaleLowerCase('en')
+    return words.every((w) => text.includes(w))
+  })
+  const groups = (['event', 'meet', 'others'] as const).map((g) => ({ group: g, list: shown.filter((c) => c.group === g) })).filter((g) => g.list.length > 0)
 
   return (
-    <form key={state.status === 'success' ? state.message : 'form'} action={action} className="grid gap-4" noValidate>
-      <input type="hidden" name="competition_id" value={competitionId} />
-      <input type="hidden" name="competition_event_id" value={eventId} />
+    <div className="grid gap-4">
       <Message state={state} />
-      {candidates.length > 8 && (
-        <div className="grid gap-1.5 sm:max-w-sm">
-          <label htmlFor="entry-filter" className="text-[15px] font-semibold text-night">
-            Find by name or club
-          </label>
-          <Input id="entry-filter" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} autoComplete="off" />
+      <div
+        className="grid gap-1.5"
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape' || !open) return
+          setOpen(false)
+          search.current?.focus()
+        }}
+      >
+        <label htmlFor="entry-filter" className="text-[15px] font-semibold text-night">
+          Choose athletes
+        </label>
+        <div className="relative">
+          <Input
+            ref={search}
+            id="entry-filter"
+            value={filter}
+            placeholder="Search by name, club or school"
+            autoComplete="off"
+            className="pr-14"
+            aria-expanded={open}
+            aria-controls="entry-list"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-describedby={state.fieldErrors?.athlete ? 'athlete-error' : undefined}
+            onClick={() => setOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') setOpen(true)
+            }}
+            onChange={(e) => {
+              setFilter(e.target.value)
+              setOpen(true)
+            }}
+          />
+          <button
+            type="button"
+            aria-label={open ? 'Close the list' : 'Open the list'}
+            aria-expanded={open}
+            aria-controls="entry-list"
+            onClick={() => setOpen(!open)}
+            className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-md text-night focus-visible:outline-2 focus-visible:outline-sprint-deep"
+          >
+            <ChevronDown aria-hidden="true" className={cn('size-5', open && 'rotate-180')} />
+          </button>
         </div>
-      )}
-      <fieldset aria-describedby={state.fieldErrors?.athlete ? 'athlete-error' : undefined} className="min-w-0">
-        <legend className="sr-only">Athletes who can enter</legend>
-        {state.fieldErrors?.athlete && (
-          <p id="athlete-error" className="mb-2 text-sm font-medium text-destructive">
+        <div id="entry-list" role="group" aria-label="Athletes who can enter" hidden={!open} className="max-h-[26rem] overflow-y-auto rounded-md border border-border bg-line">
+          {groups.map(({ group, list }) => (
+            <section key={group} aria-label={GROUP_LABEL[group]}>
+              <h4 className="sticky top-0 z-10 border-b border-border bg-ice px-3 py-2 text-[15px] font-semibold not-italic text-night">
+                {GROUP_LABEL[group]} <span className="tabular-nums text-muted-foreground">({list.length})</span>
+              </h4>
+              <ul className="grid sm:grid-cols-2">
+                {list.map((c) => (
+                  <li key={c.value} className="min-w-0">
+                    <label className="flex cursor-pointer items-center gap-3 border-b border-border px-3 py-2.5 hover:bg-ice/60 has-[:checked]:bg-ice">
+                      <input
+                        type="checkbox"
+                        checked={ticks.includes(c.value)}
+                        onChange={(e) => setTicks(e.target.checked ? [...ticks, c.value] : ticks.filter((t) => t !== c.value))}
+                        className="size-[18px] shrink-0 accent-sprint-deep"
+                      />
+                      <Avatar src={c.photo} name={c.name} className="size-8 text-[13px]" />
+                      <Flag code={c.countryCode} className="shrink-0" />
+                      <span className="min-w-0">
+                        <span className={cn('block truncate text-[15px] font-semibold', nameColor(c.sex))}>{c.name}</span>
+                        <span className="block truncate text-sm text-muted-foreground">
+                          {ATHLETE_SEX_LABEL[c.sex]}
+                          {c.club && `, ${c.club}`}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {groups.length === 0 && <p className="px-3 py-4 text-[15px] text-muted-foreground">Nobody matches “{filter.trim()}”.</p>}
+        </div>
+        {state.fieldErrors?.athlete && ticked.length === 0 && (
+          <p id="athlete-error" className="text-sm font-medium text-destructive">
             {state.fieldErrors.athlete}
           </p>
         )}
-        <ul className="grid max-h-[26rem] overflow-y-auto rounded-md border border-border sm:grid-cols-2">
-          {candidates.map((c) => (
-            <li key={c.id} className={shown(c) ? undefined : 'hidden'}>
-              <label className="flex cursor-pointer items-center gap-3 border-b border-border px-3 py-2.5 hover:bg-ice/60 has-[:checked]:bg-ice">
-                <input type="checkbox" name="athlete" value={c.id} className="size-[18px] shrink-0 accent-sprint-deep" />
-                <Avatar src={c.photo} name={c.name} className="size-8 text-[13px]" />
-                <Flag code={c.countryCode} className="shrink-0" />
-                <span className="min-w-0">
-                  <span className={cn('block truncate text-[15px] font-semibold', nameColor(c.sex))}>{c.name}</span>
-                  <span className="block truncate text-sm text-muted-foreground">
-                    {ATHLETE_SEX_LABEL[c.sex]}
-                    {c.club && `, ${c.club}`}
-                  </span>
-                </span>
-              </label>
-            </li>
-          ))}
-        </ul>
-        {visible === 0 && <p className="mt-2 text-[15px] text-muted-foreground">Nobody matches.</p>}
-      </fieldset>
-      <Button type="submit" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
-        {pending ? 'Entering…' : 'Enter ticked athletes'}
-      </Button>
-    </form>
+      </div>
+      <form action={action}>
+        <input type="hidden" name="competition_id" value={competitionId} />
+        <input type="hidden" name="competition_event_id" value={eventId} />
+        {ticked.map((c) => (
+          <input key={c.value} type="hidden" name="athlete" value={c.value} />
+        ))}
+        <Button type="submit" disabled={pending} className="w-full sm:w-auto">
+          {pending ? 'Entering…' : ticked.length === 0 ? 'Enter ticked athletes' : `Enter ${ticked.length} ${ticked.length === 1 ? 'athlete' : 'athletes'}`}
+        </Button>
+      </form>
+    </div>
   )
 }
 

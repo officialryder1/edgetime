@@ -89,6 +89,7 @@ export const ENTRY_ERRORS: Record<string, string> = {
   mixed_two_each: 'A mixed relay runs two women and two men.',
   not_a_team: 'That entry is not a relay team.',
   too_many_members: 'A team has four runners and at most two reserves.',
+  not_registered: 'One of those athletes is no longer registered for this meet. Reload the page and choose again.',
   athlete_other_organization: 'That athlete belongs to another organization.',
 }
 
