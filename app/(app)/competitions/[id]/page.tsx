@@ -245,7 +245,7 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
       )}
 
       <section aria-labelledby="steps" className="mt-12">
-        <h2 id="steps" className="flex items-baseline justify-between gap-4 border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
+        <h2 id="steps" className="flex scroll-mt-24 items-baseline justify-between gap-4 border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
           Get the meet ready
           <span className="font-display text-[16px] font-semibold not-italic tabular-nums text-muted-foreground">
             {steps.filter((s) => s.done).length} of {steps.length} done

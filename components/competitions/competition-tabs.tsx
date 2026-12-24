@@ -3,6 +3,7 @@
 import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
+import { BeginnerGuide, useLesson } from '@/components/competitions/beginner-guide'
 import { cn } from '@/lib/utils'
 
 /**
@@ -133,6 +134,7 @@ export function CompetitionTabs({ id, current, staff, manage }: { id: string; cu
   useEffect(() => {
     row.current?.querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
   }, [current])
+  const lesson = useLesson(current) && manage
   const tabs = TABS.filter((tab) => ('managersOnly' in tab ? manage : 'staffOnly' in tab ? staff : true))
   const here = TABS.find((t) => t.key === current)
   const next = here && 'step' in here ? tabs.find((t) => 'step' in t && t.step === here.step + 1) : undefined
@@ -180,7 +182,7 @@ export function CompetitionTabs({ id, current, staff, manage }: { id: string; cu
             </h2>
             <p className="mt-1.5 text-[16px] leading-relaxed text-muted-foreground">{here.help}</p>
           </div>
-          {next && (
+          {next && !lesson && (
             <Link
               href={`/competitions/${id}${next.path}`}
               className="crumb inline-flex items-center gap-1 text-[15px] font-semibold text-sprint-deep underline-offset-4 hover:underline"
@@ -191,6 +193,7 @@ export function CompetitionTabs({ id, current, staff, manage }: { id: string; cu
           )}
         </div>
       )}
+      {manage && <BeginnerGuide id={id} current={current} />}
     </>
   )
 }

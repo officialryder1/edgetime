@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { GuideProvider } from '@/components/competitions/beginner-guide'
 import { ConsoleShell } from '@/components/console/console-shell'
 import { GuestShell } from '@/components/console/guest-shell'
 import { NotOrganizer } from '@/components/console/not-organizer'
 import { getViewer } from '@/lib/auth/session'
 import { loadConsole } from '@/lib/console'
-import { REMEMBERED_COMPETITION, SIDEBAR_COLLAPSED } from '@/lib/hosts'
+import { GUIDE, REMEMBERED_COMPETITION, SIDEBAR_COLLAPSED } from '@/lib/hosts'
 
 /** Shell for every signed-in page: the organizer console. */
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -46,7 +47,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         rememberedId: console_.competitions.some((c) => c.id === remembered) ? remembered : null,
       }}
     >
-      {children}
+      <GuideProvider initial={jar.get(GUIDE)?.value ?? null}>{children}</GuideProvider>
     </ConsoleShell>
   )
 }

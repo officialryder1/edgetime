@@ -60,3 +60,5 @@ export function authCookieOptions() {
 export const REMEMBERED_COMPETITION = 'et_competition'
 /** Cookie set to 1 when an organizer shrinks the console sidebar to its icons on desktop. */
 export const SIDEBAR_COLLAPSED = 'et_sidebar_collapsed'
+/** Cookie holding the organizer's place in the beginner guide. */
+export const GUIDE = 'et_guide'
