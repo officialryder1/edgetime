@@ -8,6 +8,7 @@ import { Flag } from '@/components/ui/flag'
 import { requireViewer } from '@/lib/auth/session'
 import { safeNextPath } from '@/lib/auth/validation'
 import { clubNames } from '@/lib/clubs'
+import { consoleUrl } from '@/lib/hosts'
 import { countryOptions } from '@/lib/orgs'
 import { ClubStatus } from '@/components/athlete/club-status'
 import { CsvImportForm } from '@/components/athletes/csv-import-form'
@@ -24,7 +25,7 @@ const EMPTY = { first_name: '', last_name: '', dob_day: '', dob_month: '', dob_y
 /** Coaches, parents and schools keep the athletes they enter here, once, and enter them into any competition. */
 export default async function MyAthletesPage({ searchParams }: PageProps<'/my-athletes'>) {
   const [{ supabase, user }, query] = await Promise.all([requireViewer('/my-athletes'), searchParams])
-  const [{ data }, clubs, { data: standings }] = await Promise.all([
+  const [{ data }, clubs, { data: standings }, { count: runs }] = await Promise.all([
     supabase
       .from('managed_athletes')
       .select('id, first_name, last_name, sex, date_of_birth, club, country_code')
@@ -33,6 +34,7 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
       .order('first_name'),
     clubNames(supabase),
     supabase.rpc('my_clubs'),
+    supabase.from('role_assignments').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('role', 'org_admin'),
   ])
   const standing = new Map((standings ?? []).map((s) => [s.managed_athlete_id, s]))
   const athletes = data ?? []
@@ -69,6 +71,15 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
       <PageHeading title="My athletes">
         Coaches, parents and schools: add each athlete once, then enter them into any competition from its Register button. Check each one before you save: their details lock, and only support can change them.
       </PageHeading>
+      {runs === 0 && (
+        <p className="mt-4 max-w-[60ch]">
+          Run a club or school?{' '}
+          <Link href={`${consoleUrl()?.origin ?? ''}/organizations/new`} className="font-semibold text-sprint-deep underline-offset-4 hover:underline">
+            Register it to confirm your athletes
+          </Link>
+          . You don’t need to run meets.
+        </p>
+      )}
 
       <div className="mt-8">
         <CsvImportForm action={importManagedAthletes} dateOfBirthNeeded title="Add your whole team at once" />

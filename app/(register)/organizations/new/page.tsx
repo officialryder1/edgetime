@@ -12,7 +12,7 @@ export default async function NewOrganizationPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
         <PageHeading title="Register an organization">
-          Clubs, schools, councils and federations register once, then host meets and enter athletes.
+          Clubs, schools, councils and federations register once, then confirm their athletes and host meets.
         </PageHeading>
         <div className="mt-10">
           <RegisterForm countries={countryOptions()} />
