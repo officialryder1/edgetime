@@ -8,7 +8,7 @@ the owner saying so.
 
 ## 1. State right now
 - **Client corrections part 1, 2026-12-24 (TODO.md 91):** names pink (women) or blue (men) everywhere via `nameColor`; new name spots must use it, with `Avatar` and `Flag`. Events must have an age group. More client corrections are coming.
-- **Adding athletes to an event, 2026-12-24 (TODO.md 93):** a searchable dropdown that lists people who registered first. Needs migration `20270118000000_enter_registered` on prod BEFORE the code goes live.
+- **Adding athletes to an event, 2026-12-24 (TODO.md 93):** a searchable dropdown that lists people who registered first. Migration `20270118000000_enter_registered` is on dev and prod (same fingerprint). Clubs are still free text for coaches and athletes and a list per organizer; proposed next: one shared club list.
 - **Front page lists, 2026-12-24 (TODO.md 92):** Upcoming (two columns, countdowns) and Highlights (finished meets); a meet moves over by itself when it ends.
 - **Landing page simplified 2026-12-24 (TODO.md 87, 88):** `/` is a search box, filters and the two lists above; filtering opens `/results`; organizer information is on
   `/for-organizers`. Older notes about home page sections, fixture cards and `SiteHeader` no longer apply.
