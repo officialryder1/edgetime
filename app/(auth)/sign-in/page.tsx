@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AuthHeading } from '@/components/site/auth-heading'
+import { GoogleButton } from '@/components/site/google-button'
 import { FormMessage } from '@/components/ui/field'
 import { safeNextPath } from '@/lib/auth/validation'
 import { publicHref, publicSiteUrl } from '@/lib/hosts'
@@ -39,6 +40,19 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
           <FormMessage tone="error">Your session has ended. Sign in again to continue.</FormMessage>
         </div>
       )}
+      {params.notice === 'google-failed' && (
+        <div className="mb-6">
+          <FormMessage tone="error">Google sign-in did not finish. Try again, or use your email below.</FormMessage>
+        </div>
+      )}
+      {params.notice === 'not-organizer' && (
+        <div className="mb-6">
+          <FormMessage tone="error">
+            That Google account isn’t linked to an organizer. Athletes and coaches sign in on {publicSiteUrl()?.host ?? 'the public site'}.
+          </FormMessage>
+        </div>
+      )}
+      <GoogleButton next={next} />
       <SignInForm next={next} />
       {organizers ? (
         <div className="mt-8 grid gap-2 text-[15px] text-muted-foreground">

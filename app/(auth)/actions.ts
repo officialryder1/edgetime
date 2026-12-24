@@ -101,6 +101,21 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   redirect(next || (await landingPath(isOrganizer)))
 }
 
+/** Sends the person to Google; they come back through /auth/callback. */
+export async function signInWithGoogle(form: FormData): Promise<void> {
+  const next = safeNextPath(form.get('next'))
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: `${await siteOrigin()}/auth/callback?via=google${next ? `&next=${encodeURIComponent(next)}` : ''}`,
+      // Phones and computers are shared at clubs and schools: always ask which Google account.
+      queryParams: { prompt: 'select_account' },
+    },
+  })
+  redirect(error ? '/sign-in?notice=google-failed' : data.url)
+}
+
 export async function requestPasswordReset(_prev: FormState, form: FormData): Promise<FormState> {
   const email = text(form, 'email').toLowerCase()
   const emailError = validateEmail(email)

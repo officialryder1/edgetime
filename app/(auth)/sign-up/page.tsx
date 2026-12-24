@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AuthHeading } from '@/components/site/auth-heading'
+import { GoogleButton } from '@/components/site/google-button'
 import { safeNextPath } from '@/lib/auth/validation'
 import { SignUpForm } from './sign-up-form'
 
@@ -17,6 +18,7 @@ export default async function SignUpPage({ searchParams }: PageProps<'/sign-up'>
           ? 'First your account, then your club, school or federation.'
           : 'For athletes and coaches: follow competitions and enter them online.'}
       </AuthHeading>
+      <GoogleButton next={next} />
       <SignUpForm next={next} />
       <p className="mt-8 text-[15px] text-muted-foreground">
         Already have an account?{' '}
