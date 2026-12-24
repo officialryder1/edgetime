@@ -78,9 +78,9 @@ function Fields({
       <dialog
         ref={terms}
         aria-labelledby="terms-title"
-        className="m-auto max-h-[85dvh] w-[min(36rem,calc(100vw-2rem))] rounded-lg border border-border bg-line p-0 text-night backdrop:bg-night/60"
+        className="m-auto max-h-[85dvh] flex-col open:flex w-[min(36rem,calc(100vw-2rem))] rounded-lg border border-border bg-line p-0 text-night backdrop:bg-night/60"
       >
-        <div className="max-h-[calc(85dvh-5.5rem)] overflow-y-auto px-6 pt-6">
+        <div className="min-h-0 overflow-y-auto px-6 pt-6">
           {answers && (
             <div className="mb-7">
               <CheckDetails values={answers} own />
@@ -99,7 +99,7 @@ function Fields({
             ))}
           </dl>
         </div>
-        <div className="flex flex-wrap justify-end gap-3 border-t border-border px-6 py-4">
+        <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border px-6 py-4">
           <Button type="button" variant="outline" onClick={() => terms.current?.close()}>
             {saved ? 'Not now' : 'Go back and edit'}
           </Button>
