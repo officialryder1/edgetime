@@ -12,7 +12,7 @@ const LANES = 'repeating-linear-gradient(180deg, rgb(255 255 255 / .26) 0 1px, t
 /** Public competitions as a list: picture, date, name and place. The whole row is one link to the meet. */
 export function MeetList({ items, now, label }: { items: Fixture[]; now: Date; label: string }) {
   return (
-    <ul aria-label={label} className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-line">
+    <ul aria-label={label} className="divide-y divide-border rounded-md border border-border bg-line px-3 py-1 sm:px-5 sm:py-2">
       {items.map((f) => (
         <li key={f.id}>
           <MeetRow f={f} now={now} />
@@ -29,7 +29,7 @@ function MeetRow({ f, now }: { f: Fixture; now: Date }) {
   return (
     <Link
       href={`/results/${f.id}`}
-      className="group flex items-center gap-4 p-3 transition-colors hover:bg-ice/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sprint-deep sm:gap-5 sm:p-4"
+      className="group flex items-center gap-4 py-3 focus-visible:outline-2 focus-visible:outline-sprint-deep sm:gap-5 sm:py-4"
     >
       <span className="relative h-[4.5rem] w-20 shrink-0 self-start overflow-hidden rounded-md bg-sprint-deep sm:h-[5.25rem] sm:w-36">
         {f.bannerPath ? (
@@ -60,7 +60,7 @@ function MeetRow({ f, now }: { f: Fixture; now: Date }) {
         </span>
       </span>
 
-      <span aria-hidden="true" className="hidden items-center gap-1 text-[15px] font-semibold text-sprint-deep sm:flex">
+      <span aria-hidden="true" className="hidden items-center gap-1 text-[15px] font-semibold text-muted-foreground group-hover:text-sprint-deep sm:flex">
         View
         <ChevronRight className="size-5" />
       </span>

@@ -17,6 +17,10 @@ export function dayOf(f: Span, now: Date): string | null {
 /** Whether the competition is on at this moment. */
 export const isOn = (f: Span, now: Date) => new Date(f.startsAt) <= now && now <= new Date(f.endsAt)
 
+/** Whether any day of the competition, in the venue's calendar, falls between two days (YYYY-MM-DD, '' is no limit). */
+export const overlapsDays = (f: Span, from: string, to: string) =>
+  (!from || localDate(f.endsAt, f.timeZone) >= from) && (!to || localDate(f.startsAt, f.timeZone) <= to)
+
 /** "6 Mar" or "6 to 7 Mar" or "30 Mar to 2 Apr", in the venue's time zone; `year` adds the year it ends in. */
 export function dateSpan(f: Span, year = false): string {
   if (year) return `${dateSpan(f)} ${localDate(f.endsAt, f.timeZone).slice(0, 4)}`

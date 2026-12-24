@@ -1,5 +1,7 @@
 // Competitions for the home page: those happening now, the next ones coming up and the last ones finished. Public data only.
 import 'server-only'
+import { overlapsDays } from '@/lib/fixture-dates'
+import type { MeetFilters } from '@/lib/meet-filters'
 import { createPublicClient } from '@/lib/supabase/public'
 
 export type Fixture = {
@@ -51,19 +53,54 @@ export function searchFilter(q: string): string | null {
 }
 
 /** Published competitions of verified organizations (the anon rules decide): on now, coming up, and the ones that finished last. */
-export async function loadFixtures(now: Date, { limit = 10, pastLimit = 5, q = '' }: { limit?: number; pastLimit?: number; q?: string } = {}) {
+export async function loadFixtures(now: Date, { limit = 10, pastLimit = 5 }: { limit?: number; pastLimit?: number } = {}) {
   const supabase = createPublicClient()
   const at = now.toISOString()
-  const filter = q ? searchFilter(q) : null
-  if (q && !filter) return { onNow: [], upcoming: [], past: [] }
-  const meets = () => {
-    const all = supabase.from('competitions').select(COLUMNS).in('status', ['published', 'cancelled'])
-    return filter ? all.or(filter) : all
-  }
+  const meets = () => supabase.from('competitions').select(COLUMNS).in('status', ['published', 'cancelled'])
   const [{ data: onNow }, { data: upcoming }, { data: past }] = await Promise.all([
     meets().lte('starts_at', at).gte('ends_at', at).order('starts_at').limit(limit),
     meets().gt('starts_at', at).order('starts_at').limit(limit),
     meets().lt('ends_at', at).order('ends_at', { ascending: false }).limit(pastLimit),
   ])
   return { onNow: (onNow ?? []).map(toFixture), upcoming: (upcoming ?? []).map(toFixture), past: (past ?? []).map(toFixture) }
+}
+
+export const HIGHLIGHTS = 10
+
+/** The front page's meets: on now, then the next ones, topped up with the latest finished ones. */
+export async function loadHighlights(now: Date): Promise<Fixture[]> {
+  const { onNow, upcoming, past } = await loadFixtures(now, { limit: HIGHLIGHTS * 2, pastLimit: HIGHLIGHTS })
+  return [...onNow, ...upcoming, ...past].filter((f) => f.status !== 'cancelled').slice(0, HIGHLIGHTS)
+}
+
+// shortcut: a list stops at 100 meets and asks for a narrower filter, add pages when lists get that long.
+export const MEETS_MAX = 100
+
+/** Public competitions that pass the filters. "Recent" is on now, then the next ones, then finished ones, latest first. */
+export async function findMeets(f: MeetFilters, now: Date): Promise<{ meets: Fixture[]; more: boolean }> {
+  const words = f.q ? searchFilter(f.q) : null
+  if (f.q && !words) return { meets: [], more: false }
+  const supabase = createPublicClient()
+  const at = now.toISOString()
+  // Days are the venue's own, up to 14 hours from UTC: ask a day wide, then compare exactly below.
+  const nearby = (ymd: string, days: number) => new Date(Date.parse(`${ymd}T00:00:00Z`) + days * 86_400_000).toISOString()
+  const query = () => {
+    let all = supabase.from('competitions').select(COLUMNS).in('status', f.entries ? ['published'] : ['published', 'cancelled'])
+    if (words) all = all.or(words)
+    if (f.country) all = all.eq('country_code', f.country)
+    if (f.from) all = all.gte('ends_at', nearby(f.from, -1))
+    if (f.to) all = all.lt('starts_at', nearby(f.to, 2))
+    // The same rule as registrationWindow: until the deadline, or the start when there is none.
+    if (f.entries) all = all.or(`entries_close_at.gt."${at}",and(entries_close_at.is.null,starts_at.gt."${at}")`)
+    return all.limit(MEETS_MAX + 1)
+  }
+  const answers = await Promise.all(
+    f.sort === 'recent'
+      ? [query().gte('ends_at', at).order('starts_at'), query().lt('ends_at', at).order('ends_at', { ascending: false })]
+      : [query().order('starts_at', { ascending: f.sort === 'oldest' })],
+  )
+  const failed = answers.find((a) => a.error)
+  if (failed) throw new Error(`Could not load competitions: ${failed.error?.message}`)
+  const meets = answers.flatMap((a) => (a.data ?? []).map(toFixture)).filter((m) => overlapsDays(m, f.from, f.to))
+  return { meets: meets.slice(0, MEETS_MAX), more: meets.length > MEETS_MAX }
 }

@@ -7,7 +7,7 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
-- **Landing page simplified 2026-12-24 (TODO.md 87):** `/` is a search box and a list of meets; organizer information is on
+- **Landing page simplified 2026-12-24 (TODO.md 87, 88):** `/` is a search box, filters and Highlights; filtering opens `/results`; organizer information is on
   `/for-organizers`. Older notes about home page sections, fixture cards and `SiteHeader` no longer apply.
 - **Live since 2026-12-24 (TODO.md 85 and 86):** locked athlete details, profile pictures, the support screen
   `/admin/athletes` (migration `20270117000000_locked_profiles_photos`, dev and prod), and the Google sign-in button, which

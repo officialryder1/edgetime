@@ -11,11 +11,11 @@ export const REGISTER_HREF = '/sign-up?next=/organizations/new'
  */
 export function PublicHeader({ dashboard }: { dashboard?: string | null }) {
   return (
-    <header className="border-b border-border/70 bg-line">
+    <header className="bg-night">
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-5 py-3.5 sm:px-8 md:py-4">
-        <Wordmark />
+        <Wordmark tone="white" />
         <nav aria-label="Main" className="ml-auto flex items-center gap-1 sm:gap-3">
-          <Link href="/results" className="rounded-md px-2 py-2 text-[15px] font-semibold text-night hover:bg-ice sm:px-2.5">
+          <Link href="/results" className="rounded-md px-2 py-2 text-[15px] font-semibold text-line hover:bg-white/10 sm:px-2.5">
             <span className="sm:hidden">Meets</span>
             <span className="hidden sm:inline">Competitions</span>
           </Link>
