@@ -46,7 +46,7 @@ type ProgrammeEvent = {
   event_definitions: { category: EventCategory; sort_order: number } | null
 }
 
-/** Where an event comes in the programme: category, event, age group (all ages first), then women, men, mixed. */
+/** Where an event comes in the programme: category, event, age group (events without one first), then women, men, mixed. */
 export function eventKey(e: ProgrammeEvent): number[] {
   const def = e.event_definitions
   return [def ? categoryOrder(def.category) : 99, def?.sort_order ?? 0, e.age_groups?.sort_order ?? -1, SEXES.findIndex((s) => s.value === e.sex)]
@@ -119,9 +119,9 @@ export function ageDayLabel(on: string): string {
   return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${on}T00:00:00Z`))
 }
 
-/** "19 or younger", "35 or older", "All ages": an age group's range, without the date it is counted on. */
+/** "19 or younger", "35 or older", "Any age": an age group's range, without the date it is counted on. */
 export function describeAgeRange(minAge: number | null, maxAge: number | null): string {
-  if (minAge === null && maxAge === null) return 'All ages'
+  if (minAge === null && maxAge === null) return 'Any age'
   if (minAge === null) return `${maxAge} or younger`
   if (maxAge === null) return `${minAge} or older`
   return `${minAge} to ${maxAge}`
@@ -157,9 +157,9 @@ export function bornIn(minAge: number | null, maxAge: number | null, on: string)
   return `Born ${from} to ${to}`
 }
 
-/** "Women, U20" or "Men, all ages": who an event is for. */
+/** "Women, U20": who an event is for. Events made before age groups were required have none: "Women". */
 export function eventFor(sex: EventSex, ageGroup: string | null): string {
-  return `${SEX_LABEL[sex]}, ${ageGroup ?? 'all ages'}`
+  return ageGroup ? `${SEX_LABEL[sex]}, ${ageGroup}` : SEX_LABEL[sex]
 }
 
 /** Q and q fields: empty, or a whole number from 1 to 99. Returns undefined for invalid input. */

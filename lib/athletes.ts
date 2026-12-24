@@ -12,6 +12,16 @@ export const ATHLETE_SEXES: { value: AthleteSex; label: string }[] = [
 ]
 export const ATHLETE_SEX_LABEL: Record<AthleteSex, string> = { female: 'Female', male: 'Male' }
 
+/** The colour of an athlete's name, so organizers see at a glance who is a woman (pink) or a man (blue). Teams have none. */
+export function nameColor(sex: AthleteSex | null | undefined): string | undefined {
+  return sex ? (sex === 'female' ? 'text-women' : 'text-men') : undefined
+}
+
+/** Who an event is for, as an athlete's sex; null for mixed relays, which have both. */
+export function eventAthleteSex(sex: EventSex | undefined): AthleteSex | null {
+  return sex === 'women' ? 'female' : sex === 'men' ? 'male' : null
+}
+
 export function isAthleteSex(v: string): v is AthleteSex {
   return v === 'female' || v === 'male'
 }

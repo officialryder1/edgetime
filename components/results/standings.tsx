@@ -1,7 +1,10 @@
 import Link from 'next/link'
 import { Flag } from '@/components/ui/flag'
+import { Avatar } from '@/components/ui/avatar'
+import { GenderText } from '@/components/ui/gender-text'
 import type { MedallistStanding, Standings, TeamStanding } from '@/lib/scoring'
 import { cn } from '@/lib/utils'
+import { nameColor, type AthleteSex } from '@/lib/athletes'
 
 const H2 = 'flex items-baseline justify-between gap-4 border-b-2 border-sprint pb-2 text-[22px] font-bold italic text-night'
 const SHOWN = 10
@@ -40,10 +43,10 @@ export function StandingsView({ standings, table, basePath }: { standings: Stand
                       aria-current={active ? 'true' : undefined}
                       className={cn(
                         'flex min-h-11 items-center rounded-md border px-4 text-[16px] font-semibold transition-colors',
-                        active ? 'border-night bg-night text-line' : 'border-border text-night hover:bg-ice',
+                        active ? 'border-night bg-night text-line [--men:#6cc4ff] [--women:#ff9ac6]' : 'border-border text-night hover:bg-ice',
                       )}
                     >
-                      {t.title}
+                      <GenderText>{t.title}</GenderText>
                     </Link>
                   </li>
                 )
@@ -54,8 +57,8 @@ export function StandingsView({ standings, table, basePath }: { standings: Stand
         </section>
 
         <div className="grid gap-10">
-          <Medallists id="medallists-women" title="Most medals, women" list={medallists.women} />
-          <Medallists id="medallists-men" title="Most medals, men" list={medallists.men} />
+          <Medallists id="medallists-women" title="Most medals, women" sex="female" list={medallists.women} />
+          <Medallists id="medallists-men" title="Most medals, men" sex="male" list={medallists.men} />
         </div>
       </div>
     </div>
@@ -119,15 +122,16 @@ function Teams({ teams, title }: { teams: TeamStanding[]; title: string }) {
   )
 }
 
-function Medallists({ id, title, list }: { id: string; title: string; list: MedallistStanding[] }) {
+function Medallists({ id, title, sex, list }: { id: string; title: string; sex: AthleteSex; list: MedallistStanding[] }) {
   if (list.length === 0) return null
   const row = (s: MedallistStanding) => (
     <li key={s.athleteId} className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 py-3">
       <span className="pl-1 font-display text-[20px] font-bold leading-none tabular-nums text-night">{s.rank}</span>
       <span className="min-w-0">
         <span className="flex items-center gap-2 font-semibold text-night">
+          <Avatar name={s.name} className="size-8 text-[13px]" />
           <Flag code={s.countryCode} />
-          <span className="truncate">{s.name}</span>
+          <span className={cn('truncate', nameColor(sex))}>{s.name}</span>
         </span>
         {s.club && <span className="block truncate text-[14px] text-muted-foreground">{s.club}</span>}
       </span>
@@ -147,7 +151,7 @@ function Medallists({ id, title, list }: { id: string; title: string; list: Meda
   return (
     <section aria-labelledby={id}>
       <h2 id={id} className={H2}>
-        {title}
+        <GenderText>{title}</GenderText>
       </h2>
       <ol className="divide-y divide-border border-b border-border">{list.slice(0, SHOWN).map(row)}</ol>
       {list.length > SHOWN && (

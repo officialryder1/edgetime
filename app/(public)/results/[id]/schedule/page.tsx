@@ -1,3 +1,4 @@
+import { GenderText } from '@/components/ui/gender-text'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -48,7 +49,7 @@ export default async function PublicSchedulePage({ params }: PageProps<'/results
                       {r.startsAt ? formatCompetitionTime(r.startsAt, tz) : <span className="text-muted-foreground">–:–</span>}
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-semibold text-night">{r.label}</span>
+                      <span className="block font-semibold text-night"><GenderText>{r.label}</GenderText></span>
                       <span className="block text-[15px] text-muted-foreground">{ROUND_LABEL[r.kind]}</span>
                     </span>
                     {link ? (

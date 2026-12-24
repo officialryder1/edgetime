@@ -1,3 +1,4 @@
+import { GenderText } from '@/components/ui/gender-text'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
@@ -50,7 +51,8 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
                 <li key={e.id} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)] sm:items-baseline">
                   <span className="text-[17px] font-bold text-night">{e.def.name}</span>
                   <span className="text-[15px] text-night">
-                    <span className="font-semibold">{SEX_LABEL[e.sex]}</span>, {e.age_groups?.name ?? 'all ages'}
+                    <span className="font-semibold"><GenderText>{SEX_LABEL[e.sex]}</GenderText></span>
+                    {e.age_groups && `, ${e.age_groups.name}`}
                     {e.age_groups && <span className="block text-muted-foreground">{bornIn(e.age_groups.min_age, e.age_groups.max_age, ageOnDate)}</span>}
                   </span>
                   <span className="text-[15px] text-muted-foreground">

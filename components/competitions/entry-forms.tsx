@@ -2,12 +2,15 @@
 
 import { useActionState, useState } from 'react'
 import { addEntries, addRelayTeam, allocateBibs, saveRelayTeam, setBib, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
+import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { Flag } from '@/components/ui/flag'
 import { Field, FormMessage } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { RELAY_LEGS, TEAM_NAME_MAX } from '@/lib/athletes'
+import { ATHLETE_SEX_LABEL, nameColor, RELAY_LEGS, TEAM_NAME_MAX, type AthleteSex } from '@/lib/athletes'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
+import { cn } from '@/lib/utils'
 
 function Message({ state }: { state: FormState }) {
   if (state.status === 'error' && state.message) return <FormMessage tone="error">{state.message}</FormMessage>
@@ -18,7 +21,7 @@ function Message({ state }: { state: FormState }) {
 const SMALL_INPUT =
   'h-10 rounded-md border border-input bg-line px-2.5 text-[15px] tabular-nums text-night focus-visible:border-sprint-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive'
 
-export type Candidate = { id: string; name: string; club: string | null }
+export type Candidate = { id: string; name: string; sex: AthleteSex; club: string | null }
 
 /** Tick athletes from the registry to enter them in one event. The filter only hides rows; ticks are kept. */
 export function AddEntriesForm({
@@ -28,7 +31,7 @@ export function AddEntriesForm({
 }: {
   competitionId: string
   eventId: string
-  candidates: Candidate[]
+  candidates: (Candidate & { countryCode: string | null; photo?: string })[]
 }) {
   const [state, action, pending] = useActionState(addEntries, IDLE)
   const [filter, setFilter] = useState('')
@@ -61,9 +64,14 @@ export function AddEntriesForm({
             <li key={c.id} className={shown(c) ? undefined : 'hidden'}>
               <label className="flex cursor-pointer items-center gap-3 border-b border-border px-3 py-2.5 hover:bg-ice/60 has-[:checked]:bg-ice">
                 <input type="checkbox" name="athlete" value={c.id} className="size-[18px] shrink-0 accent-sprint-deep" />
+                <Avatar src={c.photo} name={c.name} className="size-8 text-[13px]" />
+                <Flag code={c.countryCode} className="shrink-0" />
                 <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-semibold text-night">{c.name}</span>
-                  {c.club && <span className="block truncate text-sm text-muted-foreground">{c.club}</span>}
+                  <span className={cn('block truncate text-[15px] font-semibold', nameColor(c.sex))}>{c.name}</span>
+                  <span className="block truncate text-sm text-muted-foreground">
+                    {ATHLETE_SEX_LABEL[c.sex]}
+                    {c.club && `, ${c.club}`}
+                  </span>
                 </span>
               </label>
             </li>
@@ -140,7 +148,7 @@ export function RelayTeamEditor({
             <Select id={`${id}-leg${i + 1}`} name={`leg${i + 1}`} defaultValue={value(i)} aria-label={`${label} of ${name}`}>
               <option value="">Nobody yet</option>
               {candidates.map((c) => (
-                <option key={c.id} value={c.id}>
+                <option key={c.id} value={c.id} className={nameColor(c.sex)}>
                   {c.club ? `${c.name} (${c.club})` : c.name}
                 </option>
               ))}

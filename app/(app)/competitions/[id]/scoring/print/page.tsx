@@ -5,6 +5,7 @@ import { Flag } from '@/components/ui/flag'
 import { loadCompetition } from '@/lib/competition-access'
 import type { MedallistStanding } from '@/lib/scoring'
 import { loadStandings } from '@/lib/standings'
+import { nameColor } from '@/lib/athletes'
 
 export const metadata: Metadata = { title: 'Medal table — EdgeTime' }
 
@@ -59,15 +60,15 @@ export default async function MedalTablePrintPage({ params }: PageProps<'/compet
               </PrintTable>
             </section>
           ))}
-          <Medallists title="Most medals, women" list={medallists.women} />
-          <Medallists title="Most medals, men" list={medallists.men} />
+          <Medallists sex="female" title="Most medals, women" list={medallists.women} />
+          <Medallists sex="male" title="Most medals, men" list={medallists.men} />
         </>
       )}
     </PrintSheet>
   )
 }
 
-function Medallists({ title, list }: { title: string; list: MedallistStanding[] }) {
+function Medallists({ title, sex, list }: { title: string; sex: 'female' | 'male'; list: MedallistStanding[] }) {
   if (list.length === 0) return null
   return (
     <section className="mt-8">
@@ -92,7 +93,7 @@ function Medallists({ title, list }: { title: string; list: MedallistStanding[] 
               <td className={`${TD} font-semibold`}>
                 <span className="inline-flex items-center gap-2">
                   <Flag code={s.countryCode} />
-                  {s.name}
+                  <span className={nameColor(sex)}>{s.name}</span>
                 </span>
               </td>
               <td className={TD}>{s.club ?? 'No club'}</td>

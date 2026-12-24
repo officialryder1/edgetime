@@ -10,10 +10,14 @@ import { ConfirmAction } from '@/components/ui/confirm-action'
 import { Flag } from '@/components/ui/flag'
 import { FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
-import { ATHLETE_SEX_LABEL } from '@/lib/athletes'
+import { Avatar } from '@/components/ui/avatar'
+import { GenderText } from '@/components/ui/gender-text'
+import { athletePhotos } from '@/lib/photos'
+import { ATHLETE_SEX_LABEL, nameColor } from '@/lib/athletes'
 import { loadBibList } from '@/lib/bib-list'
 import { loadCompetition } from '@/lib/competition-access'
 import { compareKeys, eventFor, eventKey } from '@/lib/events'
+import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = { title: 'Participants — EdgeTime' }
 
@@ -44,7 +48,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
     if (ev?.age_group_id && ev.age_groups) groupMap.set(ev.age_group_id, { id: ev.age_group_id, name: ev.age_groups.name, order: ev.age_groups.sort_order })
   }
   const ageGroups = [...groupMap.values()].sort((a, b) => a.order - b.order).map(({ id, name }) => ({ id, name }))
-  const people = await loadBibList(supabase, c.id)
+  const [people, photos] = await Promise.all([loadBibList(supabase, c.id), athletePhotos(supabase, org.id)])
 
   // Filter options come from what is entered, so every choice shows somebody.
   const clubOptions = [...new Map(people.filter((p) => p.clubId).map((p) => [p.clubId!, p.club!])).entries()].sort((a, b) =>
@@ -216,11 +220,12 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
                     )}
                     <span className="min-w-0 pt-1.5">
                       <span className="flex items-center gap-2 font-semibold text-night">
+                        <Avatar src={photos.get(p.id)} name={p.name} className="size-8 text-[13px]" />
                         <Flag code={p.countryCode} />
-                        <span className="truncate">{p.name}</span>
+                        <span className={cn('truncate', nameColor(p.sex))}>{p.name}</span>
                       </span>
                       <span className="block truncate text-[15px] text-muted-foreground">
-                        {ATHLETE_SEX_LABEL[p.sex]}
+                        <GenderText>{ATHLETE_SEX_LABEL[p.sex]}</GenderText>
                         {p.club ? `, ${p.club}` : ''}
                       </span>
                     </span>

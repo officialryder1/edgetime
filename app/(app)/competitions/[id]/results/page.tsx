@@ -11,6 +11,8 @@ import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
 import { ForgetNotice } from '@/components/ui/forget-notice'
+import { GenderText } from '@/components/ui/gender-text'
+import { athletePhotos } from '@/lib/photos'
 import { entrant } from '@/lib/entrants'
 import { getViewer } from '@/lib/auth/session'
 import { loadCompetition } from '@/lib/competition-access'
@@ -116,11 +118,11 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   // Field events (not relays) are entered attempt by attempt; their best becomes the result.
   const fieldMode = (kind === 'distance' || kind === 'height') && selected.def.category !== 'relay' ? kind : null
 
-  const [heats, { data: entries }, { data: bibs }, { data: history }, { data: bestRows }] = await Promise.all([
+  const [heats, { data: entries }, { data: bibs }, { data: history }, { data: bestRows }, photos] = await Promise.all([
     loadRoundResults(supabase, selected.id),
     supabase
       .from('entries')
-      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, country_code, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
+      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
       .eq('competition_event_id', selected.eventId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     supabase
@@ -129,6 +131,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
       .eq('event_round_id', selected.id)
       .order('revision_no'),
     supabase.rpc('round_bests', { p_round: selected.id }),
+    athletePhotos(supabase, org.id),
   ])
   const { data: recordRows } = await supabase.from('competition_records').select('kind, mark').eq('competition_event_id', selected.eventId)
   const records = (recordRows ?? []).filter((x): x is RecordMark => isRecordKind(x.kind))
@@ -186,6 +189,8 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
           name: r.name,
           club: r.club,
           countryCode: r.countryCode,
+          photo: r.photo,
+          sex: r.sex,
           result: result ? showMark(result.status, result.mark) : null,
           place: r.place,
           inFinal: rows.length <= FINALISTS || (r.place !== null && r.place <= FINALISTS),
@@ -271,7 +276,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
 
         <div className="min-w-0">
           <h2 className="border-b-2 border-sprint pb-2 text-[24px] font-bold italic leading-tight">
-            {selected.label}
+            <GenderText>{selected.label}</GenderText>
             <span className="block text-[16px] font-semibold not-italic text-muted-foreground">
               {ROUND_LABEL[selected.kind]}, {when(selected.startsAt)}
             </span>
@@ -311,6 +316,8 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
                     name: athleteName(a.entry_id),
                     club: e?.who.detail ?? 'No club',
                     countryCode: e?.who.countryCode ?? null,
+                    sex: e?.who.sex,
+                    photo: e?.athlete_id ? photos.get(e.athlete_id) : undefined,
                     pb: showBest(bestsOf.get(a.entry_id)?.pb ?? null),
                     sb: bestsOf.get(a.entry_id)?.sb === bestsOf.get(a.entry_id)?.pb ? null : showBest(bestsOf.get(a.entry_id)?.sb ?? null),
                     best: newBest(a.entry_id, r, h.wind),
@@ -444,6 +451,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
               {summary.length > 0 && (
                 <div className="mt-12">
                   <RoundSummary
+                    sex={selected.sex}
                     athletes={summary}
                     unitWord={unitWord}
                     kind={kind}

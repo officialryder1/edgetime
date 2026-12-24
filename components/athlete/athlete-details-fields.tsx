@@ -6,6 +6,7 @@ import { Flag } from '@/components/ui/flag'
 import { Select } from '@/components/ui/select'
 import { CLUB_MAX, NAME_MAX, type OnboardingValues } from '@/lib/athlete-profile'
 import type { FieldErrors } from '@/lib/auth/validation'
+import { nameColor } from '@/lib/athletes'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const THIS_YEAR = new Date().getFullYear()
@@ -78,15 +79,15 @@ export function AthleteDetailsFields({
         </p>
         <div className="mt-2 grid grid-cols-2 gap-2">
           {[
-            ['female', 'Women'],
-            ['male', 'Men'],
+            ['female', 'Women'] as const,
+            ['male', 'Men'] as const,
           ].map(([value, label]) => (
             <label
               key={value}
               className="flex h-11 cursor-pointer items-center gap-3 rounded-md border border-input bg-line px-3 text-[16px] text-night has-[:checked]:border-sprint-deep has-[:checked]:bg-ice"
             >
               <input type="radio" name="sex" value={value} required defaultChecked={v.sex === value} className="size-5 accent-sprint-deep" />
-              {label}
+              <span className={nameColor(value)}>{label}</span>
             </label>
           ))}
         </div>

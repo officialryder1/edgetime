@@ -7,6 +7,7 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
+- **Client corrections part 1, 2026-12-24 (TODO.md 91):** names pink (women) or blue (men) everywhere via `nameColor`; new name spots must use it, with `Avatar` and `Flag`. Events must have an age group. More client corrections are coming.
 - **Landing page simplified 2026-12-24 (TODO.md 87, 88):** `/` is a search box, filters and Highlights; filtering opens `/results`; organizer information is on
   `/for-organizers`. Older notes about home page sections, fixture cards and `SiteHeader` no longer apply.
 - **Live since 2026-12-24 (TODO.md 85 and 86):** locked athlete details, profile pictures, the support screen

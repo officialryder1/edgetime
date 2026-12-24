@@ -9,6 +9,7 @@ import { requirePlatformAdmin } from '@/lib/auth/session'
 import { UUID } from '@/lib/auth/validation'
 import { countryOptions } from '@/lib/orgs'
 import { photoUrls } from '@/lib/photos'
+import { nameColor } from '@/lib/athletes'
 import { removePhoto } from './actions'
 import { CorrectForm, CorrectPhoneForm, FindForm } from './forms'
 
@@ -54,7 +55,7 @@ export default async function AdminAthletesPage({ searchParams }: PageProps<'/ad
             <div className="min-w-0">
               <p className="flex items-center gap-2 text-[20px] font-bold text-night">
                 {own && <Flag code={own.country_code} />}
-                {name}
+                <span className={nameColor(own?.sex)}>{name}</span>
               </p>
               <p className="break-words text-[15px] text-muted-foreground">{emails?.[0]?.email}</p>
               {photo && (
@@ -106,8 +107,9 @@ export default async function AdminAthletesPage({ searchParams }: PageProps<'/ad
                 {managed.map((a) => (
                   <li key={a.id} className="flex items-center justify-between gap-4 py-3">
                     <span className="flex min-w-0 items-center gap-2 font-semibold text-night">
+                      <Avatar name={`${a.first_name} ${a.last_name}`} className="size-8 text-[13px]" />
                       <Flag code={a.country_code} />
-                      {a.first_name} {a.last_name}
+                      <span className={nameColor(a.sex)}>{a.first_name} {a.last_name}</span>
                       <span className="font-normal text-muted-foreground">{a.date_of_birth.slice(0, 4)}</span>
                     </span>
                     <Link

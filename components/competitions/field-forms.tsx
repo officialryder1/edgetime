@@ -7,8 +7,10 @@ import { saveBarHeights, saveFieldAttempts } from '@/app/(app)/competitions/resu
 import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
+import { Avatar } from '@/components/ui/avatar'
 import { IDLE, keepTypedOnFailure } from '@/lib/auth/form-state'
 import { cn } from '@/lib/utils'
+import { nameColor, type AthleteSex } from '@/lib/athletes'
 
 // A dropped connection shows a message and keeps what was typed (lib/auth/form-state.ts).
 const saveAttempts = keepTypedOnFailure(saveFieldAttempts)
@@ -25,6 +27,8 @@ export type FieldAthlete = {
   name: string
   club: string
   countryCode: string | null
+  photo?: string
+  sex?: AthleteSex | null
   /** The result so far, formatted ("7.40", "NM"), and the place in the heat. */
   result: string | null
   place: number | null
@@ -107,8 +111,9 @@ function AthleteAttempts({
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p id={`${formId}-name`} className="flex min-w-0 items-center gap-2 font-semibold text-night">
           <span className="font-display tabular-nums text-muted-foreground">{a.position}</span>
+          <Avatar src={a.photo} name={a.name} className="size-8 text-[13px]" />
           <Flag code={a.countryCode} />
-          <span className="truncate">{a.name}</span>
+          <span className={cn('truncate', nameColor(a.sex))}>{a.name}</span>
           <span className="truncate text-[15px] font-normal text-muted-foreground">{a.club}</span>
         </p>
         <p className="font-display text-[20px] font-bold tabular-nums text-night">

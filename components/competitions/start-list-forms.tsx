@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
+import { nameColor, type AthleteSex } from '@/lib/athletes'
 
 function Message({ state }: { state: FormState }) {
   if (state.status === 'error' && state.message) return <FormMessage tone="error">{state.message}</FormMessage>
@@ -148,7 +149,7 @@ export function AddToStartListForm({
 }: {
   competitionId: string
   roundId: string
-  candidates: { id: string; label: string }[]
+  candidates: { id: string; label: string; sex: AthleteSex | null }[]
   heats: { id: string; number: number }[]
   unit: Unit
 }) {
@@ -170,7 +171,7 @@ export function AddToStartListForm({
           <Select id="add-entry" name="entry_id" defaultValue={values.entry ?? ''} aria-invalid={errors.entry ? true : undefined}>
             <option value="">Choose…</option>
             {candidates.map((c) => (
-              <option key={c.id} value={c.id}>
+              <option key={c.id} value={c.id} className={nameColor(c.sex)}>
                 {c.label}
               </option>
             ))}

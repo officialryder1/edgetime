@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
+import { GenderText } from '@/components/ui/gender-text'
 import { loadCompetition } from '@/lib/competition-access'
 import { ageDate, ageDayLabel, CATEGORY_LABEL, compareEvents, describeAgeRange, eventFor, ROUND_LABEL, roundOrder, SEX_LABEL } from '@/lib/events'
 
@@ -143,7 +144,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
           </ul>
         ) : (
           <p className="mt-4 max-w-[60ch] text-muted-foreground">
-            No age groups, so every event is open to all ages. Add groups such as U18 or U20 if athletes compete by age.
+            No age groups yet. Every event needs one, so add yours first, for example Senior or U18.
           </p>
         )}
         {canManage && (
@@ -194,7 +195,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
                           )}
                         </span>
                         <span className="col-start-1 text-[15px] text-muted-foreground sm:col-start-auto sm:text-base sm:text-night">
-                          {eventFor(e.sex, group)}
+                          <GenderText>{eventFor(e.sex, group)}</GenderText>
                         </span>
                         <span className="col-start-1 text-[15px] text-muted-foreground sm:col-start-auto">
                           {rounds.map((r) => ROUND_LABEL[r.kind]).join(', ')}

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
+import { GenderText } from '@/components/ui/gender-text'
 import { ROUND_LABEL, type RoundKind } from '@/lib/events'
 import { cn } from '@/lib/utils'
 
@@ -36,7 +37,7 @@ export function RoundPicker({
                 >
                   <span className="font-display font-semibold tabular-nums">{r.time}</span>
                   <span className="min-w-0">
-                    <span className={cn('block', active && 'font-semibold')}>{r.label}</span>
+                    <span className={cn('block', active && 'font-semibold')}><GenderText>{r.label}</GenderText></span>
                     <span className="block text-sm">{ROUND_LABEL[r.kind]}</span>
                   </span>
                   <span className="font-display font-semibold tabular-nums">{aside(r.id)}</span>

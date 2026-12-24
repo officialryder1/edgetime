@@ -8,6 +8,7 @@ import { PageHeading } from '@/components/site/page-heading'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { ForgetNotice } from '@/components/ui/forget-notice'
+import { GenderText } from '@/components/ui/gender-text'
 import { loadCompetition } from '@/lib/competition-access'
 import { compareEvents, eventFor } from '@/lib/events'
 import { RECORD_KINDS } from '@/lib/records'
@@ -75,7 +76,7 @@ export default async function RecordsPage({ params, searchParams }: PageProps<'/
             return (
               <section key={e.id} aria-labelledby={`ev-${e.id}`} className="border-t border-border pt-5">
                 <h2 id={`ev-${e.id}`} className="text-[19px] font-bold italic text-night">
-                  {e.def.name}, {eventFor(e.sex, e.age_groups?.name ?? null)}
+                  {e.def.name}, <GenderText>{eventFor(e.sex, e.age_groups?.name ?? null)}</GenderText>
                 </h2>
                 {own.length > 0 ? (
                   <ul className="mt-2 divide-y divide-border">

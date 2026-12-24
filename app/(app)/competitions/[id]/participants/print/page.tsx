@@ -4,6 +4,7 @@ import { NUM, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sh
 import { Flag } from '@/components/ui/flag'
 import { loadBibList } from '@/lib/bib-list'
 import { loadCompetition } from '@/lib/competition-access'
+import { nameColor } from '@/lib/athletes'
 
 export const metadata: Metadata = { title: 'Bib list — EdgeTime' }
 
@@ -42,7 +43,7 @@ export default async function BibSheetPage({ params }: PageProps<'/competitions/
                   <td className={`${TD} font-semibold`}>
                     <span className="inline-flex items-center gap-2">
                       <Flag code={p.countryCode} />
-                      {p.name}
+                      <span className={nameColor(p.sex)}>{p.name}</span>
                     </span>
                   </td>
                   <td className={TD}>{p.club ?? 'No club'}</td>

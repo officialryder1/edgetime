@@ -79,13 +79,14 @@ export async function addEvents(_prev: FormState, form: FormData): Promise<FormS
   const ageGroupId = text(form, 'age_group_id')
   const sexes = form.getAll('sex').filter((v): v is EventSex => typeof v === 'string' && isSex(v))
   const codes = [...new Set(form.getAll('event').filter((v): v is string => typeof v === 'string' && /^[A-Za-z0-9]{1,20}$/.test(v)))]
-  if (!UUID.test(competitionId) || (ageGroupId && !UUID.test(ageGroupId))) return { status: 'error', message: NOT_ALLOWED }
+  if (!UUID.test(competitionId)) return { status: 'error', message: NOT_ALLOWED }
 
   const fieldErrors = {
     sex: sexes.length ? undefined : 'Choose women, men or both.',
+    age_group_id: UUID.test(ageGroupId) ? undefined : 'Choose an age group.',
     event: codes.length ? undefined : 'Tick at least one event.',
   }
-  if (fieldErrors.sex || fieldErrors.event) return { status: 'error', fieldErrors }
+  if (fieldErrors.sex || fieldErrors.age_group_id || fieldErrors.event) return { status: 'error', fieldErrors }
 
   const supabase = await createClient()
   const [{ data: catalogue }, { data: existing }] = await Promise.all([
@@ -100,7 +101,7 @@ export async function addEvents(_prev: FormState, form: FormData): Promise<FormS
     .filter((code) => known.has(code))
     .flatMap((code) => sexes.filter((sex) => sex !== 'mixed' || relay.has(code)).map((sex) => ({ code, sex })))
     .filter(({ code, sex }) => !taken.has(`${code}|${sex}|${ageGroupId}`))
-    .map(({ code, sex }) => ({ competition_id: competitionId, event_code: code, sex, age_group_id: ageGroupId || null }))
+    .map(({ code, sex }) => ({ competition_id: competitionId, event_code: code, sex, age_group_id: ageGroupId }))
 
   if (rows.length === 0) {
     return { status: 'error', message: 'Those events are already in the programme (mixed is only for relays).' }

@@ -6,10 +6,12 @@ import { saveHeatResults, withdrawApproval } from '@/app/(app)/competitions/resu
 import { Button } from '@/components/ui/button'
 import { Flag } from '@/components/ui/flag'
 import { Field, FormMessage } from '@/components/ui/field'
+import { Avatar } from '@/components/ui/avatar'
 import { IDLE, keepTypedOnFailure } from '@/lib/auth/form-state'
 import { MARK_EXAMPLE, STATUS_LABEL, STATUS_MEANING, type ResultKind, type ResultStatus } from '@/lib/results'
 import { recordLabel } from '@/lib/records'
 import { cn } from '@/lib/utils'
+import { nameColor, type AthleteSex } from '@/lib/athletes'
 
 // A dropped connection shows a message and keeps what was typed (lib/auth/form-state.ts).
 const saveHeat = keepTypedOnFailure(saveHeatResults)
@@ -24,6 +26,8 @@ export type ResultRow = {
   name: string
   club: string
   countryCode: string | null
+  photo?: string
+  sex?: AthleteSex | null
   /** Bests before this round, formatted, and a new best set here. */
   pb: string | null
   sb: string | null
@@ -120,8 +124,9 @@ export function HeatResultsForm({
               </span>
               <span className="min-w-0">
                 <span className={cn('flex items-center gap-2 font-semibold', r.scratched ? 'text-muted-foreground' : 'text-night')}>
+                  <Avatar src={r.photo} name={r.name} className="size-8 text-[13px]" />
                   <Flag code={r.countryCode} />
-                  <span className="truncate">{r.name}</span>
+                  <span className={cn('truncate', nameColor(r.sex))}>{r.name}</span>
                   {r.pb && <span className="shrink-0 text-[13px] font-medium tabular-nums text-muted-foreground">PB {r.pb}</span>}
                   {r.sb && <span className="shrink-0 text-[13px] font-medium tabular-nums text-muted-foreground">SB {r.sb}</span>}
                   {r.best && (

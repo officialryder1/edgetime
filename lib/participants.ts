@@ -14,9 +14,9 @@ export type ParticipantRow = {
   scratched: boolean
 }
 
-export type Entered = { event: string; scratched: boolean }
+export type Entered = { eventId: string; event: string; scratched: boolean }
 export type Athlete = { id: string; name: string; club: string | null; countryCode: string | null; bib: number | null; events: Entered[] }
-export type Team = { id: string; name: string; runners: string | null; event: string; scratched: boolean }
+export type Team = { id: string; name: string; runners: string | null; eventId: string; event: string; scratched: boolean }
 
 /** Folds accents and case so "adebayo" finds "Adébáyọ̀". */
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -29,7 +29,7 @@ export function participantList(rows: ParticipantRow[], eventLabel: (eventId: st
   const athletes = new Map<string, Athlete>()
   const teams: Team[] = []
   for (const r of rows) {
-    const entered = { event: eventLabel(r.competition_event_id), scratched: r.scratched }
+    const entered = { eventId: r.competition_event_id, event: eventLabel(r.competition_event_id), scratched: r.scratched }
     if (r.team_name) {
       teams.push({ id: r.entry_id, name: r.team_name, runners: r.runners, ...entered })
     } else if (r.athlete_id) {

@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { TimingImport } from '@/components/competitions/timing-import'
 import { PageHeading } from '@/components/site/page-heading'
+import { GenderText } from '@/components/ui/gender-text'
 import { loadCompetition } from '@/lib/competition-access'
 import { loadTimingRaces } from '@/lib/timing-races'
 
@@ -97,7 +98,7 @@ export default async function TimingPage({ params }: PageProps<'/competitions/[i
                   {races.map((r) => (
                     <tr key={r.key} className="border-b border-border/60">
                       <td className="py-2 pr-4">
-                        {r.label}
+                        <GenderText>{r.label}</GenderText>
                         {r.heatWord && `, ${r.heatWord}`}
                         {r.official && <span className="ml-2 text-sm text-amber-700">Official</span>}
                       </td>

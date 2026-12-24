@@ -5,8 +5,8 @@ const person = (first_name: string, last_name: string) => ({ first_name, last_na
 
 describe('entrant', () => {
   it('names an athlete with their club', () => {
-    expect(entrant({ athlete_id: 'a1', team_name: null, athletes: { ...person('Ada', 'Okon'), country_code: 'NG', clubs: { name: 'Edo Track' } } }))
-      .toMatchObject({ name: 'OKON, Ada', detail: 'Edo Track', countryCode: 'NG', athleteId: 'a1' })
+    expect(entrant({ athlete_id: 'a1', team_name: null, athletes: { ...person('Ada', 'Okon'), sex: 'female', country_code: 'NG', clubs: { name: 'Edo Track' } } }))
+      .toMatchObject({ name: 'OKON, Ada', detail: 'Edo Track', countryCode: 'NG', sex: 'female', athleteId: 'a1' })
   })
 
   it('names a team with its four runners in leg order, leaving out reserves', () => {
@@ -20,7 +20,7 @@ describe('entrant', () => {
         { leg: 1, athletes: person('Ada', 'Okon') },
       ],
     })
-    expect(t).toMatchObject({ name: 'Kings College A', detail: 'Ada Okon, Bisi Bello', athleteId: null, lastName: 'Kings College A' })
+    expect(t).toMatchObject({ name: 'Kings College A', detail: 'Ada Okon, Bisi Bello', sex: null, athleteId: null, lastName: 'Kings College A' })
   })
 
   it('says when a team has no runners yet, and skips rows it cannot name', () => {

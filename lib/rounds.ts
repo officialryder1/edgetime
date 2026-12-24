@@ -25,6 +25,7 @@ export async function loadRounds(supabase: Client, competitionId: string) {
         advanceByPlace: r.advance_by_place,
         advanceByTime: r.advance_by_time,
         eventId: e.id,
+        sex: e.sex,
         label: `${def.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`,
         def,
         isFirst: i === 0,

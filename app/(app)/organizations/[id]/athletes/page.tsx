@@ -9,9 +9,13 @@ import { Flag } from '@/components/ui/flag'
 import { FormMessage } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { ATHLETE_SEX_LABEL, listName } from '@/lib/athletes'
+import { Avatar } from '@/components/ui/avatar'
+import { GenderText } from '@/components/ui/gender-text'
+import { athletePhotos } from '@/lib/photos'
+import { ATHLETE_SEX_LABEL, listName, nameColor } from '@/lib/athletes'
 import { countryOptions } from '@/lib/orgs'
 import { loadRegistry } from '@/lib/registry-access'
+import { cn } from '@/lib/utils'
 import { importAthletes, removeClub } from './actions'
 
 export const metadata: Metadata = { title: 'Athletes and clubs — EdgeTime' }
@@ -53,10 +57,11 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
   }
   if (clubFilter) athleteQuery = athleteQuery.eq('club_id', clubFilter)
 
-  const [{ data: athletes, count }, { data: clubs }, { count: total }] = await Promise.all([
+  const [{ data: athletes, count }, { data: clubs }, { count: total }, photos] = await Promise.all([
     athleteQuery,
     supabase.from('clubs').select('id, name, short_name').eq('organization_id', org.id).order('name'),
     supabase.from('athletes').select('id', { count: 'exact', head: true }).eq('organization_id', org.id),
+    athletePhotos(supabase, org.id),
   ])
   const { data: clubMembers } = await supabase.from('athletes').select('club_id').eq('organization_id', org.id).not('club_id', 'is', null)
   const perClub = new Map<string, number>()
@@ -135,13 +140,14 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
                 <li key={a.id}>
                   <Link
                     href={`/organizations/${org.id}/athletes/${a.id}`}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-0.5 px-1 py-3 transition-colors hover:bg-ice/50 sm:grid-cols-[minmax(0,1fr)_6rem_9rem_minmax(0,10rem)]"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-0.5 px-1 py-3 transition-colors hover:bg-ice/50 sm:grid-cols-[minmax(0,1fr)_6rem_9rem_minmax(0,10rem)]"
                   >
                     <span className="flex min-w-0 items-center gap-2 font-semibold text-night">
+                      <Avatar src={photos.get(a.id)} name={listName(a.first_name, a.last_name)} className="size-8 text-[13px]" />
                       <Flag code={a.country_code} />
-                      <span className="truncate">{listName(a.first_name, a.last_name)}</span>
+                      <span className={cn('truncate', nameColor(a.sex))}>{listName(a.first_name, a.last_name)}</span>
                     </span>
-                    <span className="text-[15px] text-muted-foreground sm:text-night">{ATHLETE_SEX_LABEL[a.sex]}</span>
+                    <span className="text-[15px] text-muted-foreground sm:text-night"><GenderText>{ATHLETE_SEX_LABEL[a.sex]}</GenderText></span>
                     <span className="text-[15px] tabular-nums text-muted-foreground">
                       {a.date_of_birth ? formatBirth(a.date_of_birth) : 'No birth date'}
                     </span>

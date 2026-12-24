@@ -9,6 +9,7 @@ import { ROUND_LABEL } from '@/lib/events'
 import { formatMark, type ResultKind } from '@/lib/results'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { loadRounds, unitOf } from '@/lib/rounds'
+import { eventAthleteSex, nameColor } from '@/lib/athletes'
 
 export const metadata: Metadata = { title: 'Start list — EdgeTime' }
 
@@ -152,7 +153,7 @@ async function RoundStartList({ supabase, rounds, selected, bibOf }: { supabase:
                       <td className={`${TD} font-semibold`}>
                         <span className="inline-flex items-center gap-2">
                           <Flag code={r.who.countryCode} />
-                          {r.who.name}
+                          <span className={relay ? undefined : nameColor(eventAthleteSex(selected.sex))}>{r.who.name}</span>
                         </span>
                       </td>
                       <td className={TD}>{r.who.detail ?? 'No club'}</td>

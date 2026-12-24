@@ -4,8 +4,12 @@ import { notFound } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Flag } from '@/components/ui/flag'
 import { Input } from '@/components/ui/input'
+import { GenderText } from '@/components/ui/gender-text'
+import { Avatar } from '@/components/ui/avatar'
 import { eventFor } from '@/lib/events'
 import { participantList, type Entered } from '@/lib/participants'
+import { eventAthleteSex, nameColor } from '@/lib/athletes'
+import { cn } from '@/lib/utils'
 import { loadPublicCompetition } from '../competition'
 
 export async function generateMetadata({ params }: PageProps<'/results/[id]/participants'>): Promise<Metadata> {
@@ -19,7 +23,7 @@ function Events({ list }: { list: Entered[] }) {
       {list.map((e, i) => (
         <span key={i}>
           {i > 0 && '; '}
-          <span className={e.scratched ? 'line-through' : undefined}>{e.event}</span>
+          <span className={e.scratched ? 'line-through' : undefined}><GenderText>{e.event}</GenderText></span>
           {e.scratched && <span className="ml-1 font-semibold text-night">(scratched)</span>}
         </span>
       ))}
@@ -40,6 +44,8 @@ export default async function PublicParticipantsPage({ params, searchParams }: P
     supabase.from('competition_events').select('id, sex, age_groups(name), event_definitions(name)').eq('competition_id', c.id),
   ])
   const labels = new Map((eventRows ?? []).map((e) => [e.id, `${e.event_definitions?.name ?? 'Event'}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`]))
+  const sexOf = new Map((eventRows ?? []).map((e) => [e.id, e.sex]))
+  const colorOf = (eventId: string) => nameColor(eventAthleteSex(sexOf.get(eventId)))
   // A display choice only: the organizer hides withdrawals from this list.
   const shown = c.hide_scratched ? (rows ?? []).filter((r) => !r.scratched) : (rows ?? [])
   // shortcut: one page, filtered here; add paging in the database once a meet has thousands of entries.
@@ -78,14 +84,15 @@ export default async function PublicParticipantsPage({ params, searchParams }: P
           </h2>
           <ul className="divide-y divide-border border-b border-border">
             {athletes.map((a) => (
-              <li key={a.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 gap-y-1 py-3 md:grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,1.2fr)] md:items-baseline">
+              <li key={a.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 gap-y-1 py-3 md:grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,1.2fr)] md:items-center">
                 <span className="font-display text-[22px] font-bold leading-none tabular-nums text-night">
                   {a.bib ?? <span className="text-muted-foreground" aria-label="No bib yet">–</span>}
                 </span>
                 <span className="min-w-0">
                   <span className="flex items-center gap-2 font-semibold text-night">
+                    <Avatar name={a.name} className="size-8 text-[13px]" />
                     <Flag code={a.countryCode} />
-                    <span className="truncate">{a.name}</span>
+                    <span className={cn('truncate', colorOf(a.events[0]!.eventId))}>{a.name}</span>
                   </span>
                   <span className="block truncate text-[15px] text-muted-foreground">{a.club ?? 'No club'}</span>
                 </span>
@@ -109,7 +116,9 @@ export default async function PublicParticipantsPage({ params, searchParams }: P
               <li key={t.id} className="grid gap-x-4 gap-y-1 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:items-baseline">
                 <span className="min-w-0">
                   <span className="block font-semibold text-night">{t.name}</span>
-                  <span className="block text-[15px] text-muted-foreground">{t.runners ?? 'Runners to be confirmed'}</span>
+                  <span className="block text-[15px] text-muted-foreground">
+                    <span className={t.runners ? colorOf(t.eventId) : undefined}>{t.runners ?? 'Runners to be confirmed'}</span>
+                  </span>
                 </span>
                 <Events list={[t]} />
               </li>

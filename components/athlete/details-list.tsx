@@ -1,4 +1,5 @@
 import { Flag } from '@/components/ui/flag'
+import { GenderText } from '@/components/ui/gender-text'
 import type { OnboardingValues } from '@/lib/athlete-profile'
 import { countryName } from '@/lib/orgs'
 
@@ -19,7 +20,7 @@ export function DetailsList({ values: v }: { values: OnboardingValues }) {
           <dt className="text-[15px] text-muted-foreground">{label}</dt>
           <dd className="flex min-w-0 items-center gap-2 break-words font-semibold text-night">
             {label === 'Country' && <Flag code={v.country} className="shrink-0" />}
-            {value}
+            {label === 'Name' ? <span className={v.sex === 'female' ? 'text-women' : 'text-men'}>{value}</span> : label === 'Competes in' ? <span><GenderText>{value!}</GenderText></span> : value}
           </dd>
         </div>
       ))}

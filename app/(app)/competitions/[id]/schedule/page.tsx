@@ -8,6 +8,7 @@ import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime, utcToLocal, zoneName } from '@/lib/competitions'
+import { GenderText } from '@/components/ui/gender-text'
 import { advanceRule, compareEvents, compareKeys, eventFor, eventKey, ROUND_LABEL, roundAdvances, roundOrder, scheduleProblems } from '@/lib/events'
 
 export const metadata: Metadata = { title: 'Schedule — EdgeTime' }
@@ -90,7 +91,7 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
             {r.eventName} <span className="font-normal text-muted-foreground">{ROUND_LABEL[r.kind]}</span>
           </span>
           <span className="block text-[15px] text-muted-foreground">
-            {r.eventFor}
+            <GenderText>{r.eventFor}</GenderText>
             {rule && <span className="ml-2 font-semibold tabular-nums text-sprint-deep">{rule}</span>}
           </span>
           {problems.get(r.roundId)?.map((p) => (

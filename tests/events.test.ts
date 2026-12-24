@@ -42,7 +42,7 @@ describe('rounds', () => {
 
 describe('age groups', () => {
   it('describe ranges (the day ages count on is the meet’s setting)', () => {
-    expect(describeAgeRange(null, null)).toBe('All ages')
+    expect(describeAgeRange(null, null)).toBe('Any age')
     expect(describeAgeRange(null, 19)).toBe('19 or younger')
     expect(describeAgeRange(35, null)).toBe('35 or older')
   })
@@ -60,7 +60,7 @@ describe('age groups', () => {
 describe('labels', () => {
   it('say who an event is for', () => {
     expect(eventFor('women', 'U20')).toBe('Women, U20')
-    expect(eventFor('men', null)).toBe('Men, all ages')
+    expect(eventFor('men', null)).toBe('Men')
   })
 
   it('list track before road before field', () => {
@@ -70,7 +70,7 @@ describe('labels', () => {
 })
 
 describe('compareEvents', () => {
-  it('sorts by category, event, age group (all ages first), then women, men, mixed', () => {
+  it('sorts by category, event, age group (events without one first), then women, men, mixed', () => {
     const e = (category: 'sprint' | 'relay' | 'jump', event: number, group: number | null, sex: 'women' | 'men' | 'mixed') => ({
       sex,
       age_groups: group === null ? null : { sort_order: group },

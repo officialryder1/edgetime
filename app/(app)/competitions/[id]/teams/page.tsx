@@ -10,10 +10,15 @@ import { Field, FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
 import { ForgetNotice } from '@/components/ui/forget-notice'
 import { Select } from '@/components/ui/select'
+import { Avatar } from '@/components/ui/avatar'
+import { GenderText } from '@/components/ui/gender-text'
+import { athletePhotos } from '@/lib/photos'
 import { loadBibList, type BibEntry } from '@/lib/bib-list'
 import { loadCompetition } from '@/lib/competition-access'
 import { SEX_LABEL, type EventSex } from '@/lib/events'
 import { MEET_TEAM_NAME_MAX } from '@/lib/scoring'
+import { nameColor } from '@/lib/athletes'
+import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = { title: 'Teams — EdgeTime' }
 
@@ -37,11 +42,12 @@ export default async function TeamsPage({ params, searchParams }: PageProps<'/co
   const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/teams`)
   if (!isStaff) notFound()
 
-  const [{ data: teams }, { data: members }, { data: setting }, people] = await Promise.all([
+  const [{ data: teams }, { data: members }, { data: setting }, people, photos] = await Promise.all([
     supabase.from('competition_teams').select('id, name, sex').eq('competition_id', c.id).order('name'),
     supabase.from('team_members').select('team_id, athlete_id').eq('competition_id', c.id),
     supabase.from('competitions').select('score_by').eq('id', c.id).maybeSingle(),
     loadBibList(supabase, c.id),
+    athletePhotos(supabase, org.id),
   ])
   const teamOf = new Map((members ?? []).map((m) => [m.athlete_id, m.team_id]))
   const teamName = new Map((teams ?? []).map((t) => [t.id, t.name]))
@@ -99,8 +105,8 @@ export default async function TeamsPage({ params, searchParams }: PageProps<'/co
                 <option value="" disabled>
                   Choose
                 </option>
-                <option value="women">Women</option>
-                <option value="men">Men</option>
+                <option value="women" className="text-women">Women</option>
+                <option value="men" className="text-men">Men</option>
                 <option value="mixed">Mixed (anyone)</option>
               </Select>
             </div>
@@ -128,17 +134,20 @@ export default async function TeamsPage({ params, searchParams }: PageProps<'/co
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <h3 className="text-[19px] font-bold text-night">{t.name}</h3>
                     <p className="text-[14px] text-muted-foreground">
-                      {SEX_LABEL[t.sex]}, <span className="tabular-nums">{list.length}</span> {list.length === 1 ? 'athlete' : 'athletes'}
+                      <GenderText>{SEX_LABEL[t.sex]}</GenderText>, <span className="tabular-nums">{list.length}</span> {list.length === 1 ? 'athlete' : 'athletes'}
                     </p>
                   </div>
                   {list.length > 0 && (
                     <ul className="mt-3 divide-y divide-border">
                       {list.map((p) => (
                         <li key={p.id} className="flex items-center justify-between gap-3 py-2">
-                          <span className="min-w-0">
-                            <Flag code={p.countryCode} className="mr-2" />
-                            <span className="font-medium text-night">{p.name}</span>
-                            {p.club && <span className="text-[14px] text-muted-foreground">, {p.club}</span>}
+                          <span className="flex min-w-0 items-center gap-2">
+                            <Avatar src={photos.get(p.id)} name={p.name} className="size-8 text-[13px]" />
+                            <Flag code={p.countryCode} />
+                            <span className="min-w-0">
+                              <span className={cn('font-medium', nameColor(p.sex))}>{p.name}</span>
+                              {p.club && <span className="text-[14px] text-muted-foreground">, {p.club}</span>}
+                            </span>
                           </span>
                           {canManage && (
                             <form action={removeMember}>
@@ -168,7 +177,7 @@ export default async function TeamsPage({ params, searchParams }: PageProps<'/co
                                 Choose from the meet’s athletes
                               </option>
                               {candidates.map((p) => (
-                                <option key={p.id} value={p.id}>
+                                <option key={p.id} value={p.id} className={nameColor(p.sex)}>
                                   {p.name}
                                   {p.club ? `, ${p.club}` : ''}
                                   {teamOf.has(p.id) ? ` (moves from ${teamName.get(teamOf.get(p.id)!)})` : ''}
@@ -228,10 +237,13 @@ export default async function TeamsPage({ params, searchParams }: PageProps<'/co
           </h2>
           <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
             {loose.map((p) => (
-              <li key={p.id} className="py-1.5 text-[15px]">
-                <Flag code={p.countryCode} className="mr-2" />
-                {p.name}
-                {p.club && <span className="text-muted-foreground">, {p.club}</span>}
+              <li key={p.id} className="flex items-center gap-2 py-1.5 text-[15px]">
+                <Avatar src={photos.get(p.id)} name={p.name} className="size-8 text-[13px]" />
+                <Flag code={p.countryCode} />
+                <span className="min-w-0">
+                  <span className={nameColor(p.sex)}>{p.name}</span>
+                  {p.club && <span className="text-muted-foreground">, {p.club}</span>}
+                </span>
               </li>
             ))}
           </ul>

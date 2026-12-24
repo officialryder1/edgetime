@@ -5,6 +5,7 @@ import { addAthlete, addClub, updateAthlete } from '@/app/(app)/organizations/[i
 import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
+import { GenderText } from '@/components/ui/gender-text'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
 import { ATHLETE_SEXES, CLUB_NAME_MAX, CLUB_SHORT_MAX, NAME_MAX } from '@/lib/athletes'
 
@@ -64,7 +65,7 @@ export function AthleteForm({
                 className="flex cursor-pointer items-center gap-2.5 rounded-md border border-border px-3.5 py-2.5 transition-colors hover:bg-ice/60 has-[:checked]:border-sprint-deep has-[:checked]:bg-ice"
               >
                 <input type="radio" name="sex" value={s.value} defaultChecked={v.sex === s.value} className="size-[18px] accent-sprint-deep" />
-                <span className="font-medium text-night">{s.label}</span>
+                <span className="font-medium text-night"><GenderText>{s.label}</GenderText></span>
               </label>
             ))}
           </div>

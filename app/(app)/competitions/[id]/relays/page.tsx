@@ -4,7 +4,10 @@ import { notFound } from 'next/navigation'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { PageHeading } from '@/components/site/page-heading'
 import { Flag } from '@/components/ui/flag'
-import { RELAY_LEGS, listName } from '@/lib/athletes'
+import { Avatar } from '@/components/ui/avatar'
+import { GenderText } from '@/components/ui/gender-text'
+import { athletePhotos } from '@/lib/photos'
+import { RELAY_LEGS, listName, nameColor } from '@/lib/athletes'
 import { loadCompetition } from '@/lib/competition-access'
 import { compareEvents, eventFor } from '@/lib/events'
 import { cn } from '@/lib/utils'
@@ -21,11 +24,11 @@ export default async function RelaysPage({ params }: PageProps<'/competitions/[i
   const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/relays`)
   if (!isStaff) notFound()
 
-  const [{ data: eventRows }, { data: bibs }, { data: members }, { data: meetTeams }, { count: waiting }] = await Promise.all([
+  const [{ data: eventRows }, { data: bibs }, { data: members }, { data: meetTeams }, { count: waiting }, photos] = await Promise.all([
     supabase
       .from('competition_events')
       .select(
-        'id, sex, age_groups(name, sort_order), event_definitions!inner(name, category, sort_order), entries(id, status, team_name, relay_members(leg, athlete_id, athletes(first_name, last_name, country_code)))',
+        'id, sex, age_groups(name, sort_order), event_definitions!inner(name, category, sort_order), entries(id, status, team_name, relay_members(leg, athlete_id, athletes(first_name, last_name, sex, country_code)))',
       )
       .eq('competition_id', c.id)
       .eq('event_definitions.category', 'relay'),
@@ -38,6 +41,7 @@ export default async function RelaysPage({ params }: PageProps<'/competitions/[i
       .eq('competition_id', c.id)
       .eq('status', 'pending')
       .not('team_name', 'is', null),
+    athletePhotos(supabase, org.id),
   ])
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
   const teamOf = new Map((members ?? []).map((m) => [m.athlete_id, m.team_id]))
@@ -100,7 +104,7 @@ export default async function RelaysPage({ params }: PageProps<'/competitions/[i
           {relays.map((r) => (
             <section key={r.id} aria-labelledby={`relay-${r.id}`} className="mt-8">
               <h2 id={`relay-${r.id}`} className="flex items-baseline justify-between gap-4 border-b-2 border-sprint pb-2 text-[20px] font-bold italic text-night">
-                {r.label}
+                <span><GenderText>{r.label}</GenderText></span>
                 <span className="font-display text-[16px] font-semibold not-italic tabular-nums text-muted-foreground">
                   {r.teams.filter((t) => t.status === 'entered').length}
                 </span>
@@ -129,12 +133,17 @@ export default async function RelaysPage({ params }: PageProps<'/competitions/[i
                       ) : (
                         <ol className="mt-3 grid gap-1.5">
                           {t.runners.map((m) => (
-                            <li key={m.leg} className="grid grid-cols-[4.5rem_3.25rem_minmax(0,1fr)] items-baseline gap-2 text-[15px]">
+                            <li key={m.leg} className="grid grid-cols-[4.5rem_3.25rem_minmax(0,1fr)] items-center gap-2 text-[15px]">
                               <span className={cn('font-semibold', m.leg > 4 ? 'text-muted-foreground' : 'text-night')}>{RELAY_LEGS[m.leg - 1]}</span>
                               <span className="font-display tabular-nums text-muted-foreground">{bibOf.get(m.athlete_id) ?? '—'}</span>
-                              <span className="min-w-0 truncate text-night">
-                                <Flag code={m.athletes?.country_code ?? null} className="mr-2" />
-                                {m.athletes ? listName(m.athletes.first_name, m.athletes.last_name) : 'Removed athlete'}
+                              <span className="flex min-w-0 items-center gap-2 text-night">
+                                <Avatar
+                                  src={photos.get(m.athlete_id)}
+                                  name={m.athletes ? listName(m.athletes.first_name, m.athletes.last_name) : ''}
+                                  className="size-8 text-[13px]"
+                                />
+                                <Flag code={m.athletes?.country_code ?? null} />
+                                <span className={cn('truncate', nameColor(m.athletes?.sex))}>{m.athletes ? listName(m.athletes.first_name, m.athletes.last_name) : 'Removed athlete'}</span>
                               </span>
                             </li>
                           ))}

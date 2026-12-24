@@ -7,6 +7,7 @@ import { ResultsKey } from '@/components/results/results-key'
 import { seriesText } from '@/lib/field'
 import { isRecordKind, type RecordMark } from '@/lib/records'
 import { LiveRefresh } from '@/components/ui/live-refresh'
+import { GenderText } from '@/components/ui/gender-text'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { ROUND_LABEL, advanceRule, roundAdvances } from '@/lib/events'
 import { buildBoard, roundState, roundSummary } from '@/lib/results-board'
@@ -71,7 +72,7 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
     board = (
       <div className="min-w-0">
         <div className="border-b-2 border-sprint pb-3">
-          <h2 className="text-[28px] font-extrabold italic leading-tight text-night sm:text-[32px]">{selected.label}</h2>
+          <h2 className="text-[28px] font-extrabold italic leading-tight text-night sm:text-[32px]"><GenderText>{selected.label}</GenderText></h2>
           <p className="mt-1 text-[16px] font-semibold text-night/80">
             {ROUND_LABEL[selected.kind]}
             {selected.startsAt && `, ${formatCompetitionDay(selected.startsAt, tz)}, ${formatCompetitionTime(selected.startsAt, tz)}`}
@@ -90,6 +91,7 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
         <div className="mt-6 grid gap-6">
           {heats.map((h) => (
             <HeatBoard
+              sex={selected.sex}
               key={h.id}
               heat={h}
               unitWord={unitWord}
@@ -104,6 +106,7 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
           ))}
           {summary.length > 0 && (
             <RoundSummary
+              sex={selected.sex}
               athletes={summary}
               unitWord={unitWord}
               kind={kind}

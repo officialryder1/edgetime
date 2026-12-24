@@ -7,6 +7,8 @@
   --sprint-deep: #0068b8; /* AA-safe blue for buttons, links, bands with white text */
   --night: #0c1e30;       /* results board, dark sections */
   --amber: #f4b41a;       /* timing digits, results board only */
+  --women: #c2185b;       /* the word Women or Female; lighter on dark backgrounds */
+  --men: #0068b8;         /* the word Men or Male */
   --live: #e0182b;        /* the Live marker (white text passes AA on it); its glow is a brighter red */
   --ice: #e6f4ff;         /* light blue tint */
   --chalk: #f6f8fa;       /* page background */
@@ -40,6 +42,8 @@
   --color-ice: var(--ice);
   --color-amber: var(--amber);
   --color-live: var(--live);
+  --color-women: var(--women);
+  --color-men: var(--men);
   --color-chalk: var(--chalk);
   --color-line: var(--line);
 

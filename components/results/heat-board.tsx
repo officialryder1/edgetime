@@ -1,5 +1,8 @@
 import { Flag } from '@/components/ui/flag'
+import { Avatar } from '@/components/ui/avatar'
+import { eventAthleteSex, nameColor } from '@/lib/athletes'
 import { formatCompetitionTime } from '@/lib/competitions'
+import type { EventSex } from '@/lib/events'
 import type { BoardAthlete, BoardHeat, HeatState, SummaryAthlete } from '@/lib/results-board'
 import { STATUS_LABEL, STATUS_MEANING, formatMark, formatWind, type ResultKind } from '@/lib/results'
 import { recordLabel } from '@/lib/records'
@@ -29,6 +32,8 @@ type Props = {
   timeZone: string
   /** Relays list teams, not athletes. */
   relay?: boolean
+  /** Who the event is for: colours the names, or a relay team's runners. */
+  sex: EventSex
   /** Field events: each athlete's series, as text ("6.12 +0.5, X, 6.00"), by entry. */
   series?: Map<string, string>
 }
@@ -87,7 +92,7 @@ function RecordTag({ record, onDark }: { record?: string | null; onDark?: boolea
   )
 }
 
-function StartList({ heat, unitWord, placeWord, relay, kind, road }: Props) {
+function StartList({ heat, unitWord, placeWord, relay, sex, kind, road }: Props) {
   return (
     <section aria-label={`${unitWord} ${heat.number}, start list`} className="rounded-lg border border-border bg-line">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3 sm:px-5">
@@ -118,12 +123,13 @@ function StartList({ heat, unitWord, placeWord, relay, kind, road }: Props) {
               </td>
               <td className="w-14 py-2.5 font-display text-[17px] font-semibold tabular-nums text-muted-foreground">{a.bib ?? ''}</td>
               <td className="py-2.5 pr-4 sm:pr-5">
-                <span className={cn('flex items-center gap-2 font-semibold leading-tight', a.scratched ? 'text-muted-foreground line-through' : 'text-night')}>
+                <span className="flex items-center gap-2 font-semibold leading-tight text-night">
+                  <Avatar name={a.name} className="size-8 text-[13px]" />
                   <Flag code={a.countryCode} />
-                  {a.name}
+                  <span className={cn(!relay && nameColor(eventAthleteSex(sex)), a.scratched && 'line-through')}>{a.name}</span>
                 </span>
                 <span className="block text-[15px] text-muted-foreground">
-                  {athleteLine(a)}
+                  <span className={cn(relay && nameColor(eventAthleteSex(sex)))}>{athleteLine(a)}</span>
                   {a.scratched && <span className="ml-2 font-semibold text-destructive">Withdrawn</span>}
                 </span>
               </td>
@@ -138,14 +144,14 @@ function StartList({ heat, unitWord, placeWord, relay, kind, road }: Props) {
   )
 }
 
-function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone, relay, series }: Props) {
+function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone, relay, sex, series }: Props) {
   const official = heat.state === 'official' || heat.state === 'corrected'
   const state = heat.state as Exclude<HeatState, 'start-list'>
   const markLabel = kind === 'time' ? 'Time' : kind === 'points' ? 'Points' : 'Mark'
   return (
     <section
       aria-label={`${unitWord} ${heat.number}, ${STATE_LABEL[state].toLowerCase()} results`}
-      className="rounded-lg bg-night text-line shadow-[0_24px_50px_-32px_rgba(12,30,48,.8)]"
+      className="rounded-lg bg-night text-line [--men:#6cc4ff] [--women:#ff9ac6] shadow-[0_24px_50px_-32px_rgba(12,30,48,.8)]"
     >
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line/15 px-4 py-3 sm:px-5">
         <h3 className="text-[22px] font-bold italic leading-tight">
@@ -195,8 +201,9 @@ function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone, r
                 </td>
                 <td className="py-2.5 pr-2">
                   <span className="flex items-center gap-2 font-semibold leading-tight">
+                    <Avatar name={a.name} className="size-8 text-[13px]" />
                     <Flag code={a.countryCode} className="shadow-[0_0_0_1px_rgb(255_255_255/0.3)]" />
-                    {a.name}
+                    <span className={cn(!relay && nameColor(eventAthleteSex(sex)))}>{a.name}</span>
                   </span>
                   <span className="block text-[14px] text-line/60">
                     <span className="sm:hidden">
@@ -204,7 +211,7 @@ function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone, r
                       {a.bib ? `, bib ${a.bib}` : ''},{' '}
                     </span>
                     <span className="hidden sm:inline">{a.bib ? `Bib ${a.bib}, ` : ''}</span>
-                    {athleteLine(a)}
+                    <span className={cn(relay && nameColor(eventAthleteSex(sex)))}>{athleteLine(a)}</span>
                   </span>
                   {series?.get(a.entryId) && (
                     <span className="mt-0.5 block font-display text-[15px] tabular-nums tracking-wide text-line/85">
@@ -267,6 +274,7 @@ export function RoundSummary({
   road,
   official,
   relay,
+  sex,
 }: {
   athletes: SummaryAthlete[]
   unitWord: string
@@ -274,6 +282,7 @@ export function RoundSummary({
   road: boolean
   official: boolean
   relay?: boolean
+  sex: EventSex
 }) {
   const unit = unitWord.toLowerCase()
   return (
@@ -314,14 +323,15 @@ export function RoundSummary({
                 </td>
                 <td className="py-2.5 pr-2">
                   <span className="flex items-center gap-2 font-semibold leading-tight text-night">
+                    <Avatar name={a.name} className="size-8 text-[13px]" />
                     <Flag code={a.countryCode} />
-                    {a.name}
+                    <span className={cn(!relay && nameColor(eventAthleteSex(sex)))}>{a.name}</span>
                   </span>
                   <span className="block text-[14px] text-muted-foreground">
                     <span className="sm:hidden">
                       {unitWord} {a.heat},{' '}
                     </span>
-                    {athleteLine(a)}
+                    <span className={cn(relay && nameColor(eventAthleteSex(sex)))}>{athleteLine(a)}</span>
                   </span>
                 </td>
                 <td className="hidden w-16 py-2.5 pr-2 align-top font-display text-[18px] tabular-nums text-muted-foreground sm:table-cell">{a.heat}</td>

@@ -5,6 +5,7 @@ import { addAgeGroup, addEvents, addRound, updateRound } from '@/app/(app)/compe
 import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
+import { GenderText } from '@/components/ui/gender-text'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
 import {
   AGE_GROUP_NAME_MAX,
@@ -125,7 +126,7 @@ export function AddEventsForm({
                 className="flex cursor-pointer items-center gap-2.5 rounded-md border border-border px-3.5 py-2.5 transition-colors hover:bg-ice/60 has-[:checked]:border-sprint-deep has-[:checked]:bg-ice"
               >
                 <input type="checkbox" name="sex" value={s.value} className="size-[18px] accent-sprint-deep" />
-                <span className="font-medium text-night">{s.label}</span>
+                <span className="font-medium text-night"><GenderText>{s.label}</GenderText></span>
               </label>
             ))}
           </div>
@@ -135,14 +136,25 @@ export function AddEventsForm({
           <label htmlFor="age_group_id" className="text-[15px] font-semibold text-night">
             Age group
           </label>
-          <Select id="age_group_id" name="age_group_id" defaultValue="">
-            <option value="">All ages</option>
+          <Select
+            id="age_group_id"
+            name="age_group_id"
+            defaultValue=""
+            required
+            aria-invalid={errors.age_group_id ? true : undefined}
+            aria-describedby={errors.age_group_id ? 'age-group-error' : undefined}
+          >
+            <option value="" disabled>
+              Choose
+            </option>
             {ageGroups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
               </option>
             ))}
           </Select>
+          {ageGroups.length === 0 && <p className="text-sm text-muted-foreground">Add an age group above first, such as Senior.</p>}
+          <FieldError id="age-group-error" text={errors.age_group_id} />
         </div>
       </div>
 

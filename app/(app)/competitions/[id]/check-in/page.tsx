@@ -13,10 +13,13 @@ import { Flag } from '@/components/ui/flag'
 import { ForgetNotice } from '@/components/ui/forget-notice'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { GenderText } from '@/components/ui/gender-text'
 import { loadCompetition } from '@/lib/competition-access'
 import { entrant } from '@/lib/entrants'
 import { compareEvents, eventFor } from '@/lib/events'
 import { photoUrls } from '@/lib/photos'
+import { nameColor } from '@/lib/athletes'
+import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = { title: 'Check-in — EdgeTime' }
 
@@ -51,7 +54,7 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
   const { data: entries } = selected
     ? await supabase
         .from('entries')
-        .select('id, status, athlete_id, team_name, checked_in_at, athletes(first_name, last_name, country_code, user_id, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
+        .select('id, status, athlete_id, team_name, checked_in_at, athletes(first_name, last_name, sex, country_code, user_id, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
         .eq('competition_event_id', selected.id)
     : { data: [] }
   // Faces for the call room, where the athlete added one (managers only: the bucket's rules).
@@ -150,7 +153,7 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
           </form>
 
           <div className="mt-8 flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-sprint pb-2">
-            <h2 className="text-[22px] font-bold italic text-night">{label(selected)}</h2>
+            <h2 className="text-[22px] font-bold italic text-night"><GenderText>{label(selected)}</GenderText></h2>
             <p className="font-display text-[20px] font-semibold tabular-nums text-night" aria-live="polite">
               {checked} <span className="text-[16px] text-muted-foreground">of {active.length} checked in</span>
             </p>
@@ -182,11 +185,11 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
                 <li key={p.id} className="flex items-center justify-between gap-4 py-3">
                   <span className="flex min-w-0 items-center gap-3">
                     <span className="w-11 shrink-0 font-display text-[22px] font-bold tabular-nums text-night sm:w-14 sm:text-[24px]">{p.bib ?? '—'}</span>
-                    {p.photo && <Avatar src={p.photo} name={p.who.name} className="size-12" />}
+                    <Avatar src={p.photo} name={p.who.name} className="size-12" />
                     <span className="min-w-0">
                       <span className={p.scratched ? 'flex items-start gap-2 font-semibold leading-snug text-muted-foreground line-through' : 'flex items-start gap-2 font-semibold leading-snug text-night'}>
                         <Flag code={p.who.countryCode} className="mt-1 shrink-0" />
-                        <span className="break-words">{p.who.name}</span>
+                        <span className={cn('break-words', nameColor(p.who.sex))}>{p.who.name}</span>
                       </span>
                       <span className="block truncate text-[15px] text-muted-foreground">{p.who.detail ?? 'No club'}</span>
                     </span>

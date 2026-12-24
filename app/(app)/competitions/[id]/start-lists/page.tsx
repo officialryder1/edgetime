@@ -10,6 +10,9 @@ import { ConfirmAction } from '@/components/ui/confirm-action'
 import { Flag } from '@/components/ui/flag'
 import { FormMessage } from '@/components/ui/field'
 import { ForgetNotice } from '@/components/ui/forget-notice'
+import { Avatar } from '@/components/ui/avatar'
+import { GenderText } from '@/components/ui/gender-text'
+import { athletePhotos } from '@/lib/photos'
 import { entrant } from '@/lib/entrants'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
@@ -19,6 +22,7 @@ import { formatMark, type ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
 import { suggestHeats } from '@/lib/seeding'
 import { cn } from '@/lib/utils'
+import { eventAthleteSex, nameColor } from '@/lib/athletes'
 
 export const metadata: Metadata = { title: 'Start lists — EdgeTime' }
 
@@ -88,7 +92,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const [one, many] = selected.def.category === 'relay' ? ['team', 'teams'] : ['athlete', 'athletes']
 
   const previousRound = selected.previous ? rounds.find((r) => r.id === selected.previous!.id) : undefined
-  const [{ data: heatRows }, { data: entries }, { data: bibs }, thisRound, prevRound, { data: bestRows }] = await Promise.all([
+  const [{ data: heatRows }, { data: entries }, { data: bibs }, thisRound, prevRound, { data: bestRows }, photos] = await Promise.all([
     supabase
       .from('heats')
       .select('id, number, lanes, heat_assignments(id, position, entry_id)')
@@ -96,12 +100,13 @@ export default async function StartListsPage({ params, searchParams }: PageProps
       .order('number'),
     supabase
       .from('entries')
-      .select('id, status, entry_mark, athlete_id, team_name, athletes(first_name, last_name, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
+      .select('id, status, entry_mark, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
       .eq('competition_event_id', selected.eventId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     loadRoundResults(supabase, selected.id),
     previousRound ? loadRoundResults(supabase, previousRound.id) : Promise.resolve([]),
     supabase.rpc('round_bests', { p_round: selected.id }),
+    athletePhotos(supabase, org.id),
   ])
   // A heat with results keeps its start list; the database refuses changes too.
   const locked = thisRound.some((h) => h.hasResults)
@@ -147,7 +152,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const notPlaced = entered
     .flatMap((e) => {
       const who = entryOf.get(e.id)?.who
-      return who && !placed.has(e.id) ? [{ id: e.id, label: `${who.name}${e.entry_mark ? ` (${e.entry_mark})` : ''}` }] : []
+      return who && !placed.has(e.id) ? [{ id: e.id, sex: who.sex, label: `${who.name}${e.entry_mark ? ` (${e.entry_mark})` : ''}` }] : []
     })
     .sort((a, b) => a.label.localeCompare(b.label))
   const heatOptions = heats.map((h) => ({ id: h.id, number: h.number }))
@@ -168,7 +173,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
 
         <div className="min-w-0">
           <h2 className="border-b-2 border-sprint pb-2 text-[24px] font-bold italic leading-tight">
-            {selected.label}
+            <GenderText>{selected.label}</GenderText>
             <span className="block text-[16px] font-semibold not-italic text-muted-foreground">
               {ROUND_LABEL[selected.kind]}, {when(selected.startsAt)}
             </span>
@@ -287,9 +292,10 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                             {bib ?? <span className="text-muted-foreground">—</span>}
                           </span>
                           <span className="min-w-0">
-                            <span className={cn('flex items-center gap-2 font-semibold', out ? 'text-muted-foreground line-through' : 'text-night')}>
+                            <span className="flex items-center gap-2 font-semibold text-night">
+                              <Avatar src={r.entry.athlete_id ? photos.get(r.entry.athlete_id) : undefined} name={r.name} className="size-8 text-[13px]" />
                               <Flag code={r.entry.who.countryCode} />
-                              <span className="truncate">{r.name}</span>
+                              <span className={cn('truncate', nameColor(r.entry.who.sex), out && 'line-through')}>{r.name}</span>
                               {bestsShown(r.entry_id).map((t) => (
                                 <span key={t} className="shrink-0 text-[13px] font-medium tabular-nums text-muted-foreground">
                                   {t}
@@ -298,7 +304,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                             </span>
                             <span className="block truncate text-[15px] text-muted-foreground">
                               <span className="xl:hidden">{bib ? `Bib ${bib}, ` : ''}</span>
-                              {r.entry.who.detail ?? 'No club'}
+                              <span className={r.entry.team_name ? nameColor(eventAthleteSex(selected.sex)) : undefined}>{r.entry.who.detail ?? 'No club'}</span>
                               <span className="xl:hidden">, {markShown(r.entry_id, r.entry.entry_mark, true)}</span>
                               {out && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
                             </span>

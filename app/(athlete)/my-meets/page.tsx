@@ -3,6 +3,9 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PageHeading } from '@/components/site/page-heading'
 import { Flag } from '@/components/ui/flag'
+import { Avatar } from '@/components/ui/avatar'
+import { GenderText } from '@/components/ui/gender-text'
+import { photoUrls } from '@/lib/photos'
 import { requireViewer } from '@/lib/auth/session'
 import { formatCompetitionDay } from '@/lib/competitions'
 import { ROUND_LABEL, eventFor } from '@/lib/events'
@@ -11,6 +14,7 @@ import { STATUS_MEANING, formatMark, formatWind, type ResultKind } from '@/lib/r
 import { loadRounds, unitOf, type Round } from '@/lib/rounds'
 import { ordinal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { nameColor } from '@/lib/athletes'
 
 export const metadata: Metadata = { title: 'My meets — EdgeTime' }
 
@@ -29,16 +33,17 @@ type Line = { round: Round; heatNumber: number; heats: number; athlete: BoardAth
  */
 export default async function MyMeetsPage() {
   const { supabase, user } = await requireViewer('/my-meets')
-  const [{ data: asked }, { data: me }, { data: entries }] = await Promise.all([
+  const [{ data: asked }, { data: me }, { data: entries }, photos] = await Promise.all([
     supabase
       .from('registrations')
       .select(
-        'id, status, note, entry_id, team_name, managed_athlete_id, competition_event_id, competitions(id, name, starts_at, ends_at, timezone, city, country_code, status), competition_events(sex, age_groups(name), event_definitions(name)), managed_athletes(first_name, last_name, country_code)',
+        'id, status, note, entry_id, team_name, managed_athlete_id, competition_event_id, competitions(id, name, starts_at, ends_at, timezone, city, country_code, status), competition_events(sex, age_groups(name), event_definitions(name)), managed_athletes(first_name, last_name, sex, country_code)',
       )
       .eq('user_id', user.id)
       .order('created_at'),
-    supabase.from('athlete_profiles').select('first_name, last_name, country_code').eq('user_id', user.id).maybeSingle(),
+    supabase.from('athlete_profiles').select('first_name, last_name, sex, country_code').eq('user_id', user.id).maybeSingle(),
     supabase.rpc('my_entries'),
+    photoUrls(supabase, [user.id]),
   ])
 
   // Entries the organizer made directly (typed in, or one more event) have no request behind them: show them too,
@@ -53,7 +58,7 @@ export default async function MyMeetsPage() {
           .from('competition_events')
           .select('id, sex, age_groups(name), event_definitions(name), competitions(id, name, starts_at, ends_at, timezone, city, country_code, status)')
           .in('id', [...new Set(direct.map((e) => e.competition_event_id))]),
-        supabase.from('managed_athletes').select('id, first_name, last_name, country_code').eq('manager_id', user.id),
+        supabase.from('managed_athletes').select('id, first_name, last_name, sex, country_code').eq('manager_id', user.id),
       ])
     : [{ data: [] }, { data: [] }]
   const eventById = new Map((events ?? []).map((e) => [e.id, e]))
@@ -75,7 +80,7 @@ export default async function MyMeetsPage() {
           competition_event_id: e.competition_event_id,
           competitions: ev.competitions,
           competition_events: { sex: ev.sex, age_groups: ev.age_groups, event_definitions: ev.event_definitions },
-          managed_athletes: m ? { first_name: m.first_name, last_name: m.last_name, country_code: m.country_code } : null,
+          managed_athletes: m ? { first_name: m.first_name, last_name: m.last_name, sex: m.sex, country_code: m.country_code } : null,
           byOrganizer: true,
         },
       ]
@@ -132,10 +137,10 @@ export default async function MyMeetsPage() {
   const showWho = people.size > 1 || !people.has('me')
   const who = (r: Row) =>
     r.team_name
-      ? { name: r.team_name, country: null }
+      ? { name: r.team_name, country: null, sex: null, photo: undefined }
       : r.managed_athletes
-        ? { name: `${r.managed_athletes.first_name} ${r.managed_athletes.last_name}`, country: r.managed_athletes.country_code }
-        : { name: me ? `${me.first_name} ${me.last_name}` : 'You', country: me?.country_code ?? null }
+        ? { name: `${r.managed_athletes.first_name} ${r.managed_athletes.last_name}`, country: r.managed_athletes.country_code, sex: r.managed_athletes.sex, photo: undefined }
+        : { name: me ? `${me.first_name} ${me.last_name}` : 'You', country: me?.country_code ?? null, sex: me?.sex, photo: photos.get(user.id) }
 
   const Meet = ({ c, regs: rs, past }: (typeof all)[number] & { past: boolean }) => {
     const days = formatCompetitionDay(c.starts_at, c.timezone)
@@ -170,12 +175,13 @@ export default async function MyMeetsPage() {
               <li key={r.id} className="px-4 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                   <div className="min-w-0">
-                    <p className="font-semibold text-night">{label}</p>
+                    <p className="font-semibold text-night"><GenderText>{label}</GenderText></p>
                     {r.byOrganizer && <p className="text-[14px] text-muted-foreground">Added by the organizer</p>}
                     {showWho && (
                       <p className="flex items-center gap-1.5 text-[15px] text-muted-foreground">
+                        <Avatar src={person.photo} name={person.name} className="size-8 text-[13px]" />
                         <Flag code={person.country} />
-                        {person.name}
+                        <span className={nameColor(person.sex)}>{person.name}</span>
                       </p>
                     )}
                   </div>

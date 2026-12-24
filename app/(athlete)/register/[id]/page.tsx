@@ -7,8 +7,11 @@ import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
 import { Select } from '@/components/ui/select'
+import { Avatar } from '@/components/ui/avatar'
+import { GenderText } from '@/components/ui/gender-text'
+import { photoUrls } from '@/lib/photos'
 import { bannerUrl } from '@/lib/banners'
-import { eligibility, RELAY_LEGS, TEAM_NAME_MAX } from '@/lib/athletes'
+import { eligibility, RELAY_LEGS, TEAM_NAME_MAX, nameColor } from '@/lib/athletes'
 import { requireViewer } from '@/lib/auth/session'
 import { formatCompetitionDay, formatCompetitionTime, zoneName } from '@/lib/competitions'
 import { ageDate, ageDayLabel, ageOn, bornIn, compareEvents, eventFor } from '@/lib/events'
@@ -42,7 +45,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
     .eq('user_id', user.id)
     .is('team_name', null)
 
-  const [{ data: c }, { data: me }, { data: eventRows }, { data: requests }, { data: mine }, { data: teamRequests }, { data: meetTeams }] = await Promise.all([
+  const [{ data: c }, { data: me }, { data: eventRows }, { data: requests }, { data: mine }, { data: teamRequests }, { data: meetTeams }, photos] = await Promise.all([
     supabase
       .from('competitions')
       .select('id, name, status, starts_at, ends_at, entries_close_at, timezone, venue_name, city, banner_path, age_counted, age_date, organizations(name)')
@@ -63,6 +66,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
       .not('team_name', 'is', null)
       .order('created_at'),
     supabase.from('competition_teams').select('id, name, sex').eq('competition_id', id).order('name'),
+    photoUrls(supabase, [user.id]),
   ])
   if (!c || c.status === 'draft' || !me) notFound()
   const athletes = mine ?? []
@@ -177,7 +181,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
         </h2>
         {athletes.length > 0 && (
           <ul aria-label="Who to enter" className="mt-4 flex flex-wrap gap-2">
-            {[{ id: null, first_name: 'Myself', last_name: '', country_code: me.country_code }, ...athletes].map((a) => {
+            {[{ id: null, first_name: 'Myself', last_name: '', sex: me.sex, country_code: me.country_code }, ...athletes].map((a) => {
               const current = (a.id ?? null) === forId
               return (
                 <li key={a.id ?? 'me'}>
@@ -189,27 +193,33 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                       current ? 'border-sprint-deep bg-ice font-semibold' : 'border-input bg-line hover:border-sprint-deep',
                     )}
                   >
+                    <Avatar src={a.id ? undefined : photos.get(user.id)} name={a.id ? `${a.first_name} ${a.last_name}` : `${me.first_name} ${me.last_name}`} className="size-7 text-[12px]" />
                     <Flag code={a.country_code} />
-                    {a.first_name} {a.last_name}
+                    <span className={nameColor(a.sex)}>
+                      {a.first_name} {a.last_name}
+                    </span>
                   </Link>
                 </li>
               )
             })}
           </ul>
         )}
-        <p className="mt-4 text-[17px] text-night">
-          <Flag code={chosen.country_code} className="mr-2" />
-          <span className="font-semibold">
-            {chosen.first_name} {chosen.last_name}
-          </span>
-          , {chosen.sex === 'female' ? 'women’s' : 'men’s'} events, {ageOn(chosen.date_of_birth, ageOnDate)} on {ageDayLabel(ageOnDate)}.
-          {picked && (
-            <>
-              {' '}
-              Team asked for: <span className="font-semibold">{picked.name}</span>.
-            </>
-          )}
-        </p>
+        <div className="mt-4 flex items-center gap-3 text-[17px] text-night">
+          <Avatar src={own ? photos.get(user.id) : undefined} name={`${chosen.first_name} ${chosen.last_name}`} />
+          <p>
+            <Flag code={chosen.country_code} className="mr-2" />
+            <span className={cn('font-semibold', nameColor(chosen.sex))}>
+              {chosen.first_name} {chosen.last_name}
+            </span>
+            , <GenderText>{chosen.sex === 'female' ? 'women’s' : 'men’s'}</GenderText> events, {ageOn(chosen.date_of_birth, ageOnDate)} on {ageDayLabel(ageOnDate)}.
+            {picked && (
+              <>
+                {' '}
+                Team asked for: <span className="font-semibold">{picked.name}</span>.
+              </>
+            )}
+          </p>
+        </div>
         <p className="mt-1 max-w-[65ch] text-[15px] text-muted-foreground">
           {own
             ? 'Only events that fit you are listed.'
@@ -238,7 +248,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                   <span className="min-w-0">
                     <span className="block font-semibold text-night">{e.def.name}</span>
                     <span className="block text-[15px] text-muted-foreground">
-                      {eventFor(e.sex, e.age_groups?.name ?? null)}
+                      <GenderText>{eventFor(e.sex, e.age_groups?.name ?? null)}</GenderText>
                       {e.age_groups && `, ${bornIn(e.age_groups.min_age, e.age_groups.max_age, ageOnDate).toLowerCase()}`}
                     </span>
                   </span>
@@ -324,7 +334,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
               <li key={e.id} className="py-4">
                 <span className="block font-semibold text-night">{e.def.name}</span>
                 <span className="block text-[15px] text-muted-foreground">
-                  {eventFor(e.sex, e.age_groups?.name ?? null)}
+                  <GenderText>{eventFor(e.sex, e.age_groups?.name ?? null)}</GenderText>
                   {e.age_groups && `, ${bornIn(e.age_groups.min_age, e.age_groups.max_age, ageOnDate).toLowerCase()}`}
                 </span>
                 {e.teams.length > 0 && (
@@ -396,7 +406,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
   )
 }
 
-type Runner = { id: string; first_name: string; last_name: string; sex: string }
+type Runner = { id: string; first_name: string; last_name: string; sex: 'female' | 'male' }
 
 /**
  * Team name, four legs in running order and up to two reserves, from the coach's athletes who fit the relay.
@@ -431,7 +441,7 @@ function TeamForm({
             <Select name={`leg${i + 1}`} required={i < 4} defaultValue={team?.members[i] ?? ''}>
               <option value="">{i < 4 ? 'Choose a runner' : 'Nobody'}</option>
               {relay.fits.map((a) => (
-                <option key={a.id} value={a.id}>
+                <option key={a.id} value={a.id} className={nameColor(a.sex)}>
                   {a.first_name} {a.last_name}
                   {relay.sex === 'mixed' ? (a.sex === 'female' ? ' (woman)' : ' (man)') : ''}
                 </option>

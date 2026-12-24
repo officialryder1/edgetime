@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -12,11 +13,12 @@ import { FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { RELAY_LEGS, eligibility, listName } from '@/lib/athletes'
+import { GenderText } from '@/components/ui/gender-text'
+import { RELAY_LEGS, eligibility, listName, nameColor } from '@/lib/athletes'
 import { loadCompetition } from '@/lib/competition-access'
 import { ageDate, ageDayLabel, compareEvents, eventFor } from '@/lib/events'
 import { cn } from '@/lib/utils'
-import { photoUrls } from '@/lib/photos'
+import { athletePhotos, photoUrls } from '@/lib/photos'
 
 export const metadata: Metadata = { title: 'Entries — EdgeTime' }
 
@@ -59,7 +61,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   const { data: pending } = canManage
     ? await supabase
         .from('registrations')
-        .select('id, user_id, competition_event_id, created_at, team_name, team_members, meet_team_id, managed_athletes(first_name, last_name, date_of_birth, club, country_code)')
+        .select('id, user_id, competition_event_id, created_at, team_name, team_members, meet_team_id, managed_athletes(first_name, last_name, sex, date_of_birth, club, country_code)')
         .eq('competition_id', c.id)
         .eq('status', 'pending')
         .order('created_at')
@@ -68,10 +70,10 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   const runnerIds = [...new Set((pending ?? []).flatMap((p) => p.team_members ?? []))]
   const [{ data: requesters }, { data: runners }, { data: meetTeams }, photos] = await Promise.all([
     selfIds.length
-      ? supabase.from('athlete_profiles').select('user_id, first_name, last_name, date_of_birth, club, country_code').in('user_id', selfIds)
+      ? supabase.from('athlete_profiles').select('user_id, first_name, last_name, sex, date_of_birth, club, country_code').in('user_id', selfIds)
       : Promise.resolve({ data: [] }),
     runnerIds.length
-      ? supabase.from('managed_athletes').select('id, first_name, last_name, date_of_birth').in('id', runnerIds)
+      ? supabase.from('managed_athletes').select('id, first_name, last_name, sex, date_of_birth').in('id', runnerIds)
       : Promise.resolve({ data: [] }),
     (pending ?? []).some((p) => p.meet_team_id)
       ? supabase.from('competition_teams').select('id, name').eq('competition_id', c.id)
@@ -79,19 +81,26 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     photoUrls(supabase, selfIds),
   ])
   const meetTeamOf = new Map((meetTeams ?? []).map((t) => [t.id, t.name]))
-  const runnerOf = new Map((runners ?? []).map((m) => [m.id, `${m.first_name} ${m.last_name} (${m.date_of_birth.slice(0, 4)})`]))
+  const runnerOf = new Map((runners ?? []).map((m) => [m.id, { label: `${m.first_name} ${m.last_name} (${m.date_of_birth.slice(0, 4)})`, sex: m.sex }]))
   const requesterOf = new Map((requesters ?? []).map((p) => [p.user_id, p]))
   const eventLabel = new Map(events.map((e) => [e.id, e.label]))
-  const requests = (pending ?? []).flatMap((r): { id: string; name: string; countryCode: string | null; detail: string; photo?: string }[] => {
+  const requests = (pending ?? []).flatMap((r): { id: string; name: string; countryCode: string | null; detail: ReactNode; sex?: 'female' | 'male'; photo?: string }[] => {
     const event = eventLabel.get(r.competition_event_id) ?? 'Event'
     if (r.team_name) {
-      const legs = (r.team_members ?? []).map((m, i) => `${i < 4 ? '' : 'reserve '}${runnerOf.get(m) ?? 'unknown'}`)
-      return [{ id: r.id, name: r.team_name, countryCode: null, detail: `${event}. Runners, born: ${legs.join(', ')}. Entered by their coach${r.meet_team_id && meetTeamOf.has(r.meet_team_id) ? `. Team: ${meetTeamOf.get(r.meet_team_id)}` : ''}` }]
+      const legs = (r.team_members ?? []).map((m, i) => (
+        <span key={m}>
+          {i > 0 && ', '}
+          {i < 4 ? '' : 'reserve '}
+          <span className={nameColor(runnerOf.get(m)?.sex)}>{runnerOf.get(m)?.label ?? 'unknown'}</span>
+        </span>
+      ))
+      const team = r.meet_team_id && meetTeamOf.has(r.meet_team_id) ? `. Team: ${meetTeamOf.get(r.meet_team_id)}` : ''
+      return [{ id: r.id, name: r.team_name, countryCode: null, detail: <><GenderText>{event}</GenderText>. Runners, born: {legs}. Entered by their coach{team}</> }]
     }
     const p = r.managed_athletes ?? requesterOf.get(r.user_id)
     if (!p) return []
     const detail = `${event}. Born ${p.date_of_birth.slice(0, 4)}${p.club ? `, ${p.club}` : ''}${r.managed_athletes ? '. Entered by their coach' : ''}${r.meet_team_id && meetTeamOf.has(r.meet_team_id) ? `. Team: ${meetTeamOf.get(r.meet_team_id)}` : ''}`
-    return [{ id: r.id, name: listName(p.first_name, p.last_name), countryCode: p.country_code, detail, photo: r.managed_athletes ? undefined : photos.get(r.user_id) }]
+    return [{ id: r.id, name: listName(p.first_name, p.last_name), countryCode: p.country_code, sex: p.sex, detail: <GenderText>{detail}</GenderText>, photo: r.managed_athletes ? undefined : photos.get(r.user_id) }]
   })
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
 
@@ -126,11 +135,11 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                     <input type="hidden" name="competition_id" value={c.id} />
                     <input type="hidden" name="competition_event_id" value={selected?.id ?? ''} />
                     <span className="flex min-w-0 items-center gap-3">
-                      {r.photo && <Avatar src={r.photo} name={name} className="size-12" />}
+                      <Avatar src={r.photo} name={name} className="size-12" />
                       <span className="min-w-0">
                         <span className="flex items-center gap-2 font-semibold text-night">
                           <Flag code={r.countryCode} />
-                          {name}
+                          <span className={nameColor(r.sex)}>{name}</span>
                         </span>
                         <span className="block text-[15px] text-muted-foreground">{r.detail}</span>
                       </span>
@@ -173,13 +182,13 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     supabase
       .from('entries')
       .select(
-        'id, entry_mark, status, athlete_id, team_name, athletes(first_name, last_name, country_code, clubs(name, short_name)), relay_members(leg, athlete_id, athletes(first_name, last_name))',
+        'id, entry_mark, status, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athlete_id, athletes(first_name, last_name, sex))',
       )
       .eq('competition_event_id', selected.id),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     supabase
       .from('athletes')
-      .select('id, first_name, last_name, sex, date_of_birth, clubs(name, short_name)')
+      .select('id, first_name, last_name, sex, date_of_birth, country_code, clubs(name, short_name)')
       .eq('organization_id', org.id)
       .order('last_name')
       .order('first_name')
@@ -188,6 +197,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   ])
 
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
+  const facePhotos = await athletePhotos(supabase, org.id)
   const rows = (entries ?? [])
     .flatMap((e) => (e.athletes && e.athlete_id ? [{ ...e, athlete: e.athletes, athleteId: e.athlete_id }] : []))
     .sort((a, b) => a.athlete.last_name.localeCompare(b.athlete.last_name) || a.athlete.first_name.localeCompare(b.athlete.first_name))
@@ -215,12 +225,13 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
       .map((a) => ({
         id: a.id,
         name: listName(a.first_name, a.last_name),
+        sex: a.sex,
         club: [a.clubs?.short_name ?? a.clubs?.name, selected.sex === 'mixed' ? (a.sex === 'female' ? 'woman' : 'man') : null].filter(Boolean).join(', ') || null,
       }))
   const notEntered = (athletes ?? []).filter((a) => !enteredIds.has(a.id))
   const candidates = notEntered
     .filter((a) => eligibility({ sex: a.sex, dateOfBirth: a.date_of_birth }, rule, ageOnDate).ok)
-    .map((a) => ({ id: a.id, name: listName(a.first_name, a.last_name), club: a.clubs?.short_name ?? a.clubs?.name ?? null }))
+    .map((a) => ({ id: a.id, name: listName(a.first_name, a.last_name), sex: a.sex, club: a.clubs?.short_name ?? a.clubs?.name ?? null, countryCode: a.country_code, photo: facePhotos.get(a.id) }))
   const missingBirthDate = notEntered.filter(
     (a) =>
       !a.date_of_birth &&
@@ -250,7 +261,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                       active ? 'border-sprint bg-ice font-semibold text-night' : 'border-transparent text-muted-foreground hover:bg-ice/50 hover:text-night',
                     )}
                   >
-                    <span className="min-w-0">{e.label}</span>
+                    <span className="min-w-0"><GenderText>{e.label}</GenderText></span>
                     <span className="font-display font-semibold tabular-nums">{e.entered}</span>
                   </Link>
                 </li>
@@ -278,7 +289,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
 
         <div className="min-w-0">
           <h2 className="border-b-2 border-sprint pb-2 text-[24px] font-bold italic leading-tight">
-            {selected.label}
+            <GenderText>{selected.label}</GenderText>
             <span className="ml-2 font-display text-[18px] font-semibold not-italic tabular-nums text-muted-foreground">
               {selected.entered} entered
             </span>
@@ -302,7 +313,12 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                   const runners = t.members.filter((m) => m.leg <= 4)
                   const reserves = t.members.filter((m) => m.leg > 4)
                   const named = (list: typeof t.members) =>
-                    list.map((m) => (m.athletes ? `${m.athletes.first_name} ${m.athletes.last_name}` : '')).join(', ')
+                    list.map((m, i) => (
+                      <span key={m.athlete_id}>
+                        {i > 0 && ', '}
+                        <span className={nameColor(m.athletes?.sex)}>{m.athletes && `${m.athletes.first_name} ${m.athletes.last_name}`}</span>
+                      </span>
+                    ))
                   return (
                     <li key={t.id} className="grid gap-3 py-4">
                       {/* Side by side only on wide screens: beside the console sidebar and event list the name column has no room. */}
@@ -310,9 +326,9 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                         <span className="min-w-0 sm:col-span-2 xl:col-span-1">
                           <span className={cn('block font-semibold', scratched ? 'text-muted-foreground line-through' : 'text-night')}>{t.name}</span>
                           <span className="block text-[15px] text-muted-foreground">
-                            {runners.length === 0 ? 'No runners yet' : `Running: ${named(runners)}`}
+                            {runners.length === 0 ? 'No runners yet' : <>Running: {named(runners)}</>}
                             {runners.length > 0 && runners.length < 4 && ` (${4 - runners.length} to pick)`}
-                            {reserves.length > 0 && `. Reserves: ${named(reserves)}`}
+                            {reserves.length > 0 && <>. Reserves: {named(reserves)}</>}
                             {scratched && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
                           </span>
                         </span>
@@ -369,9 +385,10 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                       {bib ?? <span className="text-muted-foreground">—</span>}
                     </span>
                     <span className="min-w-0">
-                      <span className={cn('flex items-center gap-2 font-semibold', scratched ? 'text-muted-foreground line-through' : 'text-night')}>
+                      <span className="flex items-center gap-2 font-semibold">
+                        <Avatar src={facePhotos.get(r.athleteId)} name={name} className="size-8 text-[13px]" />
                         <Flag code={r.athlete.country_code} />
-                        <span className="truncate">{name}</span>
+                        <span className={cn('truncate', nameColor(r.athlete.sex), scratched && 'line-through')}>{name}</span>
                       </span>
                       <span className="block truncate text-[15px] text-muted-foreground">
                         {r.athlete.clubs?.name ?? 'No club'}

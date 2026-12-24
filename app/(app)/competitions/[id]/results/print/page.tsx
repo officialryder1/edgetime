@@ -12,6 +12,7 @@ import { seriesText } from '@/lib/field'
 import { isRecordKind, type RecordMark } from '@/lib/records'
 import { STATUS_LABEL, formatMark, formatWind, type ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
+import { eventAthleteSex, nameColor } from '@/lib/athletes'
 
 export const metadata: Metadata = { title: 'Results — EdgeTime' }
 
@@ -110,7 +111,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
     <td className={`${TD} font-semibold`}>
       <span className="inline-flex items-center gap-2">
         <Flag code={a.countryCode} />
-        {a.name}
+        <span className={relay ? undefined : nameColor(eventAthleteSex(selected.sex))}>{a.name}</span>
       </span>
     </td>
   )
