@@ -32,6 +32,9 @@ export type BoardRow = {
   sex?: AthleteSex | null
   /** When it has a time of its own, different from the round's. */
   heat_starts_at?: string | null
+  /** Who goes through, when chosen by hand (lib/results.ts Result), and the reaction time in ms. */
+  advance?: string | null
+  reaction?: number | null
 }
 
 /**
@@ -64,6 +67,7 @@ export type BoardAthlete = {
   pb: number | null
   sb: number | null
   best: 'PB' | 'SB' | null
+  reaction?: number | null
 }
 
 export type BoardHeat = {
@@ -103,7 +107,7 @@ export function buildBoard(
   for (const r of rows) byHeat.set(r.heat_id, [...(byHeat.get(r.heat_id) ?? []), r])
 
   const results = [...byHeat.values()].map((heat) =>
-    heat.flatMap((r) => (r.status ? [{ entryId: r.entry_id, status: r.status, mark: r.mark, tiebreak: r.tiebreak }] : [])),
+    heat.flatMap((r) => (r.status ? [{ entryId: r.entry_id, status: r.status, mark: r.mark, tiebreak: r.tiebreak, advance: r.advance }] : [])),
   )
   const roundComplete = rows.length > 0 && rows.every((r) => r.status !== null)
   const { marks } = qualify(results, kind, byPlace, byTime)
@@ -135,11 +139,12 @@ export function buildBoard(
           tiebreak: r.tiebreak ?? null,
           wind: r.wind,
           place: places.get(r.entry_id) ?? null,
-          qualifier: q === 'Q' || (q === 'q' && roundComplete) ? q : null,
+          qualifier: q === 'Q' || (q === 'q' && (roundComplete || r.advance === 'q')) ? q : null,
           pb: b?.pb ?? null,
           sb: b?.sb ?? null,
           best: r.status === 'ok' ? bestLabel(r.mark, b, kind, (windOf(r) ?? 0) > WIND_LIMIT) : null,
           record: recordOf.get(r.entry_id) ?? null,
+          reaction: r.reaction ?? null,
         }
       })
       // A start list runs in lane or order; results in finishing order, with athletes still to come after the placed ones.

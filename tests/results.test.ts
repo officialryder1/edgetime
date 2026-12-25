@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { finishingOrder, formatMark, formatWind, parseMark, parseWind, placeResults, qualify, type Result } from '@/lib/results'
+import { finishingOrder, formatMark, formatWind, parseMark, parseWind, feetInches, parseReaction, placeResults, qualify, quickMark, type Result } from '@/lib/results'
 import { seedRanking } from '@/lib/seeding'
 
 const ok = (entryId: string, mark: number): Result => ({ entryId, status: 'ok', mark })
@@ -83,5 +83,54 @@ describe('qualifying', () => {
     for (const id of ['1', '2', '3', '4']) expect([3, 4, 5, 6]).toContain(lane[id])
     for (const id of ['5', '6']) expect([7, 8]).toContain(lane[id])
     for (const id of ['7', '8']) expect([1, 2]).toContain(lane[id])
+  })
+})
+
+describe('marks typed without a point', () => {
+  it('puts the point and colon in', () => {
+    expect(quickMark('1067', 'time')).toBe('10.67')
+    expect(quickMark(' 987 ', 'time')).toBe('9.87')
+    expect(quickMark('15234', 'time')).toBe('1:52.34')
+    expect(quickMark('145012', 'time')).toBe('14:50.12')
+    expect(quickMark('1023045', 'time')).toBe('1:02:30.45')
+    expect(quickMark('745', 'distance')).toBe('7.45')
+    expect(quickMark('5512', 'distance')).toBe('55.12')
+  })
+  it('leaves everything else as typed', () => {
+    for (const t of ['10.6', '1:52', '95', '', 'x']) expect(quickMark(t, 'time')).toBe(t)
+    expect(quickMark('7032', 'points')).toBe('7032')
+    expect(quickMark('3012', 'time', true)).toBe('3012')
+  })
+})
+
+describe('through by hand', () => {
+  const ok = (entryId: string, mark: number, advance?: string): Result => ({ entryId, status: 'ok', mark, advance })
+  it('adds, holds back and ranks a faller last', () => {
+    const { marks, ranking } = qualify(
+      [[ok('a', 10000), ok('b', 10100, '-'), ok('c', 10200), { entryId: 'd', status: 'dnf', mark: null, advance: 'Q' }], [ok('e', 10050, 'q'), ok('f', 10300)]],
+      'time',
+      1,
+      1,
+    )
+    // e, put through by hand, comes on top of the one q the round gives (c).
+    expect(Object.fromEntries(marks)).toEqual({ a: 'Q', d: 'Q', e: 'q', c: 'q' })
+    expect(ranking).toEqual(['a', 'd', 'e', 'c'])
+  })
+})
+
+describe('reaction times and feet', () => {
+  it('reads reaction times', () => {
+    expect(parseReaction('0.145')).toEqual({ ok: true, value: 145 })
+    expect(parseReaction('.15')).toEqual({ ok: true, value: 150 })
+    expect(parseReaction('145')).toEqual({ ok: true, value: 145 })
+    expect(parseReaction('-0.05')).toEqual({ ok: true, value: -50 })
+    expect(parseReaction('')).toEqual({ ok: true, value: null })
+    expect(parseReaction('fast').ok).toBe(false)
+    expect(parseReaction('.').ok).toBe(false)
+  })
+  it('converts to feet and inches, rounding down', () => {
+    expect(feetInches(745)).toBe(`24' 5¼"`)
+    expect(feetInches(890)).toBe(`29' 2¼"`)
+    expect(feetInches(244)).toBe(`8' 0"`)
   })
 })

@@ -252,9 +252,13 @@ export function describe(row: AuditRow, look: Lookup): string {
     }
     case 'public.result_revisions': {
       const status = str(data.status)
+      if (!status) return 'Cleared a result'
       const what = status && status !== 'ok' ? ` (${status.toUpperCase()})` : ''
       return Number(data.revision_no) > 1 ? `Corrected a result${what}` : `Entered a result${what}`
     }
+    case 'public.result_extras':
+      if (before.reaction !== data.reaction && (row.action === 'UPDATE' || data.reaction !== null)) return 'Set a reaction time'
+      return data.advance ? 'Chose by hand who goes through' : 'Let the results decide who goes through'
     case 'public.heat_approvals':
       return row.action === 'INSERT' ? 'Approved a heat’s results' : 'Withdrew the approval of a heat’s results'
     default:

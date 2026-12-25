@@ -8,7 +8,14 @@ export type ResultStatus = 'ok' | 'dns' | 'dnf' | 'dq' | 'nm'
  * tiebreak (field events, saved with the result): distance = the athlete's other marks, best first (higher wins);
  * height = failures at the best height, then total failures (lower wins). See lib/field.ts.
  */
-export type Result = { entryId: string; status: ResultStatus; mark: number | null; tiebreak?: number[] | null }
+export type Result = {
+  entryId: string
+  status: ResultStatus
+  mark: number | null
+  tiebreak?: number[] | null
+  /** Chosen by hand: through as Q or q, or '-' for not through. Missing or null: the results decide. */
+  advance?: string | null
+}
 
 export const STATUS_LABEL: Record<ResultStatus, string> = {
   ok: 'Result',
@@ -71,6 +78,21 @@ export function parseMark(raw: string, kind: ResultKind): Parsed {
   return { ok: true, value: cm }
 }
 
+/**
+ * Digits typed without their point, as officials do at speed: "1067" is 10.67, "15234" is 1:52.34, "745" is 7.45 m.
+ * Anything else comes back as typed. Road races and points are typed in full.
+ */
+export function quickMark(raw: string, kind: ResultKind, road = false): string {
+  const text = raw.trim()
+  if (kind === 'points' || road || !/^\d{3,7}$/.test(text)) return text
+  const whole = text.slice(0, -2)
+  const cents = text.slice(-2)
+  if (kind !== 'time' || whole.length <= 2) return `${whole}.${cents}`
+  const seconds = whole.slice(-2)
+  const minutes = whole.slice(0, -2)
+  return minutes.length <= 2 ? `${Number(minutes)}:${seconds}.${cents}` : `${Number(minutes.slice(0, -2))}:${minutes.slice(-2)}:${seconds}.${cents}`
+}
+
 function clock(totalSeconds: number, decimals: string): string {
   const h = Math.floor(totalSeconds / 3600)
   const m = Math.floor((totalSeconds % 3600) / 60)
@@ -116,6 +138,27 @@ export function formatWind(w: number | null): string {
 /** For edit fields: plain ASCII, so it parses back unchanged. */
 export function windInput(w: number | null): string {
   return w === null ? '' : `${w < 0 ? '-' : '+'}${Math.abs(w).toFixed(1)}`
+}
+
+/** Reaction time: "0.145" seconds → 145 ms; "-0.050" is a false start; "145" is read as 0.145. Empty means none. */
+export function parseReaction(raw: string): { ok: true; value: number | null } | { ok: false; message: string } {
+  const text = raw.trim().replace(',', '.')
+  if (text === '') return { ok: true, value: null }
+  if (/^\d{3}$/.test(text)) return { ok: true, value: Number(text) }
+  const m = /^(-?)([0-4]?)\.(\d{1,3})$/.exec(text)
+  if (!m || (m[1] && Number(m[2]) > 0)) return { ok: false, message: 'Write the reaction time like 0.145.' }
+  return { ok: true, value: (m[1] ? -1 : 1) * (Number(m[2]) * 1000 + Number(m[3]!.padEnd(3, '0'))) }
+}
+
+export function formatReaction(ms: number | null | undefined): string {
+  return ms === null || ms === undefined ? '' : (ms / 1000).toFixed(3)
+}
+
+/** Centimetres in feet and inches, down to the quarter inch below, as jumps and throws are converted: 745 → 24' 5¼". */
+export function feetInches(cm: number): string {
+  const quarters = Math.floor((cm / 2.54) * 4 + 1e-6)
+  const inches = Math.floor(quarters / 4)
+  return `${Math.floor(inches / 12)}' ${inches % 12}${['', '¼', '½', '¾'][quarters % 4]}"`
 }
 
 const better = (kind: ResultKind) => (a: number, b: number) => (kind === 'time' ? a - b : b - a)
@@ -176,36 +219,45 @@ export type Qualification = {
 /**
  * Who goes through. The first `byPlace` of every heat (Q), then the `byTime` best marks among the others (q).
  * Athletes tied with the last qualifier also go through; the organizer can add heats or lanes if needed.
+ * Whoever officials put through by hand comes on top of these, and nobody they held back is counted.
  */
 export function qualify(heats: Result[][], kind: ResultKind, byPlace: number | null, byTime: number | null): Qualification {
   const cmp = compareResults(kind)
   const marks = new Map<string, 'Q' | 'q'>()
   const byPlaceList: (Result & { place: number })[] = []
   const rest: Result[] = []
+  const byHand: Result[] = []
 
   for (const heat of heats) {
     const places = placeResults(heat, kind)
     for (const r of heat) {
       const place = places.get(r.entryId)
-      if (place === undefined || r.mark === null) continue
-      if (byPlace && place <= byPlace) byPlaceList.push({ ...r, place })
+      if (r.advance === '-') continue
+      if (r.advance === 'Q') byPlaceList.push({ ...r, place: place ?? Infinity })
+      else if (r.advance === 'q') byHand.push(r)
+      else if (place === undefined || r.mark === null) continue
+      else if (byPlace && place <= byPlace) byPlaceList.push({ ...r, place })
       else rest.push(r)
     }
   }
-  byPlaceList.sort((a, b) => a.place - b.place || cmp(a, b))
+  // Someone put through by hand may have no mark, after a fall for instance: they rank last.
+  const ranked = (a: Result, b: Result) => (a.mark !== null && b.mark !== null ? cmp(a, b) : Number(a.mark === null) - Number(b.mark === null))
+  byPlaceList.sort((a, b) => (a.place === b.place ? 0 : a.place - b.place) || ranked(a, b))
   for (const x of byPlaceList) marks.set(x.entryId, 'Q')
 
   rest.sort(cmp)
-  const timeList: string[] = []
+  const timeList: Result[] = []
   if (byTime) {
     for (let i = 0; i < rest.length; i++) {
       const x = rest[i]!
       if (i >= byTime && cmp(x, rest[byTime - 1]!) !== 0) break
-      marks.set(x.entryId, 'q')
-      timeList.push(x.entryId)
+      timeList.push(x)
     }
   }
-  return { marks, ranking: [...byPlaceList.map((x) => x.entryId), ...timeList] }
+  timeList.push(...byHand)
+  timeList.sort(ranked)
+  for (const x of timeList) marks.set(x.entryId, 'q')
+  return { marks, ranking: [...byPlaceList.map((x) => x.entryId), ...timeList.map((x) => x.entryId)] }
 }
 
 /** An athlete's best marks before a round, from public.round_bests: all-time (pb) and this calendar year (sb). */

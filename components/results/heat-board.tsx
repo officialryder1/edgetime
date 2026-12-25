@@ -4,7 +4,7 @@ import { eventAthleteSex, nameColor } from '@/lib/athletes'
 import { formatCompetitionTime } from '@/lib/competitions'
 import type { EventSex } from '@/lib/events'
 import type { BoardAthlete, BoardHeat, HeatState, SummaryAthlete } from '@/lib/results-board'
-import { STATUS_LABEL, STATUS_MEANING, formatMark, formatWind, type ResultKind } from '@/lib/results'
+import { STATUS_LABEL, STATUS_MEANING, formatMark, formatReaction, formatWind, type ResultKind } from '@/lib/results'
 import { recordLabel } from '@/lib/records'
 import { cn } from '@/lib/utils'
 
@@ -249,6 +249,7 @@ function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone, r
                   <BestTag best={a.best} onDark />
                   <RecordTag record={a.record} onDark />
                   {athleteWind && a.wind !== null && <span className="block text-[13px] text-line/55">wind {formatWind(a.wind)}</span>}
+                  {mark && a.reaction != null && <span className="block text-[13px] text-line/55">reaction {formatReaction(a.reaction)}</span>}
                 </td>
               </tr>
             )

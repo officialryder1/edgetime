@@ -69,7 +69,7 @@ const LESSONS = [
     where: '[aria-labelledby^="heat-"]',
     missing: 'The boxes for times appear here once the start list is made.',
     title: 'Post the results',
-    todo: ['After the race, type each time or mark and press Save results.', 'Fans see it at once as provisional.', 'Check it, then press Approve results to make it official. If your meet needs two people, another official does this.'],
+    todo: ['After the race, pick it in the list and type each time or mark. Every box saves by itself.', 'Fans see it at once as provisional.', 'Check it, then switch Finished on to make it official. If your meet needs two people, another official does this.'],
   },
   {
     key: 'access',

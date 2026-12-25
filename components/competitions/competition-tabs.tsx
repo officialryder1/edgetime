@@ -81,7 +81,7 @@ const TABS = [
     path: '/results',
     staffOnly: true,
     step: 7,
-    help: 'Enter the times and marks after each race, or bring them in from the timing system. The public sees them straight away as provisional, and they become official once your officials approve them.',
+    help: 'Pick a race in the list and type each time or mark; every box saves by itself. The public sees them straight away as provisional. When everyone has a result, switch Finished on: the results become official and lock.',
   },
   {
     key: 'records',

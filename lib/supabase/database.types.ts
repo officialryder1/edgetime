@@ -278,6 +278,27 @@ export type Database = {
         }
         Relationships: []
       }
+      result_extras: {
+        Row: { event_round_id: string; heat_id: string; entry_id: string; advance: string | null; reaction: number | null }
+        Insert: { event_round_id: string; heat_id: string; entry_id: string; advance?: string | null; reaction?: number | null }
+        Update: { event_round_id?: string; heat_id?: string; entry_id?: string; advance?: string | null; reaction?: number | null }
+        Relationships: [
+          {
+            foreignKeyName: "result_extras_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "result_extras_heat_same_round"
+            columns: ["event_round_id", "heat_id"]
+            isOneToOne: false
+            referencedRelation: "heats"
+            referencedColumns: ["event_round_id", "id"]
+          },
+        ]
+      }
       field_attempts: {
         Row: {
           attempt_no: number | null
@@ -1284,7 +1305,7 @@ export type Database = {
           note: string | null
           reason: string | null
           revision_no: number
-          status: Database["public"]["Enums"]["result_status"]
+          status: Database["public"]["Enums"]["result_status"] | null
           tiebreak: number[] | null
           wind: number | null
         }
@@ -1300,7 +1321,7 @@ export type Database = {
           note?: string | null
           reason?: string | null
           revision_no: number
-          status: Database["public"]["Enums"]["result_status"]
+          status?: Database["public"]["Enums"]["result_status"] | null
           wind?: number | null
         }
         Update: {
@@ -1585,6 +1606,8 @@ export type Database = {
           tiebreak: number[] | null
           sex: Database["public"]["Enums"]["athlete_sex"] | null
           heat_starts_at: string | null
+          advance: string | null
+          reaction: number | null
         }[]
       }
       public_field_attempts: {

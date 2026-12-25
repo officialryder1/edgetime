@@ -7,6 +7,7 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
+- **Results page, 2026-12-25 (TODO.md 115), on dev only, not pushed:** `components/competitions/race-list.tsx` and `heat-table.tsx`, saving through `result-actions.ts` (each save refreshes the page once, after the last one in the queue). A result with a null status is a cleared one. `result_extras` holds who goes through by hand and reaction times; anything that builds rows for `buildBoard` or `qualify` must pass `advance` on. Scoreboard: `app/scoreboard/[id]`. Prod still needs migrations `20270203000000` and `20270204000000`, applied before the push. New meets start with the two-person rule on, so one organizer alone is refused on Finished until they switch it off in the race's menu.
 - **Client corrections part 1, 2026-12-24 (TODO.md 91):** names pink (women) or blue (men) everywhere via `nameColor`; new name spots must use it, with `Avatar` and `Flag`. Events must have an age group. More client corrections are coming.
 - **Finals, Timing, sidebar scrollbar, 2026-12-25 (TODO.md 114), live:** `final_b` is labelled "Finals". `event_rounds.timing` is 'hand', 'fat' or null, chosen on Schedule; nothing reads times from it yet, so the timing system should start there.
 - **Age groups only on Schedule, 2026-12-25 (TODO.md 113), live:** an event ticked on Events has `age_group_id` null until Schedule gives it one (`add_event_age_groups` for several events, `set_event_age_groups` for one). Prod has every migration up to `20270202000000`.

@@ -53,7 +53,7 @@ export async function roundBoardData(supabase: ReturnType<typeof createPublicCli
 
 export const sharedRoundBoard = unstable_cache(
   (roundId: string, eventId: string, field: boolean) => roundBoardData(createPublicClient(), roundId, eventId, field),
-  ['public-round-board-3'],
+  ['public-round-board-4'],
   { revalidate: SHARED_SECONDS },
 )
 

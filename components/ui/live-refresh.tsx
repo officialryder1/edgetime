@@ -3,13 +3,11 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
-const EVERY_MS = 30_000
-
 /**
- * Fetches the page again every 30 seconds while it is on screen, so results arrive without reloading. It pauses in
+ * Fetches the page again every 30 seconds (or `every`) while it is on screen, so results arrive without reloading. It pauses in
  * a background tab and catches up when the tab returns. Shows when the page last updated.
  */
-export function LiveRefresh({ renderedAt, timeZone }: { renderedAt: string; timeZone: string }) {
+export function LiveRefresh({ renderedAt, timeZone, every = 30_000 }: { renderedAt: string; timeZone: string; every?: number }) {
   const router = useRouter()
   const [failed, setFailed] = useState(false)
 
@@ -22,8 +20,8 @@ export function LiveRefresh({ renderedAt, timeZone }: { renderedAt: string; time
       last = Date.now()
       router.refresh()
     }
-    const timer = window.setInterval(tick, EVERY_MS)
-    const onVisible = () => document.visibilityState === 'visible' && Date.now() - last > EVERY_MS && tick()
+    const timer = window.setInterval(tick, every)
+    const onVisible = () => document.visibilityState === 'visible' && Date.now() - last > every && tick()
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('online', tick)
     return () => {
@@ -31,7 +29,7 @@ export function LiveRefresh({ renderedAt, timeZone }: { renderedAt: string; time
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('online', tick)
     }
-  }, [router])
+  }, [router, every])
 
   const time = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(
     new Date(renderedAt),

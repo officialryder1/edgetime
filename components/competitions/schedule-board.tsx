@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { GenderText } from '@/components/ui/gender-text'
 import { Input } from '@/components/ui/input'
+import { Modal } from '@/components/ui/modal'
 import { Select } from '@/components/ui/select'
 import { AGE_GROUP_PRESETS, advanceRule, describeAgeRange, type EventSex, ROUND_LABEL, ROUND_TITLE_MAX, roundAdvances, type RoundKind, ROUNDS, SEX_LABEL, TIMINGS } from '@/lib/events'
 import type { EventFactsOf } from '@/lib/hurdles'
@@ -674,22 +675,6 @@ function TimeTogether({ count, firstDay, busy, onAges, onSet, onCancel }: { coun
 }
 
 // ---------------------------------------------------------------- the pop-ups
-
-function Modal({ onClose, children }: { onClose: () => void; children: (close: () => void) => ReactNode }) {
-  const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
-  useEffect(() => dialog?.showModal(), [dialog])
-  return (
-    <dialog
-      ref={setDialog}
-      aria-labelledby="ask-title"
-      onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-      className="m-auto max-h-[85dvh] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-border bg-line p-0 text-night backdrop:bg-night/60"
-    >
-      <div className="p-5 sm:p-6">{children(() => dialog?.close())}</div>
-    </dialog>
-  )
-}
 
 function Heading({ title, row }: { title: string; row: ScheduleRow }) {
   return (

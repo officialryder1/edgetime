@@ -146,7 +146,7 @@ select pg_temp.ok('the functions return no private fields',
   not exists (
     select 1 from pg_proc p, unnest(p.proargnames) n
     where p.proname in ('public_round_heats', 'public_round_progress')
-      and n in ('date_of_birth', 'sex', 'created_by', 'reason', 'note', 'approved_by', 'email')));
+      and n in ('date_of_birth', 'created_by', 'reason', 'note', 'approved_by', 'email')));
 
 select count(*) filter (where pass) as passed, count(*) as total,
   string_agg(name || ': ' || coalesce(detail, ''), ' | ') filter (where not pass) as failures

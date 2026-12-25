@@ -83,6 +83,8 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
           mark: r?.mark ?? null,
           wind: r?.wind ?? null,
           tiebreak: r?.tiebreak ?? null,
+          advance: r?.advance ?? null,
+          reaction: h.extras.find((x) => x.entry_id === a.entry_id)?.reaction ?? null,
           sex: found.who.sex,
         },
       ]
