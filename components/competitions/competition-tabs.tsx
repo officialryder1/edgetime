@@ -42,6 +42,13 @@ const TABS = [
     help: 'How athletes and coaches sign up on the public site: which events take requests, how many places each has, how good an athlete should be, and what you ask them. Everything saves by itself.',
   },
   {
+    key: 'requests',
+    label: 'Requests',
+    path: '/requests',
+    managersOnly: true,
+    help: 'Everyone who asked to enter on the public site, for all events in one list. Search it, tick the ones you want and accept or decline them together. Those you accept move to Entries.',
+  },
+  {
     key: 'entries',
     label: 'Entries',
     path: '/entries',

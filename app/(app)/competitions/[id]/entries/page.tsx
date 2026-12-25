@@ -176,7 +176,11 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
               />
             )}
           </div>
-          <p className="mt-1 text-[15px] text-muted-foreground">Athletes and coaches asked on the public site. Accepting enters the athlete or team and adds the athletes to yours.</p>
+          <p className="mt-1 text-[15px] text-muted-foreground">Athletes and coaches asked on the public site. Accepting enters the athlete or team and adds the athletes to yours.{' '}
+            <Link href={`/competitions/${c.id}/requests`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+              Search and filter all requests
+            </Link>
+          </p>
           <ul className="mt-4 divide-y divide-border border-y border-border">
             {requests.map((r) => {
               const name = r.name
