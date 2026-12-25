@@ -135,11 +135,11 @@ the owner saying so.
 ## 4. Next (as of the 2026-12-25 break)
 In this order; ask the owner before starting each one:
 1. Email the registered athletes (all, or accepted only).
-2. Results inside combined events (decathlon, heptathlon); needs the client's own event list first.
+2. Results inside combined events (decathlon, heptathlon, pentathlon). The client's event lists arrived 2026-12-25 and are in `COMBINED` in `lib/hurdles.ts` (TODO.md 129).
 3. Rest of the registration settings: who gets an email when someone registers, and an information PDF.
 4. Timing system: agree the design first, once the client approves stage one. Payments stay on hold.
 
-Waiting on the client: feedback on stage one and the high jump page; their decathlon and heptathlon list; whether
+Waiting on the client: feedback on stage one and the high jump page; whether there is a men's pentathlon; whether
 check-in officials should see athletes' photos; throwing weights for U12 to U16; the U16 men's hurdle height (84.0 cm).
 Waiting on the owner: Google sign-in keys (dev first); a test on a real phone (install, offline, picture upload).
 

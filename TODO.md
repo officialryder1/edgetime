@@ -148,6 +148,10 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-25 (129)** — The client's own lists for combined events. The decathlon and heptathlon already matched (events, order, days). New: the pentathlon shows its events (60m hurdles, high jump, shot put, long jump, 800m), for the women's Pentathlon and Pentathlon short track. **On dev; not live yet. No migration.**
+  - The men's Pentathlon shows no list: the client's one is the women's. To ask: do they run a men's one, and with which events?
+  - Checks: vitest 250; browser on dev at 375 and 1360 px (Schedule and its printed page).
+
 - **2026-12-25 (128)** — Kinds of organization, the client's list: School, Club, Open meet, State, Regional, National, International, and Meet organizer (was "Private organizer"). **Live 2026-12-25 (owner approved). Migration `20270214000000_organization_kinds` is on dev and prod (identical).**
   - University, sports council and federation are no longer offered (universities choose School); organizations that have them keep them and their names.
   - Checks: browser on dev at 375 and 1360 px, registering a State and a Meet organizer; vitest 250.

@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Under an event's name: how high its hurdles are, how heavy its shot, discus, hammer or javelin is, or the events a
- * decathlon or heptathlon is made of. Nothing for the rest. `missing` also says when a height or weight is not known.
+ * decathlon, heptathlon or pentathlon is made of. Nothing for the rest. `missing` also says when a height or weight is not known.
  */
 export function EventFacts({ code, sex, ages, size: own, missing, className }: EventFactsOf & { missing?: boolean; className?: string }) {
   const kind = sizeOf(code)
@@ -17,7 +17,7 @@ export function EventFacts({ code, sex, ages, size: own, missing, className }: E
       {unknown && (kind.label === 'Hurdles' ? 'Hurdle height not set' : 'Weight not set')}
       {days?.map((events, i) => (
         <span key={i} className="block">
-          <span className="font-semibold">Day {i + 1}:</span> {events.join(', ')}
+          <span className="font-semibold">{days.length > 1 ? `Day ${i + 1}` : 'Events'}:</span> {events.join(', ')}
         </span>
       ))}
     </span>

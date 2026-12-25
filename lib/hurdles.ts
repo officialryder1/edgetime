@@ -1,4 +1,4 @@
-// How high the hurdles are, how heavy the throws are, and which events make up a decathlon or heptathlon.
+// How high the hurdles are, how heavy the throws are, and which events make up a decathlon, heptathlon or pentathlon.
 import type { EventSex } from '@/lib/events'
 
 export const HURDLE_MIN = 30
@@ -116,7 +116,9 @@ export function parseWeight(code: string, raw: string): number | null | undefine
   return grams >= WEIGHT_MIN && grams <= WEIGHT_MAX ? grams : undefined
 }
 
-// The World Athletics order (Rule 39). shortcut: the client is sending their own list; change it here when it comes.
+const PENTATHLON = [[{ name: '60m hurdles', code: '60mH' }, { name: 'high jump' }, { name: 'shot put', code: 'SP' }, { name: 'long jump' }, { name: '800m' }]]
+
+// The client's own lists (2026-12-25), which are the World Athletics order (Rule 39).
 const COMBINED: Record<string, { name: string; code?: string }[][]> = {
   Dec: [
     [{ name: '100m' }, { name: 'long jump' }, { name: 'shot put', code: 'SP' }, { name: 'high jump' }, { name: '400m' }],
@@ -126,10 +128,14 @@ const COMBINED: Record<string, { name: string; code?: string }[][]> = {
     [{ name: '100m hurdles', code: '100mH' }, { name: 'high jump' }, { name: 'shot put', code: 'SP' }, { name: '200m' }],
     [{ name: 'long jump' }, { name: 'javelin throw', code: 'JT' }, { name: '800m' }],
   ],
+  Pen: PENTATHLON,
+  Pensh: PENTATHLON,
 }
 
-/** The events of a decathlon or heptathlon, day by day, with this age group's hurdle height and weights. Null for any other event. */
+/** The events of a decathlon, heptathlon or pentathlon, day by day, with this age group's hurdle height and weights. Null for any other event. */
 export function combinedDays(code: string, sex: EventSex, ages: AgeRange | null): string[][] | null {
+  // The client's pentathlon is the women's; a men's one has other events.
+  if (code === 'Pen' && sex !== 'women') return null
   return (
     COMBINED[code]?.map((day) =>
       day.map((e) => {
