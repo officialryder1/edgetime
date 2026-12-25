@@ -2,7 +2,8 @@
 
 import { redirect } from 'next/navigation'
 import { readOnboarding } from '@/lib/athlete-profile'
-import type { FormState } from '@/lib/auth/form-state'
+import { NOT_REACHED, type FormState } from '@/lib/auth/form-state'
+import { authUnreachable } from '@/lib/auth/unreachable'
 import { safeNextPath } from '@/lib/auth/validation'
 import { ATHLETE_HOME } from '@/lib/hosts'
 import { uploadPhoto } from '@/lib/photos'
@@ -13,7 +14,8 @@ import { TERMS_VERSION } from '@/lib/terms'
 export async function saveOnboarding(_prev: FormState, form: FormData): Promise<FormState> {
   const accepted = form.get('terms_version') === TERMS_VERSION
   const supabase = await createClient()
-  const { data } = await supabase.auth.getUser()
+  const { data, error: authError } = await supabase.auth.getUser()
+  if (authUnreachable(authError)) return { status: 'error', message: NOT_REACHED, values: readOnboarding(form).values }
   if (!data.user) redirect('/sign-in?notice=session-ended&next=/onboarding')
   const userId = data.user.id
 

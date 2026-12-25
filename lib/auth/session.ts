@@ -3,12 +3,15 @@
 import 'server-only'
 import { notFound, redirect } from 'next/navigation'
 import { cache } from 'react'
+import { authUnreachable } from '@/lib/auth/unreachable'
 import { createClient } from '@/lib/supabase/server'
 
-/** Cached per request, so the app layout and the page share one lookup. */
+/** Cached per request, so the app layout and the page share one lookup. Throws (app/error.tsx) when Auth does not answer. */
 export const getViewer = cache(async () => {
   const supabase = await createClient()
-  const { data } = await supabase.auth.getUser()
+  let { data, error } = await supabase.auth.getUser()
+  if (authUnreachable(error)) ({ data, error } = await supabase.auth.getUser())
+  if (authUnreachable(error)) throw new Error('auth_unreachable')
   const user = data.user
   if (!user) return { supabase, user: null, isPlatformAdmin: false } as const
 

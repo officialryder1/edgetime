@@ -29,7 +29,7 @@ export async function proxy(request: NextRequest) {
 
   // Layouts cannot see the address; the athlete layout uses this to send onboarding back to it.
   request.headers.set(PATH_HEADER, pathname + search)
-  const { response, userId } = await updateSession(request)
+  const { response, userId, unreachable } = await updateSession(request)
   // Remember the competition last opened, so the console keeps its sections at hand on every page.
   const opened = /^\/competitions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i.exec(pathname)
   if (opened && userId && request.cookies.get(REMEMBERED_COMPETITION)?.value !== opened[1]) {
@@ -44,7 +44,8 @@ export async function proxy(request: NextRequest) {
   // The console is a tool for organizers, not something to find through a search engine.
   if (onConsole) response.headers.set('X-Robots-Tag', 'noindex, nofollow')
 
-  if (!userId && PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+  // When Auth did not answer, the page decides: it asks again, and offers to try again rather than sign in.
+  if (!userId && !unreachable && PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     const url = request.nextUrl.clone()
     url.pathname = '/sign-in'
     url.search = `?next=${encodeURIComponent(pathname + search)}`
