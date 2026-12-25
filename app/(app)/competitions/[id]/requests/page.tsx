@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { RequestsTable } from '@/components/competitions/requests-table'
 import { PageHeading } from '@/components/site/page-heading'
+import { allRows } from '@/lib/all-rows'
 import { listName } from '@/lib/athletes'
 import { loadCompetition } from '@/lib/competition-access'
 import { compareEvents, eventFor } from '@/lib/events'
@@ -15,8 +16,6 @@ import { formatMark } from '@/lib/results'
 
 export const metadata: Metadata = { title: 'Requests — EdgeTime' }
 
-/** The database returns at most this many rows at a time. */
-const PAGE = 1000
 /** Ids travel in the address, which has a length limit. */
 const IDS = 150
 
@@ -31,21 +30,15 @@ export default async function RequestsPage({ params }: PageProps<'/competitions/
   const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/requests`)
   if (!canManage) notFound()
 
-  const load = (from: number) =>
+  const found = await allRows((from, to) =>
     supabase
       .from('registrations')
       .select('id, user_id, competition_event_id, status, note, created_at, entry_id, team_name, team_members, meet_team_id, pb, sb, seed_mark, managed_athletes(first_name, last_name, sex, date_of_birth, club, country_code), entries(status)')
       .eq('competition_id', c.id)
       .order('created_at')
       .order('id')
-      .range(from, from + PAGE - 1)
-  const found: NonNullable<Awaited<ReturnType<typeof load>>['data']> = []
-  for (;;) {
-    const { data, error } = await load(found.length)
-    if (error) throw new Error('The requests could not be loaded.')
-    found.push(...data)
-    if (data.length < PAGE) break
-  }
+      .range(from, to),
+  )
 
   const selfIds = [...new Set(found.filter((r) => !r.managed_athletes && !r.team_name).map((r) => r.user_id))]
   const runnerIds = [...new Set(found.flatMap((r) => r.team_members ?? []))]

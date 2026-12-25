@@ -213,7 +213,7 @@ function Group({ title, collapsed, children }: { title: string; collapsed: boole
       <h2 id={id} className={collapsed ? 'sr-only' : 'px-3 pb-1.5 text-[13px] font-semibold text-white/50'}>
         {title}
       </h2>
-      <ul aria-labelledby={id} className="grid gap-0.5">
+      <ul aria-labelledby={id} className="grid grid-cols-1 gap-0.5">
         {children}
       </ul>
     </div>

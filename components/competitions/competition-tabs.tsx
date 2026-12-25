@@ -79,7 +79,7 @@ const TABS = [
     staffOnly: true,
     step: 5,
     optional: true,
-    help: 'On the day, tick off each athlete as they arrive at the call room. It is made for a phone. With check-in switched on, only athletes who arrived go into the first-round start lists.',
+    help: 'On the day, tick off each athlete as they arrive at the call room, event by event or athlete by athlete. It is made for a phone. You can choose when check-in opens and closes for each event. With check-in switched on, only athletes who arrived go into the first-round start lists.',
   },
   {
     key: 'start-lists',

@@ -3,9 +3,11 @@
 // Call-room check-in (migration 20270106000000_check_in). set_check_in decides who may check entries in.
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import type { FormState } from '@/lib/auth/form-state'
+import type { Saved } from '@/app/(app)/competitions/result-actions'
 import { text, UUID } from '@/lib/auth/validation'
 import { createClient } from '@/lib/supabase/server'
+
+const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
 
 /** Turns check-in on or off for a meet (managers only, by RLS). */
 export async function setCheckInMode(form: FormData) {
@@ -19,17 +21,37 @@ export async function setCheckInMode(form: FormData) {
   redirect(`/competitions/${competitionId}/check-in?notice=${on ? 'on' : 'off'}`)
 }
 
-/** Checks one entry in or out; the button shows the saved state. */
-export async function checkIn(_prev: FormState, form: FormData): Promise<FormState> {
-  const competitionId = text(form, 'competition_id')
-  const entryId = text(form, 'entry_id')
-  const wanted = text(form, 'in') === 'true'
-  if (!UUID.test(competitionId) || !UUID.test(entryId)) return { status: 'error', message: 'Not saved.' }
+const REFUSED: Record<string, string> = {
+  scratched: 'Scratched: not checked in.',
+  not_open_yet: 'Check-in is not open yet. A manager or referee can still do it.',
+  closed: 'Check-in has closed. A manager or referee can still do it.',
+}
+
+/** Checks one entry in or out. The board keeps the tap itself, so a phone in the call room need not load the page again. */
+export async function checkIn(competitionId: string, entryId: string, wanted: boolean): Promise<Saved> {
+  if (!UUID.test(competitionId) || !UUID.test(entryId)) return { message: 'Not saved.' }
   const supabase = await createClient()
-  const { error } = await supabase.rpc('set_check_in', { p_entry: entryId, p_in: wanted })
-  if (error) return { status: 'error', message: error.message === 'scratched' ? 'Scratched: not checked in.' : 'Not saved. Try again.', values: { in: String(!wanted) } }
+  const { error } = await supabase.rpc('set_check_in', { p_entry: entryId, p_in: wanted === true })
+  return error ? { message: REFUSED[error.message] ?? 'Not saved. Try again.' } : {}
+}
+
+/** When check-in opens and closes, in minutes before the start, for one event or (null) every event of the meet. RLS lets managers only. */
+export async function saveCheckInTimes(competitionId: string, eventId: string | null, times: { opens?: string; closes?: string }): Promise<Saved> {
+  if (!UUID.test(competitionId) || (eventId !== null && !UUID.test(eventId))) return { message: NOT_ALLOWED }
+  const values: { check_in_opens?: number | null; check_in_closes?: number | null } = {}
+  for (const [field, typed] of [['check_in_opens', times.opens], ['check_in_closes', times.closes]] as const) {
+    if (typed === undefined) continue
+    const minutes = String(typed).trim()
+    if (minutes && (!/^\d{1,4}$/.test(minutes) || Number(minutes) > 1440)) return { message: 'Write whole minutes, up to 1440 (one day), or leave it empty for no limit.' }
+    values[field] = minutes ? Number(minutes) : null
+  }
+  const supabase = await createClient()
+  const all = supabase.from('competition_events').update(values).eq('competition_id', competitionId)
+  const { data, error } = await (eventId ? all.eq('id', eventId) : all).select('id')
+  if (error?.code === '23514') return { message: 'Check-in must open before it closes: the opening number is the bigger one, such as 60 and 15.' }
+  if (error || !data?.length) return { message: NOT_ALLOWED }
   revalidatePath(`/competitions/${competitionId}`, 'layout')
-  return { status: 'success', values: { in: String(wanted) } }
+  return {}
 }
 
 /**

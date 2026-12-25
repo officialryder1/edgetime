@@ -521,6 +521,8 @@ export type Database = {
           hurdle_cm: number | null
           id: string
           implement_g: number | null
+          check_in_closes: number | null
+          check_in_opens: number | null
           entries_open: boolean
           max_entries: number | null
           entry_standard: number | null
@@ -538,6 +540,8 @@ export type Database = {
           hurdle_cm?: number | null
           id?: string
           implement_g?: number | null
+          check_in_closes?: number | null
+          check_in_opens?: number | null
           entries_open?: boolean
           max_entries?: number | null
           entry_standard?: number | null
@@ -554,6 +558,8 @@ export type Database = {
           hurdle_cm?: number | null
           id?: string
           implement_g?: number | null
+          check_in_closes?: number | null
+          check_in_opens?: number | null
           entries_open?: boolean
           max_entries?: number | null
           entry_standard?: number | null
