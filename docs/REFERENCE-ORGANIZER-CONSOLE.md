@@ -105,3 +105,24 @@ Payments overview: payment records filtered by competition and date range.
 5. **Start lists and seeding**, then **results entry** with finished status, wind, records. This connects to the timing pipeline in `docs/ARCHITECTURE.md`.
 6. **Timing exports and imports** (FinishLynx/ALGE/EagleEye/TimeTronics formats are a concrete, low-risk first integration, before the camera vendor's API is known).
 7. Later: team scoring, points tables, feed/notifications, PDFs, payments (last phase, per `ARCHITECTURE.md`).
+
+## Second scan, 2026-12-25 (read-only): what EdgeTime still lacks
+
+Details, Events, Schedule and Results already follow Roster (TODO.md 108 to 115). Proposed order, for the owner to confirm:
+
+1. **Start lists page, Roster's way.** Race tree with ticks and day filter at the left (same as our Results list); one table per heat
+   or for all heats: tick boxes, order or DNS, lane, athlete, notes, heat, bib, PB, SB and seeding result, all typed in place;
+   Add athletes, Seed, and a menu (registration entry, summary sort, PDF, scoreboard, event visibility). Row menu: contact details, remove.
+   Ours has seeding, moving, adding and one entry mark, but no table to type in and no separate PB / SB.
+2. **Registration setup.** Per event and age group: maximum athletes, qualification standard, open or closed (price and refund are payments).
+   For the meet: ask for PB / SB / seeding result, accept everyone automatically, who gets an email about registrations, information PDF.
+3. **Registrations in one table** (Management - events): every request with club, qualification mark, order, approval, message; search, filter,
+   tick many, CSV. Ours decides them event by event on Entries, plus Accept all.
+4. **Check-in extras.** Opening time and deadline per event, view by event or by athlete, sort by start time or deadline, filter by club and day.
+5. **Email the registered athletes** (all, or approved only). Roster forwards mail from the organizer; service messages only.
+6. **Smaller:** hide only the time of an event; bibs by a second and third sort; participants list with PB / SB and multi-sort;
+   questions on the registration form.
+7. **World Athletics combined-event points** (decathlon, heptathlon): needs results inside a combined event first.
+
+Payments only (on hold): prices, refunds, competition fee, products and add-ons, discounts, payments overview.
+Skip: country codes, age grading, RACE RESULT devices (needs their hardware).
