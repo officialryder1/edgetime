@@ -148,7 +148,7 @@
 
 ## Handoff log (append newest at top)
 
-- **2026-12-25 (126)** — Registration moves into Details, requests into Entries, and check-in officials get a page of their own (client request). **On dev; not live yet. Migration `20270213000000_absent_and_locked_check_in` is on dev only: it must go to prod before the push.**
+- **2026-12-25 (126)** — Registration moves into Details, requests into Entries, and check-in officials get a page of their own (client request). **Live 2026-12-25 (owner approved). Migration `20270213000000_absent_and_locked_check_in` is on dev and prod (same fingerprint).**
   - The Registration page is gone. All of it is the Registration section on Details, right after General, with the closing time moved there from "Days and times". "Places" is now "Number of entries". The old address leads to the section.
   - The Requests page is gone. Entries has a switch, Entered or Requests (n waiting); Requests is the full table (search, filters, accept or decline many, CSV). The old request box on Entries is removed. The old address leads there.
   - Check-in marks each athlete Here (tick) or Absent (X). A mark by a check-in or results official is final at one tap; managers and referees can change or clear it.
