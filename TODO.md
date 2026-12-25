@@ -148,7 +148,7 @@
 
 ## Handoff log (append newest at top)
 
-- **2026-12-25 (125)** — Check-in extras, like Roster's: times per event, a view by athlete, sorting and filters. **On dev, not pushed; waits for the owner. Migration `20270212000000_check_in_times` is on dev only.**
+- **2026-12-25 (125)** — Check-in extras, like Roster's: times per event, a view by athlete, sorting and filters. **Live 2026-12-25 (owner approved). Migration `20270212000000_check_in_times` is on dev and prod (same fingerprint).**
   - Managers set when check-in opens and closes, in minutes before the event's first round starts (one event at a time or all together), so the times follow the schedule. Empty, or an event without a start time: no limit. Outside the times check-in and results officials are refused, also for undoing; managers and referees are not. "Use as template" copies the times. Closing scratches nobody by itself: the manager's scratch button stays.
   - By event (open one or more) or by athlete (all their events together). Search by name, bib, club or runner; filter by day and club; sort by start time, closing time, event order or bib. A tap no longer loads the page again; the page updates itself every 30 seconds.
   - Also: the sidebar no longer scrolls sideways for people in two clubs with long names. More than 1,000 entries or bibs now load on Check-in (`lib/all-rows.ts`, shared with Requests).

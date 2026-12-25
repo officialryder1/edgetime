@@ -1,4 +1,4 @@
-# EdgeTime handoff (last updated 2026-12-21, break)
+# EdgeTime handoff (last updated 2026-12-25, break)
 
 # START HERE (new session)
 
@@ -7,7 +7,7 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
-- **Check-in extras, 2026-12-25 (TODO.md 125), on dev, not pushed:** `competition_events.check_in_opens` and `check_in_closes` (minutes before the earliest round start); `set_check_in` refuses with `not_open_yet` or `closed`, and `checkInState` in `lib/check-in.ts` must say the same. `check-in-board.tsx` keeps taps itself until the page has caught up; `check-in-times.tsx` holds the settings. Migration `20270212000000` is on dev only: apply it to prod before pushing.
+- **Check-in extras, 2026-12-25 (TODO.md 125), live:** `competition_events.check_in_opens` and `check_in_closes` (minutes before the earliest round start); `set_check_in` refuses with `not_open_yet` or `closed`, and `checkInState` in `lib/check-in.ts` must say the same. `check-in-board.tsx` keeps taps itself until the page has caught up; `check-in-times.tsx` holds the settings. Migration `20270212000000` is on dev and prod (same fingerprint).
 - **Requests table, 2026-12-25 (TODO.md 124), live:** `/competitions/[id]/requests` (`requests-table.tsx`, `request-actions.ts`); search, filters, sorting and the CSV run in the browser on rows the page sends (`lib/requests.ts`). The page loads 1,000 requests at a time until it has them all. Accepting uses `accept_registrations`, declining `decide_registration` ten at a time. No migration.
 - **Registration settings, 2026-12-25 (TODO.md 123), live:** `/competitions/[id]/registration` (`registration-board.tsx`, `registration-actions.ts`); the meet's switches save through `saveDetails` (`SWITCHES` in `details-actions.ts`). What athletes are asked is `marksAsked` in `lib/registration-marks.ts`. Closed and full are refused in `private.guard_registration_visible`; every way of accepting goes through `private.accept_registration`. Migrations `20270211000000` and `20270211000100` are on dev and prod (same fingerprint).
 - **Check-in official, 2026-12-25 (TODO.md 121), live:** role `check_in_official`, `canCheckIn` in `lib/competition-roles.ts`, `set_check_in` in the database. Both `20270209…` migrations are on dev and prod (same fingerprint).
@@ -129,7 +129,18 @@ the owner saying so.
   cleanup still waits for the owner's decision. Its 100m final (`8c2bb9e3-…`) must keep `starts_at` null (it was set
   temporarily for checks and reset each time).
 
-## 4. Next (as of the 2026-12-21 break; timing and payments still as below)
+## 4. Next (as of the 2026-12-25 break)
+In this order; ask the owner before starting each one:
+1. Email the registered athletes (all, or accepted only).
+2. Results inside combined events (decathlon, heptathlon); needs the client's own event list first.
+3. Rest of the registration settings: who gets an email when someone registers, and an information PDF.
+4. Timing system: agree the design first, once the client approves stage one. Payments stay on hold.
+
+Waiting on the client: feedback on stage one and the high jump page; their decathlon and heptathlon list; whether
+check-in officials should see athletes' photos; throwing weights for U12 to U16; the U16 men's hurdle height (84.0 cm).
+Waiting on the owner: Google sign-in keys (dev first); a test on a real phone (install, offline, picture upload).
+
+## 4a. Earlier plan (2026-12-21 break)
 - Sponsor tab LIVE 2026-12-21 (TODO.md entry 70): public Sponsor tab with logo, organizer's write-up, website,
   email, phone and Facebook/X/Instagram/LinkedIn links. Migration `20270113000000_sponsor_details` on dev and prod.
 - Small-fixes batch DONE 2026-12-20 (TODO.md entry 60): relay-only runners on the bib list, bib CSV and console
