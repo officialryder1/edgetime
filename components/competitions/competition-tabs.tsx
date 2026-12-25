@@ -25,14 +25,14 @@ const TABS = [
     label: 'Events',
     path: '/events',
     step: 1,
-    help: 'Pick the races and field events your meet will have, such as the 100m or the long jump, and who each one is for (women, men or mixed, and an age group). Everything else is built on this list.',
+    help: 'Pick the races and field events your meet will have, such as the 100m or the long jump, for women, men or mixed. Everything else is built on this list.',
   },
   {
     key: 'schedule',
     label: 'Schedule',
     path: '/schedule',
     step: 2,
-    help: 'Give every round a day and a start time, so athletes know when to warm up and fans know when to watch.',
+    help: 'Choose the age groups of each event, and give every round a day and a start time, so athletes know when to warm up and fans know when to watch.',
   },
   {
     key: 'entries',

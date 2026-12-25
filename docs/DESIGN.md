@@ -157,7 +157,7 @@ The flow follows Roster's Details page, which the client's team already knows: o
 
 ## Events page (2026-12-24)
 
-Roster's flow again: gender first, then every event as a tick box, with a panel at the side to narrow the list. Ours: women pink and men blue, counts beside every choice, ticked rows on ice, the same lane mark as Details for the current choice, and a locked box that says why ("4 entries"). Ticks save by themselves; the status sits beside the heading. On phones the panel becomes three gender buttons and one menu, and events run in two columns.
+Roster's flow again: gender first, then every event as a tick box, with a panel at the side to narrow the list. Age groups are not chosen here but on Schedule (client, 2026-12-25); a ticked event only lists the ones it has. Ours: women pink and men blue, counts beside every choice, ticked rows on ice, the same lane mark as Details for the current choice, and a locked box that says why ("4 entries"). Ticks save by themselves; the status sits beside the heading. On phones the panel becomes three gender buttons and one menu, and events run in two columns.
 
 ## Schedule page (2026-12-24)
 

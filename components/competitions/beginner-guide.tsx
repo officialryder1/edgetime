@@ -20,17 +20,17 @@ const LESSONS = [
     missing: 'This part is not on the page right now.',
     title: 'Choose your events',
     todo: [
-      'Add your age groups first, for example Senior or U18.',
-      'Pick Men, Women or Mixed, then an age group.',
+      'Pick Men, Women or Mixed.',
       'Tick the races, jumps and throws you want. Each tick saves by itself.',
+      'Age groups come next, on the Schedule page.',
     ],
   },
   {
     key: 'schedule',
     where: 'li:has([name="date"])',
     missing: 'Your rounds appear here once you have added events.',
-    title: 'Give each round a time',
-    todo: ['Find a round in the list and set its day and start time. It saves by itself.', 'Tick several rounds to time them together.', 'Big event? Press the plus on its row to add heats or semifinals.'],
+    title: 'Set age groups and times',
+    todo: ['Press Choose age groups, and tick the ones your events are for, for example Senior or U18.', 'Set each round’s day and start time. It saves by itself. Tick several rounds to set them together.', 'Big event? Press the plus on its row to add heats or semifinals.'],
   },
   {
     key: 'entries',

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { loadCompetition } from '@/lib/competition-access'
-import { ageDate, ageDayLabel, compareEvents, describeAgeRange, isSex, ROUND_LABEL, roundOrder } from '@/lib/events'
+import { compareEvents, isSex, ROUND_LABEL, roundOrder } from '@/lib/events'
 
 export const metadata: Metadata = { title: 'Events — EdgeTime' }
 
@@ -19,8 +19,6 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   'event-shown': { tone: 'success', text: 'Event is visible to the public again.' },
   'hurdles-saved': { tone: 'success', text: 'Hurdle height saved.' },
   'hurdles-wrong': { tone: 'error', text: 'Write the hurdle height in centimetres, from 30 to 110. For example 76.2.' },
-  'age-group-removed': { tone: 'success', text: 'Age group removed.' },
-  'age-group-in-use': { tone: 'error', text: 'That age group still has events. Remove its events first.' },
   'template-copied': { tone: 'success', text: 'Copied. Check the events and the schedule, then add or remove what changed this year.' },
   'template-not-empty': { tone: 'error', text: 'This competition already has events or age groups, so nothing was copied.' },
   'pick-template': { tone: 'error', text: 'Choose a competition to copy from.' },
@@ -124,7 +122,6 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
           id: g.id,
           name: g.name,
           ages: { min_age: g.min_age, max_age: g.max_age },
-          range: `${describeAgeRange(g.min_age, g.max_age)}${g.min_age !== null || g.max_age !== null ? ` on ${ageDayLabel(ageDate(c))}` : ''}`,
         }))}
         events={rows}
         canManage={canManage}

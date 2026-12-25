@@ -4,10 +4,12 @@ import { Check, CircleAlert, EllipsisVertical, LoaderCircle, Pencil, Plus, Searc
 import Link from 'next/link'
 import { DropdownMenu } from 'radix-ui'
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
-import { saveEvents } from '@/app/(app)/competitions/program-actions'
+import { removeAgeGroup, saveEvents } from '@/app/(app)/competitions/program-actions'
 import { addRound, removeRound, saveAgeGroups, saveHeatTime, saveRound, timeRounds, type Saved } from '@/app/(app)/competitions/schedule-actions'
 import { EventFacts } from '@/components/competitions/event-facts'
+import { AgeGroupForm } from '@/components/competitions/program-forms'
 import { Button } from '@/components/ui/button'
+import { ConfirmAction } from '@/components/ui/confirm-action'
 import { GenderText } from '@/components/ui/gender-text'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -47,7 +49,7 @@ const SORTS = [
   { value: 'event', label: 'Event' },
 ] as const
 type Sort = (typeof SORTS)[number]['value']
-type Asking = { row: ScheduleRow; what: 'age' | 'rule' | 'title' | 'remove' }
+type Asking = { row: ScheduleRow; what: 'age' | 'rule' | 'title' | 'remove' } | { row: null; what: 'age' } | { row: null; what: 'groups' }
 
 const CONTROL =
   'h-11 w-full min-w-0 rounded-md border border-input bg-line px-2.5 text-[16px] tabular-nums text-night @[54rem]:h-10 @[54rem]:px-2 @[54rem]:text-[15px] focus-visible:border-sprint-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
@@ -116,6 +118,8 @@ export function ScheduleBoard({
   const chosen = shown.filter((r) => picked.has(r.id))
   const genders = (['men', 'women', 'mixed'] as const).filter((s) => rows.some((r) => r.sex === s))
   const untimed = rows.filter((r) => !r.time).length
+  const ageless = rows.filter((r) => !r.ageGroupId)
+  const agelessEvents = new Set(ageless.map((r) => r.eventId)).size
 
   const status = saving ? (
     <span className="flex items-center gap-1.5 text-muted-foreground">
@@ -140,8 +144,8 @@ export function ScheduleBoard({
 
   return (
     <div className="mt-6 grid gap-6 2xl:grid-cols-[12.5rem_minmax(0,1fr)] 2xl:gap-8">
-      <aside className="grid content-start gap-3 sm:grid-cols-[1fr_14rem_auto] 2xl:sticky 2xl:top-8 2xl:grid-cols-1 2xl:gap-5 2xl:self-start">
-        <div role="group" aria-label="Gender" className="flex flex-wrap gap-2 sm:col-span-3 2xl:col-span-1 2xl:grid 2xl:gap-0 2xl:border-l 2xl:border-border">
+      <aside className="grid content-start gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_14rem_auto_auto] 2xl:sticky 2xl:top-8 2xl:grid-cols-1 2xl:gap-5 2xl:self-start">
+        <div role="group" aria-label="Gender" className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-4 2xl:col-span-1 2xl:grid 2xl:gap-0 2xl:border-l 2xl:border-border">
           {[null, ...genders].map((s) => (
             <button
               key={s ?? 'all'}
@@ -171,6 +175,12 @@ export function ScheduleBoard({
             </option>
           ))}
         </Select>
+        {canManage && (
+          <Button type="button" variant="outline" onClick={() => setAsking({ row: null, what: 'groups' })}>
+            <Users aria-hidden />
+            Age groups
+          </Button>
+        )}
         {isStaff && (
           <Button asChild variant="outline">
             <Link href={`/competitions/${competitionId}/schedule/print`}>Print or save as PDF</Link>
@@ -188,6 +198,24 @@ export function ScheduleBoard({
           </p>
         </div>
 
+        {canManage && agelessEvents > 0 && (
+          <div className="mb-3 mt-1 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border border-amber bg-amber/10 px-4 py-3">
+            <p className="max-w-[60ch] text-[15px] text-night">
+              <span className="font-semibold">{agelessEvents === 1 ? '1 event has no age group yet.' : `${agelessEvents} events have no age group yet.`}</span> Until you choose, athletes of any age can enter.
+            </p>
+            <Button
+              type="button"
+              onClick={() => {
+                setSex(null)
+                setQuery('')
+                setPicked(new Set(ageless.map((r) => r.id)))
+                setAsking({ row: null, what: 'age' })
+              }}
+            >
+              Choose age groups
+            </Button>
+          </div>
+        )}
         {shown.length === 0 ? (
           <p className="mt-6 text-[17px] text-muted-foreground">No round matches. Clear the search or choose Full schedule.</p>
         ) : (
@@ -214,7 +242,7 @@ export function ScheduleBoard({
                 <span />
               )}
               <span className="hidden @[54rem]:block">Event</span>
-              {canManage && <span className="@[54rem]:hidden">Tick all, to time them together</span>}
+              {canManage && <span className="@[54rem]:hidden">Tick all, to set them together</span>}
               {['Age group', 'Round', 'Day', 'Time', 'Go through'].map((h) => (
                 <span key={h} className="hidden @[54rem]:block">
                   {h}
@@ -322,6 +350,7 @@ export function ScheduleBoard({
             count={chosen.length}
             firstDay={chosen.find((r) => r.time)?.date ?? firstDay}
             busy={saving}
+            onAges={() => setAsking({ row: null, what: 'age' })}
             onSet={(date, time, gap) => run(() => timeRounds(competitionId, chosen.map((r) => r.id), date, time, gap), () => setPicked(new Set()))}
             onCancel={() => setPicked(new Set())}
           />
@@ -331,13 +360,25 @@ export function ScheduleBoard({
       {asking && (
         <Modal onClose={() => setAsking(null)}>
           {(close) => {
-            const { row, what } = asking
             const save = (work: () => Promise<Saved>) => {
               close()
               run(work, () => setHeld(null))
             }
-            if (what === 'age')
-              return <AgeGroups row={row} rows={rows} ages={ages} onClose={close} onSave={(ids, presets) => save(() => saveAgeGroups(competitionId, row.eventId, ids, presets))} />
+            if (asking.what === 'age')
+              return (
+                <AgeGroups
+                  row={asking.row}
+                  count={new Set(chosen.map((r) => `${r.code}|${r.sex}`)).size}
+                  rows={rows}
+                  ages={ages}
+                  onClose={close}
+                  onManage={() => setAsking({ row: null, what: 'groups' })}
+                  onSave={(ids, presets) => save(() => saveAgeGroups(competitionId, asking.row?.eventId ?? [...new Set(chosen.map((r) => r.eventId))], ids, presets))}
+                />
+              )
+            if (asking.what === 'groups')
+              return <MeetAges competitionId={competitionId} ages={ages} rows={rows} status={note?.tone === 'error' ? status : null} onRemove={(id) => run(() => removeAgeGroup(competitionId, id))} onClose={close} />
+            const { row, what } = asking
             if (what === 'rule') return <Rule row={row} onClose={close} onSave={(place, byTime) => save(() => saveRound(row.id, { place, byTime }))} />
             if (what === 'title') return <Title row={row} onClose={close} onSave={(title) => save(() => saveRound(row.id, { title }))} />
             return (
@@ -386,7 +427,7 @@ function Manage({
   rows: ScheduleRow[]
   firstDay: string
   refused: number
-  onAsk: (what: Asking['what']) => void
+  onAsk: (what: 'age' | 'rule' | 'title' | 'remove') => void
   onKind: (kind: string) => void
   onTime: (date: string, time: string) => void
   onAdd: (kind: RoundKind) => void
@@ -442,7 +483,7 @@ function Manage({
         type="button"
         onClick={() => onAsk('age')}
         aria-label={`Age group of ${label(r)}: ${r.age ?? 'none'}. Change`}
-        className={cn(CONTROL, 'col-start-2 truncate text-left font-medium hover:border-sprint-deep @[54rem]:col-start-auto', !r.age && 'text-muted-foreground')}
+        className={cn(CONTROL, 'col-start-2 truncate text-left font-medium hover:border-sprint-deep @[54rem]:col-start-auto', !r.age && 'border-amber bg-amber/10 font-semibold')}
       >
         {r.age ?? 'Set age'}
       </button>
@@ -553,11 +594,11 @@ function TimeField({ value, label, onSave }: { value: string; label: string; onS
   )
 }
 
-/** One start for several ticked rounds, or one after another. Pinned to the bottom, so ticking never moves the rows. */
-function TimeTogether({ count, firstDay, busy, onSet, onCancel }: { count: number; firstDay: string; busy: boolean; onSet: (date: string, time: string, gap: number) => void; onCancel: () => void }) {
+/** For several ticked rounds: their age groups, and one start or one after another. Pinned to the bottom, so ticking never moves the rows. */
+function TimeTogether({ count, firstDay, busy, onAges, onSet, onCancel }: { count: number; firstDay: string; busy: boolean; onAges: () => void; onSet: (date: string, time: string, gap: number) => void; onCancel: () => void }) {
   return (
     <form
-      aria-label="Time the ticked rounds together"
+      aria-label="Change the ticked rounds together"
       className="sticky bottom-3 z-10 mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-sprint/40 bg-ice p-4 shadow-lg"
       onSubmit={(e) => {
         e.preventDefault()
@@ -565,7 +606,13 @@ function TimeTogether({ count, firstDay, busy, onSet, onCancel }: { count: numbe
         onSet(String(form.get('day')), String(form.get('start')), Number(form.get('gap') || 0))
       }}
     >
-      <p className="w-full text-[16px] font-semibold text-night">{count === 1 ? '1 round ticked' : `${count} rounds ticked`}</p>
+      <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-2">
+        <p className="text-[16px] font-semibold text-night">{count === 1 ? '1 round ticked' : `${count} rounds ticked`}</p>
+        <Button type="button" variant="outline" disabled={busy} onClick={onAges}>
+          <Users aria-hidden />
+          Add age groups
+        </Button>
+      </div>
       <label className="grid gap-1 text-[14px] font-semibold text-night">
         Day
         <input type="date" name="day" required defaultValue={firstDay} className={cn(CONTROL, 'w-40')} />
@@ -635,21 +682,81 @@ function Buttons({ onClose, children }: { onClose: () => void; children: ReactNo
   )
 }
 
+/** The meet's own list of age groups. */
+function MeetAges({
+  competitionId,
+  ages,
+  rows,
+  status,
+  onRemove,
+  onClose,
+}: {
+  competitionId: string
+  ages: ScheduleAge[]
+  rows: ScheduleRow[]
+  status: ReactNode
+  onRemove: (id: string) => void
+  onClose: () => void
+}) {
+  // Starts the form afresh, so it does not go on saying "Added U16" once U16 is removed.
+  const [removed, setRemoved] = useState(0)
+  return (
+    <>
+      <h2 id="ask-title" className="text-[24px] font-extrabold italic leading-tight">
+        Age groups of this meet
+      </h2>
+      {ages.length === 0 && <p className="mt-3 text-[15px] text-muted-foreground">None yet. Add the ones your meet has, for example Senior or U18.</p>}
+      <ul className="mt-3 divide-y divide-border">
+        {ages.map((a) => {
+          const events = new Set(rows.filter((r) => r.ageGroupId === a.id).map((r) => r.eventId)).size
+          return (
+            <li key={a.id} className="flex min-h-11 flex-wrap items-center justify-between gap-x-6 py-1.5">
+              <span>
+                <span className="font-semibold">{a.name}</span>
+                <span className="ml-3 text-[15px] text-muted-foreground">{a.range}</span>
+              </span>
+              {events > 0 ? (
+                <span className="text-[14px] text-muted-foreground">{events === 1 ? '1 event' : `${events} events`}</span>
+              ) : (
+                <ConfirmAction action={() => (setRemoved(removed + 1), onRemove(a.id))} fields={{}} label="Remove" question="Remove?" confirmLabel="Yes, remove" pendingLabel="Removing…" summary={`age group ${a.name}`} />
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <p role="status" className="my-3 text-[15px] font-medium">
+        {status}
+      </p>
+      <AgeGroupForm key={removed} competitionId={competitionId} taken={ages.map((a) => a.name)} />
+      <div className="mt-6 flex justify-end">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Close
+        </Button>
+      </div>
+    </>
+  )
+}
+
+/** One event's age groups; without a row, age groups to add to the `count` events that are ticked. */
 function AgeGroups({
   row,
+  count,
   rows,
   ages,
   onClose,
+  onManage,
   onSave,
 }: {
-  row: ScheduleRow
+  row: ScheduleRow | null
+  count: number
   rows: ScheduleRow[]
   ages: ScheduleAge[]
   onClose: () => void
+  onManage: () => void
   onSave: (ids: string[], presets: string[]) => void
 }) {
   // The same event and gender, once per age group.
-  const siblings = new Map(rows.filter((r) => r.code === row.code && r.sex === row.sex && r.ageGroupId).map((r) => [r.ageGroupId!, r]))
+  const siblings = new Map(rows.filter((r) => r.code === row?.code && r.sex === row.sex && r.ageGroupId).map((r) => [r.ageGroupId!, r]))
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set(siblings.keys()))
   const extra = AGE_GROUP_PRESETS.filter((p) => !ages.some((a) => a.name === p.name))
   const [presets, setPresets] = useState<ReadonlySet<string>>(new Set())
@@ -660,7 +767,7 @@ function AgeGroups({
   }
   const added = [...ages.filter((a) => ticked.has(a.id) && !siblings.has(a.id)).map((a) => a.name), ...presets]
   const same = added.length === 0 && [...siblings.keys()].every((id) => ticked.has(id))
-  const moves = added.length > 0 && (!row.ageGroupId || !ticked.has(row.ageGroupId))
+  const moves = row && added.length > 0 && (!row.ageGroupId || !ticked.has(row.ageGroupId))
   const box = 'flex min-h-11 items-center gap-3 rounded-md px-2 py-1.5 text-[16px]'
   return (
     <form
@@ -669,13 +776,19 @@ function AgeGroups({
         onSave([...ticked], [...presets])
       }}
     >
-      <Heading title="Age groups" row={row} />
-      <p className="mt-3 text-[15px] text-muted-foreground">Tick every age group this event is for. Each one gets its own event, with its own start list, results and medals.</p>
+      {row ? (
+        <Heading title="Age groups" row={row} />
+      ) : (
+        <h2 id="ask-title" className="text-[24px] font-extrabold italic leading-tight">
+          Age groups for {count === 1 ? '1 event' : `${count} events`}
+        </h2>
+      )}
+      <p className="mt-3 text-[15px] text-muted-foreground">Tick every age group {row || count === 1 ? 'this event is' : 'these events are'} for. Each one gets its own event, with its own start list, results and medals.</p>
       <ul className="mt-3 grid sm:grid-cols-2">
         {ages.map((a) => {
           const own = siblings.get(a.id)
           // Another age group's entries cannot go anywhere, so its box stays ticked.
-          const locked = own && own.eventId !== row.eventId && own.entries + own.waiting > 0
+          const locked = own && own.eventId !== row?.eventId && own.entries + own.waiting > 0
           return (
             <li key={a.id}>
               <label className={cn(box, ticked.has(a.id) && 'bg-ice', !locked && 'cursor-pointer hover:bg-ice/60')}>
@@ -707,9 +820,15 @@ function AgeGroups({
           </ul>
         </fieldset>
       )}
+      <Button type="button" variant="ghost" className="mt-2" onClick={onManage}>
+        <Plus aria-hidden />
+        Add an age group of your own
+      </Button>
       <p role="status" className="mt-3 text-[15px] font-medium text-night">
         {ticked.size + presets.size === 0
           ? 'Tick at least one age group.'
+          : !row
+            ? 'Age groups they already have stay.'
           : moves
             ? `This event moves to ${added[0]} with its ${row.entries ? `${people(row)}, ` : ''}rounds and times. Everyone entered must fit that age group.${added.length > 1 ? ` ${added.slice(1).join(', ')} start empty.` : ''}`
             : added.length > 0

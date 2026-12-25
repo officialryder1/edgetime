@@ -286,9 +286,9 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
               title="Age groups"
               description={
                 <>
-                  Which day an athlete’s age is worked out on, for events such as U18. Only athletes who fit can enter. You add the age groups themselves on the{' '}
-                  <Link href={`${base}/events`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-                    Events page
+                  Which day an athlete’s age is worked out on, for events such as U18. Only athletes who fit can enter. You choose the age groups themselves on the{' '}
+                  <Link href={`${base}/schedule`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                    Schedule page
                   </Link>
                   .
                 </>

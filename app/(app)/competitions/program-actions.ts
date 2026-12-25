@@ -57,17 +57,15 @@ export async function addAgeGroup(_prev: FormState, form: FormData): Promise<For
   return { status: 'success', message: `Added ${row.name}.` }
 }
 
-export async function removeAgeGroup(form: FormData) {
-  const id = text(form, 'id')
-  const competitionId = text(form, 'competition_id')
-  if (!UUID.test(id) || !UUID.test(competitionId)) redirect('/account')
-
+/** Only one without events: the database keeps the others. */
+export async function removeAgeGroup(competitionId: string, id: string): Promise<{ message?: string }> {
+  if (!UUID.test(id) || !UUID.test(competitionId)) return { message: NOT_ALLOWED }
   const supabase = await createClient()
-  const { data, error } = await supabase.from('age_groups').delete().eq('id', id).select('id')
-  if (error?.code === '23503') redirect(`/competitions/${competitionId}/events?notice=age-group-in-use`)
-  if (error || !data?.length) redirect(`/competitions/${competitionId}/events?notice=not-allowed`)
+  const { data, error } = await supabase.from('age_groups').delete().eq('id', id).eq('competition_id', competitionId).select('id')
+  if (error?.code === '23503') return { message: 'That age group still has events, so it was not removed. Reload the page.' }
+  if (error || !data.length) return { message: NOT_ALLOWED }
   refresh(competitionId)
-  redirect(`/competitions/${competitionId}/events?notice=age-group-removed`)
+  return {}
 }
 
 // ---------------------------------------------------------------- events
@@ -75,8 +73,8 @@ export async function removeAgeGroup(form: FormData) {
 export type EventChange = { code: string; sex: EventSex; ageGroupId: string | null; on: boolean }
 
 /**
- * Saves ticks from the Events page: `on` adds the event with a final, off removes it. An event with entries or requests
- * is kept, because removing it would delete them. `kept` lists the changes not made, as the page keys them; when it is
+ * Saves ticks from the Events page: `on` adds the event with a final and no age group yet (Schedule gives it those), off
+ * removes it from one age group. An event with entries or requests is kept, because removing it would delete them. `kept` lists the changes not made, as the page keys them; when it is
  * missing next to a message, nothing was saved.
  */
 export async function saveEvents(competitionId: string, changes: EventChange[]): Promise<{ message?: string; kept?: string[] }> {
@@ -84,7 +82,7 @@ export async function saveEvents(competitionId: string, changes: EventChange[]):
     UUID.test(competitionId) &&
     Array.isArray(changes) &&
     changes.length <= 1000 &&
-    changes.every((c) => /^[A-Za-z0-9]{1,20}$/.test(c.code) && isSex(c.sex) && (c.ageGroupId === null ? !c.on : UUID.test(c.ageGroupId)))
+    changes.every((c) => /^[A-Za-z0-9]{1,20}$/.test(c.code) && isSex(c.sex) && (c.ageGroupId === null || (!c.on && UUID.test(c.ageGroupId))))
   if (!valid) return { message: NOT_ALLOWED }
   const key = (code: string, sex: string, age: string | null) => `${code}|${sex}|${age ?? ''}`
   const adds = changes.filter((c) => c.on)
@@ -95,8 +93,12 @@ export async function saveEvents(competitionId: string, changes: EventChange[]):
     const { data: defs } = await supabase.from('event_definitions').select('code, category, only_sex').in('code', [...new Set(adds.map((c) => c.code))])
     const allowed = new Map((defs ?? []).map((d) => [d.code, d]))
     if (!adds.every((c) => allowed.has(c.code) && eventAllowed(allowed.get(c.code)!, c.sex))) return { message: 'One of those events is not held for that gender. Reload the page and try again.' }
+    // An event that already has age groups stays as it is: it must not get a second copy without one.
+    const { data: there, error: unread } = await supabase.from('competition_events').select('event_code, sex').eq('competition_id', competitionId)
+    if (unread) return { message: NOT_ALLOWED }
+    const held = new Set(there.map((e) => `${e.event_code}|${e.sex}`))
     const { error } = await supabase.from('competition_events').upsert(
-      adds.map((c) => ({ competition_id: competitionId, event_code: c.code, sex: c.sex, age_group_id: c.ageGroupId })),
+      adds.filter((c) => !held.has(`${c.code}|${c.sex}`)).map((c) => ({ competition_id: competitionId, event_code: c.code, sex: c.sex, age_group_id: null })),
       { onConflict: 'competition_id,event_code,sex,age_group_id', ignoreDuplicates: true },
     )
     if (error) return { message: NOT_ALLOWED }

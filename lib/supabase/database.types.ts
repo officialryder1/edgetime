@@ -1548,6 +1548,10 @@ export type Database = {
           team_name: string | null
         }[]
       }
+      add_event_age_groups: {
+        Args: { p_events: string[]; p_groups: string[] }
+        Returns: undefined
+      }
       set_event_age_groups: {
         Args: { p_event: string; p_groups: string[] }
         Returns: undefined

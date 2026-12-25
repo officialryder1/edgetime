@@ -119,18 +119,18 @@ export async function removeRound(id: string): Promise<Saved> {
 }
 
 const AGE_MESSAGES: Record<string, string> = {
-  has_entries: 'An age group you unticked has entries or requests, so nothing was changed. Remove those first.',
+  has_entries: 'An event that would be removed has entries or requests, so nothing was changed. Remove those first.',
   entries_do_not_fit: 'Not changed: someone entered is too old or too young for that age group, or has no date of birth.',
   pick_age_group: 'Tick at least one age group.',
 }
 
 /**
- * Which age groups an event is held for. `presets` are common groups the meet does not have yet: they are added to it.
- * The database moves, adds and removes the events in one go (set_event_age_groups).
+ * One event: exactly the age groups it is held for. A list of events: age groups to add to each. `presets` are common
+ * groups the meet does not have yet: they are added to it. The database does it in one go.
  */
-export async function saveAgeGroups(competitionId: string, eventId: string, groupIds: string[], presets: string[]): Promise<Saved> {
+export async function saveAgeGroups(competitionId: string, events: string | string[], groupIds: string[], presets: string[]): Promise<Saved> {
   const fresh = Array.isArray(presets) ? AGE_GROUP_PRESETS.filter((p) => presets.includes(p.name)) : []
-  if (!UUID.test(competitionId) || !UUID.test(eventId) || !Array.isArray(groupIds) || !groupIds.every((id) => UUID.test(id))) return { message: NOT_ALLOWED }
+  if (!UUID.test(competitionId) || ![events].flat().every((id) => UUID.test(id)) || !Array.isArray(groupIds) || !groupIds.every((id) => UUID.test(id))) return { message: NOT_ALLOWED }
   if (groupIds.length + fresh.length === 0) return { message: AGE_MESSAGES.pick_age_group }
 
   const supabase = await createClient()
@@ -145,7 +145,10 @@ export async function saveAgeGroups(competitionId: string, eventId: string, grou
     if (error) return { message: NOT_ALLOWED }
     made = data.map((g) => g.id)
   }
-  const { error } = await supabase.rpc('set_event_age_groups', { p_event: eventId, p_groups: [...groupIds, ...made] })
+  const groups = [...groupIds, ...made]
+  const { error } = Array.isArray(events)
+    ? await supabase.rpc('add_event_age_groups', { p_events: events, p_groups: groups })
+    : await supabase.rpc('set_event_age_groups', { p_event: events, p_groups: groups })
   if (error) {
     if (made.length) await supabase.from('age_groups').delete().in('id', made)
     return { message: AGE_MESSAGES[error.message] ?? NOT_ALLOWED }

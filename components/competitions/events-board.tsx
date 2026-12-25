@@ -1,10 +1,10 @@
 'use client'
 
 import { Check, CircleAlert, Eye, EyeOff, LoaderCircle, Lock, Ruler, Search } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
-import { type EventChange, removeAgeGroup, removeEvent, saveEvents, setEventHidden, setHurdleHeight } from '@/app/(app)/competitions/program-actions'
+import Link from 'next/link'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from 'react'
+import { type EventChange, removeEvent, saveEvents, setEventHidden, setHurdleHeight } from '@/app/(app)/competitions/program-actions'
 import { EventFacts } from '@/components/competitions/event-facts'
-import { AgeGroupForm } from '@/components/competitions/program-forms'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { GenderText } from '@/components/ui/gender-text'
@@ -30,25 +30,20 @@ export type BoardEvent = {
   entries: number
   waiting: number
 }
-export type BoardAge = { id: string; name: string; range: string; ages: AgeRange | null }
+export type BoardAge = { id: string; name: string; ages: AgeRange }
 export type BoardView = 'all' | 'meet'
 
+const noChanges = () => () => {}
 const GENDERS: EventSex[] = ['men', 'women', 'mixed']
-const NO_AGE = ''
-const keyOf = (code: string, sex: EventSex, age: string | null) => `${code}|${sex}|${age ?? NO_AGE}`
+const keyOf = (code: string, sex: EventSex) => `${code}|${sex}`
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 /** "12 athletes, 2 requests": why an event cannot simply be unticked. */
-const people = (e: BoardEvent) =>
+const people = (e: Pick<BoardEvent, 'entries' | 'waiting'>) =>
   [e.entries && count(e.entries, 'entry', 'entries'), e.waiting && count(e.waiting, 'request', 'requests')].filter(Boolean).join(', ')
 
-/** The age group most of a gender's events are in, or the first one: always one that can be ticked, when there is one. */
-function busiestAge(events: BoardEvent[], ages: BoardAge[], sex: EventSex): string {
-  const size = (a: BoardAge) => events.filter((e) => e.sex === sex && e.ageGroupId === a.id).length
-  return [...ages].sort((a, b) => size(b) - size(a))[0]?.id ?? NO_AGE
-}
-
 /**
- * The meet's programme: pick a gender, tick its events. Ticks save by themselves, a moment after the last one.
+ * The meet's programme: pick a gender, tick its events. Ticks save by themselves, a moment after the last one. An event's
+ * age groups are chosen on Schedule; here one tick stands for all of them.
  * "In this meet" lists what is ticked, to hide or remove.
  */
 export function EventsBoard({
@@ -72,31 +67,26 @@ export function EventsBoard({
   const [view, setView] = useState<BoardView>(canManage ? initialView : 'meet')
   const [pickedGroup, setGroup] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const [age, setAge] = useState(() => busiestAge(events, ages, initialSex))
-  const [editAges, setEditAges] = useState(false)
   const [asking, setAsking] = useState<string | null>(null)
   const [copyFrom, setCopyFrom] = useState('')
   const [note, setNote] = useState<{ tone: 'saved' | 'error'; text: string } | null>(null)
   const [saving, startSaving] = useTransition()
+  // A box ticked before the page has loaded would look ticked and never be saved.
+  const ready = useSyncExternalStore(noChanges, () => true, () => false)
   // Ticks the page's data does not show yet: true for ticked, false for unticked.
   const [changed, setChanged] = useState<ReadonlyMap<string, boolean>>(new Map())
-  const queue = useRef(new Map<string, EventChange>())
+  const queue = useRef(new Map<string, EventChange[]>())
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  // Fresh data: forget the ticks it already includes, and move to an age group that was just added.
-  const [seen, setSeen] = useState({ events, ages })
-  if (seen.events !== events || seen.ages !== ages) {
-    const saved = new Set(events.map((e) => keyOf(e.code, e.sex, e.ageGroupId)))
+  // Fresh data: forget the ticks it already includes.
+  const [seen, setSeen] = useState(events)
+  if (seen !== events) {
+    const saved = new Set(events.map((e) => keyOf(e.code, e.sex)))
     setChanged(new Map([...changed].filter(([key, on]) => saved.has(key) !== on)))
-    const added = ages.find((a) => !seen.ages.some((b) => b.id === a.id))
-    if (added) {
-      setAge(added.id)
-      setEditAges(false)
-    } else if (age !== NO_AGE && !ages.some((a) => a.id === age)) setAge(busiestAge(events, ages, sex))
-    setSeen({ events, ages })
+    setSeen(events)
   }
 
-  const saved = useMemo(() => new Map(events.map((e) => [keyOf(e.code, e.sex, e.ageGroupId), e])), [events])
+  const saved = useMemo(() => Map.groupBy(events, (e) => keyOf(e.code, e.sex)), [events])
   const ticks = useMemo(() => {
     const all = new Set(saved.keys())
     for (const [key, on] of changed) if (on) all.add(key)
@@ -115,7 +105,7 @@ export function EventsBoard({
       window.removeEventListener('beforeunload', warn)
       clearTimeout(timer.current)
       // Leaving within the moment before a save: send what is left.
-      if (pending.size > 0) void saveEvents(competitionId, [...pending.values()])
+      if (pending.size > 0) void saveEvents(competitionId, [...pending.values()].flat())
     }
   }, [competitionId])
 
@@ -123,9 +113,9 @@ export function EventsBoard({
     const batch = new Map(queue.current)
     queue.current.clear()
     startSaving(async () => {
-      const result = await saveEvents(competitionId, [...batch.values()]).catch(() => ({ message: 'Not saved. Check your connection, then tick again.', kept: undefined }))
+      const result = await saveEvents(competitionId, [...batch.values()].flat()).catch(() => ({ message: 'Not saved. Check your connection, then tick again.', kept: undefined }))
       startSaving(() => {
-        const failed = result.message ? (result.kept ?? [...batch.keys()]) : []
+        const failed = result.message ? (result.kept?.map((key) => key.split('|').slice(0, 2).join('|')) ?? [...batch.keys()]) : []
         if (failed.length) setChanged((now) => new Map([...now].filter(([key]) => !failed.includes(key) || queue.current.has(key))))
         setNote(result.message ? { tone: 'error', text: result.message } : (before) => (before?.tone === 'saved' ? before : { tone: 'saved', text: 'Saved' }))
       })
@@ -135,9 +125,10 @@ export function EventsBoard({
   const change = (codes: string[], on: boolean) => {
     const next = new Map(changed)
     for (const code of codes) {
-      const key = keyOf(code, sex, age)
+      const key = keyOf(code, sex)
       next.set(key, on)
-      queue.current.set(key, { code, sex, ageGroupId: age || null, on })
+      const groups = on ? [null] : (saved.get(key)?.map((e) => e.ageGroupId) ?? [null])
+      queue.current.set(key, groups.map((ageGroupId) => ({ code, sex, ageGroupId, on })))
     }
     setChanged(next)
     setNote(null)
@@ -147,7 +138,6 @@ export function EventsBoard({
   }
 
   const show = (nextSex: EventSex, nextView: BoardView) => {
-    if (nextSex !== sex && !events.some((e) => e.sex === nextSex && (e.ageGroupId ?? NO_AGE) === age) && age === NO_AGE) setAge(busiestAge(events, ages, nextSex))
     setSex(nextSex)
     setView(nextView)
     setNote(null)
@@ -158,7 +148,7 @@ export function EventsBoard({
 
   const words = query.trim().toLowerCase()
   const matches = (d: BoardDef, label: string) => !words || d.name.toLowerCase().includes(words) || label.toLowerCase().includes(words)
-  const countFor = (s: EventSex) => [...ticks].filter((key) => key.split('|')[1] === s).length
+  const countFor = (s: EventSex) => [...ticks].filter((key) => key.endsWith(`|${s}`)).length
 
   // Every kind of event this gender can have, with how many are ticked, for the list at the side.
   const sections = PROGRAMME.map((section) => ({
@@ -166,10 +156,10 @@ export function EventsBoard({
     groups: section.groups
       .map((g) => ({
         ...g,
-        defs: catalogue.filter((d) => eventGroup(d) === g.id && (eventAllowed(d, sex) || ticks.has(keyOf(d.code, sex, age)))),
+        defs: catalogue.filter((d) => eventGroup(d) === g.id && (eventAllowed(d, sex) || ticks.has(keyOf(d.code, sex)))),
         rows: events.filter((e) => e.sex === sex && defs.has(e.code) && eventGroup(defs.get(e.code)!) === g.id),
       }))
-      .map((g) => ({ ...g, ticked: view === 'meet' ? g.rows.length : g.defs.filter((d) => ticks.has(keyOf(d.code, sex, age))).length }))
+      .map((g) => ({ ...g, ticked: g.defs.filter((d) => ticks.has(keyOf(d.code, sex))).length }))
       .filter((g) => (view === 'meet' ? g.rows.length > 0 : g.defs.length > 0)),
   })).filter((s) => s.groups.length > 0)
   // Mixed has no combined events, for example: a kind this gender lacks shows everything.
@@ -184,21 +174,13 @@ export function EventsBoard({
     }))
     .filter((s) => s.groups.length > 0)
 
-  const picked = ages.find((a) => a.id === age)
-  const ageName = picked?.name
-  const pick = ageName ? `${SEX_LABEL[sex]}, ${ageName}` : SEX_LABEL[sex]
-  const oldEvents = events.some((e) => e.sex === sex && e.ageGroupId === null)
-  const canTick = canManage && age !== NO_AGE
-  const tickedIn = (ageId: string) => [...ticks].filter((key) => key.endsWith(`|${sex}|${ageId}`)).length
-  const tickedHere = tickedIn(age)
+  const tickedHere = countFor(sex)
 
-  // Other gender and age group picks that have events, to start this one from.
-  const sources = GENDERS.flatMap((s) =>
-    ages.flatMap((a) => {
-      const codes = [...ticks].filter((key) => key.endsWith(`|${s}|${a.id}`)).map((key) => key.split('|')[0]!)
-      return codes.length && !(s === sex && a.id === age) ? [{ id: `${s}|${a.id}`, label: `${SEX_LABEL[s]}, ${a.name}`, codes }] : []
-    }),
-  )
+  // The other genders that have events, to start this one from.
+  const sources = GENDERS.flatMap((s) => {
+    const codes = [...ticks].filter((key) => key.endsWith(`|${s}`)).map((key) => key.split('|')[0]!)
+    return codes.length && s !== sex ? [{ id: s, label: SEX_LABEL[s], codes }] : []
+  })
   const source = sources.find((s) => s.id === copyFrom) ?? sources[0]
   const copy = () => {
     if (!source) return
@@ -247,7 +229,7 @@ export function EventsBoard({
                 All events
               </SideButton>
             )}
-            <SideButton active={view === 'meet' && !group} count={events.filter((e) => e.sex === sex).length} onClick={() => (setGroup(null), show(sex, 'meet'))}>
+            <SideButton active={view === 'meet' && !group} count={countFor(sex)} onClick={() => (setGroup(null), show(sex, 'meet'))}>
               In this meet
             </SideButton>
           </SideList>
@@ -314,95 +296,37 @@ export function EventsBoard({
 
         <div className="flex min-h-8 flex-wrap items-end justify-between gap-x-6 gap-y-1">
           <h2 id="add-events" className="text-[22px] font-bold italic leading-tight">
-            <GenderText>{view === 'meet' ? `${SEX_LABEL[sex]}, in this meet` : pick}</GenderText>
+            <GenderText>{view === 'meet' ? `${SEX_LABEL[sex]}, in this meet` : SEX_LABEL[sex]}</GenderText>
           </h2>
           <p role="status" className="max-w-[60ch] text-[15px] font-medium">
-            {status ?? (view === 'all' && canTick && <span className="text-muted-foreground">{tickedHere ? `${tickedHere} ticked` : 'Ticks save by themselves'}</span>)}
+            {status ?? (view === 'all' && canManage && <span className="text-muted-foreground">{tickedHere ? `${tickedHere} ticked` : 'Ticks save by themselves'}</span>)}
           </p>
         </div>
 
-        {view === 'all' && (
-          <div className="mt-3">
-            <div role="group" aria-label="Age group" className="flex flex-wrap items-center gap-2">
-              {[...ages, ...(oldEvents ? [{ id: NO_AGE, name: 'No age group', range: '', ages: null }] : [])].map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  aria-pressed={a.id === age}
-                  title={a.range || undefined}
-                  onClick={() => (setAge(a.id), setAsking(null))}
-                  className={cn(
-                    'h-11 rounded-md border px-3.5 text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40',
-                    a.id === age ? 'border-sprint-deep bg-sprint-deep text-white' : 'border-border bg-line text-night hover:border-sprint-deep',
-                  )}
-                >
-                  {a.name}
-                  {tickedIn(a.id) > 0 && <span className={cn('ml-2 text-[14px] font-medium tabular-nums', a.id === age ? 'text-white/80' : 'text-muted-foreground')}>{tickedIn(a.id)}</span>}
-                </button>
+        {view === 'all' && canManage && (
+          <p className="mt-1 max-w-[65ch] text-[15px] text-muted-foreground">
+            Tick the events of your meet. Then choose their age groups on the{' '}
+            <Link href={`/competitions/${competitionId}/schedule`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+              Schedule page
+            </Link>
+            .
+          </p>
+        )}
+        {view === 'all' && canManage && tickedHere === 0 && source && (
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-sprint/40 bg-ice/60 px-4 py-3">
+            <label htmlFor="copy-from" className="text-[15px] font-semibold text-night">
+              Same events as
+            </label>
+            <Select id="copy-from" value={source.id} onChange={(e) => setCopyFrom(e.target.value)} className="w-auto min-w-44">
+              {sources.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
               ))}
-              {ages.length > 0 && (
-                <Button type="button" variant="ghost" aria-expanded={editAges} aria-controls="age-groups" onClick={() => setEditAges(!editAges)}>
-                  {editAges ? 'Close age groups' : 'Add or remove age groups'}
-                </Button>
-              )}
-            </div>
-            {(editAges || ages.length === 0) && (
-              <div id="age-groups" className="mt-3 rounded-lg border border-border bg-line p-4 sm:p-5">
-                {ages.length === 0 && (
-                  <p className="mb-4 max-w-[60ch] text-[16px] text-night">
-                    <span className="font-semibold">Start with an age group.</span> Every event is for one, for example Senior or U18. Then tick its events.
-                  </p>
-                )}
-                {ages.length > 0 && (
-                  <ul className="mb-4 divide-y divide-border">
-                    {ages.map((a) => (
-                      <li key={a.id} className="flex min-h-11 flex-wrap items-center justify-between gap-x-6 py-1.5">
-                        <span>
-                          <span className="font-semibold text-night">{a.name}</span>
-                          <span className="ml-3 text-[15px] text-muted-foreground">{a.range}</span>
-                        </span>
-                        {[...ticks].some((key) => key.endsWith(`|${a.id}`)) ? (
-                          <span className="text-[14px] text-muted-foreground">Has events</span>
-                        ) : (
-                          <ConfirmAction
-                            action={removeAgeGroup}
-                            fields={{ id: a.id, competition_id: competitionId }}
-                            label="Remove"
-                            question="Remove?"
-                            confirmLabel="Yes, remove"
-                            pendingLabel="Removing…"
-                            summary={`age group ${a.name}`}
-                          />
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <AgeGroupForm competitionId={competitionId} taken={ages.map((a) => a.name)} />
-              </div>
-            )}
-            {age === NO_AGE && ages.length > 0 && (
-              <p className="mt-3 max-w-[65ch] text-[15px] text-muted-foreground">
-                These were added before events needed an age group. You can untick them here; to add events, pick an age group first.
-              </p>
-            )}
-            {canTick && tickedHere === 0 && source && (
-              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-sprint/40 bg-ice/60 px-4 py-3">
-                <label htmlFor="copy-from" className="text-[15px] font-semibold text-night">
-                  Same events as
-                </label>
-                <Select id="copy-from" value={source.id} onChange={(e) => setCopyFrom(e.target.value)} className="w-auto min-w-44">
-                  {sources.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </Select>
-                <Button type="button" variant="outline" onClick={copy}>
-                  Tick {count(source.codes.length, 'event', 'events')}
-                </Button>
-              </div>
-            )}
+            </Select>
+            <Button type="button" variant="outline" onClick={copy}>
+              Tick {count(source.codes.length, 'event', 'events')}
+            </Button>
           </div>
         )}
 
@@ -430,14 +354,20 @@ export function EventsBoard({
                   ) : (
                     <ul className="mt-1.5 [column-gap:0.5rem] [column-width:8.5rem] sm:[column-gap:1.5rem] sm:[column-width:12.5rem]">
                       {g.defs.map((d) => {
-                        const key = keyOf(d.code, sex, age)
+                        const key = keyOf(d.code, sex)
                         const on = ticks.has(key)
-                        const event = saved.get(key)
-                        const locked = on && event ? people(event) : ''
+                        const held = (on && saved.get(key)) || []
+                        const groups = ages.flatMap((a) => {
+                          const event = held.find((e) => e.ageGroupId === a.id)
+                          if (!event) return []
+                          const cm = event.hurdleCm ?? standardHurdle(d.code, sex, a.ages)
+                          return [cm === null ? a.name : `${a.name} ${heightText(cm)}`]
+                        })
+                        const locked = people({ entries: held.reduce((n, e) => n + e.entries, 0), waiting: held.reduce((n, e) => n + e.waiting, 0) })
                         if (asking === key)
                           return (
                             <li key={d.code} className="my-1 break-inside-avoid rounded-md border border-destructive/40 p-2.5 text-[15px] text-night">
-                              Remove {d.name}? Its rounds and times go too.
+                              Remove {d.name}? Its {groups.length > 0 && 'age groups, '}rounds and times go too.
                               <span className="mt-2 flex gap-2">
                                 <Button type="button" size="sm" className="bg-destructive hover:bg-destructive/85" onClick={() => change([d.code], false)}>
                                   Remove
@@ -448,7 +378,7 @@ export function EventsBoard({
                               </span>
                             </li>
                           )
-                        const disabled = Boolean(locked) || (!on && !canTick)
+                        const disabled = Boolean(locked) || !canManage
                         return (
                           <li key={d.code} className="break-inside-avoid">
                             <label
@@ -461,20 +391,21 @@ export function EventsBoard({
                               <input
                                 type="checkbox"
                                 checked={on}
-                                disabled={disabled}
-                                onChange={() => (on && event?.planned ? setAsking(key) : change([d.code], !on))}
+                                disabled={disabled || !ready}
+                                onChange={() => (held.length > 1 || held.some((e) => e.planned) ? setAsking(key) : change([d.code], !on))}
                                 className="size-5 shrink-0 accent-sprint-deep"
                               />
                               <span className={cn('min-w-0 text-[15px] leading-snug', on ? 'font-semibold text-night' : disabled ? 'text-muted-foreground' : 'text-night')}>
                                 {d.name}
-                                <EventFacts code={d.code} sex={sex} ages={picked?.ages ?? null} hurdleCm={event?.hurdleCm ?? null} className="text-[13px]" />
+                                {on && <span className="block text-[13px] font-normal text-muted-foreground">{groups.join(', ') || 'No age group yet'}</span>}
+                                <EventFacts code={d.code} sex={sex} ages={null} hurdleCm={null} className="text-[13px]" />
                                 {locked && (
                                   <span className="flex items-center gap-1 text-[13px] font-normal text-muted-foreground">
                                     <Lock aria-hidden className="size-3 shrink-0" />
                                     {locked}
                                   </span>
                                 )}
-                                {on && event?.hidden && (
+                                {held.length > 0 && held.every((e) => e.hidden) && (
                                   <span className="flex items-center gap-1 text-[13px] font-normal text-muted-foreground">
                                     <EyeOff aria-hidden className="size-3 shrink-0" />
                                     Hidden from the public
@@ -494,7 +425,7 @@ export function EventsBoard({
         </div>
         {view === 'all' && canManage && (
           <p className="mt-5 max-w-[65ch] text-[15px] text-muted-foreground">
-            Each event starts with a final. Add heats and times on the Schedule page. Events with entries or requests are locked, so nobody is removed by a stray tap; to remove one anyway, choose In this meet.
+            Each event starts with a final. Age groups, heats and times are on the Schedule page. Events with entries or requests are locked, so nobody is removed by a stray tap; to remove one anyway, choose In this meet.
           </p>
         )}
         {view === 'meet' && canManage && events.length > 0 && (
@@ -547,7 +478,7 @@ function MeetRow({ e, name, age, competitionId, canManage }: { e: BoardEvent; na
     <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2.5">
       <span className="min-w-0">
         <span className="font-semibold text-night">{name}</span>
-        {age && <span className="text-[15px] text-night">, {age.name}</span>}
+        <span className={cn('text-[15px]', age ? 'text-night' : 'text-muted-foreground')}>, {age?.name ?? 'no age group yet'}</span>
         {e.hidden && (
           <span className="ml-3 inline-flex items-center gap-1.5 text-[14px] text-muted-foreground">
             <EyeOff aria-hidden className="size-4 shrink-0" />
@@ -556,7 +487,7 @@ function MeetRow({ e, name, age, competitionId, canManage }: { e: BoardEvent; na
         )}
         <span className="block text-[15px] text-muted-foreground">{[e.rounds, inIt].filter(Boolean).join('. ')}</span>
         <EventFacts code={e.code} sex={e.sex} ages={age?.ages ?? null} hurdleCm={e.hurdleCm} className="text-[15px]" />
-        {hurdles && standard === null && e.hurdleCm === null && <span className="block text-[15px] text-muted-foreground">Hurdle height not set</span>}
+        {hurdles && age && standard === null && e.hurdleCm === null && <span className="block text-[15px] text-muted-foreground">Hurdle height not set</span>}
       </span>
       {canManage && (
         <span className="flex flex-wrap items-center gap-1">
@@ -598,7 +529,7 @@ function MeetRow({ e, name, age, competitionId, canManage }: { e: BoardEvent; na
           </label>
           <Button type="submit">Save height</Button>
           <span id={`height-${e.id}`} className="basis-full text-[14px] text-muted-foreground">
-            {standard === null ? 'There is no standard height for this one. Leave it empty to show none.' : `Leave it empty for the standard height, ${heightText(standard)}.`}
+            {!age ? 'Leave it empty to use the standard height once this event has an age group.' : standard === null ? 'There is no standard height for this one. Leave it empty to show none.' : `Leave it empty for the standard height, ${heightText(standard)}.`}
           </span>
         </form>
       )}
