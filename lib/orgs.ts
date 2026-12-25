@@ -30,6 +30,7 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   integration_operator: 'Timing integration operator',
   results_official: 'Results official',
   referee: 'Referee',
+  check_in_official: 'Check-in official',
   competition_viewer: 'Viewer',
 }
 

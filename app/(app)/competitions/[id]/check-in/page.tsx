@@ -32,7 +32,7 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
 /** The call room: pick an event, find athletes by name or bib, tap them in. */
 export default async function CheckInPage({ params, searchParams }: PageProps<'/competitions/[id]/check-in'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage, canEnterResults, isStaff } = await loadCompetition(id, `/competitions/${id}/check-in`)
+  const { supabase, competition: c, org, canManage, canCheckIn, isStaff } = await loadCompetition(id, `/competitions/${id}/check-in`)
   if (!isStaff) notFound()
 
   const [{ data: setting }, { data: events }, { data: bibs }] = await Promise.all([
@@ -84,7 +84,6 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
       : typeof query.notice === 'string'
         ? NOTICES[query.notice]
         : undefined
-  const canCheck = canManage || canEnterResults
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
@@ -196,7 +195,7 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
                   </span>
                   {p.scratched ? (
                     <span className="shrink-0 text-[15px] font-semibold text-muted-foreground">Scratched</span>
-                  ) : canCheck ? (
+                  ) : canCheckIn ? (
                     <CheckInButton competitionId={c.id} entryId={p.id} checkedIn={p.in} name={p.who.name} />
                   ) : (
                     <span className="shrink-0 text-[15px] font-semibold text-night">{p.in ? 'Checked in' : 'Not yet'}</span>

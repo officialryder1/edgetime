@@ -10,19 +10,20 @@ describe('competitionAccess', () => {
     const admin = competitionAccess([{ role: 'org_admin', organization_id: 'o1', competition_id: null }], C)
     expect(admin).toMatchObject({ canDelete: true, canManage: true, canApprove: true, canEnterResults: true, isStaff: true })
     expect(admin.grantable).toContain('competition_manager')
-    expect(competitionAccess([], { ...C, isPlatformAdmin: true }).grantable).toHaveLength(4)
+    expect(competitionAccess([], { ...C, isPlatformAdmin: true }).grantable).toHaveLength(5)
   })
 
   it('managers grant every role but their own and cannot delete', () => {
     const m = competitionAccess([on('competition_manager')], C)
     expect(m).toMatchObject({ canDelete: false, canManage: true, canApprove: true })
-    expect(m.grantable).toEqual(['referee', 'results_official', 'competition_viewer'])
+    expect(m.grantable).toEqual(['referee', 'results_official', 'check_in_official', 'competition_viewer'])
   })
 
-  it('referees approve, officials only enter, viewers only see', () => {
+  it('referees approve, officials only enter, check-in officials only check in, viewers only see', () => {
     expect(competitionAccess([on('referee')], C)).toMatchObject({ canManage: false, canApprove: true, canEnterResults: true, grantable: [] })
     expect(competitionAccess([on('results_official')], C)).toMatchObject({ canApprove: false, canEnterResults: true, isStaff: true })
-    expect(competitionAccess([on('competition_viewer')], C)).toMatchObject({ canEnterResults: false, isStaff: true, grantable: [] })
+    expect(competitionAccess([on('check_in_official')], C)).toMatchObject({ canManage: false, canEnterResults: false, canCheckIn: true, isStaff: true, grantable: [] })
+    expect(competitionAccess([on('competition_viewer')], C)).toMatchObject({ canEnterResults: false, canCheckIn: false, isStaff: true, grantable: [] })
   })
 
   it('a role on another competition, or an organization role other than admin, gives nothing here', () => {

@@ -1771,6 +1771,7 @@ export type Database = {
         | "results_official"
         | "referee"
         | "competition_viewer"
+        | "check_in_official"
       athlete_sex: "female" | "male"
       competition_level:
         | "school"
@@ -1953,6 +1954,7 @@ export const Constants = {
         "results_official",
         "referee",
         "competition_viewer",
+        "check_in_official",
       ],
       athlete_sex: ["female", "male"],
       competition_level: [

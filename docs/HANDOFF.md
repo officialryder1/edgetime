@@ -7,6 +7,7 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
+- **Check-in official, 2026-12-25 (TODO.md 121), on dev only:** role `check_in_official`, `canCheckIn` in `lib/competition-roles.ts`, `set_check_in` in the database. Both `20270209…` migrations go on prod before the push, one after the other.
 - **Throwing weights, 2026-12-25 (TODO.md 120), live:** the tables are in `lib/hurdles.ts` (`standardSize`, `sizeText`); `EventFacts` takes one `size` = `hurdle_cm ?? implement_g`. A meet's own value is saved by `saveEventSize` in `schedule-actions.ts`. Migration `20270208000000_throw_weights` is on dev and prod (same fingerprint).
 - **Bar heights, 2026-12-25 (TODO.md 118), live:** `moveBar` in `result-actions.ts` calls `public.move_bar`.
 - **Attempts, 2026-12-25 (TODO.md 117), live:** one box is `components/competitions/attempt-box.tsx`; what its list offers is `ATTEMPT_CHOICES` and `BAR_CHOICES` in `lib/field.ts`, and the most attempts is `MAX_ATTEMPTS` there and a check on `field_attempts` (change both).

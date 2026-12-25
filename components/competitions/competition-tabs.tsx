@@ -124,7 +124,7 @@ const TABS = [
     label: 'Access',
     path: '/access',
     managersOnly: true,
-    help: 'Choose who helps run this meet. Invite people by link as a manager, referee, results official or viewer; each of them sees only what their job needs.',
+    help: 'Choose who helps run this meet. Invite people by link as a manager, referee, results official, check-in official or viewer; each of them sees only what their job needs.',
   },
 ] as const
 
