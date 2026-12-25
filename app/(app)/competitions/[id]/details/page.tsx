@@ -140,6 +140,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
       )}
       <ActionMenu label="Print or save as PDF" icon={<Printer />}>
         <Link href={`${base}/schedule/print`}>Schedule</Link>
+        <Link href={`${base}/check-in/print`}>Checked-in athletes</Link>
         <Link href={`${base}/start-lists/print?round=all`}>All start lists</Link>
         <Link href={`${base}/results`}>Results, round by round</Link>
         <Link href={`${base}/scoring/print`}>Medal table</Link>

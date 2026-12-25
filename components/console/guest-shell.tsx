@@ -12,7 +12,7 @@ import { Wordmark } from '@/components/site/wordmark'
 export function GuestShell({ name, desk, children }: { name: string; desk?: { meets: number }; children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-border/70 bg-line">
+      <header className="border-b border-border/70 bg-line print:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-5 py-3.5 sm:px-8 md:py-4">
           {/* Their way back to the list; on a phone the logo is the only one with room. */}
           {desk ? <Wordmark href="/competitions" label="EdgeTime check-in" /> : <Wordmark />}
@@ -38,7 +38,7 @@ export function GuestShell({ name, desk, children }: { name: string; desk?: { me
         </div>
       </header>
       {children}
-      <div aria-hidden="true" className="h-2 bg-sprint-deep" />
+      <div aria-hidden="true" className="h-2 bg-sprint-deep print:hidden" />
     </div>
   )
 }

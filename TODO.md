@@ -148,6 +148,11 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-25 (127)** — Print or save the checked-in athletes as PDF, event by event (client request). **On dev; not live yet. No migration.**
+  - "Print or save as PDF" on Check-in, and "Checked-in athletes" in the same menu on Details: every event with someone here, in start order, each on its own page, with bib, name and club (a relay shows its runners). Counts of absent and not marked stand under the event; their names are not listed. "Print the n here" under an open event prints only that one.
+  - The sheet says when it was made. Check-in officials can open it too; it is the one other page of the meet they reach.
+  - Checks: browser on dev at 375 and 1360 px as a check-in official; vitest 250. Not checked: the paper itself (page breaks use the same rule as the printed start lists).
+
 - **2026-12-25 (126)** — Registration moves into Details, requests into Entries, and check-in officials get a page of their own (client request). **Live 2026-12-25 (owner approved). Migration `20270213000000_absent_and_locked_check_in` is on dev and prod (same fingerprint).**
   - The Registration page is gone. All of it is the Registration section on Details, right after General, with the closing time moved there from "Days and times". "Places" is now "Number of entries". The old address leads to the section.
   - The Requests page is gone. Entries has a switch, Entered or Requests (n waiting); Requests is the full table (search, filters, accept or decline many, CSV). The old request box on Entries is removed. The old address leads there.

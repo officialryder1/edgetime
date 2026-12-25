@@ -1,7 +1,8 @@
 'use client'
 
 // Marking who is here (a tick) and who is absent (an X), by event or by athlete. A mark shows at once and is kept here until the page has caught up.
-import { Check, ChevronDown, X } from 'lucide-react'
+import { Check, ChevronDown, Printer, X } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { checkIn, scratchNoShows } from '@/app/(app)/competitions/check-in-actions'
@@ -104,24 +105,30 @@ export function CheckInBoard({
 
   return (
     <div className="mt-8">
-      <div role="group" aria-label="View" className="flex flex-wrap gap-2">
-        {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={view === v}
-            onClick={() => {
-              setView(v)
-              set({ sort: v === 'event' ? 'start' : 'list' })
-            }}
-            className={cn(
-              'min-h-11 cursor-pointer rounded-md border px-4 text-[16px] font-semibold transition-colors',
-              view === v ? 'border-night bg-night text-white' : 'border-input bg-line text-night hover:bg-ice',
-            )}
-          >
-            {VIEWS[v]}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div role="group" aria-label="View" className="flex flex-wrap gap-2">
+          {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => {
+                setView(v)
+                set({ sort: v === 'event' ? 'start' : 'list' })
+              }}
+              className={cn(
+                'min-h-11 cursor-pointer rounded-md border px-4 text-[16px] font-semibold transition-colors',
+                view === v ? 'border-night bg-night text-white' : 'border-input bg-line text-night hover:bg-ice',
+              )}
+            >
+              {VIEWS[v]}
+            </button>
+          ))}
+        </div>
+        <Link href={`/competitions/${competitionId}/check-in/print`} className="inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
+          <Printer aria-hidden className="size-4" />
+          Print or save as PDF
+        </Link>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:flex sm:items-end">
@@ -241,6 +248,12 @@ export function CheckInBoard({
                         </li>
                       ))}
                     </ul>
+                    {here > 0 && (
+                      <Link href={`/competitions/${competitionId}/check-in/print?event=${e.id}`} className="inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
+                        <Printer aria-hidden className="size-4" />
+                        Print the {here} here
+                      </Link>
+                    )}
                   </div>
                 )}
               </li>
