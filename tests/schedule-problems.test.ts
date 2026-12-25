@@ -24,7 +24,7 @@ describe('scheduleProblems', () => {
     expect(p.has('x')).toBe(false)
   })
 
-  it('lets Final B run before the final, and keeps events apart', () => {
+  it('lets extra finals run before the final, and keeps events apart', () => {
     const rounds = [
       round('s', 'semifinal', '2026-12-17T10:00:00Z'),
       round('b', 'final_b', '2026-12-17T15:00:00Z'),

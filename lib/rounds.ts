@@ -9,7 +9,7 @@ export async function loadRounds(supabase: Client, competitionId: string) {
   const { data: eventRows } = await supabase
     .from('competition_events')
     .select(
-      'id, event_code, sex, hurdle_cm, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, uses_lanes, result_type, wind_measured, road_race_profile), event_rounds(id, kind, title, starts_at, advance_by_place, advance_by_time)',
+      'id, event_code, sex, hurdle_cm, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, uses_lanes, result_type, wind_measured, road_race_profile), event_rounds(id, kind, title, timing, starts_at, advance_by_place, advance_by_time)',
     )
     .eq('competition_id', competitionId)
 
@@ -22,6 +22,7 @@ export async function loadRounds(supabase: Client, competitionId: string) {
         id: r.id,
         kind: r.kind as RoundKind,
         startsAt: r.starts_at,
+        timing: r.timing,
         advanceByPlace: r.advance_by_place,
         advanceByTime: r.advance_by_time,
         eventId: e.id,

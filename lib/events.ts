@@ -129,7 +129,7 @@ export const ROUNDS: { value: RoundKind; label: string }[] = [
   { value: 'heat', label: 'Heats' },
   { value: 'quarterfinal', label: 'Quarterfinals' },
   { value: 'semifinal', label: 'Semifinals' },
-  { value: 'final_b', label: 'Final B' },
+  { value: 'final_b', label: 'Finals' },
   { value: 'final', label: 'Final' },
 ]
 export const ROUND_LABEL = Object.fromEntries(ROUNDS.map((r) => [r.value, r.label])) as Record<RoundKind, string>
@@ -140,6 +140,12 @@ export function roundOrder(k: RoundKind): number {
 export function isRoundKind(v: string): v is RoundKind {
   return ROUND_ORDER.has(v as RoundKind)
 }
+/** How a race is timed. Mirrors the check on event_rounds.timing. */
+export type RoundTiming = 'hand' | 'fat'
+export const TIMINGS: { value: RoundTiming; label: string; hint: string }[] = [
+  { value: 'hand', label: 'Hand timing', hint: 'Type the times yourself' },
+  { value: 'fat', label: 'F.A.T.', hint: 'Electronic timing' },
+]
 /** A round's own title, shown instead of the event's name. Mirrors the check on event_rounds.title. */
 export const ROUND_TITLE_MAX = 60
 
@@ -279,7 +285,7 @@ export function scheduleProblems(rounds: TimedRound[], competition: { starts_at:
     const at = Date.parse(r.startsAt)
     const found: string[] = []
     if (at < start || at > end) found.push('Outside the competition’s dates and times.')
-    // Final B does not feed the final, so only rounds that send athletes on count.
+    // An extra final (final_b) does not feed the final, so only rounds that send athletes on count.
     const feeder = rounds
       .filter((f) => f.eventId === r.eventId && f.startsAt && roundAdvances(f.kind) && roundOrder(f.kind) < roundOrder(r.kind) && Date.parse(f.startsAt) >= at)
       .sort((a, b) => roundOrder(b.kind) - roundOrder(a.kind))[0]

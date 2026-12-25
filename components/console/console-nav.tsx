@@ -111,8 +111,8 @@ export function ConsoleNav({
         </div>
       )}
 
-      {/* Scrolls with the wheel, trackpad or touch, without a scrollbar track down the night panel. */}
-      <nav aria-label="Console" className={cn('flex-1 overflow-y-auto pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', pad)} onClick={onNavigate}>
+      {/* A slim, light scrollbar when the list is longer than the screen (client's request); the strip of icons has no room for one. */}
+      <nav aria-label="Console" className={cn('flex-1 overflow-y-auto pb-6 [scrollbar-color:rgb(255_255_255/0.4)_transparent]', c ? '[scrollbar-width:none]' : '[scrollbar-width:thin]', pad)} onClick={onNavigate}>
         {current && (
           <ul aria-label={current.name} className={cn('grid gap-0.5', c ? 'mt-3 border-b border-white/10 pb-3' : 'ml-3 mt-2 border-l border-white/10 pl-2')}>
             {COMPETITION_SECTIONS.filter((s) => current.canManage || !('managersOnly' in s)).map((s) => {

@@ -84,7 +84,7 @@ export default async function TimingPage({ params }: PageProps<'/competitions/[i
               </summary>
               <p className="mt-2 max-w-[65ch] text-sm text-muted-foreground">
                 The timing system knows each race by event, round and heat. Round numbers are fixed: heats 1, quarterfinals 2, semifinals 3,
-                final 4, final B 5.
+                final 4, extra finals 5.
               </p>
               <table className="mt-3 w-full max-w-3xl text-[15px]">
                 <thead>

@@ -1,6 +1,7 @@
 // Turns raw audit_log rows into sentences a person can read ("Verified Lagos Athletics Club").
 import { listName } from '@/lib/athletes'
 import type { Json, Tables } from '@/lib/supabase/database.types'
+import { ROUND_LABEL, type RoundKind, TIMINGS } from '@/lib/events'
 import { formatDate, formatTime } from '@/lib/format'
 import { countryName, ORG_KIND_LABEL, ROLE_LABELS, type AppRole, type OrgKind } from '@/lib/orgs'
 
@@ -74,6 +75,7 @@ const FIELD_LABELS: Record<string, string> = {
   hurdle_cm: 'Hurdle height (cm)',
   sex: 'For',
   age_group_id: 'Age group',
+  timing: 'Timing',
   advance_by_place: 'Q (by place)',
   advance_by_time: 'q (by time)',
   first_name: 'First name',
@@ -110,7 +112,8 @@ export function displayValue(field: string, value: Json | undefined, look: Looku
   if (PERSON_FIELDS.has(field)) return look.person(value)
   if (field === 'organization_id') return look.org(value)
   if (field === 'role') return ROLE_LABELS[value as AppRole] ?? value
-  if (field === 'kind') return ORG_KIND_LABEL[value as OrgKind] ?? value
+  if (field === 'kind') return ORG_KIND_LABEL[value as OrgKind] ?? ROUND_LABEL[value as RoundKind] ?? value
+  if (field === 'timing') return TIMINGS.find((t) => t.value === value)?.label ?? value
   if (field === 'country_code') return countryName(value)
   if (ISO_TIME.test(value)) return `${formatDate(value)}, ${formatTime(value)}`
   return value
@@ -199,7 +202,7 @@ export function describe(row: AuditRow, look: Lookup): string {
       return `Changed the event ${what}`
     }
     case 'public.event_rounds': {
-      const kind = (str(data.kind) ?? 'round').replace('_', ' ')
+      const kind = (str(data.kind) ?? 'round').replace('final_b', 'finals')
       if (row.action === 'INSERT') return `Added a ${kind} round`
       if (row.action === 'DELETE') return `Removed a ${kind} round`
       return `Changed the time or rule of a ${kind} round`

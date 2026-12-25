@@ -921,6 +921,7 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["round_kind"]
           starts_at: string | null
+          timing: string | null
           title: string | null
           updated_at: string
         }
@@ -933,6 +934,7 @@ export type Database = {
           id?: string
           kind: Database["public"]["Enums"]["round_kind"]
           starts_at?: string | null
+          timing?: string | null
           title?: string | null
           updated_at?: string
         }
@@ -944,6 +946,7 @@ export type Database = {
           id?: string
           kind?: Database["public"]["Enums"]["round_kind"]
           starts_at?: string | null
+          timing?: string | null
           title?: string | null
           updated_at?: string
         }

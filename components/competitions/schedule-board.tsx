@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, CircleAlert, EllipsisVertical, LoaderCircle, Pencil, Plus, Search, Trash2, TriangleAlert, Users } from 'lucide-react'
+import { Check, CircleAlert, ChevronRight, EllipsisVertical, LoaderCircle, Pencil, Plus, Search, Timer, Trash2, TriangleAlert, Users } from 'lucide-react'
 import Link from 'next/link'
 import { DropdownMenu } from 'radix-ui'
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
@@ -13,7 +13,7 @@ import { ConfirmAction } from '@/components/ui/confirm-action'
 import { GenderText } from '@/components/ui/gender-text'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { AGE_GROUP_PRESETS, advanceRule, describeAgeRange, type EventSex, ROUND_LABEL, ROUND_TITLE_MAX, roundAdvances, type RoundKind, ROUNDS, SEX_LABEL } from '@/lib/events'
+import { AGE_GROUP_PRESETS, advanceRule, describeAgeRange, type EventSex, ROUND_LABEL, ROUND_TITLE_MAX, roundAdvances, type RoundKind, ROUNDS, SEX_LABEL, TIMINGS } from '@/lib/events'
 import type { EventFactsOf } from '@/lib/hurdles'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +23,7 @@ export type ScheduleRow = {
   code: string
   name: string
   title: string | null
+  timing: string | null
   sex: EventSex
   ageGroupId: string | null
   facts: EventFactsOf
@@ -289,6 +290,7 @@ export function ScheduleBoard({
                         <GenderText>{SEX_LABEL[r.sex]}</GenderText>
                       </span>
                       {isStaff && `, ${people(r)}`}
+                      {r.timing && `, ${TIMINGS.find((t) => t.value === r.timing)?.label}`}
                     </span>
                     <EventFacts {...r.facts} />
                   </div>
@@ -299,6 +301,7 @@ export function ScheduleBoard({
                       firstDay={firstDay}
                       refused={refused}
                       onAsk={(what) => setAsking({ row: r, what })}
+                      onTiming={(timing) => run(() => saveRound(r.id, { timing }))}
                       onKind={(kind) => run(() => saveRound(r.id, { kind }))}
                       onTime={(date, time) => run(() => timeRounds(competitionId, [r.id], date, time))}
                       onAdd={(kind) => run(() => addRound(competitionId, r.eventId, kind), () => setHeld(null))}
@@ -419,6 +422,7 @@ function Manage({
   firstDay,
   refused,
   onAsk,
+  onTiming,
   onKind,
   onTime,
   onAdd,
@@ -428,6 +432,7 @@ function Manage({
   firstDay: string
   refused: number
   onAsk: (what: 'age' | 'rule' | 'title' | 'remove') => void
+  onTiming: (timing: string) => void
   onKind: (kind: string) => void
   onTime: (date: string, time: string) => void
   onAdd: (kind: RoundKind) => void
@@ -471,6 +476,34 @@ function Manage({
               <DropdownMenu.Item className={item} onSelect={() => onAsk('title')}>
                 <Pencil aria-hidden className="size-4" /> Change title
               </DropdownMenu.Item>
+              {r.unit === 'Heat' && (
+                <DropdownMenu.Sub>
+                  <DropdownMenu.SubTrigger className={cn(item, 'data-[state=open]:bg-ice')}>
+                    <Timer aria-hidden className="size-4" /> Timing
+                    <ChevronRight aria-hidden className="ml-auto size-4" />
+                  </DropdownMenu.SubTrigger>
+                  <DropdownMenu.Portal>
+                    {/* A phone has no room for two menus side by side, so there this one lies over the first. */}
+                    <DropdownMenu.SubContent collisionPadding={8} className={cn(menu, 'max-sm:translate-x-12')}>
+                      <DropdownMenu.RadioGroup value={r.timing ?? ''} onValueChange={onTiming}>
+                        {TIMINGS.map((t) => (
+                          <DropdownMenu.RadioItem key={t.value} value={t.value} className={item}>
+                            <span className="grid size-4 place-items-center">
+                              <DropdownMenu.ItemIndicator>
+                                <Check aria-hidden className="size-4 text-sprint-deep" />
+                              </DropdownMenu.ItemIndicator>
+                            </span>
+                            <span className="py-1.5 leading-tight">
+                              {t.label}
+                              <span className="block text-[13px] text-muted-foreground">{t.hint}</span>
+                            </span>
+                          </DropdownMenu.RadioItem>
+                        ))}
+                      </DropdownMenu.RadioGroup>
+                    </DropdownMenu.SubContent>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Sub>
+              )}
               <DropdownMenu.Item className={cn(item, 'text-destructive')} onSelect={() => onAsk('remove')}>
                 <Trash2 aria-hidden className="size-4" /> {r.kind === 'final' ? 'Remove event' : 'Remove round'}
               </DropdownMenu.Item>

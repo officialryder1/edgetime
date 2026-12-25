@@ -285,6 +285,12 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
             </span>
           </h2>
           <EventFacts {...selected.facts} className="mt-2 text-[15px]" />
+          {selected.timing && (
+            <p className="mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
+              <span className="font-semibold text-night">{selected.timing === 'hand' ? 'Hand timing.' : 'F.A.T. (electronic timing).'}</span>{' '}
+              {selected.timing === 'hand' ? 'Type each time below.' : 'The link to the timing system is still being built, so for now type its times below.'}
+            </p>
+          )}
           {heats.length > 0 && (
             <p className="mt-2">
               <Link href={`/competitions/${c.id}/results/print?round=${selected.id}`} className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">

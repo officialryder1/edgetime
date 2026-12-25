@@ -5,7 +5,7 @@
 import { revalidatePath } from 'next/cache'
 import { UUID } from '@/lib/auth/validation'
 import { localToUtc, utcToLocal } from '@/lib/competitions'
-import { AGE_GROUP_PRESETS, isRoundKind, parseAdvance, ROUND_LABEL, roundAdvances, ROUND_TITLE_MAX } from '@/lib/events'
+import { AGE_GROUP_PRESETS, isRoundKind, parseAdvance, ROUND_LABEL, roundAdvances, ROUND_TITLE_MAX, TIMINGS } from '@/lib/events'
 import { createClient } from '@/lib/supabase/server'
 
 export type Saved = { message?: string }
@@ -21,7 +21,7 @@ function done(competitionId: string): Saved {
 async function findRound(id: string) {
   const supabase = await createClient()
   const { data } = UUID.test(id)
-    ? await supabase.from('event_rounds').select('id, kind, starts_at, competition_events(competition_id, competitions(timezone))').eq('id', id).maybeSingle()
+    ? await supabase.from('event_rounds').select('id, kind, starts_at, competition_events(competition_id, event_definitions(result_type), competitions(timezone))').eq('id', id).maybeSingle()
     : { data: null }
   const event = data?.competition_events
   return data && event?.competitions
@@ -29,23 +29,27 @@ async function findRound(id: string) {
     : null
 }
 
-export type RoundChange = { kind: string } | { title: string } | { place: string; byTime: string }
+export type RoundChange = { kind: string } | { title: string } | { timing: string } | { place: string; byTime: string }
 
-/** The round itself, its title, or how many go through. */
+/** The round itself, its title, how it is timed, or how many go through. */
 export async function saveRound(id: string, change: RoundChange): Promise<Saved> {
   const found = await findRound(id)
   if (!found) return { message: LOST }
   const { supabase, round, competitionId } = found
 
-  let row: { kind?: typeof round.kind; title?: string | null; advance_by_place?: number | null; advance_by_time?: number | null }
+  let row: { kind?: typeof round.kind; title?: string | null; timing?: string; advance_by_place?: number | null; advance_by_time?: number | null }
   if ('kind' in change) {
     if (!isRoundKind(change.kind) || change.kind === 'final' || round.kind === 'final') return { message: NOT_ALLOWED }
-    // Nobody goes through from a Final B.
+    // Nobody goes through from an extra final.
     row = { kind: change.kind, ...(roundAdvances(change.kind) ? {} : { advance_by_place: null, advance_by_time: null }) }
   } else if ('title' in change) {
     const title = String(change.title).replace(/\s+/g, ' ').trim()
     if (title.length > ROUND_TITLE_MAX) return { message: `Use at most ${ROUND_TITLE_MAX} characters.` }
     row = { title: title || null }
+  } else if ('timing' in change) {
+    // Jumps, throws and combined events are not timed.
+    if (!TIMINGS.some((t) => t.value === change.timing) || round.competition_events?.event_definitions?.result_type !== 'time') return { message: NOT_ALLOWED }
+    row = { timing: change.timing }
   } else {
     const place = parseAdvance(String(change.place).trim())
     const byTime = parseAdvance(String(change.byTime).trim())
