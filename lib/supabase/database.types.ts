@@ -520,6 +520,7 @@ export type Database = {
           hidden: boolean
           hurdle_cm: number | null
           id: string
+          implement_g: number | null
           sex: Database["public"]["Enums"]["event_sex"]
           timing_number: number
         }
@@ -533,6 +534,7 @@ export type Database = {
           hidden?: boolean
           hurdle_cm?: number | null
           id?: string
+          implement_g?: number | null
           sex: Database["public"]["Enums"]["event_sex"]
           timing_number?: number
         }
@@ -545,6 +547,7 @@ export type Database = {
           hidden?: boolean
           hurdle_cm?: number | null
           id?: string
+          implement_g?: number | null
           sex?: Database["public"]["Enums"]["event_sex"]
           timing_number?: number
         }

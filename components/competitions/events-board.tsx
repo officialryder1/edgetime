@@ -1,9 +1,9 @@
 'use client'
 
-import { Check, CircleAlert, Eye, EyeOff, LoaderCircle, Lock, Ruler, Search } from 'lucide-react'
+import { Check, CircleAlert, Eye, EyeOff, LoaderCircle, Lock, Search } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from 'react'
-import { type EventChange, removeEvent, saveEvents, setEventHidden, setHurdleHeight } from '@/app/(app)/competitions/program-actions'
+import { type EventChange, removeEvent, saveEvents, setEventHidden } from '@/app/(app)/competitions/program-actions'
 import { EventFacts } from '@/components/competitions/event-facts'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
@@ -11,7 +11,7 @@ import { GenderText } from '@/components/ui/gender-text'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { eventAllowed, eventGroup, type EventCategory, type EventSex, PROGRAMME, SEX_LABEL } from '@/lib/events'
-import { type AgeRange, heightText, isHurdles, standardHurdle } from '@/lib/hurdles'
+import { type AgeRange, sizeText, standardSize } from '@/lib/hurdles'
 import { cn } from '@/lib/utils'
 
 export type BoardDef = { code: string; name: string; category: EventCategory; uses_lanes: boolean; road_race_profile: boolean; only_sex: EventSex | null }
@@ -21,8 +21,8 @@ export type BoardEvent = {
   sex: EventSex
   ageGroupId: string | null
   hidden: boolean
-  /** This meet's own hurdle height; null for the standard one. */
-  hurdleCm: number | null
+  /** This meet's own hurdle height or throwing weight; null for the standard one. */
+  size: number | null
   /** "Heats, Final". */
   rounds: string
   /** Has rounds beyond the first final, or times: unticking asks first. */
@@ -360,8 +360,8 @@ export function EventsBoard({
                         const groups = ages.flatMap((a) => {
                           const event = held.find((e) => e.ageGroupId === a.id)
                           if (!event) return []
-                          const cm = event.hurdleCm ?? standardHurdle(d.code, sex, a.ages)
-                          return [cm === null ? a.name : `${a.name} ${heightText(cm)}`]
+                          const size = event.size ?? standardSize(d.code, sex, a.ages)
+                          return [size === null ? a.name : `${a.name} (${sizeText(d.code, size)})`]
                         })
                         const locked = people({ entries: held.reduce((n, e) => n + e.entries, 0), waiting: held.reduce((n, e) => n + e.waiting, 0) })
                         if (asking === key)
@@ -398,7 +398,7 @@ export function EventsBoard({
                               <span className={cn('min-w-0 text-[15px] leading-snug', on ? 'font-semibold text-night' : disabled ? 'text-muted-foreground' : 'text-night')}>
                                 {d.name}
                                 {on && <span className="block text-[13px] font-normal text-muted-foreground">{groups.join(', ') || 'No age group yet'}</span>}
-                                <EventFacts code={d.code} sex={sex} ages={null} hurdleCm={null} className="text-[13px]" />
+                                <EventFacts code={d.code} sex={sex} ages={null} size={null} className="text-[13px]" />
                                 {locked && (
                                   <span className="flex items-center gap-1 text-[13px] font-normal text-muted-foreground">
                                     <Lock aria-hidden className="size-3 shrink-0" />
@@ -469,10 +469,7 @@ function SideButton({ active, count: n, onClick, children }: { active: boolean; 
 }
 
 function MeetRow({ e, name, age, competitionId, canManage }: { e: BoardEvent; name: string; age: BoardAge | null; competitionId: string; canManage: boolean }) {
-  const [heightOpen, setHeightOpen] = useState(false)
   const label = `${name}, ${SEX_LABEL[e.sex]}${age ? ` ${age.name}` : ''}`
-  const hurdles = isHurdles(e.code)
-  const standard = standardHurdle(e.code, e.sex, age?.ages ?? null)
   const inIt = people(e)
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2.5">
@@ -486,17 +483,10 @@ function MeetRow({ e, name, age, competitionId, canManage }: { e: BoardEvent; na
           </span>
         )}
         <span className="block text-[15px] text-muted-foreground">{[e.rounds, inIt].filter(Boolean).join('. ')}</span>
-        <EventFacts code={e.code} sex={e.sex} ages={age?.ages ?? null} hurdleCm={e.hurdleCm} className="text-[15px]" />
-        {hurdles && age && standard === null && e.hurdleCm === null && <span className="block text-[15px] text-muted-foreground">Hurdle height not set</span>}
+        <EventFacts code={e.code} sex={e.sex} ages={age?.ages ?? null} size={e.size} missing={age !== null} className="text-[15px]" />
       </span>
       {canManage && (
         <span className="flex flex-wrap items-center gap-1">
-          {hurdles && (
-            <Button type="button" size="sm" variant="ghost" className="text-muted-foreground" aria-expanded={heightOpen} aria-label={`Hurdle height of ${label}`} onClick={() => setHeightOpen(!heightOpen)}>
-              <Ruler aria-hidden />
-              Height
-            </Button>
-          )}
           <form action={setEventHidden}>
             <input type="hidden" name="id" value={e.id} />
             <input type="hidden" name="competition_id" value={competitionId} />
@@ -517,21 +507,6 @@ function MeetRow({ e, name, age, competitionId, canManage }: { e: BoardEvent; na
             summary={label}
           />
         </span>
-      )}
-      {heightOpen && (
-        <form action={setHurdleHeight} className="flex w-full flex-wrap items-end gap-3 rounded-md bg-ice/60 p-3">
-          <input type="hidden" name="id" value={e.id} />
-          <input type="hidden" name="competition_id" value={competitionId} />
-          <input type="hidden" name="g" value={e.sex} />
-          <label className="grid gap-1 text-[15px] font-semibold text-night">
-            Hurdle height in cm
-            <Input name="height" inputMode="decimal" autoFocus autoComplete="off" maxLength={5} defaultValue={e.hurdleCm ?? ''} placeholder={standard?.toFixed(1) ?? '76.2'} aria-describedby={`height-${e.id}`} className="w-36" />
-          </label>
-          <Button type="submit">Save height</Button>
-          <span id={`height-${e.id}`} className="basis-full text-[14px] text-muted-foreground">
-            {!age ? 'Leave it empty to use the standard height once this event has an age group.' : standard === null ? 'There is no standard height for this one. Leave it empty to show none.' : `Leave it empty for the standard height, ${heightText(standard)}.`}
-          </span>
-        </form>
       )}
     </li>
   )

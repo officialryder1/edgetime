@@ -7,6 +7,7 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
+- **Throwing weights, 2026-12-25 (TODO.md 120), on dev only:** the tables are in `lib/hurdles.ts` (`standardSize`, `sizeText`); `EventFacts` takes one `size` = `hurdle_cm ?? implement_g`. A meet's own value is saved by `saveEventSize` in `schedule-actions.ts`. Apply migration `20270208000000_throw_weights` on prod before pushing: the pages read the new column.
 - **Bar heights, 2026-12-25 (TODO.md 118), live:** `moveBar` in `result-actions.ts` calls `public.move_bar`.
 - **Attempts, 2026-12-25 (TODO.md 117), live:** one box is `components/competitions/attempt-box.tsx`; what its list offers is `ATTEMPT_CHOICES` and `BAR_CHOICES` in `lib/field.ts`, and the most attempts is `MAX_ATTEMPTS` there and a check on `field_attempts` (change both).
 - **Start lists page, 2026-12-25 (TODO.md 116), live:** `components/competitions/start-table.tsx`, saving through `start-list-actions.ts`. The boxes that save themselves are `useBoxes` in `use-boxes.tsx`, shared with Results (`heat-table.tsx`); the list of races comes from `lib/race-events.ts` for both. `entries.initial_pb`, `initial_sb` (event's unit) and `start_note` are typed there; read bests only through `round_bests`, which takes the better of typed and known. Migration `20270205000000_start_list_boxes` is on dev and prod (same fingerprint).

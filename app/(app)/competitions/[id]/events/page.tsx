@@ -17,8 +17,6 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   'event-removed': { tone: 'success', text: 'Event removed, with its rounds.' },
   'event-hidden': { tone: 'success', text: 'Event hidden from the public.' },
   'event-shown': { tone: 'success', text: 'Event is visible to the public again.' },
-  'hurdles-saved': { tone: 'success', text: 'Hurdle height saved.' },
-  'hurdles-wrong': { tone: 'error', text: 'Write the hurdle height in centimetres, from 30 to 110. For example 76.2.' },
   'template-copied': { tone: 'success', text: 'Copied. Check the events and the schedule, then add or remove what changed this year.' },
   'template-not-empty': { tone: 'error', text: 'This competition already has events or age groups, so nothing was copied.' },
   'pick-template': { tone: 'error', text: 'Choose a competition to copy from.' },
@@ -33,7 +31,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
     supabase.from('age_groups').select('id, name, min_age, max_age, sort_order').eq('competition_id', c.id).order('sort_order'),
     supabase
       .from('competition_events')
-      .select('id, event_code, sex, hidden, hurdle_cm, age_group_id, age_groups(sort_order), event_definitions(category, sort_order), event_rounds(kind, starts_at), entries(count), registrations(status)')
+      .select('id, event_code, sex, hidden, hurdle_cm, implement_g, age_group_id, age_groups(sort_order), event_definitions(category, sort_order), event_rounds(kind, starts_at), entries(count), registrations(status)')
       .eq('competition_id', c.id),
     supabase.from('event_definitions').select('code, name, category, uses_lanes, road_race_profile, only_sex').order('sort_order'),
   ])
@@ -46,7 +44,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
       sex: e.sex,
       ageGroupId: e.age_group_id,
       hidden: e.hidden,
-      hurdleCm: e.hurdle_cm,
+      size: e.hurdle_cm ?? e.implement_g,
       rounds: rounds.map((r) => ROUND_LABEL[r.kind]).join(', '),
       planned: rounds.length > 1 || rounds.some((r) => r.starts_at),
       entries: e.entries[0]?.count ?? 0,

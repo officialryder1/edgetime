@@ -73,6 +73,7 @@ const FIELD_LABELS: Record<string, string> = {
   published_at: 'Published',
   event_code: 'Event',
   hurdle_cm: 'Hurdle height (cm)',
+  implement_g: 'Throwing weight (g)',
   sex: 'For',
   age_group_id: 'Age group',
   timing: 'Timing',

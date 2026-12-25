@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { UUID } from '@/lib/auth/validation'
 import { localToUtc, utcToLocal } from '@/lib/competitions'
 import { AGE_GROUP_PRESETS, isRoundKind, parseAdvance, ROUND_LABEL, roundAdvances, ROUND_TITLE_MAX, TIMINGS } from '@/lib/events'
+import { isHurdles, parseHurdle, parseWeight, sizeOf } from '@/lib/hurdles'
 import { createClient } from '@/lib/supabase/server'
 
 export type Saved = { message?: string }
@@ -88,6 +89,30 @@ export async function timeRounds(competitionId: string, ids: string[], date: str
   if (saved) done(competitionId)
   if (saved === ids.length) return {}
   return { message: saved ? `Only ${saved} of ${ids.length} rounds were saved. Try the others again.` : NOT_ALLOWED }
+}
+
+/** This meet's own hurdle height or throwing weight for one event; empty goes back to the standard one. */
+export async function saveEventSize(eventId: string, value: string): Promise<Saved> {
+  if (!UUID.test(eventId)) return { message: NOT_ALLOWED }
+  const supabase = await createClient()
+  const { data: event } = await supabase.from('competition_events').select('event_code, competition_id').eq('id', eventId).maybeSingle()
+  const kind = event && sizeOf(event.event_code)
+  if (!kind) return { message: NOT_ALLOWED }
+  const typed = String(value).trim()
+  const hurdles = isHurdles(event.event_code)
+  const size = hurdles ? parseHurdle(typed) : parseWeight(event.event_code, typed)
+  if (size === undefined)
+    return {
+      message: hurdles
+        ? 'Not saved. Write the hurdle height in centimetres, from 30 to 110. For example 76.2.'
+        : kind.unit === 'kg'
+          ? 'Not saved. Write the weight in kilograms, from 0.1 to 26. For example 7.26.'
+          : 'Not saved. Write the weight in grams, from 100 to 9999. For example 600.',
+    }
+  const { data, error } = await supabase.from('competition_events').update(hurdles ? { hurdle_cm: size } : { implement_g: size }).eq('id', eventId).select('id')
+  if (error || !data?.length) return { message: NOT_ALLOWED }
+  revalidatePath(`/results/${event.competition_id}`, 'layout')
+  return done(event.competition_id)
 }
 
 /** One heat's own start, on the round's day; empty goes back to the round's time. */

@@ -1,11 +1,11 @@
 'use client'
 
-import { Check, CircleAlert, ChevronRight, EllipsisVertical, LoaderCircle, Pencil, Plus, Search, Timer, Trash2, TriangleAlert, Users } from 'lucide-react'
+import { Check, CircleAlert, ChevronRight, EllipsisVertical, LoaderCircle, Pencil, Plus, Ruler, Search, Timer, Trash2, TriangleAlert, Users, Weight } from 'lucide-react'
 import Link from 'next/link'
 import { DropdownMenu } from 'radix-ui'
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { removeAgeGroup, saveEvents } from '@/app/(app)/competitions/program-actions'
-import { addRound, removeRound, saveAgeGroups, saveHeatTime, saveRound, timeRounds, type Saved } from '@/app/(app)/competitions/schedule-actions'
+import { addRound, removeRound, saveAgeGroups, saveEventSize, saveHeatTime, saveRound, timeRounds, type Saved } from '@/app/(app)/competitions/schedule-actions'
 import { EventFacts } from '@/components/competitions/event-facts'
 import { AgeGroupForm } from '@/components/competitions/program-forms'
 import { Button } from '@/components/ui/button'
@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
 import { Select } from '@/components/ui/select'
 import { AGE_GROUP_PRESETS, advanceRule, describeAgeRange, type EventSex, ROUND_LABEL, ROUND_TITLE_MAX, roundAdvances, type RoundKind, ROUNDS, SEX_LABEL, TIMINGS } from '@/lib/events'
-import type { EventFactsOf } from '@/lib/hurdles'
+import { type EventFactsOf, sizeNumber, sizeOf, sizeText, standardSize } from '@/lib/hurdles'
 import { cn } from '@/lib/utils'
 
 export type ScheduleRow = {
@@ -51,7 +51,7 @@ const SORTS = [
   { value: 'event', label: 'Event' },
 ] as const
 type Sort = (typeof SORTS)[number]['value']
-type Asking = { row: ScheduleRow; what: 'age' | 'rule' | 'title' | 'remove' } | { row: null; what: 'age' } | { row: null; what: 'groups' }
+type Asking = { row: ScheduleRow; what: 'age' | 'rule' | 'title' | 'size' | 'remove' } | { row: null; what: 'age' } | { row: null; what: 'groups' }
 
 const CONTROL =
   'h-11 w-full min-w-0 rounded-md border border-input bg-line px-2.5 text-[16px] tabular-nums text-night @[54rem]:h-10 @[54rem]:px-2 @[54rem]:text-[15px] focus-visible:border-sprint-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
@@ -293,7 +293,7 @@ export function ScheduleBoard({
                       {isStaff && `, ${people(r)}`}
                       {r.timing && `, ${TIMINGS.find((t) => t.value === r.timing)?.label}`}
                     </span>
-                    <EventFacts {...r.facts} />
+                    <EventFacts {...r.facts} missing={canManage && r.age !== null} />
                   </div>
                   {canManage ? (
                     <Manage
@@ -346,7 +346,7 @@ export function ScheduleBoard({
         )}
         {canManage && (
           <p className="mt-4 max-w-[70ch] text-[15px] text-muted-foreground">
-            Changes save by themselves. Press an event&apos;s name for its start list, the plus to add heats or semifinals, and the dots for its title.
+            Changes save by themselves. Press an event&apos;s name for its start list, the plus to add heats or semifinals, and the dots for its title, hurdle height or throwing weight.
           </p>
         )}
         {chosen.length > 0 && (
@@ -385,6 +385,7 @@ export function ScheduleBoard({
             const { row, what } = asking
             if (what === 'rule') return <Rule row={row} onClose={close} onSave={(place, byTime) => save(() => saveRound(row.id, { place, byTime }))} />
             if (what === 'title') return <Title row={row} onClose={close} onSave={(title) => save(() => saveRound(row.id, { title }))} />
+            if (what === 'size') return <Size row={row} onClose={close} onSave={(value) => save(() => saveEventSize(row.eventId, value))} />
             return (
               <Remove
                 row={row}
@@ -432,7 +433,7 @@ function Manage({
   rows: ScheduleRow[]
   firstDay: string
   refused: number
-  onAsk: (what: 'age' | 'rule' | 'title' | 'remove') => void
+  onAsk: (what: 'age' | 'rule' | 'title' | 'size' | 'remove') => void
   onTiming: (timing: string) => void
   onKind: (kind: string) => void
   onTime: (date: string, time: string) => void
@@ -441,6 +442,7 @@ function Manage({
   const taken = new Set(rows.filter((x) => x.eventId === r.eventId).map((x) => x.kind))
   const free = ROUNDS.filter((k) => !taken.has(k.value))
   const rule = advanceRule(r.place, r.byTime)
+  const size = sizeOf(r.code)
   const item = 'flex min-h-11 cursor-default select-none items-center gap-3 rounded-sm px-3 text-[15px] text-night outline-none data-[highlighted]:bg-ice'
   const menu = 'z-40 min-w-48 rounded-md border border-border bg-line p-1 shadow-[0_18px_40px_-20px_rgba(12,30,48,.6)]'
   const icon = 'grid size-11 place-items-center rounded-md text-night hover:bg-ice focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 @[54rem]:size-9'
@@ -477,6 +479,12 @@ function Manage({
               <DropdownMenu.Item className={item} onSelect={() => onAsk('title')}>
                 <Pencil aria-hidden className="size-4" /> Change title
               </DropdownMenu.Item>
+              {size && (
+                <DropdownMenu.Item className={item} onSelect={() => onAsk('size')}>
+                  {size.label === 'Hurdles' ? <Ruler aria-hidden className="size-4" /> : <Weight aria-hidden className="size-4" />}
+                  {size.label === 'Hurdles' ? 'Change hurdle height' : 'Change weight'}
+                </DropdownMenu.Item>
+              )}
               {r.unit === 'Heat' && (
                 <DropdownMenu.Sub>
                   <DropdownMenu.SubTrigger className={cn(item, 'data-[state=open]:bg-ice')}>
@@ -913,6 +921,45 @@ function Title({ row, onClose, onSave }: { row: ScheduleRow; onClose: () => void
       </label>
       <Buttons onClose={onClose}>
         <Button type="submit">Save title</Button>
+      </Buttons>
+    </form>
+  )
+}
+
+function Size({ row, onClose, onSave }: { row: ScheduleRow; onClose: () => void; onSave: (value: string) => void }) {
+  const { label, unit } = sizeOf(row.code)!
+  const word = label === 'Hurdles' ? 'height' : 'weight'
+  const standard = standardSize(row.code, row.sex, row.facts.ages)
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        onSave(String(new FormData(e.currentTarget).get('size')))
+      }}
+    >
+      <Heading title={label === 'Hurdles' ? 'Change hurdle height' : 'Change weight'} row={row} />
+      <label className="mt-5 grid gap-1.5">
+        <span className="text-[15px] font-semibold">
+          {label === 'Hurdles' ? 'Hurdle height' : 'Weight'} in {{ cm: 'centimetres (cm)', kg: 'kilograms (kg)', g: 'grams (g)' }[unit]}
+        </span>
+        <Input
+          name="size"
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={6}
+          defaultValue={row.facts.size === null ? '' : sizeNumber(row.code, row.facts.size)}
+          placeholder={standard === null ? '' : sizeNumber(row.code, standard)}
+        />
+        <span className="text-[14px] text-muted-foreground">
+          {standard !== null
+            ? `Leave it empty for the standard ${word}, ${sizeText(row.code, standard)}.`
+            : row.age === null
+              ? `Leave it empty to use the standard ${word} once this event has an age group.`
+              : `There is no standard ${word} for this one. Leave it empty to show none.`}
+        </span>
+      </label>
+      <Buttons onClose={onClose}>
+        <Button type="submit">Save {word}</Button>
       </Buttons>
     </form>
   )
