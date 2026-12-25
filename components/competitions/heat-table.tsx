@@ -597,7 +597,7 @@ export function HeatTable({
                     ))}
                   </select>
                   {reactions && (
-                    <label className="order-last col-span-2 col-start-2 flex items-center gap-2 text-[14px] text-muted-foreground @[44rem]:order-none @[44rem]:col-span-1 @[44rem]:col-start-auto">
+                    <label className={cn('order-last col-span-2 col-start-2 flex items-center gap-2 text-[14px] text-muted-foreground @[44rem]:order-none @[44rem]:col-span-1 @[44rem]:col-start-auto', locked && !r.reaction && '@max-[44rem]:hidden')}>
                       <span className="@[44rem]:hidden">Reaction</span>
                       <input
                         {...box(`${r.entryId}:reaction`, r.reaction, 'reaction', () => leaveReaction(r))}
