@@ -148,6 +148,8 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-25 (118)** — Client video: high jump and pole vault heights. **On dev only; not pushed, migration not on prod.** The plus adds the next height in one click and says which ("Add 1.60 m"); it follows the last step, so the first two heights set the sequence. The heights stand in boxes above the table and can be corrected there, also after athletes jumped at one: tries and results move with it, in one go. A height must stay between its neighbours. The letters the video shows (–, X–, XX–, O, XO, XXO) were already in 117. "Change bar heights" in the menu still sets them all at once.
+  - Migration `20270207000000_move_bar`. DB test 056 (8/8). Browser on dev at 1360 and 375 px.
 - **2026-12-25 (117)** — Client videos: jumps and throws on Results. **Live; migration on dev and prod.** Up to 10 attempts (was 6). Clicking a box opens a list, typing still works: X, –, R for jumps for distance and throws; O, XO, XXO, XXX, –, X, XX, X–, XX–, R for high jump and pole vault. R is "retired": earlier attempts count, nothing may follow it. Units stand in the boxes (m, and m/s for wind) and the headings. From the fourth attempt (sixth bar) the boxes get a line of their own under the athlete, so names are not squeezed.
   - Roster's high jump list was not in the video (it ends just before); ours follows what the client said in the other one.
   - Migration `20270206000000_ten_attempts`. DB tests 055 (5/5), 023 (7/7), 052 (9/9). Browser on dev at 1360 and 375 px, with mouse and keyboard.

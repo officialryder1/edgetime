@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { DropdownMenu } from 'radix-ui'
 import { flushSync } from 'react-dom'
 import { useState, useTransition, type CSSProperties, type FocusEvent, type ReactNode } from 'react'
-import { finishHeat, markDns, removeLast, reopenHeat, saveAttempts, saveBarHeights, saveExtra, saveResult, saveWind, setEventHidden, setTwoPeople, type Saved } from '@/app/(app)/competitions/result-actions'
+import { finishHeat, markDns, moveBar, removeLast, reopenHeat, saveAttempts, saveBarHeights, saveExtra, saveResult, saveWind, setEventHidden, setTwoPeople, type Saved } from '@/app/(app)/competitions/result-actions'
 import { AttemptBox, Unit } from '@/components/competitions/attempt-box'
 import { CONTROL, MENU, MENU_ITEM, SaveNote, useBoxes } from '@/components/competitions/use-boxes'
 import { Avatar } from '@/components/ui/avatar'
@@ -125,7 +125,7 @@ export function HeatTable({
 }) {
   const [sort, setSort] = useState<Sort | null>(null)
   const [showNotes, setShowNotes] = useState(false)
-  const [asking, setAsking] = useState<'reopen' | 'dns' | 'bars' | 'height' | 'remove' | null>(null)
+  const [asking, setAsking] = useState<'reopen' | 'dns' | 'bars' | 'remove' | null>(null)
   const [feet, setFeet] = useState(false)
   // Attempt columns opened with the plus; columns with something in them always show.
   const [opened, setOpened] = useState(1)
@@ -156,6 +156,18 @@ export function HeatTable({
     if (!read.ok) return fail('wind', read.message)
     type('wind', typed)
     run(() => saveWind(competitionId, heatId, typed), { wind: typed }, 'wind')
+  }
+
+  const leaveBar = (bar: string) => {
+    const key = `bar:${bar}`
+    const typed = drafts[key]
+    if (typed === undefined) return
+    const value = quickMark(typed, 'height')
+    if (value === bar || !value) return forget(key)
+    const read = parseMark(value, 'height')
+    if (!read.ok) return fail(key, read.message)
+    type(key, value)
+    run(() => moveBar(competitionId, heatId, Math.round(Number(bar) * 100), value), { [key]: value }, key)
   }
 
   const leaveReaction = (r: HeatRow) => {
@@ -223,6 +235,9 @@ export function HeatTable({
   const used = all.reduce((n, b, i) => (typedIn(b.name) ? i + 1 : n), 0)
   const boxCount = kind === 'height' ? all.length : Math.max(used, locked ? 1 : opened)
   const lastBox = all[boxCount - 1]
+  const nextBar = heights ? nextHeight(heights) : null
+  // Until the table is back with the new height, a try would be saved at the old one.
+  const movingBar = saving && Object.keys(drafts).some((k) => k.startsWith('bar:'))
   // Three attempts or five bars fit beside the name; more get a line of their own, each with its label.
   const columns = boxCount <= (kind === 'height' ? 5 : 3)
   const inColumns = byAttempts && columns && boxCount > 0
@@ -364,9 +379,9 @@ export function HeatTable({
                   Set bar heights
                 </Button>
               ) : (
-                <Button type="button" variant="outline" disabled={kind === 'distance' && boxCount >= MAX_ATTEMPTS} onClick={() => (kind === 'height' ? setAsking('height') : setOpened(boxCount + 1))}>
+                <Button type="button" variant="outline" disabled={kind === 'distance' ? boxCount >= MAX_ATTEMPTS : saving} onClick={() => (nextBar ? run(() => saveBarHeights(competitionId, heatId, `${heights} ${nextBar}`)) : setOpened(boxCount + 1))}>
                   <CirclePlus aria-hidden />
-                  {kind === 'height' ? 'Add next height' : 'Add next attempt'}
+                  {nextBar ? `Add ${nextBar} m` : 'Add next attempt'}
                 </Button>
               )}
               {(kind === 'height' ? boxCount > 0 : boxCount > 1 || used > 0) && (
@@ -396,6 +411,24 @@ export function HeatTable({
       </div>
 
       <div className="@container mt-2">
+        {heights && !locked && (
+          <div role="group" aria-labelledby="bars-title" className="mb-2 flex flex-wrap items-center gap-1.5">
+            <span id="bars-title" className="mr-1 text-[15px] font-semibold text-night">
+              Heights (m)
+            </span>
+            {heights.split(' ').map((bar, i) => (
+              <input
+                key={bar}
+                {...box(`bar:${bar}`, bar, 'bar', () => leaveBar(bar))}
+                disabled={saving}
+                aria-label={`Height ${i + 1}, in metres`}
+                inputMode="decimal"
+                maxLength={5}
+                className={cn(CONTROL, 'w-[4.25rem] text-center font-semibold')}
+              />
+            ))}
+          </div>
+        )}
         <div
           className="rounded-lg border border-border border-t-[3px] border-t-sprint bg-line"
           style={style}
@@ -566,7 +599,7 @@ export function HeatTable({
                                 flushSync(() => type(`${key}:mark`, value === 'r' && /^xx?$/.test(now) ? `${now}r` : value))
                                 el.blur()
                               }}
-                              disabled={locked || (status !== 'ok' && status !== 'nm')}
+                              disabled={locked || movingBar || (status !== 'ok' && status !== 'nm')}
                               aria-label={label}
                               maxLength={kind === 'height' ? 4 : 8}
                               className={cn('px-1 text-center font-semibold placeholder:font-normal placeholder:text-muted-foreground', kind === 'height' ? 'uppercase' : cn('@[44rem]:text-[15px]', /^\d/.test(drafts[`${key}:mark`] ?? b.mark) && 'pr-5 @[44rem]:pr-3.5'), later && 'border-dashed', b.mark && b.mark === r.mark && 'border-sprint-deep')}
@@ -612,7 +645,7 @@ export function HeatTable({
       {!locked && (
         <p className="mt-3 max-w-[75ch] text-[15px] text-muted-foreground">
           {kind === 'height'
-            ? 'Click a box to pick: O cleared, XO or XXO cleared after failures, XXX out, – passed, R retired. You can type them too.'
+            ? 'Click a box to pick: O cleared, XO or XXO cleared after failures, XXX out, – passed, R retired. You can type them too. The heights above the table can be changed; the next one follows the last step.'
             : byAttempts
               ? `Type each mark like 7.45 or 745${attemptWind ? ', with its wind below' : ''}. Click a box to pick X (foul), – (pass) or R (retired). The best one becomes the result. After three rounds the best 8 usually take three more; you can add up to ${MAX_ATTEMPTS}.`
               : kind === 'points'
@@ -676,21 +709,6 @@ export function HeatTable({
                   </Button>
                 </Ask>
               </>
-            ) : asking === 'height' ? (
-              <OneField
-                title="Add the next height"
-                text="In metres. Everyone still in the competition jumps at it."
-                label="Height"
-                saved={nextHeight(heights ?? '')}
-                example="1.65"
-                action="Add height"
-                onClose={close}
-                onSave={(raw) => saveBarHeights(competitionId, heatId, `${heights} ${raw}`)}
-                onDone={() => {
-                  setNote({ tone: 'saved', text: 'Saved' })
-                  router.refresh()
-                }}
-              />
             ) : asking === 'reopen' ? (
               <OneField
                 title={`Reopen this ${unitWord.toLowerCase()}?`}

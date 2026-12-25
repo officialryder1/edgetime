@@ -1695,6 +1695,10 @@ export type Database = {
         Args: { p_entry: string; p_in: boolean }
         Returns: boolean
       }
+      move_bar: {
+        Args: { p_from: number; p_heat: string; p_to: number }
+        Returns: undefined
+      }
       save_field_attempts: {
         Args: { p_attempts: Json; p_entry: string; p_heat: string; p_reason: string; p_result: Json | null }
         Returns: number

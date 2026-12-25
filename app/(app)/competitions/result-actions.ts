@@ -100,7 +100,7 @@ export async function saveWind(competitionId: string, heatId: string, raw: strin
   return error ? refused(error) : {}
 }
 
-/** One athlete's attempts (a1 to a6) or bars (h:150); their best becomes the result, and none clears it. */
+/** One athlete's attempts (a1 to a10) or bars (h:150); their best becomes the result, and none clears it. */
 export async function saveAttempts(competitionId: string, heatId: string, entryId: string, values: Record<string, string>): Promise<Saved> {
   const found = await findHeat(competitionId, heatId)
   if (!found?.byAttempts || !UUID.test(entryId)) return { message: NOT_ALLOWED }
@@ -223,6 +223,17 @@ export async function saveBarHeights(competitionId: string, heatId: string, raw:
   const { data, error } = await found.supabase.from('heats').update({ bar_heights: read.value }).eq('id', heatId).select('id')
   if (error) return refused(error)
   return data.length ? {} : { message: NOT_ALLOWED }
+}
+
+/** Corrects one bar, in centimetres; what athletes did there, and the results it gave, move with it. */
+export async function moveBar(competitionId: string, heatId: string, from: number, raw: string): Promise<Saved> {
+  const found = await findHeat(competitionId, heatId)
+  if (!found || found.kind !== 'height' || !Number.isInteger(from)) return { message: NOT_ALLOWED }
+  const to = parseMark(String(raw), 'height')
+  if (!to.ok) return { message: to.message }
+  const { error } = await found.supabase.rpc('move_bar', { p_heat: heatId, p_from: from, p_to: to.value })
+  if (error?.message === 'bar_order') return { message: 'A height must stay between the ones beside it. Change those first.' }
+  return error ? refused(error) : {}
 }
 
 /** Everyone still without a result did not start. */
