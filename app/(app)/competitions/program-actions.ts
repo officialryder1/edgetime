@@ -13,6 +13,7 @@ import {
   isSex,
   validateAgeGroup,
 } from '@/lib/events'
+import { RACE_LABELS } from '@/lib/hurdles'
 import { createClient } from '@/lib/supabase/server'
 
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
@@ -129,6 +130,17 @@ export async function saveEvents(competitionId: string, changes: EventChange[]):
 
   refresh(competitionId)
   return kept.length ? { kept, message: `${names.join(', ')} ${names.length === 1 ? 'has' : 'have'} entries or requests now, so ${names.length === 1 ? 'it was' : 'they were'} not removed.` } : {}
+}
+
+/** The marathon's label. It belongs to the race, so men, women and every age group of this meet share it. */
+export async function saveRaceLabel(competitionId: string, label: string): Promise<{ message?: string }> {
+  if (!UUID.test(competitionId) || !RACE_LABELS.some((l) => l.value === label)) return { message: NOT_ALLOWED }
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('competition_events').update({ race_label: label }).eq('competition_id', competitionId).eq('event_code', 'Mar').select('id')
+  if (error || !data.length) return { message: NOT_ALLOWED }
+  refresh(competitionId)
+  revalidatePath(`/results/${competitionId}`, 'layout')
+  return {}
 }
 
 /** Back to the list the Remove and Hide buttons are on. */

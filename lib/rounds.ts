@@ -9,7 +9,7 @@ export async function loadRounds(supabase: Client, competitionId: string) {
   const { data: eventRows } = await supabase
     .from('competition_events')
     .select(
-      'id, event_code, sex, hurdle_cm, implement_g, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, uses_lanes, result_type, wind_measured, road_race_profile), event_rounds(id, kind, part, part_code, title, timing, starts_at, advance_by_place, advance_by_time, part_definition:event_definitions(name, category, sort_order, uses_lanes, result_type, wind_measured, road_race_profile))',
+      'id, event_code, sex, hurdle_cm, implement_g, race_label, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, uses_lanes, result_type, wind_measured, road_race_profile), event_rounds(id, kind, part, part_code, title, timing, starts_at, advance_by_place, advance_by_time, part_definition:event_definitions(name, category, sort_order, uses_lanes, result_type, wind_measured, road_race_profile))',
     )
     .eq('competition_id', competitionId)
 
@@ -38,7 +38,7 @@ export async function loadRounds(supabase: Client, competitionId: string) {
         sex: e.sex,
         label: `${r.title ?? def.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`,
         def: r.part_definition ?? def,
-        facts: { code: r.part_code ?? e.event_code, sex: e.sex, ages: e.age_groups, size: e.hurdle_cm ?? e.implement_g },
+        facts: { code: r.part_code ?? e.event_code, sex: e.sex, ages: e.age_groups, size: e.hurdle_cm ?? e.implement_g, label: e.race_label },
         isFirst: combined || i === 0,
         previous: !combined && i > 0 ? { id: kinds[i - 1]!.id, kind: kinds[i - 1]!.kind as RoundKind } : null,
         next: !combined && i < kinds.length - 1 ? { id: kinds[i + 1]!.id, kind: kinds[i + 1]!.kind as RoundKind } : null,

@@ -31,7 +31,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
     supabase.from('age_groups').select('id, name, min_age, max_age, sort_order').eq('competition_id', c.id).order('sort_order'),
     supabase
       .from('competition_events')
-      .select('id, event_code, sex, hidden, hurdle_cm, implement_g, age_group_id, age_groups(sort_order), event_definitions(category, sort_order), event_rounds(kind, part, starts_at), entries(count), registrations(status)')
+      .select('id, event_code, sex, hidden, hurdle_cm, implement_g, race_label, age_group_id, age_groups(sort_order), event_definitions(category, sort_order), event_rounds(kind, part, starts_at), entries(count), registrations(status)')
       .eq('competition_id', c.id),
     supabase.from('event_definitions').select('code, name, category, uses_lanes, road_race_profile, only_sex').order('sort_order'),
   ])
@@ -45,6 +45,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
       ageGroupId: e.age_group_id,
       hidden: e.hidden,
       size: e.hurdle_cm ?? e.implement_g,
+      raceLabel: e.race_label,
       rounds: rounds.filter((r) => r.part === null).map((r) => ROUND_LABEL[r.kind]).join(', '),
       planned: rounds.filter((r) => r.part === null).length > 1 || rounds.some((r) => r.starts_at),
       entries: e.entries[0]?.count ?? 0,

@@ -1,6 +1,18 @@
 // How high the hurdles are, how heavy the throws are, and which events make up a decathlon, heptathlon or pentathlon.
 import type { EventSex } from '@/lib/events'
 
+/** What World Athletics grades a marathon as. Since 2021 Silver and Bronze are both 'Label'; the older names stay for meets that use them. */
+export const RACE_LABELS = [
+  { value: 'none', name: 'No label' },
+  { value: 'label', name: 'Label' },
+  { value: 'elite', name: 'Elite Label' },
+  { value: 'gold', name: 'Gold Label' },
+  { value: 'platinum', name: 'Platinum Label' },
+  { value: 'silver', name: 'Silver Label' },
+  { value: 'bronze', name: 'Bronze Label' },
+]
+export const hasRaceLabel = (code: string) => code === 'Mar'
+
 export const HURDLE_MIN = 30
 export const HURDLE_MAX = 110
 /** In grams; the heaviest is the 56 lb weight. The database checks the same. */
@@ -15,6 +27,8 @@ export type EventFactsOf = {
   ages: AgeRange | null
   /** This meet's own hurdle height (cm) or throwing weight (g); null for the standard one. */
   size: number | null
+  /** The marathon's label (RACE_LABELS); null when not chosen, and for every other event. */
+  label: string | null
 }
 
 type Band = 'U12' | 'U14' | 'U16' | 'U18' | 'U20' | 'Senior'

@@ -1,4 +1,5 @@
 // Turns raw audit_log rows into sentences a person can read ("Verified Lagos Athletics Club").
+import { RACE_LABELS } from '@/lib/hurdles'
 import { listName } from '@/lib/athletes'
 import type { Json, Tables } from '@/lib/supabase/database.types'
 import { ROUND_LABEL, type RoundKind, TIMINGS } from '@/lib/events'
@@ -74,6 +75,7 @@ const FIELD_LABELS: Record<string, string> = {
   event_code: 'Event',
   hurdle_cm: 'Hurdle height (cm)',
   implement_g: 'Throwing weight (g)',
+  race_label: 'Marathon label',
   entries_open: 'Taking requests',
   max_entries: 'Maximum entries',
   entry_standard: 'Entry standard',
@@ -125,6 +127,7 @@ export function displayValue(field: string, value: Json | undefined, look: Looku
   if (field === 'role') return ROLE_LABELS[value as AppRole] ?? value
   if (field === 'kind') return ORG_KIND_LABEL[value as OrgKind] ?? ROUND_LABEL[value as RoundKind] ?? value
   if (field === 'timing') return TIMINGS.find((t) => t.value === value)?.label ?? value
+  if (field === 'race_label') return RACE_LABELS.find((l) => l.value === value)?.name ?? value
   if (field === 'country_code') return countryName(value)
   if (ISO_TIME.test(value)) return `${formatDate(value)}, ${formatTime(value)}`
   return value

@@ -3,7 +3,7 @@
 import { Check, CircleAlert, Eye, EyeOff, LoaderCircle, Lock, Search } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from 'react'
-import { type EventChange, removeEvent, saveEvents, setEventHidden } from '@/app/(app)/competitions/program-actions'
+import { type EventChange, removeEvent, saveEvents, saveRaceLabel, setEventHidden } from '@/app/(app)/competitions/program-actions'
 import { EventFacts } from '@/components/competitions/event-facts'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
@@ -11,7 +11,7 @@ import { GenderText } from '@/components/ui/gender-text'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { eventAllowed, eventGroup, type EventCategory, type EventSex, PROGRAMME, SEX_LABEL } from '@/lib/events'
-import { type AgeRange, sizeText, standardSize } from '@/lib/hurdles'
+import { type AgeRange, hasRaceLabel, RACE_LABELS, sizeText, standardSize } from '@/lib/hurdles'
 import { cn } from '@/lib/utils'
 
 export type BoardDef = { code: string; name: string; category: EventCategory; uses_lanes: boolean; road_race_profile: boolean; only_sex: EventSex | null }
@@ -23,6 +23,8 @@ export type BoardEvent = {
   hidden: boolean
   /** This meet's own hurdle height or throwing weight; null for the standard one. */
   size: number | null
+  /** The marathon's label; null when not chosen yet. */
+  raceLabel: string | null
   /** "Heats, Final". */
   rounds: string
   /** Has rounds beyond the first final, or times: unticking asks first. */
@@ -68,6 +70,8 @@ export function EventsBoard({
   const [pickedGroup, setGroup] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [asking, setAsking] = useState<string | null>(null)
+  // The marathon label just picked, until the page's data shows it.
+  const [pickedLabel, setPickedLabel] = useState<string | null>(null)
   const [copyFrom, setCopyFrom] = useState('')
   const [note, setNote] = useState<{ tone: 'saved' | 'error'; text: string } | null>(null)
   const [saving, startSaving] = useTransition()
@@ -83,6 +87,7 @@ export function EventsBoard({
   if (seen !== events) {
     const saved = new Set(events.map((e) => keyOf(e.code, e.sex)))
     setChanged(new Map([...changed].filter(([key, on]) => saved.has(key) !== on)))
+    setPickedLabel(null)
     setSeen(events)
   }
 
@@ -135,6 +140,18 @@ export function EventsBoard({
     setAsking(null)
     clearTimeout(timer.current)
     timer.current = setTimeout(send, 700)
+  }
+
+  const label = (value: string) => {
+    setPickedLabel(value)
+    setNote(null)
+    startSaving(async () => {
+      const result = await saveRaceLabel(competitionId, value).catch(() => ({ message: 'Not saved. Check your connection, then choose again.' }))
+      startSaving(() => {
+        if (result.message) setPickedLabel(null)
+        setNote(result.message ? { tone: 'error', text: result.message } : { tone: 'saved', text: 'Saved' })
+      })
+    })
   }
 
   const show = (nextSex: EventSex, nextView: BoardView) => {
@@ -398,7 +415,7 @@ export function EventsBoard({
                               <span className={cn('min-w-0 text-[15px] leading-snug', on ? 'font-semibold text-night' : disabled ? 'text-muted-foreground' : 'text-night')}>
                                 {d.name}
                                 {on && <span className="block text-[13px] font-normal text-muted-foreground">{groups.join(', ') || 'No age group yet'}</span>}
-                                <EventFacts code={d.code} sex={sex} ages={null} size={null} className="text-[13px]" />
+                                <EventFacts code={d.code} sex={sex} ages={null} size={null} label={null} className="text-[13px]" />
                                 {locked && (
                                   <span className="flex items-center gap-1 text-[13px] font-normal text-muted-foreground">
                                     <Lock aria-hidden className="size-3 shrink-0" />
@@ -413,6 +430,27 @@ export function EventsBoard({
                                 )}
                               </span>
                             </label>
+                            {on && hasRaceLabel(d.code) && (
+                              <label className="mb-2 mt-1.5 grid gap-1 px-2 text-[14px] font-semibold text-night">
+                                World Athletics label
+                                <Select
+                                  value={pickedLabel ?? held[0]?.raceLabel ?? ''}
+                                  disabled={!canManage || !ready || held.length === 0}
+                                  onChange={(e) => label(e.target.value)}
+                                  className="font-normal"
+                                >
+                                  <option value="" disabled>
+                                    Choose one
+                                  </option>
+                                  {RACE_LABELS.map((l) => (
+                                    <option key={l.value} value={l.value}>
+                                      {l.name}
+                                    </option>
+                                  ))}
+                                </Select>
+                                <span className="font-normal leading-snug text-muted-foreground">The grade World Athletics gave this race. Shown to athletes, for men and women alike.</span>
+                              </label>
+                            )}
                           </li>
                         )
                       })}
@@ -483,7 +521,7 @@ function MeetRow({ e, name, age, competitionId, canManage }: { e: BoardEvent; na
           </span>
         )}
         <span className="block text-[15px] text-muted-foreground">{[e.rounds, inIt].filter(Boolean).join('. ')}</span>
-        <EventFacts code={e.code} sex={e.sex} ages={age?.ages ?? null} size={e.size} missing={age !== null} className="text-[15px]" />
+        <EventFacts code={e.code} sex={e.sex} ages={age?.ages ?? null} size={e.size} label={e.raceLabel} missing={age !== null} className="text-[15px]" />
       </span>
       {canManage && (
         <span className="flex flex-wrap items-center gap-1">

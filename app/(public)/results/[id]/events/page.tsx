@@ -21,7 +21,7 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
 
   const { data: eventRows } = await supabase
     .from('competition_events')
-    .select('id, event_code, sex, hurdle_cm, implement_g, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order), event_rounds(kind, part, starts_at)')
+    .select('id, event_code, sex, hurdle_cm, implement_g, race_label, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order), event_rounds(kind, part, starts_at)')
     .eq('competition_id', c.id)
   const events = (eventRows ?? [])
     .flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : []))
@@ -52,7 +52,7 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
                 <li key={e.id} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)] sm:items-baseline">
                   <span className="text-[17px] font-bold text-night">
                     {e.def.name}
-                    <EventFacts code={e.event_code} sex={e.sex} ages={e.age_groups} size={e.hurdle_cm ?? e.implement_g} />
+                    <EventFacts code={e.event_code} sex={e.sex} ages={e.age_groups} size={e.hurdle_cm ?? e.implement_g} label={e.race_label} />
                   </span>
                   <span className="text-[15px] text-night">
                     <span className="font-semibold"><GenderText>{SEX_LABEL[e.sex]}</GenderText></span>

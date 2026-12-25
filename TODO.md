@@ -148,6 +148,10 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-25 (131)** — Client feedback: a marathon has a World Athletics label. Ticking Marathon on Events shows "World Athletics label" under it: No label, Label, Elite, Gold, Platinum, Silver, Bronze. One choice for the whole race (men, women, every age group; a marathon added later and a copied meet take it over). Shown wherever the event is named, public pages included; "No label" shows nothing.
+  - Research: World Athletics has four labels now (Label, Elite, Gold, Platinum); Silver and Bronze were merged into Label in 2021 but the client uses the names, so they stay. Labels also exist for other road races (half marathon, 10km); only the marathon was asked for (`hasRaceLabel` in `lib/hurdles.ts` and the check in the database are the two places to change).
+  - DB test `065_marathon_label.sql` 7/7. Browser-tested on dev at 1360 and 375 px.
+  - **On dev only: the live database needs migration `20270216000000_marathon_label` before the push.**
 - **2026-12-25 (130)** — Results inside a decathlon (men) and heptathlon (women), added up automatically.
   - Each of the ten or seven events is now its own line on Schedule, Start lists and Results, with its own time, start list, results, Finished switch and timing files. "Overall points" adds up by itself with World Athletics' scoring tables; nobody types it.
   - Rules: no mark, not finished or disqualified in one event = 0 points and the athlete goes on; not starting an event = out of the rest (DNF, or DNS when it is the first), and left out of the next start lists. Hand times go up to the next tenth, then 0.24 s more (0.14 s in the 400m, nothing in the 1500m and 800m).

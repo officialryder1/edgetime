@@ -57,7 +57,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
     supabase.from('athlete_profiles').select('first_name, last_name, sex, date_of_birth, country_code').eq('user_id', user.id).maybeSingle(),
     supabase
       .from('competition_events')
-      .select('id, event_code, sex, hurdle_cm, implement_g, entries_open, entry_standard, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, result_type, road_race_profile)')
+      .select('id, event_code, sex, hurdle_cm, implement_g, race_label, entries_open, entry_standard, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, result_type, road_race_profile)')
       .eq('competition_id', id),
     forId ? requestsOf.eq('managed_athlete_id', forId) : requestsOf.is('managed_athlete_id', null),
     supabase.from('managed_athletes').select('id, first_name, last_name, sex, date_of_birth, country_code').eq('manager_id', user.id).order('last_name'),
@@ -260,7 +260,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                       <GenderText>{eventFor(e.sex, e.age_groups?.name ?? null)}</GenderText>
                       {e.age_groups && `, ${bornIn(e.age_groups.min_age, e.age_groups.max_age, ageOnDate).toLowerCase()}`}
                     </span>
-                    <EventFacts code={e.event_code} sex={e.sex} ages={e.age_groups} size={e.hurdle_cm ?? e.implement_g} />
+                    <EventFacts code={e.event_code} sex={e.sex} ages={e.age_groups} size={e.hurdle_cm ?? e.implement_g} label={e.race_label} />
                     {e.entry_standard !== null && <span className="block text-[15px] text-night">Entry standard: {standardText(e.entry_standard, e.def)}</span>}
                   </span>
                 )
