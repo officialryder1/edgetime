@@ -82,7 +82,7 @@ async function RoundStartList({ supabase, rounds, selected, tz, bibOf }: { supab
     supabase.from('heats').select('id, number, lanes, starts_at, heat_assignments(id, position, entry_id)').eq('event_round_id', selected.id).order('number'),
     supabase
       .from('entries')
-      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
+      .select('id, status, absent_at, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
       .eq('competition_event_id', selected.eventId),
     supabase.rpc('round_bests', { p_round: selected.id }),
     previous ? loadRoundResults(supabase, previous.id) : Promise.resolve([]),
@@ -107,7 +107,7 @@ async function RoundStartList({ supabase, rounds, selected, tz, bibOf }: { supab
   const mark = (m: number | null | undefined) => (m == null ? '' : formatMark(m, kind, { road: selected.def.road_race_profile }))
   const entryOf = new Map((entries ?? []).flatMap((e) => {
     const who = entrant(e)
-    return who ? [[e.id, { status: e.status, who }] as const] : []
+    return who ? [[e.id, { status: e.status, absent: e.absent_at !== null, who }] as const] : []
   }))
   const heats = (heatRows ?? []).map((h) => ({
     ...h,
@@ -157,6 +157,7 @@ async function RoundStartList({ supabase, rounds, selected, tz, bibOf }: { supab
                         <span className="inline-flex items-center gap-2">
                           <Flag code={r.who.countryCode} />
                           <span className={nameColor(r.who.sex)}>{r.who.name}</span>
+                          {r.absent && r.status !== 'scratched' && <span className="font-normal">(absent)</span>}
                         </span>
                       </td>
                       <td className={TD}>{r.who.detail ?? 'No club'}</td>

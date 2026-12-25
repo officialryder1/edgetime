@@ -4,7 +4,7 @@ import { Search } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { competitionDates } from '@/components/console/competition-switcher'
-import { COMPETITION_SECTIONS, type ConsoleData } from '@/components/console/console-data'
+import { sectionsFor, type ConsoleData } from '@/components/console/console-data'
 import { cn } from '@/lib/utils'
 
 type Hit = { key: string; label: string; detail: string; href: string; also?: string }
@@ -30,7 +30,7 @@ export function CommandPalette({ data, currentId, open, onClose }: { data: Conso
   const current = data.competitions.find((c) => c.id === currentId)
   const pages: Hit[] = [
     ...(current
-      ? COMPETITION_SECTIONS.filter((s) => current.canManage || !('managersOnly' in s)).map((s) => ({ key: `s${s.path}`, label: s.label, detail: current.name, href: `/competitions/${current.id}${s.path}` }))
+      ? sectionsFor(current).map((s) => ({ key: `s${s.path}`, label: s.label, detail: current.name, href: `/competitions/${current.id}${s.path}` }))
       : []),
     { key: 'browse', label: 'Browse competitions', detail: 'Competitions', href: '/competitions' },
     { key: 'create', label: 'Create a competition', detail: 'Competitions', href: '/competitions/new' },

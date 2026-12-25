@@ -148,6 +148,14 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-25 (126)** — Registration moves into Details, requests into Entries, and check-in officials get a page of their own (client request). **On dev; not live yet. Migration `20270213000000_absent_and_locked_check_in` is on dev only: it must go to prod before the push.**
+  - The Registration page is gone. All of it is the Registration section on Details, right after General, with the closing time moved there from "Days and times". "Places" is now "Number of entries". The old address leads to the section.
+  - The Requests page is gone. Entries has a switch, Entered or Requests (n waiting); Requests is the full table (search, filters, accept or decline many, CSV). The old request box on Entries is removed. The old address leads there.
+  - Check-in marks each athlete Here (tick) or Absent (X). A mark by a check-in or results official is final at one tap; managers and referees can change or clear it.
+  - Someone who is only a check-in official gets a plain page without the organizer menu: the check-in list of their meet, or a list of their meets if they have several. Every other page of the meet sends them back to it. This limit is in the app; the database still lets the role read the meet as staff does.
+  - Absent athletes are never seeded and not sent to the timing files. Start lists show Here or Absent, on screen and in print. An absent athlete already on a start list stays there, marked.
+  - Checks: DB tests 063 (14), 058 (13) and 062 (14) on dev; vitest 250; browser on dev at 375 and 1360 px as manager and as official. Not checked: a real phone, two officials at once, a relay team marked absent.
+
 - **2026-12-25 (125)** — Check-in extras, like Roster's: times per event, a view by athlete, sorting and filters. **Live 2026-12-25 (owner approved). Migration `20270212000000_check_in_times` is on dev and prod (same fingerprint).**
   - Managers set when check-in opens and closes, in minutes before the event's first round starts (one event at a time or all together), so the times follow the schedule. Empty, or an event without a start time: no limit. Outside the times check-in and results officials are refused, also for undoing; managers and referees are not. "Use as template" copies the times. Closing scratches nobody by itself: the manager's scratch button stays.
   - By event (open one or more) or by athlete (all their events together). Search by name, bib, club or runner; filter by day and club; sort by start time, closing time, event order or bib. A tap no longer loads the page again; the page updates itself every 30 seconds.

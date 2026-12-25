@@ -40,7 +40,7 @@ const LESSONS = [
     todo: [
       'Pick an event, then search for an athlete by name.',
       'Tick them and press the Enter button. Not found? Create them from the search.',
-      'When athletes sign up themselves, press Accept or Decline.',
+      'When athletes sign up themselves, press Requests at the top, tick them and press Accept.',
     ],
   },
   {
@@ -55,7 +55,7 @@ const LESSONS = [
     where: '[aria-labelledby="mode"]',
     missing: 'This part is not on the page right now.',
     title: 'See who has arrived',
-    todo: ['This one is optional. To use it, press Turn check-in on.', 'On the day, press Check in as each athlete arrives.', 'Those who did not come can be scratched together.'],
+    todo: ['This one is optional. To use it, press Turn check-in on.', 'On the day, press the tick for each athlete who is here, and the X for each one who is absent.', 'Those who did not come can be scratched together.'],
   },
   {
     key: 'start-lists',

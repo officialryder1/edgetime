@@ -34,6 +34,15 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     )
   }
 
+  // A check-in official gets the call room's list and nothing around it.
+  if (console_.deskOnly) {
+    return (
+      <GuestShell name={profile?.full_name ?? ''} desk={{ meets: console_.competitions.length }}>
+        {children}
+      </GuestShell>
+    )
+  }
+
   return (
     <ConsoleShell
       sidebarCollapsed={jar.get(SIDEBAR_COLLAPSED)?.value === '1'}

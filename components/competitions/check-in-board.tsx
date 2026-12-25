@@ -1,7 +1,8 @@
 'use client'
 
-// Checking athletes in, by event or by athlete. A tap shows at once and is kept here until the page has caught up.
-import { Check, ChevronDown } from 'lucide-react'
+// Marking who is here (a tick) and who is absent (an X), by event or by athlete. A mark shows at once and is kept here until the page has caught up.
+import { Check, ChevronDown, X } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { checkIn, scratchNoShows } from '@/app/(app)/competitions/check-in-actions'
 import { Avatar } from '@/components/ui/avatar'
@@ -12,7 +13,7 @@ import { GenderText } from '@/components/ui/gender-text'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { nameColor } from '@/lib/athletes'
-import { byPerson, checkInState, findEntries, sortEvents, type CheckInEntry, type CheckInEvent, type CheckInFilter } from '@/lib/check-in'
+import { byPerson, checkInState, findEntries, sortEvents, type CheckInEntry, type CheckInEvent, type CheckInFilter, type CheckMark } from '@/lib/check-in'
 import { cn } from '@/lib/utils'
 
 const LABEL = 'grid min-w-0 gap-1.5 text-[15px] font-semibold text-night'
@@ -40,7 +41,7 @@ export function CheckInBoard({
   on: boolean
   canManage: boolean
   canCheckIn: boolean
-  /** Managers and referees also check in outside an event's times. */
+  /** Managers and referees: also outside an event's times, and only they change a mark once made. */
   anyTime: boolean
   /** The event to open first. */
   first: string | null
@@ -53,7 +54,7 @@ export function CheckInBoard({
     return new Set(start ? [start] : [])
   })
   // Taps saved here, by entry. The refresh right after one may have been on its way already, so a tap counts for one more.
-  const [taps, setTaps] = useState<Record<string, { in: boolean; seen: number }>>({})
+  const [taps, setTaps] = useState<Record<string, { mark: CheckMark | null; seen: number }>>({})
   const [last, setLast] = useState(entries)
   const [seen, setSeen] = useState(0)
   if (last !== entries) {
@@ -62,7 +63,7 @@ export function CheckInBoard({
   }
 
   const list = useMemo(
-    () => entries.map((e) => (taps[e.id] && seen <= taps[e.id]!.seen + 1 ? { ...e, in: taps[e.id]!.in } : e)),
+    () => entries.map((e) => (taps[e.id] && seen <= taps[e.id]!.seen + 1 ? { ...e, mark: taps[e.id]!.mark } : e)),
     [entries, taps, seen],
   )
   const set = (change: Partial<CheckInFilter>) => {
@@ -79,20 +80,21 @@ export function CheckInBoard({
     const event = eventOf.get(p.eventId)!
     const state = checkInState(event, now)
     if (p.scratched) return <span className="shrink-0 text-[15px] font-semibold text-muted-foreground">Scratched</span>
+    if (p.mark && !anyTime) return <Marked mark={p.mark} />
     if (!canCheckIn || ((state === 'early' || state === 'closed') && !anyTime)) {
       return (
         <span className="shrink-0 text-right text-[15px] font-semibold text-night">
-          {p.in ? 'Checked in' : canCheckIn && state === 'early' ? `Opens ${event.opensText}` : canCheckIn && state === 'closed' ? 'Closed' : 'Not yet'}
+          {canCheckIn && state === 'early' ? `Opens ${event.opensText}` : canCheckIn && state === 'closed' ? 'Closed' : 'Not yet'}
         </span>
       )
     }
     return (
-      <CheckInButton
+      <MarkButtons
         competitionId={competitionId}
         entryId={p.id}
-        checkedIn={p.in}
+        mark={p.mark}
         name={wide ? p.name : `${p.name}, ${event.label}`}
-        onSaved={(value) => setTaps((t) => ({ ...t, [p.id]: { in: value, seen } }))}
+        onSaved={(value) => setTaps((t) => ({ ...t, [p.id]: { mark: value, seen } }))}
       />
     )
   }
@@ -160,13 +162,23 @@ export function CheckInBoard({
         </label>
       </div>
 
+      {canCheckIn && (
+        <p className="mt-4 text-[15px] text-muted-foreground">
+          Press <Check aria-label="the tick" className="inline size-4 align-[-3px] text-sprint-deep" strokeWidth={3} /> for an athlete who is here, or{' '}
+          <X aria-label="the X" className="inline size-4 align-[-3px] text-destructive" strokeWidth={3} /> for one who is absent.{' '}
+          {anyTime ? 'Press the same one again to clear it. Officials cannot change a mark once made; you can.' : <strong className="font-semibold text-night">You cannot change it afterwards, so look twice. A manager or referee can correct a mistake.</strong>}
+        </p>
+      )}
+
       {(view === 'event' ? shownEvents.length : people.length) === 0 ? (
         <p className="mt-6 border-t-2 border-sprint pt-6 text-muted-foreground">Nobody matches. Try fewer letters, or choose all days and clubs.</p>
       ) : view === 'event' ? (
         <ul className="mt-6 divide-y divide-border border-b border-t-2 border-b-border border-t-sprint">
           {shownEvents.map((e) => {
             const active = list.filter((p) => p.eventId === e.id && !p.scratched)
-            const missing = active.filter((p) => !p.in).length
+            const here = active.filter((p) => p.mark === 'in').length
+            const absent = active.filter((p) => p.mark === 'absent').length
+            const missing = active.length - here
             // A search opens every event it finds someone in.
             const isOpen = narrowed || open.has(e.id)
             return (
@@ -190,8 +202,13 @@ export function CheckInBoard({
                       <Times event={e} now={now} showDay={days.length > 1} />
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
-                      <span className="font-display text-[20px] font-semibold tabular-nums text-night">
-                        {active.length - missing} <span className="text-[16px] text-muted-foreground">of {active.length} in</span>
+                      <span className="text-right">
+                        <span className="block font-display text-[20px] font-semibold leading-tight tabular-nums text-night">
+                          {here} <span className="text-[16px] text-muted-foreground">of {active.length} here</span>
+                        </span>
+                        <span className="block text-[14px] tabular-nums text-muted-foreground">
+                          {[absent > 0 && `${absent} absent`, missing > absent ? `${missing - absent} to mark` : 'all marked'].filter(Boolean).join(', ')}
+                        </span>
                       </span>
                       <ChevronDown aria-hidden className={cn('size-5 text-muted-foreground', isOpen && 'rotate-180', narrowed && 'invisible')} />
                     </span>
@@ -202,17 +219,17 @@ export function CheckInBoard({
                     {on && canManage && missing > 0 && !narrowed && (
                       <div className="mb-1 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border px-4 py-3">
                         <p className="max-w-[55ch] text-[15px] text-muted-foreground">
-                          {missing} {missing === 1 ? 'is' : 'are'} not checked in. When the call room closes, scratch {missing === 1 ? 'them' : 'them all'} so the start list only
+                          {missing} {missing === 1 ? 'is' : 'are'} absent or not marked. When the call room closes, scratch {missing === 1 ? 'them' : 'them all'} so the start list only
                           has who is here. You can restore anyone on the Entries page.
                         </p>
                         <ConfirmAction
                           action={scratchNoShows}
                           fields={{ competition_id: competitionId, competition_event_id: e.id }}
-                          label={`Scratch the ${missing} not checked in`}
+                          label={`Scratch the ${missing} not here`}
                           question={`Scratch ${missing === 1 ? 'this one' : `all ${missing}`}?`}
                           confirmLabel="Yes, scratch"
                           pendingLabel="Scratching…"
-                          summary={`everyone in ${e.label} who is not checked in`}
+                          summary={`everyone in ${e.label} who is not marked here`}
                         />
                       </div>
                     )}
@@ -282,7 +299,8 @@ function Person({ entry: p }: { entry: CheckInEntry }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
       <span className="w-11 shrink-0 font-display text-[22px] font-bold tabular-nums text-night sm:w-14 sm:text-[24px]">{p.bib ?? '—'}</span>
-      <Avatar src={p.photo} name={p.name} className="size-12" />
+      {/* Initials alone give way to the name on a phone. */}
+      <Avatar src={p.photo} name={p.name} className={cn('size-12', !p.photo && 'max-sm:hidden')} />
       <span className="min-w-0">
         <span className={cn('flex items-start gap-2 font-semibold leading-snug', p.scratched ? 'text-muted-foreground line-through' : 'text-night')}>
           <Flag code={p.countryCode} className="mt-1 shrink-0" />
@@ -294,33 +312,59 @@ function Person({ entry: p }: { entry: CheckInEntry }) {
   )
 }
 
-/** One tap checks an athlete in; tapping again undoes it. Big enough for a phone in the call room. */
-function CheckInButton({ competitionId, entryId, checkedIn: on, name, onSaved }: { competitionId: string; entryId: string; checkedIn: boolean; name: string; onSaved: (value: boolean) => void }) {
-  const [pending, setPending] = useState(false)
+const MARKS = [
+  { mark: 'in', word: 'Here', Icon: Check, on: 'border-sprint-deep bg-sprint-deep text-white hover:bg-night', off: 'border-sprint-deep bg-white text-sprint-deep hover:bg-ice' },
+  { mark: 'absent', word: 'Absent', Icon: X, on: 'border-destructive bg-destructive text-white hover:bg-destructive/85', off: 'border-destructive bg-white text-destructive hover:bg-destructive/10' },
+] as const
+
+/** A final mark, as wide as the two buttons it replaces so nothing moves. */
+function Marked({ mark }: { mark: CheckMark }) {
+  const { word, Icon } = MARKS.find((m) => m.mark === mark)!
+  return (
+    <span className={cn('inline-flex h-12 w-26 shrink-0 items-center justify-end gap-1.5 text-[16px] font-semibold', mark === 'in' ? 'text-sprint-deep' : 'text-destructive')}>
+      <Icon aria-hidden className="size-5" strokeWidth={3} />
+      {word}
+    </span>
+  )
+}
+
+/** A tick for here and an X for absent, big enough for a phone in the call room. */
+function MarkButtons({ competitionId, entryId, mark, name, onSaved }: { competitionId: string; entryId: string; mark: CheckMark | null; name: string; onSaved: (value: CheckMark | null) => void }) {
+  const router = useRouter()
+  const [pending, setPending] = useState<CheckMark | null>(null)
   const [problem, setProblem] = useState('')
-  const tap = async () => {
-    setPending(true)
-    const { message } = await checkIn(competitionId, entryId, !on).catch(() => ({ message: 'Not saved. Check your connection, then try again.' }))
-    setPending(false)
+  const press = async (pressed: CheckMark) => {
+    const wanted = pressed === mark ? null : pressed
+    setPending(pressed)
+    const { message } = await checkIn(competitionId, entryId, wanted).catch(() => ({ message: 'Not saved. Check your connection, then try again.' }))
+    setPending(null)
     setProblem(message ?? '')
-    if (!message) onSaved(!on)
+    if (!message) onSaved(wanted)
+    // Perhaps someone else marked them first: show what is saved.
+    else router.refresh()
   }
   return (
     <span className="flex shrink-0 flex-col items-end gap-1">
-      <button
-        type="button"
-        onClick={tap}
-        disabled={pending}
-        aria-pressed={on}
-        aria-label={on ? `${name} is checked in. Tap to undo.` : `Check in ${name}`}
-        className={cn(
-          'inline-flex min-h-12 min-w-28 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-[16px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-70',
-          on ? 'bg-sprint-deep text-white hover:bg-night' : 'border-2 border-sprint-deep bg-white text-sprint-deep hover:bg-ice',
-        )}
-      >
-        {on && <Check aria-hidden className="size-5" />}
-        {pending ? 'Saving…' : on ? 'Checked in' : 'Check in'}
-      </button>
+      <span className="flex gap-2">
+        {MARKS.map(({ mark: m, word, Icon, on, off }) => (
+          <button
+            key={m}
+            type="button"
+            title={word}
+            onClick={() => press(m)}
+            disabled={pending !== null}
+            aria-pressed={mark === m}
+            aria-label={`${word}: ${name}`}
+            className={cn(
+              'grid size-12 cursor-pointer place-items-center rounded-md border-2 transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-wait',
+              mark === m || pending === m ? on : off,
+              pending !== null && 'opacity-60',
+            )}
+          >
+            <Icon aria-hidden className="size-6" strokeWidth={3} />
+          </button>
+        ))}
+      </span>
       {problem && (
         <span role="alert" className="max-w-44 text-right text-[14px] font-medium text-destructive">
           {problem}

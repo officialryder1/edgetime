@@ -3,12 +3,15 @@ import type { AthleteSex } from '@/lib/athletes'
 
 const MINUTE = 60_000
 
+export type CheckMark = 'in' | 'absent'
+export const checkMark = (e: { checked_in_at: string | null; absent_at: string | null }): CheckMark | null => (e.checked_in_at ? 'in' : e.absent_at ? 'absent' : null)
+
 export type CheckInEvent = {
   id: string
   label: string
   /** The first round's start, in milliseconds; null when the schedule has none yet. */
   start: number | null
-  /** Minutes before the start, as set_check_in in the database reads them. */
+  /** Minutes before the start, as mark_check_in in the database reads them. */
   opens: number | null
   closes: number | null
   /** "Sat, 24 Jan 2027", in the meet's own time zone. */
@@ -32,7 +35,7 @@ export type CheckInEntry = {
   photo: string | null
   bib: number | null
   scratched: boolean
-  in: boolean
+  mark: CheckMark | null
 }
 
 export type CheckInFilter = { search: string; day: string; club: string; sort: 'start' | 'close' | 'list' }

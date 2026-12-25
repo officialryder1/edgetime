@@ -17,8 +17,6 @@ export const COMPETITION_SECTIONS = [
   { path: '/details', label: 'Details' },
   { path: '/events', label: 'Events' },
   { path: '/schedule', label: 'Schedule' },
-  { path: '/registration', label: 'Registration', managersOnly: true },
-  { path: '/requests', label: 'Requests', managersOnly: true },
   { path: '/entries', label: 'Entries' },
   { path: '/participants', label: 'Participants and bibs' },
   { path: '/relays', label: 'Relays' },
@@ -32,6 +30,10 @@ export const COMPETITION_SECTIONS = [
   { path: '/timing', label: 'Timing' },
   { path: '/access', label: 'Access', managersOnly: true },
 ] as const
+
+/** The sections this person can open in a competition. */
+export const sectionsFor = (c: ConsoleCompetition) =>
+  COMPETITION_SECTIONS.filter((s) => (c.checkInOnly ? s.path === '/check-in' : c.canManage || !('managersOnly' in s)))
 
 const COMPETITION_PATH = /^\/competitions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(\/[a-z-]+)?/i
 

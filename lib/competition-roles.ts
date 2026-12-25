@@ -8,7 +8,7 @@ export const COMPETITION_ROLE_INFO: Record<CompetitionRole, { label: string; doe
   competition_manager: { label: 'Manager', does: 'Runs the whole meet, except deleting it' },
   referee: { label: 'Referee', does: 'Enters and approves results' },
   results_official: { label: 'Results official', does: 'Enters results; someone else approves them' },
-  check_in_official: { label: 'Check-in official', does: 'Checks athletes in, sees the rest, changes nothing else' },
+  check_in_official: { label: 'Check-in official', does: 'Gets one page: ticks who is here, puts an X on who is absent' },
   competition_viewer: { label: 'Viewer', does: 'Sees every page of the meet, changes nothing' },
 }
 
@@ -18,7 +18,7 @@ type RoleRow = { role: AppRole; organization_id: string | null; competition_id: 
 
 /**
  * What a person may do in one competition, from their role rows. Mirrors the database helpers
- * (can_manage_competition, is_competition_staff, set_check_in, can_enter_results, can_approve_results, can_grant_competition_role);
+ * (can_manage_competition, is_competition_staff, mark_check_in, can_enter_results, can_approve_results, can_grant_competition_role);
  * the flags only choose which controls to show, the database refuses everything else.
  */
 export function competitionAccess(roles: RoleRow[], c: { id: string; organizationId: string; isPlatformAdmin: boolean }) {
@@ -30,7 +30,9 @@ export function competitionAccess(roles: RoleRow[], c: { id: string; organizatio
   const canEnterResults = canApprove || has('results_official')
   const canCheckIn = canEnterResults || has('check_in_official')
   const isStaff = canCheckIn || has('competition_viewer')
+  /** Here only to check athletes in: their console is the Check-in page and nothing else. */
+  const checkInOnly = isStaff && !canEnterResults && !has('competition_viewer')
   /** Competition roles this person may hand out (and take away) here. */
   const grantable: CompetitionRole[] = canDelete ? [...COMPETITION_ROLES] : canManage ? COMPETITION_ROLES.filter((r) => r !== 'competition_manager') : []
-  return { canDelete, canManage, canApprove, canEnterResults, canCheckIn, isStaff, grantable }
+  return { canDelete, canManage, canApprove, canEnterResults, canCheckIn, checkInOnly, isStaff, grantable }
 }

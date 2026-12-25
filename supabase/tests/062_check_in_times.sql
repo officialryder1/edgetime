@@ -31,9 +31,9 @@ begin
 
   perform set_config('request.jwt.claims', json_build_object('sub', desk, 'role', 'authenticated')::text, true);
   insert into r values ('no start time: no limit', public.set_check_in(en, true));
-  perform public.set_check_in(en, false);
 
   perform set_config('role', 'postgres', true);
+  update public.entries set checked_in_at = null, checked_in_by = null where id = en;
   update public.event_rounds set starts_at = now() + interval '61 minutes' where competition_event_id = ev;
   perform set_config('role', 'authenticated', true);
   begin perform public.set_check_in(en, true); e := null; exception when check_violation then e := sqlerrm; end;
@@ -48,22 +48,28 @@ begin
   update public.event_rounds set starts_at = now() + interval '15 minutes' where competition_event_id = ev;
   perform set_config('role', 'authenticated', true);
   begin perform public.set_check_in(en, false); e := null; exception when check_violation then e := sqlerrm; end;
-  insert into r values ('15 minutes before: closed, for undoing too', e is not distinct from 'closed');
-  insert into r values ('and nothing changed', (select checked_in_at is not null from public.entries where id = en));
+  insert into r values ('an official never undoes', e is not distinct from 'locked');
+  perform set_config('role', 'postgres', true);
+  update public.entries set checked_in_at = null, checked_in_by = null where id = en;
+  perform set_config('role', 'authenticated', true);
+  begin perform public.set_check_in(en, true); e := null; exception when check_violation then e := sqlerrm; end;
+  insert into r values ('15 minutes before: closed', e is not distinct from 'closed' and (select checked_in_at is null from public.entries where id = en));
 
   perform set_config('request.jwt.claims', json_build_object('sub', ref, 'role', 'authenticated')::text, true);
+  perform public.set_check_in(en, true);
   perform public.set_check_in(en, false);
-  insert into r values ('a referee still can', (select checked_in_at is null from public.entries where id = en));
+  insert into r values ('a referee still can, and undo', (select checked_in_at is null from public.entries where id = en));
   perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
   insert into r values ('and a manager', public.set_check_in(en, true));
 
   update public.competition_events set check_in_closes = null where id = ev;
   perform set_config('role', 'postgres', true);
+  update public.entries set checked_in_at = null, checked_in_by = null where id = en;
   update public.event_rounds set starts_at = now() - interval '5 minutes' where competition_event_id = ev;
   perform set_config('request.jwt.claims', json_build_object('sub', desk, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  perform public.set_check_in(en, false);
-  insert into r values ('no closing time: never closes', (select checked_in_at is null from public.entries where id = en));
+  perform public.set_check_in(en, true);
+  insert into r values ('no closing time: never closes', (select checked_in_at is not null from public.entries where id = en));
 
   perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
   update public.competition_events set check_in_opens = 90, check_in_closes = 20 where id = ev;
@@ -72,10 +78,10 @@ begin
   insert into r values ('a template copies the times', (select check_in_opens = 90 and check_in_closes = 20 from public.competition_events where id = ev_new));
 
   perform set_config('role', 'anon', true);
-  begin perform public.set_check_in(en, true); e := null; exception when insufficient_privilege then e := 'refused'; end;
+  begin perform public.set_check_in(en, false); e := null; exception when insufficient_privilege then e := 'refused'; end;
   insert into r values ('signed out: refused', e is not distinct from 'refused');
   perform set_config('role', 'postgres', true);
-  insert into r values ('and still nothing changed', (select checked_in_at is null from public.entries where id = en));
+  insert into r values ('and still nothing changed', (select checked_in_at is not null from public.entries where id = en));
 end $$;
 reset role;
 select count(*) filter (where ok) as passed, count(*) as total, string_agg(name, '; ') filter (where not ok) as failed from r;

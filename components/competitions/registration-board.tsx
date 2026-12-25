@@ -1,6 +1,6 @@
 'use client'
 
-// Each event's registration settings in one table: taking requests or not, places, entry standard. Boxes save on leaving.
+// Each event's registration settings in one table: taking requests or not, number of entries, entry standard. Boxes save on leaving.
 import { saveEventRegistration } from '@/app/(app)/competitions/registration-actions'
 import { CONTROL, SaveNote, useBoxes } from '@/components/competitions/use-boxes'
 import { GenderText } from '@/components/ui/gender-text'
@@ -23,7 +23,7 @@ export type RegistrationRow = {
   standard: string
 }
 
-const COLUMNS = '@[44rem]:grid-cols-[minmax(0,1fr)_9rem_8rem_10rem]'
+const COLUMNS = '@[38rem]:grid-cols-[minmax(0,1fr)_6rem_8.5rem_8.5rem]'
 
 export function RegistrationBoard({ rows }: { rows: RegistrationRow[] }) {
   const { drafts, errors, note, saving, run, type, forget, box } = useBoxes(false)
@@ -47,11 +47,11 @@ export function RegistrationBoard({ rows }: { rows: RegistrationRow[] }) {
         return (
           <section key={value} aria-label={`${label}’s events`} className="mb-8">
             <div className={cn('grid items-end gap-x-4 border-b-2 border-sprint pb-2', COLUMNS)}>
-              <h4 className="text-[20px] font-bold italic">
+              <h5 className="text-[20px] font-bold italic">
                 <GenderText>{label}</GenderText>
-              </h4>
-              {['Requests', 'Places', 'Entry standard'].map((h) => (
-                <span key={h} aria-hidden className="hidden text-[14px] font-semibold text-night/75 @[44rem]:block">
+              </h5>
+              {['Requests', 'Number of entries', 'Entry standard'].map((h) => (
+                <span key={h} aria-hidden className="hidden text-[14px] font-semibold text-night/75 @[38rem]:block">
                   {h}
                 </span>
               ))}
@@ -63,20 +63,20 @@ export function RegistrationBoard({ rows }: { rows: RegistrationRow[] }) {
                 const full = r.max !== '' && r.entered >= Number(r.max)
                 const problem = errors[`${r.id}:open`] ?? errors[`${r.id}:max`] ?? errors[`${r.id}:standard`]
                 return (
-                  <li key={r.id} aria-label={what} className={cn('grid grid-cols-2 items-center gap-x-4 gap-y-3 py-3 @[44rem]:py-2', COLUMNS)}>
-                    <div className="col-span-full min-w-0 @[44rem]:col-span-1">
+                  <li key={r.id} aria-label={what} className={cn('grid grid-cols-2 items-center gap-x-4 gap-y-3 py-3 @[38rem]:py-2', COLUMNS)}>
+                    <div className="col-span-full min-w-0 @[38rem]:col-span-1">
                       <p className="font-semibold text-night">
                         {r.name}
                         {r.age && <span className="font-normal text-muted-foreground">, {r.age}</span>}
                       </p>
                       <p className="text-[14px] text-muted-foreground">
-                        {r.max ? `${r.entered} of ${r.max} places taken` : `${r.entered} entered`}
+                        {r.max ? `${r.entered} of ${r.max} entries` : `${r.entered} entered`}
                         {r.waiting > 0 && `, ${r.waiting} waiting`}
                         {full && <span className="ml-2 rounded bg-amber/30 px-1.5 py-0.5 font-semibold text-night">Full</span>}
                         {r.hidden && ' (hidden from the public)'}
                       </p>
                     </div>
-                    <label className="col-span-full flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] text-night @[44rem]:col-span-1">
+                    <label className="col-span-full flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] text-night @[38rem]:col-span-1">
                       <input
                         type="checkbox"
                         checked={open}
@@ -92,14 +92,14 @@ export function RegistrationBoard({ rows }: { rows: RegistrationRow[] }) {
                       {open ? 'Open' : 'Closed'}
                     </label>
                     <label className="grid gap-1">
-                      <span className="text-[14px] font-semibold text-night/75 @[44rem]:sr-only">Places</span>
-                      <input {...box(`${r.id}:max`, r.max, 'max', () => leave(r, 'max'))} inputMode="numeric" maxLength={4} placeholder="No limit" aria-label={`Places in ${what}`} className={CONTROL} />
+                      <span className="text-[14px] font-semibold text-night/75 @[38rem]:sr-only">Number of entries</span>
+                      <input {...box(`${r.id}:max`, r.max, 'max', () => leave(r, 'max'))} inputMode="numeric" maxLength={4} placeholder="No limit" aria-label={`Number of entries in ${what}`} className={CONTROL} />
                     </label>
                     {r.relay ? (
-                      <span className="self-end pb-2.5 text-[14px] text-muted-foreground @[44rem]:self-center @[44rem]:pb-0">Teams have none</span>
+                      <span className="self-end pb-2.5 text-[14px] text-muted-foreground @[38rem]:self-center @[38rem]:pb-0">Teams have none</span>
                     ) : (
                       <label className="grid gap-1">
-                        <span className="text-[14px] font-semibold text-night/75 @[44rem]:sr-only">Entry standard</span>
+                        <span className="text-[14px] font-semibold text-night/75 @[38rem]:sr-only">Entry standard</span>
                         <input {...box(`${r.id}:standard`, r.standard, 'standard', () => leave(r, 'standard'))} inputMode="decimal" maxLength={10} placeholder={MARK_EXAMPLE[r.kind]} aria-label={`Entry standard for ${what}`} className={CONTROL} />
                       </label>
                     )}

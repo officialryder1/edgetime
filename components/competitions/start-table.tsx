@@ -17,10 +17,11 @@ import { Input } from '@/components/ui/input'
 import { Ask, Modal } from '@/components/ui/modal'
 import { Select } from '@/components/ui/select'
 import { nameColor, type AthleteSex } from '@/lib/athletes'
+import type { CheckMark } from '@/lib/check-in'
 import { parseMark, quickMark, type ResultKind } from '@/lib/results'
 import { cn } from '@/lib/utils'
 
-type Person = { entryId: string; name: string; detail: string; countryCode: string | null; photo?: string; sex: AthleteSex | null }
+type Person = { entryId: string; name: string; detail: string; countryCode: string | null; photo?: string; sex: AthleteSex | null; /** From the call room. */ checkIn: CheckMark | null }
 export type StartRow = Person & {
   id: string
   athleteId: string | null
@@ -292,6 +293,7 @@ export function StartTable({
                         <span className="block text-[14px] leading-snug text-muted-foreground">
                           {r.detail}
                           {r.scratched && <span className="font-semibold text-destructive"> Scratched</span>}
+                          {!r.scratched && r.checkIn && <MarkText mark={r.checkIn} />}
                         </span>
                         {r.note && !showNotes && <span className="block text-[14px] text-night">Note: {r.note}</span>}
                       </div>
@@ -495,6 +497,18 @@ export function StartTable({
   )
 }
 
+/** What the call room said about this athlete. */
+const MarkText = ({ mark }: { mark: CheckMark }) =>
+  mark === 'absent' ? (
+    <span className="ml-1.5 whitespace-nowrap font-semibold text-destructive">
+      <X aria-hidden className="inline size-3.5 align-[-2px]" strokeWidth={3} /> Absent
+    </span>
+  ) : (
+    <span className="ml-1.5 whitespace-nowrap font-semibold text-sprint-deep">
+      <Check aria-hidden className="inline size-3.5 align-[-2px]" strokeWidth={3} /> Here
+    </span>
+  )
+
 /** Entered athletes who are not on the list yet, to tick. */
 function AddAthletes({ people, heats, unitWord, many, previous, entries, onClose, onAdd }: { people: Unplaced[]; heats: { id: string; number: number }[]; unitWord: string; many: string; previous: string | null; entries: string; onClose: () => void; onAdd: (ids: string[], heatId: string) => void }) {
   const [picked, setPicked] = useState<string[]>([])
@@ -530,7 +544,7 @@ function AddAthletes({ people, heats, unitWord, many, previous, entries, onClose
                     <Flag code={p.countryCode} />
                     <span className={nameColor(p.sex)}>{p.name}</span>
                   </span>
-                  <span className="block text-[14px] text-muted-foreground">{p.detail}</span>
+                  <span className="block text-[14px] text-muted-foreground">{p.detail}{p.checkIn && <MarkText mark={p.checkIn} />}</span>
                 </span>
                 <span className="text-[15px] tabular-nums text-muted-foreground">{p.mark}</span>
               </label>

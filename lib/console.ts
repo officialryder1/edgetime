@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { getViewer } from '@/lib/auth/session'
+import { competitionAccess } from '@/lib/competition-roles'
 import type { CompetitionStatus } from '@/lib/competitions'
 
 export type ConsoleCompetition = {
@@ -20,6 +21,8 @@ export type ConsoleCompetition = {
   organizationName: string
   /** Runs this meet (manager, org admin or EdgeTime staff); otherwise an official or viewer. */
   canManage: boolean
+  /** A check-in official and nothing more: only the Check-in page opens. */
+  checkInOnly: boolean
 }
 
 /** `clubWaiting`: athletes waiting for this club's answer; null when the organization is not a club on EdgeTime. */
@@ -29,11 +32,11 @@ const LIMIT = 500
 
 /**
  * What the console is about for this person: the competitions they run (every one for EdgeTime staff) and the
- * organizations they belong to. Cached per request, so the layout and the page share it.
+ * organizations they belong to. `deskOnly`: a check-in official and nothing else, anywhere. Cached per request, so the layout and the page share it.
  */
 export const loadConsole = cache(async () => {
   const { supabase, user, isPlatformAdmin } = await getViewer()
-  if (!user) return { competitions: [] as ConsoleCompetition[], organizations: [] as ConsoleOrganization[], isPlatformAdmin, isOrganizer: false }
+  if (!user) return { competitions: [] as ConsoleCompetition[], organizations: [] as ConsoleOrganization[], isPlatformAdmin, isOrganizer: false, deskOnly: false }
 
   const [{ data: roles }, { data: clubs }] = await Promise.all([
     supabase.from('role_assignments').select('role, organization_id, competition_id, organizations(id, name)').eq('user_id', user.id),
@@ -62,31 +65,33 @@ export const loadConsole = cache(async () => {
       adminOrgs.length ? `organization_id.in.(${adminOrgs.join(',')})` : null,
       managed.length ? `id.in.(${managed.join(',')})` : null,
     ].filter(Boolean)
-    if (parts.length === 0) return { competitions: [], organizations: sortByName([...orgs.values()]), isPlatformAdmin, isOrganizer }
+    if (parts.length === 0) return { competitions: [], organizations: sortByName([...orgs.values()]), isPlatformAdmin, isOrganizer, deskOnly: false }
     query = query.or(parts.join(','))
   }
   const { data } = await query
 
-  const competitions: ConsoleCompetition[] = (data ?? []).map((c) => ({
-    id: c.id,
-    name: c.name,
-    searchNames: c.search_names ?? '',
-    status: c.status,
-    starts_at: c.starts_at,
-    ends_at: c.ends_at,
-    timezone: c.timezone,
-    venue_name: c.venue_name,
-    city: c.city,
-    country_code: c.country_code,
-    banner_path: c.banner_path,
-    organizationId: c.organization_id,
-    organizationName: c.organizations?.name ?? '',
-    canManage:
-      isPlatformAdmin ||
-      adminOrgs.includes(c.organization_id) ||
-      (roles ?? []).some((r) => r.role === 'competition_manager' && r.competition_id === c.id),
-  }))
-  return { competitions, organizations: sortByName([...orgs.values()]), isPlatformAdmin, isOrganizer }
+  const competitions: ConsoleCompetition[] = (data ?? []).map((c) => {
+    const { canManage, checkInOnly } = competitionAccess(roles ?? [], { id: c.id, organizationId: c.organization_id, isPlatformAdmin })
+    return {
+      id: c.id,
+      name: c.name,
+      searchNames: c.search_names ?? '',
+      status: c.status,
+      starts_at: c.starts_at,
+      ends_at: c.ends_at,
+      timezone: c.timezone,
+      venue_name: c.venue_name,
+      city: c.city,
+      country_code: c.country_code,
+      banner_path: c.banner_path,
+      organizationId: c.organization_id,
+      organizationName: c.organizations?.name ?? '',
+      canManage,
+      checkInOnly,
+    }
+  })
+  const deskOnly = orgs.size === 0 && competitions.length > 0 && competitions.every((c) => c.checkInOnly)
+  return { competitions, organizations: sortByName([...orgs.values()]), isPlatformAdmin, isOrganizer, deskOnly }
 })
 
 const sortByName = <T extends { name: string }>(list: T[]) => list.sort((a, b) => a.name.localeCompare(b.name))

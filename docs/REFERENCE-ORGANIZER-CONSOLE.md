@@ -114,10 +114,10 @@ Details, Events, Schedule and Results already follow Roster (TODO.md 108 to 115)
    or for all heats: tick boxes, order or DNS, lane, athlete, notes, heat, bib, PB, SB and seeding result, all typed in place;
    Add athletes, Seed, and a menu (registration entry, summary sort, PDF, scoreboard, event visibility). Row menu: contact details, remove.
    Ours has seeding, moving, adding and one entry mark, but no table to type in and no separate PB / SB.
-2. **Registration setup.** (Built, TODO.md 123, except emails and the PDF.) Per event and age group: maximum athletes, qualification standard, open or closed (price and refund are payments).
+2. **Registration setup.** (Built, TODO.md 123, except emails and the PDF; on Details since TODO.md 126.) Per event and age group: maximum athletes, qualification standard, open or closed (price and refund are payments).
    For the meet: ask for PB / SB / seeding result, accept everyone automatically, who gets an email about registrations, information PDF.
 3. **Registrations in one table** (Management - events): every request with club, qualification mark, order, approval, message; search, filter,
-   tick many, CSV. **Built (TODO.md 124)** as the Requests page, without order and message.
+   tick many, CSV. **Built (TODO.md 124)** without order and message; on Entries since TODO.md 126.
 4. **Check-in extras.** Opening time and deadline per event, view by event or by athlete, sort by start time or deadline, filter by club and day. **Built (TODO.md 125).**
 5. **Email the registered athletes** (all, or approved only). Roster forwards mail from the organizer; service messages only.
 6. **Smaller:** hide only the time of an event; bibs by a second and third sort; participants list with PB / SB and multi-sort;

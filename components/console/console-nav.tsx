@@ -7,12 +7,10 @@ import {
   CalendarPlus,
   CircleHelp,
   ClipboardList,
-  ClipboardPen,
   Contact,
   ExternalLink,
   Flame,
   Gauge,
-  Inbox,
   KeyRound,
   LayoutList,
   ListChecks,
@@ -38,7 +36,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut } from '@/app/(auth)/actions'
 import { CompetitionSwitcher } from '@/components/console/competition-switcher'
-import { COMPETITION_SECTIONS, competitionInPath, type ConsoleData } from '@/components/console/console-data'
+import { competitionInPath, sectionsFor, type ConsoleData } from '@/components/console/console-data'
 import { cn } from '@/lib/utils'
 
 const SECTION_ICON: Record<string, LucideIcon> = {
@@ -46,8 +44,6 @@ const SECTION_ICON: Record<string, LucideIcon> = {
   '/details': SlidersHorizontal,
   '/events': ListChecks,
   '/schedule': CalendarClock,
-  '/registration': ClipboardPen,
-  '/requests': Inbox,
   '/entries': ClipboardList,
   '/participants': Users,
   '/relays': Repeat,
@@ -119,7 +115,7 @@ export function ConsoleNav({
       <nav aria-label="Console" className={cn('flex-1 overflow-y-auto pb-6 [scrollbar-color:rgb(255_255_255/0.4)_transparent]', c ? '[scrollbar-width:none]' : '[scrollbar-width:thin]', pad)} onClick={onNavigate}>
         {current && (
           <ul aria-label={current.name} className={cn('grid gap-0.5', c ? 'mt-3 border-b border-white/10 pb-3' : 'ml-3 mt-2 border-l border-white/10 pl-2')}>
-            {COMPETITION_SECTIONS.filter((s) => current.canManage || !('managersOnly' in s)).map((s) => {
+            {sectionsFor(current).map((s) => {
               const href = `/competitions/${current.id}${s.path}`
               return <Item key={s.path} href={href} icon={SECTION_ICON[s.path]!} label={s.label} active={here?.id === current.id && here.section === s.path} collapsed={c} />
             })}

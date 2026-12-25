@@ -11,7 +11,7 @@ const events = [
   event({ id: 'e800', start: at(100), day: 'Fri' }),
 ]
 const entry = (p: Partial<CheckInEntry>): CheckInEntry => ({
-  id: 'x', eventId: 'e100', personId: 'x', name: '', detail: null, club: null, countryCode: 'NG', sex: null, photo: null, bib: null, scratched: false, in: false, ...p,
+  id: 'x', eventId: 'e100', personId: 'x', name: '', detail: null, club: null, countryCode: 'NG', sex: null, photo: null, bib: null, scratched: false, mark: null, ...p,
 })
 const entries = [
   entry({ id: '1', personId: 'a', name: 'Ada OKAFOR', club: 'Lagos', detail: 'Lagos', bib: 12 }),

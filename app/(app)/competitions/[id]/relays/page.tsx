@@ -80,7 +80,7 @@ export default async function RelaysPage({ params }: PageProps<'/competitions/[i
             {waiting} team {waiting === 1 ? 'request is' : 'requests are'} waiting.
           </span>{' '}
           Coaches asked to enter {waiting === 1 ? 'it' : 'them'}; accept or decline on the{' '}
-          <Link href={`/competitions/${c.id}/entries`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+          <Link href={`/competitions/${c.id}/entries?view=requests`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
             Entries tab
           </Link>
           .

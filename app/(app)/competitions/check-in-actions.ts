@@ -1,10 +1,11 @@
 'use server'
 
-// Call-room check-in (migration 20270106000000_check_in). set_check_in decides who may check entries in.
+// Call-room check-in (migration 20270213000000). mark_check_in decides who may mark entries, and that an official's mark is final.
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { Saved } from '@/app/(app)/competitions/result-actions'
 import { text, UUID } from '@/lib/auth/validation'
+import type { CheckMark } from '@/lib/check-in'
 import { createClient } from '@/lib/supabase/server'
 
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
@@ -22,16 +23,17 @@ export async function setCheckInMode(form: FormData) {
 }
 
 const REFUSED: Record<string, string> = {
-  scratched: 'Scratched: not checked in.',
+  scratched: 'Scratched: not marked.',
+  locked: 'Already marked. A manager or referee can correct it.',
   not_open_yet: 'Check-in is not open yet. A manager or referee can still do it.',
   closed: 'Check-in has closed. A manager or referee can still do it.',
 }
 
-/** Checks one entry in or out. The board keeps the tap itself, so a phone in the call room need not load the page again. */
-export async function checkIn(competitionId: string, entryId: string, wanted: boolean): Promise<Saved> {
-  if (!UUID.test(competitionId) || !UUID.test(entryId)) return { message: 'Not saved.' }
+/** Marks one entry here or absent, or (managers and referees) clears the mark. The board keeps the tap itself, so a phone in the call room need not load the page again. */
+export async function checkIn(competitionId: string, entryId: string, mark: CheckMark | null): Promise<Saved> {
+  if (!UUID.test(competitionId) || !UUID.test(entryId) || (mark !== null && mark !== 'in' && mark !== 'absent')) return { message: 'Not saved.' }
   const supabase = await createClient()
-  const { error } = await supabase.rpc('set_check_in', { p_entry: entryId, p_in: wanted === true })
+  const { error } = await supabase.rpc('mark_check_in', { p_entry: entryId, p_mark: mark ?? undefined })
   return error ? { message: REFUSED[error.message] ?? 'Not saved. Try again.' } : {}
 }
 

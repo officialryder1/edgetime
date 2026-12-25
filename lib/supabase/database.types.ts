@@ -850,6 +850,7 @@ export type Database = {
       }
       entries: {
         Row: {
+          absent_at: string | null
           athlete_id: string | null
           competition_event_id: string
           competition_id: string
@@ -868,6 +869,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          absent_at?: string | null
           athlete_id?: string | null
           competition_event_id: string
           competition_id: string
@@ -885,6 +887,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          absent_at?: string | null
           athlete_id?: string | null
           competition_event_id?: string
           competition_id?: string
@@ -1733,6 +1736,10 @@ export type Database = {
           sex: Database["public"]["Enums"]["athlete_sex"]
           value: string
         }[]
+      }
+      mark_check_in: {
+        Args: { p_entry: string; p_mark?: string }
+        Returns: undefined
       }
       set_check_in: {
         Args: { p_entry: string; p_in: boolean }

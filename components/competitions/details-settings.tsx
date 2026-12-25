@@ -11,7 +11,6 @@ export function DatesRow() {
       <div className="grid gap-4">
         <DateTimeSetting label="Starts" dateName="startDate" timeName="startTime" />
         <DateTimeSetting label="Finishes" dateName="endDate" timeName="endTime" />
-        <DateTimeSetting label="Registration closes" dateName="closeDate" timeName="closeTime" hint="Leave the day empty to keep it open until the meet starts." />
       </div>
     </SettingRow>
   )
@@ -31,15 +30,37 @@ export function AgeRow({ initial }: { initial: string }) {
   )
 }
 
-export function RegistrationRow() {
+/** How athletes and coaches sign up: until when, what the meet asks them, and whether requests are accepted by themselves. */
+export function RegistrationRows() {
   return (
-    <SettingRow
-      label="Registration"
-      htmlFor="registrationOpen"
-      hint="When off, athletes and coaches cannot ask to enter, even before the closing day. You can still add athletes yourself and answer requests already sent."
-    >
-      <SwitchSetting name="registrationOpen" on="On, until it closes" off="Off" />
-    </SettingRow>
+    <>
+      <SettingRow
+        label="Take requests"
+        htmlFor="registrationOpen"
+        hint="When off, athletes and coaches cannot ask to enter, even before the closing day. You can still add athletes yourself and answer requests already sent."
+      >
+        <SwitchSetting name="registrationOpen" on="On, until it closes" off="Off" />
+      </SettingRow>
+      <SettingRow label="Closing time" hint="Leave the day empty to keep it open until the meet starts.">
+        <DateTimeSetting label="Registration closes" dateName="closeDate" timeName="closeTime" />
+      </SettingRow>
+      <SettingRow label="Personal best" htmlFor="askPb" hint="The athlete’s best ever. They may leave it empty. Once accepted, it goes to the start lists.">
+        <SwitchSetting name="askPb" on="Asked" off="Not asked" />
+      </SettingRow>
+      <SettingRow label="Season best" htmlFor="askSb" hint="The athlete’s best this year.">
+        <SwitchSetting name="askSb" on="Asked" off="Not asked" />
+      </SettingRow>
+      <SettingRow label="Seed mark" htmlFor="askSeed" hint="What they expect to do. It decides heats and lanes before their bests do.">
+        <SwitchSetting name="askSeed" on="Asked" off="Not asked" />
+      </SettingRow>
+      <SettingRow
+        label="Accept requests"
+        htmlFor="autoAccept"
+        hint="By itself: whoever fits the event and meets its entry standard is entered at once. The others still wait for you on the Entries page. Requests already waiting stay there."
+      >
+        <SwitchSetting name="autoAccept" on="By itself" off="You accept or decline each one" />
+      </SettingRow>
+    </>
   )
 }
 

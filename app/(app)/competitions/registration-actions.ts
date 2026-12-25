@@ -1,6 +1,6 @@
 'use server'
 
-// The Registration page saves each box by itself. RLS allows these writes only to the competition's managers.
+// The events under Registration on the Details page: saves each box by itself. RLS allows these writes only to the competition's managers.
 import { revalidatePath } from 'next/cache'
 import type { Saved } from '@/app/(app)/competitions/result-actions'
 import { UUID } from '@/lib/auth/validation'
@@ -11,7 +11,7 @@ const NOT_ALLOWED = 'That change was not made. You may not have permission to ch
 
 export type EventRegistration = { open: boolean } | { max: string } | { standard: string }
 
-/** Whether one event takes requests, how many places it has, or its entry standard. An empty box means no limit. */
+/** Whether one event takes requests, how many entries it takes, or its entry standard. An empty box means no limit. */
 export async function saveEventRegistration(eventId: string, change: EventRegistration): Promise<Saved> {
   if (!UUID.test(eventId)) return { message: NOT_ALLOWED }
   const supabase = await createClient()
@@ -23,7 +23,7 @@ export async function saveEventRegistration(eventId: string, change: EventRegist
   if ('open' in change) values = { entries_open: change.open === true }
   else if ('max' in change) {
     const typed = String(change.max).trim()
-    if (typed && !/^[1-9]\d{0,3}$/.test(typed)) return { message: 'Places: write a whole number from 1 to 9999, or leave it empty for no limit.' }
+    if (typed && !/^[1-9]\d{0,3}$/.test(typed)) return { message: 'Number of entries: write a whole number from 1 to 9999, or leave it empty for no limit.' }
     values = { max_entries: typed ? Number(typed) : null }
   } else {
     if (def.category === 'relay') return { message: 'Relays have no entry standard.' }

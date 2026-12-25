@@ -20,7 +20,8 @@ import {
   TextSetting,
 } from '@/components/competitions/details-fields'
 import { DetailsIndex, type IndexItem } from '@/components/competitions/details-index'
-import { AgeRow, CheckInRow, DatesRow, RegistrationRow, ScoreByRow } from '@/components/competitions/details-settings'
+import { AgeRow, CheckInRow, DatesRow, RegistrationRows, ScoreByRow } from '@/components/competitions/details-settings'
+import { RegistrationBoard } from '@/components/competitions/registration-board'
 import { StatusControls } from '@/components/competitions/status-controls'
 import { PageHeading } from '@/components/site/page-heading'
 import { ConfirmAction } from '@/components/ui/confirm-action'
@@ -34,9 +35,12 @@ import {
   COMPETITION_COLUMNS,
   COMPETITION_NAME_MAX,
   competitionInput,
+  formatCompetitionDay,
+  formatCompetitionTime,
   LEVELS,
   POSTAL_CODE_MAX,
   PROFILES,
+  registrationWindow,
   SEARCH_NAMES_MAX,
   SPONSOR_ABOUT_MAX,
   SPONSOR_NAME_MAX,
@@ -44,7 +48,9 @@ import {
   STREET_MAX,
   timeZoneOptions,
   VENUE_MAX,
+  zoneName,
 } from '@/lib/competitions'
+import { registrationRows } from '@/lib/registration-rows'
 import { countryOptions, NIGERIAN_STATES, REGION_MAX } from '@/lib/orgs'
 import { publicSiteUrl } from '@/lib/hosts'
 import { siteOrigin } from '@/lib/site-origin'
@@ -79,18 +85,21 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
   const base = `/competitions/${c.id}`
 
   const entries = () => supabase.from('entries').select('id', { count: 'exact', head: true }).eq('competition_id', c.id)
-  const [{ data: d }, { data: events }, { count: entered }, { count: scratched }, { count: waiting }, { data: progress }, origin] = await Promise.all([
-    supabase.from('competitions').select(`${COMPETITION_COLUMNS}, check_in, score_by, sponsor_logo_path`).eq('id', c.id).maybeSingle(),
+  const [{ data: d }, { data: events }, { count: entered }, { count: scratched }, { count: waiting }, { data: progress }, origin, registration] = await Promise.all([
+    supabase.from('competitions').select(`${COMPETITION_COLUMNS}, check_in, ask_pb, ask_sb, ask_seed, accept_automatically, score_by, sponsor_logo_path`).eq('id', c.id).maybeSingle(),
     supabase.from('competition_events').select('id, event_rounds(id)').eq('competition_id', c.id),
     entries().eq('status', 'entered'),
     entries().eq('status', 'scratched'),
     supabase.from('registrations').select('id', { count: 'exact', head: true }).eq('competition_id', c.id).eq('status', 'pending'),
     supabase.rpc('public_round_progress', { p_competition: c.id }),
     siteOrigin(),
+    // How many asked is for managers only.
+    canManage ? registrationRows(supabase, c.id) : [],
   ])
   if (!d) notFound()
 
-  const initial = { ...competitionInput(d), checkIn: d.check_in ? 'on' : '', scoreBy: d.score_by }
+  const initial = { ...competitionInput(d), checkIn: d.check_in ? 'on' : '', askPb: d.ask_pb ? 'on' : '', askSb: d.ask_sb ? 'on' : '', askSeed: d.ask_seed ? 'on' : '', autoAccept: d.accept_automatically ? 'on' : '', scoreBy: d.score_by }
+  const { closesAt, open, closedText } = registrationWindow({ ...c, entries_close_at: d.entries_close_at })
   const rounds = (events ?? []).reduce((n, e) => n + e.event_rounds.length, 0)
   const withLists = (progress ?? []).filter((p) => p.heats > 0)
   const stats = [
@@ -104,6 +113,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
   const sponsorEmpty = !d.sponsor_logo_path && Object.entries(d).every(([k, v]) => !k.startsWith('sponsor_') || !v)
   const items: IndexItem[] = [
     { id: 'general', label: 'General' },
+    { id: 'registration', label: 'Registration' },
     { id: 'image', label: 'About and image', empty: !d.about && !c.banner_path },
     { id: 'contact', label: 'Contact', empty: !d.contact_email && !d.contact_phone },
     { id: 'location', label: 'Location', empty: !d.venue_name && !d.street_address && !d.city },
@@ -211,9 +221,51 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
                 <SelectSetting name="level" options={LEVELS} />
               </SettingRow>
               <DatesRow />
-              <RegistrationRow />
               <CheckInRow />
               <ScoreByRow />
+            </DetailsSection>
+
+            <DetailsSection
+              id="registration"
+              title="Registration"
+              description={
+                <>
+                  How athletes and coaches sign up on the public site.{' '}
+                  <span className="font-semibold text-night">
+                    {c.status === 'draft'
+                      ? 'Nobody can sign up yet: the meet is still a draft.'
+                      : open
+                        ? `Open until ${formatCompetitionDay(closesAt, c.timezone)}, ${formatCompetitionTime(closesAt, c.timezone)} (${zoneName(c.timezone)}).`
+                        : closedText}
+                  </span>{' '}
+                  {canManage && (
+                    <Link href={`${base}/entries?view=requests`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                      See who asked
+                    </Link>
+                  )}
+                </>
+              }
+            >
+              <RegistrationRows />
+              {canManage && (
+                <div className="py-4">
+                  <h4 className="text-[15px] font-semibold text-night">Each event</h4>
+                  <p className="mt-1 max-w-[65ch] text-sm text-muted-foreground">
+                    Choose which events take requests, the number of entries each can have, and how good an athlete should be. A closed or full event takes no more requests, but you can still add
+                    athletes yourself. An athlete below the entry standard can still ask, and you see it marked. Events with a standard always ask for a best.
+                  </p>
+                  {registration.length === 0 ? (
+                    <p className="mt-3 text-[15px]">
+                      No events yet.{' '}
+                      <Link href={`${base}/events`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                        Add events first.
+                      </Link>
+                    </p>
+                  ) : (
+                    <RegistrationBoard rows={registration} />
+                  )}
+                </div>
+              )}
             </DetailsSection>
 
             <DetailsSection id="image" title="About and image">

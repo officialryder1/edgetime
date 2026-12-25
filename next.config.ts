@@ -26,6 +26,13 @@ const nextConfig: NextConfig = {
   },
   // Banner uploads go through a server action: up to 2 MB of image plus the rest of the form.
   experimental: { serverActions: { bodySizeLimit: '3mb' } },
+  // Registration moved into Details and Requests into Entries (TODO.md 126).
+  async redirects() {
+    return [
+      { source: '/competitions/:id/registration', destination: '/competitions/:id/details#registration', permanent: false },
+      { source: '/competitions/:id/requests', destination: '/competitions/:id/entries?view=requests', permanent: false },
+    ]
+  },
   async headers() {
     return [
       {

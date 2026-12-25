@@ -1,20 +1,12 @@
-import type { Metadata } from 'next'
-import Link from 'next/link'
-import { notFound } from 'next/navigation'
-import { CompetitionTabs } from '@/components/competitions/competition-tabs'
-import { RequestsTable } from '@/components/competitions/requests-table'
-import { PageHeading } from '@/components/site/page-heading'
+import 'server-only'
 import { allRows } from '@/lib/all-rows'
 import { listName } from '@/lib/athletes'
-import { loadCompetition } from '@/lib/competition-access'
 import { compareEvents, eventFor } from '@/lib/events'
-import { slugify } from '@/lib/orgs'
 import { photoUrls } from '@/lib/photos'
 import { standardMet, standardText } from '@/lib/registration-marks'
 import type { RequestRow } from '@/lib/requests'
 import { formatMark } from '@/lib/results'
-
-export const metadata: Metadata = { title: 'Requests — EdgeTime' }
+import type { createClient } from '@/lib/supabase/server'
 
 /** Ids travel in the address, which has a length limit. */
 const IDS = 150
@@ -24,12 +16,8 @@ async function inChunks<T>(ids: string[], load: (ids: string[]) => PromiseLike<{
   return (await Promise.all(chunks.map(load))).flatMap((r) => r.data ?? [])
 }
 
-/** Every request to enter, for all events together. Managers only: requests hold athletes' personal details. */
-export default async function RequestsPage({ params }: PageProps<'/competitions/[id]/requests'>) {
-  const { id } = await params
-  const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/requests`)
-  if (!canManage) notFound()
-
+/** Every request to enter, for all events together. For managers only: requests hold athletes' personal details. */
+export async function requestRows(supabase: Awaited<ReturnType<typeof createClient>>, c: { id: string; timezone: string }) {
   const found = await allRows((from, to) =>
     supabase
       .from('registrations')
@@ -98,32 +86,5 @@ export default async function RequestsPage({ params }: PageProps<'/competitions/
         },
       ]
     })
-  const link = 'font-medium text-sprint-deep underline-offset-4 hover:underline'
-
-  return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
-      <p className="crumb mb-4 text-[15px]">
-        <Link href={`/organizations/${org.id}`} className={link}>
-          {org.name}
-        </Link>
-      </p>
-      <PageHeading title={c.name} />
-      <CompetitionTabs id={c.id} current="requests" staff={isStaff} manage={canManage} />
-      {rows.length === 0 ? (
-        <p className="mt-10 max-w-[60ch] text-muted-foreground">
-          Nobody has asked to enter yet. Requests from athletes and coaches show here as soon as they sign up.{' '}
-          <Link href={`/competitions/${c.id}/registration`} className={link}>
-            See how signing up is set
-          </Link>
-          , or{' '}
-          <Link href={`/competitions/${c.id}/entries`} className={link}>
-            enter athletes yourself
-          </Link>
-          .
-        </p>
-      ) : (
-        <RequestsTable competitionId={c.id} rows={rows} hasStandard={events.some((e) => e.entry_standard !== null)} fileName={`${slugify(c.name)}-requests.csv`} />
-      )}
-    </main>
-  )
+  return { rows, hasStandard: events.some((e) => e.entry_standard !== null) }
 }

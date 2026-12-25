@@ -52,8 +52,8 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
 
   const { data: setting } = await supabase.from('competitions').select('check_in').eq('id', competitionId).maybeSingle()
   const checkInOn = setting?.check_in ?? false
-  let entriesQuery = supabase.from('entries').select('id, entry_mark, initial_pb, initial_sb').eq('competition_event_id', round.competition_event_id).eq('status', 'entered')
-  // With check-in on, only athletes who reported to the call room are seeded (migration 20270106000000_check_in).
+  let entriesQuery = supabase.from('entries').select('id, entry_mark, initial_pb, initial_sb').eq('competition_event_id', round.competition_event_id).eq('status', 'entered').is('absent_at', null)
+  // Absent athletes are never seeded; with check-in on, only those marked here are (migration 20270213000000).
   if (checkInOn) entriesQuery = entriesQuery.not('checked_in_at', 'is', null)
   const { data: entries, error: entriesError } = await entriesQuery
   if (entriesError) return { status: 'error', message: NOT_ALLOWED, values }
@@ -61,8 +61,8 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
     return {
       status: 'error',
       message: checkInOn
-        ? 'Nobody has checked in for this event yet. Check athletes in on the Check-in page, or turn check-in off.'
-        : 'Nobody is entered in this event yet.',
+        ? 'Nobody is marked here for this event yet. Tick athletes on the Check-in page, or turn check-in off.'
+        : 'Nobody is entered in this event yet, or everyone is marked absent.',
       values,
     }
   }

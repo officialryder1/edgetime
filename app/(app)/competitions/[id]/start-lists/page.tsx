@@ -10,6 +10,7 @@ import { PageHeading } from '@/components/site/page-heading'
 import { GenderText } from '@/components/ui/gender-text'
 import { athletePhotos } from '@/lib/photos'
 import { entrant } from '@/lib/entrants'
+import { checkMark } from '@/lib/check-in'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { ROUND_LABEL } from '@/lib/events'
@@ -74,7 +75,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const [one, many] = relay ? ['team', 'teams'] : ['athlete', 'athletes']
 
   const previousRound = selected.previous ? rounds.find((r) => r.id === selected.previous!.id) : undefined
-  const [{ data: heatRows }, { data: entries }, { data: bibs }, thisRound, prevRound, { data: bestRows }, photos, { data: eventRow }] = await Promise.all([
+  const [{ data: heatRows }, { data: entries }, { data: bibs }, thisRound, prevRound, { data: bestRows }, photos, { data: eventRow }, { data: setting }] = await Promise.all([
     supabase
       .from('heats')
       .select('id, number, lanes, starts_at, heat_assignments(id, position, entry_id)')
@@ -82,7 +83,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
       .order('number'),
     supabase
       .from('entries')
-      .select('id, status, entry_mark, start_note, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
+      .select('id, status, entry_mark, start_note, checked_in_at, absent_at, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
       .eq('competition_event_id', selected.eventId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     loadRoundResults(supabase, selected.id),
@@ -90,6 +91,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
     supabase.rpc('round_bests', { p_round: selected.id }),
     athletePhotos(supabase, org.id),
     supabase.from('competition_events').select('hidden').eq('id', selected.eventId).maybeSingle(),
+    supabase.from('competitions').select('check_in').eq('id', c.id).maybeSingle(),
   ])
   // A heat with results keeps its start list; the database refuses changes too.
   const locked = thisRound.some((h) => h.hasResults)
@@ -125,6 +127,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
     countryCode: e.who.countryCode,
     photo: e.athlete_id ? photos.get(e.athlete_id) : undefined,
     sex: e.who.sex,
+    checkIn: checkMark(e),
   })
   const allRows: StartRow[] = heats.flatMap((h) =>
     [...h.heat_assignments]
@@ -157,6 +160,9 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const placed = new Set(allRows.map((r) => r.entryId))
   const entered = (entries ?? []).filter((e) => e.status === 'entered')
   const scratched = (entries ?? []).length - entered.length
+  const absent = entered.filter((e) => e.absent_at).length
+  // As seedFirstRound picks them.
+  const toSeed = setting?.check_in ? entered.filter((e) => e.checked_in_at).length : entered.length - absent
   const unplaced: Unplaced[] = entered
     .flatMap((e) => {
       const known = entryOf.get(e.id)
@@ -259,7 +265,9 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                 </h3>
                 <p className="mb-5 mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
                   {entered.length} {entered.length === 1 ? `${one} is` : `${many} are`} entered
-                  {scratched > 0 && `; ${scratched} scratched ${scratched === 1 ? 'is' : 'are'} left out`}. Athletes are ranked by seed
+                  {scratched > 0 && `; ${scratched} scratched ${scratched === 1 ? 'is' : 'are'} left out`}
+                  {absent > 0 && `; ${absent} marked absent at check-in ${absent === 1 ? 'is' : 'are'} left out too`}.
+                  {setting?.check_in && ` Check-in is on, so only athletes marked here go in (${toSeed} so far).`} Athletes are ranked by seed
                   mark (or their season best or personal best) and spread across {unit === 'heat' ? 'heats' : 'groups'} so each is equally strong; those without a mark are drawn by lot.
                   {usesLanes
                     ? ' With “Best in lanes 3–6” the four fastest of each heat are drawn into the middle lanes, as in a final.'
@@ -270,7 +278,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                   roundId={selected.id}
                   usesLanes={usesLanes}
                   unit={unit}
-                  defaultHeats={suggestHeats(entered.length, usesLanes ? 8 : null)}
+                  defaultHeats={suggestHeats(Math.max(toSeed, 1), usesLanes ? 8 : null)}
                   defaultLaneDraw={defaultLaneDraw}
                   submitLabel="Seed start list"
                 />

@@ -22,7 +22,9 @@ describe('competitionAccess', () => {
   it('referees approve, officials only enter, check-in officials only check in, viewers only see', () => {
     expect(competitionAccess([on('referee')], C)).toMatchObject({ canManage: false, canApprove: true, canEnterResults: true, grantable: [] })
     expect(competitionAccess([on('results_official')], C)).toMatchObject({ canApprove: false, canEnterResults: true, isStaff: true })
-    expect(competitionAccess([on('check_in_official')], C)).toMatchObject({ canManage: false, canEnterResults: false, canCheckIn: true, isStaff: true, grantable: [] })
+    expect(competitionAccess([on('check_in_official')], C)).toMatchObject({ canManage: false, canEnterResults: false, canCheckIn: true, checkInOnly: true, isStaff: true, grantable: [] })
+    expect(competitionAccess([on('check_in_official'), on('competition_viewer')], C).checkInOnly).toBe(false)
+    expect(competitionAccess([on('check_in_official'), on('results_official')], C).checkInOnly).toBe(false)
     expect(competitionAccess([on('competition_viewer')], C)).toMatchObject({ canEnterResults: false, canCheckIn: false, isStaff: true, grantable: [] })
   })
 

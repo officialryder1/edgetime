@@ -18,7 +18,7 @@ const TABS = [
     label: 'Details',
     path: '/details',
     step: 0,
-    help: 'Everything about the meet itself, on one page: its name, dates, place, contact, sponsor and settings. Each change saves by itself as soon as you leave the box.',
+    help: 'Everything about the meet itself, on one page: its name, dates, place, contact, registration, sponsor and settings. Each change saves by itself as soon as you leave the box.',
   },
   {
     key: 'events',
@@ -35,26 +35,12 @@ const TABS = [
     help: 'Choose the age groups of each event, and give every round a day and a start time, so athletes know when to warm up and fans know when to watch.',
   },
   {
-    key: 'registration',
-    label: 'Registration',
-    path: '/registration',
-    managersOnly: true,
-    help: 'How athletes and coaches sign up on the public site: which events take requests, how many places each has, how good an athlete should be, and what you ask them. Everything saves by itself.',
-  },
-  {
-    key: 'requests',
-    label: 'Requests',
-    path: '/requests',
-    managersOnly: true,
-    help: 'Everyone who asked to enter on the public site, for all events in one list. Search it, tick the ones you want and accept or decline them together. Those you accept move to Entries.',
-  },
-  {
     key: 'entries',
     label: 'Entries',
     path: '/entries',
     staffOnly: true,
     step: 3,
-    help: 'Everyone signed up to compete, event by event. Approve new sign-ups, add athletes yourself, or scratch someone who can no longer take part.',
+    help: 'Everyone signed up to compete, event by event. Press Requests to accept or decline those who asked on the public site. You can also add athletes yourself, or scratch someone who can no longer take part.',
   },
   {
     key: 'participants',
@@ -79,7 +65,7 @@ const TABS = [
     staffOnly: true,
     step: 5,
     optional: true,
-    help: 'On the day, tick off each athlete as they arrive at the call room, event by event or athlete by athlete. It is made for a phone. You can choose when check-in opens and closes for each event. With check-in switched on, only athletes who arrived go into the first-round start lists.',
+    help: 'On the day, tick each athlete who is here and put an X on each one who is absent, event by event. It is made for a phone. A check-in official gets this page only, and cannot change a tick or X once made. Absent athletes are left off new start lists and are not sent to the timing system. With check-in switched on, only those who are here go into the first-round start lists.',
   },
   {
     key: 'start-lists',

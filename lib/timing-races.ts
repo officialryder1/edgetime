@@ -41,7 +41,7 @@ export async function loadTimingRaces(supabase: Client, competitionId: string) {
       .order('number'),
     supabase
       .from('entries')
-      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
+      .select('id, status, absent_at, athlete_id, team_name, athletes(first_name, last_name, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
       .eq('competition_id', competitionId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', competitionId),
     supabase.from('heat_approvals').select('heat_id').in('event_round_id', roundIds).is('revoked_at', null),
@@ -59,7 +59,7 @@ export async function loadTimingRaces(supabase: Client, competitionId: string) {
         [
           e.id,
           {
-            scratched: e.status === 'scratched',
+            out: e.status === 'scratched' || e.absent_at !== null,
             bib: who.athleteId ? (bibOf.get(who.athleteId) ?? null) : null,
             lastName: who.lastName,
             firstName: who.firstName,
@@ -99,8 +99,8 @@ export async function loadTimingRaces(supabase: Client, competitionId: string) {
         heat: heat.number,
         name,
         usesLanes: round.def.uses_lanes,
-        // Withdrawn athletes stay on the start list here but do not go to the timing system.
-        athletes: placed.filter((p) => !p.scratched),
+        // Withdrawn and absent athletes stay on the start list here but do not go to the timing system.
+        athletes: placed.filter((p) => !p.out),
         roundId: round.id,
         heatId: heat.id,
         label: `${round.label}, ${ROUND_LABEL[round.kind]}`,

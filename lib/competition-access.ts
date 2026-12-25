@@ -27,5 +27,6 @@ export async function loadCompetition(id: string, returnPath: string) {
   if (!competition || !competition.organizations) notFound()
 
   const access = competitionAccess(roles ?? [], { id, organizationId: competition.organization_id, isPlatformAdmin })
+  if (access.checkInOnly && returnPath !== `/competitions/${id}/check-in`) redirect(`/competitions/${id}/check-in`)
   return { supabase, competition, org: competition.organizations, ...access }
 }

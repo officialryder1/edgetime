@@ -39,8 +39,8 @@ begin
   insert into r values ('but not another draft meet', not exists (select 1 from public.competitions where id = m2));
   perform public.set_check_in(en, true);
   insert into r values ('checks in', (select checked_in_at is not null and checked_in_by = desk from public.entries where id = en));
-  perform public.set_check_in(en, false);
-  insert into r values ('and out again', (select checked_in_at is null from public.entries where id = en));
+  begin perform public.set_check_in(en, false); e := null; exception when check_violation then e := sqlerrm; end;
+  insert into r values ('and cannot undo it', e is not distinct from 'locked' and (select checked_in_at is not null from public.entries where id = en));
   begin perform public.set_check_in(en2, true); e := null; exception when insufficient_privilege then e := 'refused'; end;
   insert into r values ('not on another meet', e is not distinct from 'refused');
   update public.entries set status = 'scratched' where id = en; get diagnostics n = row_count;

@@ -1,17 +1,16 @@
-import type { ReactNode } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { acceptAllRegistrations, decideRegistration, removeEntry, setEntryStatus } from '@/app/(app)/competitions/entry-actions'
+import { removeEntry, setEntryStatus } from '@/app/(app)/competitions/entry-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { AddedBy, AddEntriesForm, AddRelayTeamForm, EntryMarkEditor, RelayTeamEditor } from '@/components/competitions/entry-forms'
+import { RequestsTable } from '@/components/competitions/requests-table'
 import { PageHeading } from '@/components/site/page-heading'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
-import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { GenderText } from '@/components/ui/gender-text'
 import { RELAY_LEGS, eligibility, eventAthleteSex, listName, nameColor } from '@/lib/athletes'
@@ -19,9 +18,8 @@ import { clubNames } from '@/lib/clubs'
 import { pickerAthletes } from '@/lib/entry-picker'
 import { loadCompetition } from '@/lib/competition-access'
 import { ageDate, ageDayLabel, compareEvents, eventFor } from '@/lib/events'
-import { countryOptions } from '@/lib/orgs'
-import { MARK_LABEL, standardMet, standardText } from '@/lib/registration-marks'
-import { formatMark } from '@/lib/results'
+import { countryOptions, slugify } from '@/lib/orgs'
+import { requestRows } from '@/lib/request-rows'
 import { cn } from '@/lib/utils'
 import { athletePhotos, photoUrls } from '@/lib/photos'
 
@@ -31,12 +29,6 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   scratched: { tone: 'success', text: 'Marked as scratched. The entry stays on record and can be restored.' },
   restored: { tone: 'success', text: 'Entry restored.' },
   'entry-removed': { tone: 'success', text: 'Entry removed.' },
-  'request-accepted': { tone: 'success', text: 'Request accepted. The entry is made and its athletes are added to yours.' },
-  'request-declined': { tone: 'success', text: 'Request declined. The athlete sees your note.' },
-  team_name_taken: { tone: 'error', text: 'This relay already has a team with that name. Decline the request with a note, or rename the existing team.' },
-  already_in_another_team: { tone: 'error', text: 'One of the runners is already in another team in this relay. Decline the request with a note, or change the other team first.' },
-  event_full: { tone: 'error', text: 'That event has no place left. Give it more places on the Registration page, or scratch someone first.' },
-  'already-decided': { tone: 'error', text: 'Someone already decided that request.' },
   'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission to change this competition.' },
 }
 
@@ -45,6 +37,71 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   const [{ id }, query] = await Promise.all([params, searchParams])
   const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/entries`)
   if (!isStaff) notFound()
+
+  const base = `/competitions/${c.id}/entries`
+  const asking = canManage && query.view === 'requests'
+  const { count: waitingCount } = canManage
+    ? await supabase.from('registrations').select('id', { count: 'exact', head: true }).eq('competition_id', c.id).eq('status', 'pending')
+    : { count: 0 }
+  const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
+
+  const header = (
+    <>
+      <p className="crumb mb-4 text-[15px]">
+        <Link href={`/organizations/${org.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+          {org.name}
+        </Link>
+      </p>
+      {notice && (
+        <div className="mb-8">
+          <FormMessage tone={notice.tone}>{notice.text}</FormMessage>
+        </div>
+      )}
+      <PageHeading title={c.name} />
+      <CompetitionTabs id={c.id} current="entries" staff={isStaff} manage={canManage} />
+      {canManage && (
+        <nav aria-label="Entries and requests" className="mt-6 flex flex-wrap gap-2">
+          {[
+            { href: base, label: 'Entered', active: !asking },
+            { href: `${base}?view=requests`, label: 'Requests', active: asking },
+          ].map((v) => (
+            <Link
+              key={v.label}
+              href={v.href}
+              aria-current={v.active ? 'page' : undefined}
+              className={cn(
+                'flex min-h-11 items-center gap-2 rounded-md border px-4 text-[16px] font-semibold transition-colors',
+                v.active ? 'border-night bg-night text-white' : 'border-input bg-line text-night hover:bg-ice',
+              )}
+            >
+              {v.label}
+              {v.label === 'Requests' && (waitingCount ?? 0) > 0 && <span className="rounded bg-amber px-2 py-0.5 text-sm tabular-nums text-night">{waitingCount} waiting</span>}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </>
+  )
+
+  if (asking) {
+    const { rows, hasStandard } = await requestRows(supabase, c)
+    return (
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
+        {header}
+        {rows.length === 0 ? (
+          <p className="mt-8 max-w-[60ch] text-muted-foreground">
+            Nobody has asked to enter yet. Requests from athletes and coaches show here as soon as they sign up.{' '}
+            <Link href={`/competitions/${c.id}/details#registration`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+              See how signing up is set
+            </Link>
+            .
+          </p>
+        ) : (
+          <RequestsTable competitionId={c.id} rows={rows} hasStandard={hasStandard} fileName={`${slugify(c.name)}-requests.csv`} />
+        )}
+      </main>
+    )
+  }
 
   const { data: eventRows } = await supabase
     .from('competition_events')
@@ -61,14 +118,14 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
 
   const selected = events.find((e) => e.id === query.event) ?? events[0]
 
-  // Requests to enter, waiting for a decision (registration on the public site): an athlete for themselves,
-  // a coach for one of their athletes (managed_athletes), or a coach's relay team (team_name, team_members).
+  // Those who asked or were accepted come first in the picker below: an athlete for themselves, a coach for one of
+  // their athletes (managed_athletes), or a coach's relay team (team_name, team_members).
   // Managers only: registrations hold athletes' personal data.
   const [{ data: pending }, { data: accepted }] = canManage
     ? await Promise.all([
         supabase
           .from('registrations')
-          .select('id, user_id, managed_athlete_id, competition_event_id, created_at, team_name, team_members, meet_team_id, pb, sb, seed_mark, managed_athletes(first_name, last_name, sex, date_of_birth, club, country_code)')
+          .select('user_id, managed_athlete_id, competition_event_id, team_name, team_members, managed_athletes(first_name, last_name, sex, date_of_birth, club, country_code)')
           .eq('competition_id', c.id)
           .eq('status', 'pending')
           .order('created_at'),
@@ -82,145 +139,16 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   const waiting = (pending ?? []).filter((p) => !p.team_name)
   const selfIds = [...new Set((pending ?? []).filter((p) => !p.managed_athletes && !p.team_name).map((p) => p.user_id))]
   const runnerIds = [...new Set((pending ?? []).flatMap((p) => p.team_members ?? []))]
-  const [{ data: requesters }, { data: runners }, { data: meetTeams }, photos] = await Promise.all([
+  const [{ data: requesters }, { data: runners }, photos] = await Promise.all([
     selfIds.length
       ? supabase.from('athlete_profiles').select('user_id, first_name, last_name, sex, date_of_birth, club, country_code').in('user_id', selfIds)
       : Promise.resolve({ data: [] }),
     runnerIds.length
       ? supabase.from('managed_athletes').select('id, first_name, last_name, sex, date_of_birth, club, country_code').in('id', runnerIds)
       : Promise.resolve({ data: [] }),
-    (pending ?? []).some((p) => p.meet_team_id)
-      ? supabase.from('competition_teams').select('id, name').eq('competition_id', c.id)
-      : Promise.resolve({ data: [] }),
     photoUrls(supabase, selfIds),
   ])
-  const meetTeamOf = new Map((meetTeams ?? []).map((t) => [t.id, t.name]))
-  const runnerOf = new Map((runners ?? []).map((m) => [m.id, { label: `${listName(m.first_name, m.last_name)} (${m.date_of_birth.slice(0, 4)})`, sex: m.sex }]))
   const requesterOf = new Map((requesters ?? []).map((p) => [p.user_id, p]))
-  const eventLabel = new Map(events.map((e) => [e.id, e.label]))
-  const eventOf = new Map(events.map((e) => [e.id, e]))
-  const requests = (pending ?? []).flatMap((r): { id: string; name: string; countryCode: string | null; detail: ReactNode; sex?: 'female' | 'male'; photo?: string; marks?: string; below?: string }[] => {
-    const event = eventLabel.get(r.competition_event_id) ?? 'Event'
-    if (r.team_name) {
-      const legs = (r.team_members ?? []).map((m, i) => (
-        <span key={m}>
-          {i > 0 && ', '}
-          {i < 4 ? '' : 'reserve '}
-          <span className={nameColor(runnerOf.get(m)?.sex)}>{runnerOf.get(m)?.label ?? 'unknown'}</span>
-        </span>
-      ))
-      const team = r.meet_team_id && meetTeamOf.has(r.meet_team_id) ? `. Team: ${meetTeamOf.get(r.meet_team_id)}` : ''
-      return [{ id: r.id, name: r.team_name, countryCode: null, detail: <><GenderText>{event}</GenderText>. Runners, born: {legs}. Entered by their coach{team}</> }]
-    }
-    const p = r.managed_athletes ?? requesterOf.get(r.user_id)
-    if (!p) return []
-    const detail = `${event}. Born ${p.date_of_birth.slice(0, 4)}${p.club ? `, ${p.club}` : ''}${r.managed_athletes ? '. Entered by their coach' : ''}${r.meet_team_id && meetTeamOf.has(r.meet_team_id) ? `. Team: ${meetTeamOf.get(r.meet_team_id)}` : ''}`
-    const ev = eventOf.get(r.competition_event_id)
-    const mark = (value: number) => formatMark(value, ev!.def.result_type, { road: ev!.def.road_race_profile })
-    const marks = ev
-      ? [r.pb !== null && `${MARK_LABEL.pb} ${mark(r.pb)}`, r.sb !== null && `${MARK_LABEL.sb.toLowerCase()} ${mark(r.sb)}`, r.seed_mark && `${MARK_LABEL.seed.toLowerCase()} ${r.seed_mark}`]
-          .filter(Boolean)
-          .join(', ')
-          .replace(/^./, (x) => x.toUpperCase())
-      : ''
-    const met = ev ? standardMet(ev.entry_standard, r.pb, r.sb, ev.def.result_type) : 'met'
-    const below = met === 'met' ? undefined : `${met === 'none' ? 'No best given' : 'Below the entry standard'} (${standardText(ev!.entry_standard!, ev!.def)})`
-    return [{ marks, below, id: r.id, name: listName(p.first_name, p.last_name), countryCode: p.country_code, sex: p.sex, detail: <GenderText>{detail}</GenderText>, photo: r.managed_athletes ? undefined : photos.get(r.user_id) }]
-  })
-  // Accept all leaves out the ones to look at: below the entry standard, or without a best to compare.
-  const ready = requests.filter((r) => !r.below)
-  const acceptedNow = Number(query.accepted)
-  const notice =
-    typeof query.notice === 'string'
-      ? NOTICES[query.notice]
-      : query.accepted !== undefined && Number.isInteger(acceptedNow)
-        ? {
-            tone: acceptedNow > 0 ? ('success' as const) : ('error' as const),
-            text: `${acceptedNow === 0 ? 'No requests were accepted.' : `${acceptedNow} ${acceptedNow === 1 ? 'request' : 'requests'} accepted. The athletes are entered and added to yours.`}${acceptedNow < Number(query.asked) ? ' Any still listed below need a look: press Accept on one to see why it could not be accepted.' : ''}`,
-          }
-        : undefined
-
-  const header = (
-    <>
-      <p className="crumb mb-4 text-[15px]">
-        <Link href={`/organizations/${org.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-          {org.name}
-        </Link>
-      </p>
-      {notice && (
-        <div className="mb-8">
-          <FormMessage tone={notice.tone}>{notice.text}</FormMessage>
-        </div>
-      )}
-      <PageHeading title={c.name} />
-      <CompetitionTabs id={c.id} current="entries" staff={isStaff} manage={canManage} />
-      {canManage && requests.length > 0 && (
-        <section aria-labelledby="requests" className="mt-8 rounded-md border border-sprint/40 bg-ice/40 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="requests" className="text-[20px] font-bold italic text-night">
-              Requests to enter
-              <span className="ml-2 font-display text-[16px] font-semibold not-italic tabular-nums text-muted-foreground">{requests.length}</span>
-            </h2>
-            {ready.length > 1 && (
-              <ConfirmAction
-                // New requests or fewer left: start from the plain button again.
-                key={ready.map((r) => r.id).join()}
-                action={acceptAllRegistrations}
-                fields={{ competition_id: c.id, competition_event_id: selected?.id ?? '', registrations: ready.map((r) => r.id).join() }}
-                label={ready.length === requests.length ? 'Accept all' : `Accept the ${ready.length} that meet the standard`}
-                question={`Accept ${ready.length === requests.length ? 'all ' : ''}${ready.length} requests?`}
-                confirmLabel={ready.length === requests.length ? 'Accept all' : `Accept ${ready.length}`}
-                pendingLabel="Accepting…"
-                summary={`${ready.length} requests to enter`}
-                positive
-              />
-            )}
-          </div>
-          <p className="mt-1 text-[15px] text-muted-foreground">Athletes and coaches asked on the public site. Accepting enters the athlete or team and adds the athletes to yours.{' '}
-            <Link href={`/competitions/${c.id}/requests`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-              Search and filter all requests
-            </Link>
-          </p>
-          <ul className="mt-4 divide-y divide-border border-y border-border">
-            {requests.map((r) => {
-              const name = r.name
-              return (
-                <li key={r.id}>
-                  <form action={decideRegistration} className="grid gap-3 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto] md:items-center">
-                    <input type="hidden" name="registration" value={r.id} />
-                    <input type="hidden" name="competition_id" value={c.id} />
-                    <input type="hidden" name="competition_event_id" value={selected?.id ?? ''} />
-                    <span className="flex min-w-0 items-center gap-3">
-                      <Avatar src={r.photo} name={name} className="size-12" />
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-2 font-semibold text-night">
-                          <Flag code={r.countryCode} />
-                          <span className={nameColor(r.sex)}>{name}</span>
-                        </span>
-                        <span className="block text-[15px] text-muted-foreground">{r.detail}</span>
-                        {r.marks && <span className="block text-[15px] tabular-nums text-night">{r.marks}</span>}
-                        {r.below && <span className="mt-1 inline-block rounded bg-amber/30 px-2 py-0.5 text-sm font-semibold text-night">{r.below}</span>}
-                      </span>
-                    </span>
-                    <Input name="note" maxLength={200} placeholder="Reason, if you decline" aria-label={`Reason for declining ${name} (optional)`} className="h-10" />
-                    <span className="flex gap-2">
-                      <Button type="submit" name="decision" value="accept" size="sm">
-                        Accept
-                      </Button>
-                      <Button type="submit" name="decision" value="decline" size="sm" variant="outline">
-                        Decline
-                      </Button>
-                    </span>
-                  </form>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      )}
-    </>
-  )
-
   if (!selected) {
     return (
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
