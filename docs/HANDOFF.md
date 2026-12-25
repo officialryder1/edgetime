@@ -134,14 +134,17 @@ the owner saying so.
   cleanup still waits for the owner's decision. Its 100m final (`8c2bb9e3-…`) must keep `starts_at` null (it was set
   temporarily for checks and reset each time).
 
-## 4. Next (as of the 2026-12-25 break)
+## 4. Next (as of the night of 2026-12-25; everything up to TODO.md 131 is live)
 In this order; ask the owner before starting each one:
 1. Email the registered athletes (all, or accepted only).
 2. Results inside the pentathlon, once the client confirms the men's last event. The decathlon and heptathlon are built (TODO.md 130).
 3. Rest of the registration settings: who gets an email when someone registers, and an information PDF.
 4. Timing system: agree the design first, once the client approves stage one. Payments stay on hold.
 
-Waiting on the client: feedback on stage one and the high jump page; whether the men's pentathlon really ends with 800m, not 1000m; whether
+Dev only, to remove once the owner has finished looking: in "Zz Points Meet", the test marathon (men and women), the two pentathlons and the decathlon's
+four entries with their results.
+
+Waiting on the client: whether half marathons and 10km races need the label choice too; feedback on stage one and the high jump page; whether the men's pentathlon really ends with 800m, not 1000m; whether
 check-in officials should see athletes' photos; throwing weights for U12 to U16; the U16 men's hurdle height (84.0 cm).
 Waiting on the owner: Google sign-in keys (dev first); a test on a real phone (install, offline, picture upload).
 
