@@ -27,6 +27,7 @@ export function ResultsKey({ kind, wind, rounds }: { kind: ResultKind; wind: boo
       ? ([
           ['x', 'A foul: the attempt did not count.'],
           ['–', 'A pass: the athlete chose to skip this attempt.'],
+          ['r', 'Retired: the athlete stopped here. Earlier attempts still count.'],
           ...(kind === 'height' ? ([['o', 'Cleared the bar.']] as [string, string][]) : []),
           ['NM', STATUS_MEANING.nm],
         ] as [string, string][])

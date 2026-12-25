@@ -263,7 +263,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
         reaction: formatReaction(extraOf.get(a.entry_id)?.reaction),
         cm: r?.mark ?? null,
         inFinal: h.assigned.length <= FINALISTS || (place !== null && place <= FINALISTS),
-        out: fieldMode === 'height' && failuresInARow(heights.map(triesAt)) >= 3,
+        out: own.some((x) => x.outcome === 'retired' || (x.height !== null && x.outcome.endsWith('r'))) || (fieldMode === 'height' && failuresInARow(heights.map(triesAt)) >= 3),
         boxes:
           fieldMode === 'height'
             ? heights.map((height) => ({ name: `h:${height}`, label: formatMark(height, 'height'), mark: triesAt(height) ?? '', wind: '', best: null }))

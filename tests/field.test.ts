@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attemptText, failuresInARow, heightResult, readAttempt, readCell, readHeights, seriesResult, type Attempt } from '@/lib/field'
+import { afterRetired, attemptText, failuresInARow, heightResult, readAttempt, readCell, readHeights, seriesResult, type Attempt } from '@/lib/field'
 import { placeResults, qualify } from '@/lib/results'
 
 const m = (cm: number, wind: number | null = null): Attempt => ({ outcome: 'mark', mark: cm, wind })
@@ -34,6 +34,23 @@ describe('horizontal series', () => {
     const c = { entryId: 'c', status: 'ok' as const, mark: 740, tiebreak: [735] }
     const places = placeResults([a, b, c], 'distance')
     expect([places.get('b'), places.get('c'), places.get('a')]).toEqual([1, 1, 3])
+  })
+})
+
+describe('retired', () => {
+  const R: Attempt = { outcome: 'retired', mark: null, wind: null }
+  it('keeps the marks made before', () => {
+    expect(readAttempt('R', true)).toEqual({ ok: true, value: R })
+    expect(attemptText(R)).toBe('r')
+    expect(seriesResult([m(700), X, R])).toMatchObject({ status: 'ok', mark: 700 })
+    expect(seriesResult([X, R])?.status).toBe('nm')
+    expect(readCell('XR')).toEqual({ ok: true, value: 'xr' })
+    expect(heightResult([{ height: 150, tries: 'o' }, { height: 155, tries: 'xr' }])).toMatchObject({ mark: 150, tiebreak: [0, 0] })
+  })
+  it('allows nothing after it', () => {
+    expect(afterRetired(['o', 'xr', null])).toBe(false)
+    expect(afterRetired(['o', 'xr', null, 'o'])).toBe(true)
+    expect(afterRetired(['7.00', 'X', ''])).toBe(false)
   })
 })
 

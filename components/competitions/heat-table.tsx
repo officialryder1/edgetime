@@ -5,8 +5,10 @@
 import { Check, CirclePlus, Delete, EllipsisVertical, Eye, EyeOff, ListOrdered, Monitor, NotebookPen, Printer, Ruler, UserX, Users } from 'lucide-react'
 import Link from 'next/link'
 import { DropdownMenu } from 'radix-ui'
+import { flushSync } from 'react-dom'
 import { useState, useTransition, type CSSProperties, type FocusEvent, type ReactNode } from 'react'
 import { finishHeat, markDns, removeLast, reopenHeat, saveAttempts, saveBarHeights, saveExtra, saveResult, saveWind, setEventHidden, setTwoPeople, type Saved } from '@/app/(app)/competitions/result-actions'
+import { AttemptBox, Unit } from '@/components/competitions/attempt-box'
 import { CONTROL, MENU, MENU_ITEM, SaveNote, useBoxes } from '@/components/competitions/use-boxes'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -14,7 +16,7 @@ import { Flag } from '@/components/ui/flag'
 import { Input } from '@/components/ui/input'
 import { Ask, Modal } from '@/components/ui/modal'
 import { nameColor, type AthleteSex } from '@/lib/athletes'
-import { MAX_ATTEMPTS, readAttempt, readCell } from '@/lib/field'
+import { ATTEMPT_CHOICES, BAR_CHOICES, MAX_ATTEMPTS, readAttempt, readCell } from '@/lib/field'
 import { recordLabel } from '@/lib/records'
 import { MARK_EXAMPLE, feetInches, parseMark, parseReaction, parseWind, quickMark, STATUS_LABEL, STATUS_MEANING, type ResultKind, type ResultStatus } from '@/lib/results'
 import { cn } from '@/lib/utils'
@@ -51,11 +53,11 @@ export type HeatRow = {
   boxes: { name: string; label: string; mark: string; wind: string; best: 'PB' | 'SB' | null }[]
   /** Horizontal events: in the best 8 after three rounds, so has attempts 4 to 6. */
   inFinal: boolean
-  /** Three failures in a row. */
+  /** Three failures in a row, or retired. */
   out: boolean
 }
 
-const BOXES = 'grid gap-1.5 @[44rem]:grid-cols-[repeat(var(--boxes),minmax(0,4.5rem))] @[44rem]:justify-end @[44rem]:gap-1'
+const BOXES = 'grid gap-1.5 @[44rem]:grid-cols-[repeat(var(--boxes),minmax(0,5rem))] @[44rem]:justify-end @[44rem]:gap-1'
 const SORTS = ['place', 'lane', 'name', 'bib'] as const
 type Sort = (typeof SORTS)[number]
 const ADVANCE = [
@@ -221,12 +223,12 @@ export function HeatTable({
   const used = all.reduce((n, b, i) => (typedIn(b.name) ? i + 1 : n), 0)
   const boxCount = kind === 'height' ? all.length : Math.max(used, locked ? 1 : opened)
   const lastBox = all[boxCount - 1]
-  // Up to 8 boxes stand in columns under one heading; more bars wrap, each with its own label.
-  const columns = boxCount <= 8
+  // Three attempts or five bars fit beside the name; more get a line of their own, each with its label.
+  const columns = boxCount <= (kind === 'height' ? 5 : 3)
   const inColumns = byAttempts && columns && boxCount > 0
   const layout = 'grid-cols-[2.25rem_minmax(0,1fr)_7.5rem] @[44rem]:grid-cols-[var(--cols)]'
   const style = {
-    '--boxes': Math.min(Math.max(boxCount, 1), 8),
+    '--boxes': Math.min(Math.max(boxCount, 1), kind === 'height' ? 8 : MAX_ATTEMPTS),
     '--cols': [
       '2.25rem',
       !byAttempts && '2.5rem',
@@ -236,7 +238,7 @@ export function HeatTable({
       '4.75rem',
       reactions && '4.25rem',
       byAttempts ? '4.25rem' : '7rem',
-      inColumns && `minmax(0,${Math.min(boxCount * (attemptWind ? 4 : 3.75), advances ? 17 : 20)}rem)`,
+      inColumns && `minmax(0,${Math.min(boxCount * (kind === 'height' ? 3.75 : 5), advances ? 17 : 20)}rem)`,
     ]
       .filter(Boolean)
       .join(' '),
@@ -407,12 +409,13 @@ export function HeatTable({
             {advances && <span title="Through to the next round">Adv.</span>}
             <span>Status</span>
             {reactions && <span title="Reaction time, in seconds">React.</span>}
-            <span className="text-right">Result</span>
+            <span className="text-right">Result{byAttempts && ' (m)'}</span>
             {inColumns && (
               <span className={BOXES}>
                 {all.slice(0, boxCount).map((b) => (
                   <span key={b.name} className="text-center tabular-nums">
                     {b.label}
+                    {kind === 'height' && ' m'}
                   </span>
                 ))}
               </span>
@@ -538,7 +541,7 @@ export function HeatTable({
 
                   {byAttempts && boxCount > 0 && (
                     <div
-                      className={cn(BOXES, 'col-span-3 @[44rem]:col-span-1', kind === 'height' ? 'grid-cols-4' : 'grid-cols-3', !columns && '@[44rem]:col-span-full @[44rem]:justify-start')}
+                      className={cn(BOXES, 'col-span-3 @[44rem]:col-span-1', kind === 'height' ? 'grid-cols-4' : 'grid-cols-3', !columns && '@[44rem]:col-span-full @[44rem]:justify-start @[44rem]:pl-11')}
                     >
                       {r.boxes.slice(0, boxCount).map((b, i) => {
                         const key = `${r.entryId}:${b.name}`
@@ -548,23 +551,38 @@ export function HeatTable({
                           <div key={b.name} className="grid content-start gap-1">
                             <span aria-hidden className={cn('text-center text-[13px] font-semibold tabular-nums text-muted-foreground', columns && '@[44rem]:hidden')}>
                               {b.label}
+                              {kind === 'height' && ' m'}
                             </span>
-                            <input
+                            <AttemptBox
                               {...box(`${key}:mark`, b.mark, `${b.name}:mark`, (e) => leaveBox(r, b.name, e))}
+                              choices={kind === 'height' ? BAR_CHOICES : ATTEMPT_CHOICES}
+                              unit={kind === 'height' ? '' : 'm'}
+                              // Letters come from the list, so phones get the number keys, or none at a bar.
+                              inputMode={kind === 'height' ? 'none' : 'decimal'}
+                              placeholder={locked || kind === 'height' ? '' : 'm'}
+                              onPick={(value, el) => {
+                                const now = (drafts[`${key}:mark`] ?? b.mark).toLowerCase()
+                                // Drawn first, so leaving the box saves what was picked.
+                                flushSync(() => type(`${key}:mark`, value === 'r' && /^xx?$/.test(now) ? `${now}r` : value))
+                                el.blur()
+                              }}
                               disabled={locked || (status !== 'ok' && status !== 'nm')}
                               aria-label={label}
                               maxLength={kind === 'height' ? 4 : 8}
-                              className={cn(CONTROL, 'px-1 text-center font-semibold', later && 'border-dashed', b.mark && b.mark === r.mark && 'border-sprint-deep')}
+                              className={cn('px-1 text-center font-semibold placeholder:font-normal placeholder:text-muted-foreground', kind === 'height' ? 'uppercase' : cn('@[44rem]:text-[15px]', /^\d/.test(drafts[`${key}:mark`] ?? b.mark) && 'pr-5 @[44rem]:pr-3.5'), later && 'border-dashed', b.mark && b.mark === r.mark && 'border-sprint-deep')}
                             />
                             {attemptWind && (
-                              <input
-                                {...box(`${key}:wind`, b.wind, `${b.name}:wind`, (e) => leaveBox(r, b.name, e))}
-                                disabled={locked || (status !== 'ok' && status !== 'nm')}
-                                aria-label={`Wind, ${label}`}
-                                placeholder={locked ? '' : 'wind'}
-                                maxLength={4}
-                                className={cn(CONTROL, 'px-1 text-center text-[14px] @[44rem]:h-7')}
-                              />
+                              <span className="relative block">
+                                <input
+                                  {...box(`${key}:wind`, b.wind, `${b.name}:wind`, (e) => leaveBox(r, b.name, e))}
+                                  disabled={locked || (status !== 'ok' && status !== 'nm')}
+                                  aria-label={`Wind, ${label}`}
+                                  placeholder={locked ? '' : 'wind m/s'}
+                                  maxLength={4}
+                                  className={cn(CONTROL, 'px-1 text-center text-[14px] placeholder:text-[12px] placeholder:text-muted-foreground @[44rem]:h-7', (drafts[`${key}:wind`] ?? b.wind) && 'pr-7 @[44rem]:pr-6')}
+                                />
+                                <Unit show={Boolean(drafts[`${key}:wind`] ?? b.wind)}>m/s</Unit>
+                              </span>
                             )}
                             {b.best && <abbr title={b.best === 'PB' ? 'Better than the personal best before today' : 'Better than the season best before today'} className="text-center text-[12px] font-bold text-sprint-deep no-underline">{b.best}</abbr>}
                           </div>
@@ -594,9 +612,9 @@ export function HeatTable({
       {!locked && (
         <p className="mt-3 max-w-[75ch] text-[15px] text-muted-foreground">
           {kind === 'height'
-            ? 'For each bar: o cleared, xo or xxo cleared after failures, xxx out, – passed.'
+            ? 'Click a box to pick: O cleared, XO or XXO cleared after failures, XXX out, – passed, R retired. You can type them too.'
             : byAttempts
-              ? `Type each mark like 7.45 or 745${attemptWind ? ', with its wind below' : ''}. X is a foul and – a pass. The best one becomes the result, and after three rounds the best 8 take three more.`
+              ? `Type each mark like 7.45 or 745${attemptWind ? ', with its wind below' : ''}. Click a box to pick X (foul), – (pass) or R (retired). The best one becomes the result. After three rounds the best 8 usually take three more; you can add up to ${MAX_ATTEMPTS}.`
               : kind === 'points'
                 ? 'Type whole points.'
                 : road

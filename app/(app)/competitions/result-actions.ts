@@ -7,12 +7,13 @@
 import { saveErrorMessage } from '@/lib/auth/form-state'
 import { UUID } from '@/lib/auth/validation'
 import { listName } from '@/lib/athletes'
-import { MAX_ATTEMPTS, attemptText, failuresInARow, heightResult, readAttempt, readCell, readHeights, seriesResult, type Attempt, type FieldResult } from '@/lib/field'
+import { MAX_ATTEMPTS, afterRetired, attemptText, failuresInARow, heightResult, readAttempt, readCell, readHeights, seriesResult, type Attempt, type FieldResult } from '@/lib/field'
 import { isResultStatus, parseMark, parseReaction, parseWind, statusesFor, type ResultKind } from '@/lib/results'
 import { createClient } from '@/lib/supabase/server'
 
 export type Saved = { message?: string; reset?: boolean }
 
+const RETIRED = 'They retired (r) before this one. Change that r first.'
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition’s results.'
 const LOCKED = 'This one is finished, so it is locked. Switch Finished off to correct it.'
 export type ResultChange = { mark: string } | { status: string } | { note: string }
@@ -115,6 +116,7 @@ export async function saveAttempts(competitionId: string, heatId: string, entryI
       if (read.value) attempts.push({ attempt_no: n, outcome: read.value.outcome, mark: read.value.mark, wind: read.value.wind })
       series.push(read.value)
     }
+    if (afterRetired(series.map((a) => attemptText(a)))) return { message: RETIRED }
     result = seriesResult(series)
   } else {
     const heights = Object.keys(values)
@@ -130,6 +132,7 @@ export async function saveAttempts(competitionId: string, heatId: string, entryI
       if (read.value) attempts.push({ height, outcome: read.value })
       cells.push({ height, tries: read.value })
     }
+    if (afterRetired(cells.map((c) => c.tries))) return { message: RETIRED }
     result = heightResult(cells)
   }
 

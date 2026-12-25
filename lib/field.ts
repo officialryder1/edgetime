@@ -1,15 +1,35 @@
 // Field events attempt by attempt (migration 20270104000000_field_attempts). Pure, so it is unit-tested.
-// Horizontal (jumps for distance, throws): up to 6 attempts, each a mark, a foul (X) or a pass (–).
-// Vertical (high jump, pole vault): per bar height a cell like "o", "xo", "xxo", "xxx", "-", "x-" or "xx-".
+// Horizontal (jumps for distance, throws): up to 10 attempts, each a mark, a foul (X), a pass (–) or retired (r).
+// Vertical (high jump, pole vault): per bar height a cell like "o", "xo", "xxo", "xxx", "-", "x-", "xx-", "r" or "xr".
 import { formatWind, parseMark, parseWind, windInput, type ResultStatus } from '@/lib/results'
 
-export const MAX_ATTEMPTS = 6
+export const MAX_ATTEMPTS = 10
 /** After this many attempts only the best 8 carry on (World Athletics rule for more than 8 athletes). */
 export const ATTEMPTS_BEFORE_CUT = 3
 export const FINALISTS = 8
 
-export type Attempt = { outcome: 'mark' | 'foul' | 'pass'; mark: number | null; wind: number | null }
+export type Attempt = { outcome: 'mark' | 'foul' | 'pass' | 'retired'; mark: number | null; wind: number | null }
 export type FieldResult = { status: ResultStatus; mark: number | null; wind: number | null; tiebreak: number[] | null }
+
+export type Choice = { value: string; label: string }
+/** What a box offers besides a mark. */
+export const ATTEMPT_CHOICES: Choice[] = [
+  { value: 'X', label: 'Foul, no mark' },
+  { value: '-', label: 'Skipped (pass)' },
+  { value: 'r', label: 'Retired, stops here' },
+]
+export const BAR_CHOICES: Choice[] = [
+  { value: 'o', label: 'Cleared, 1st try' },
+  { value: 'xo', label: 'Cleared, 2nd try' },
+  { value: 'xxo', label: 'Cleared, 3rd try' },
+  { value: 'xxx', label: 'Failed all three' },
+  { value: '-', label: 'Skipped (pass)' },
+  { value: 'x', label: 'Failed once so far' },
+  { value: 'xx', label: 'Failed twice so far' },
+  { value: 'x-', label: 'Failed once, then skipped' },
+  { value: 'xx-', label: 'Failed twice, then skipped' },
+  { value: 'r', label: 'Retired, stops here' },
+]
 
 type Read<T> = { ok: true; value: T } | { ok: false; message: string }
 
@@ -19,10 +39,11 @@ export function readAttempt(raw: string, windMeasured: boolean): Read<Attempt | 
   if (text === '') return { ok: true, value: null }
   if (text === 'x') return { ok: true, value: { outcome: 'foul', mark: null, wind: null } }
   if (text === '-') return { ok: true, value: { outcome: 'pass', mark: null, wind: null } }
+  if (text === 'r') return { ok: true, value: { outcome: 'retired', mark: null, wind: null } }
   const [markText = '', windText = '', ...extra] = text.split(/[\s/]+/)
-  if (extra.length) return { ok: false, message: 'Write it like 7.45 +1.2, X for a foul or – for a pass.' }
+  if (extra.length) return { ok: false, message: 'Write it like 7.45 +1.2, X for a foul, – for a pass or r for retired.' }
   const mark = parseMark(markText, 'distance')
-  if (!mark.ok) return { ok: false, message: `${mark.message} Or X for a foul, – for a pass.` }
+  if (!mark.ok) return { ok: false, message: `${mark.message} Or X for a foul, – for a pass, r for retired.` }
   if (!windMeasured && windText) return { ok: false, message: 'This event has no wind reading. Enter the mark only.' }
   const wind = parseWind(windText)
   if (!wind.ok) return wind
@@ -34,6 +55,7 @@ export function attemptText(a: Attempt | null, opts: { ascii?: boolean } = {}): 
   if (!a) return ''
   if (a.outcome === 'foul') return 'X'
   if (a.outcome === 'pass') return opts.ascii ? '-' : '–'
+  if (a.outcome === 'retired') return 'r'
   const mark = (a.mark! / 100).toFixed(2)
   if (a.wind === null) return mark
   return `${mark} ${opts.ascii ? windInput(a.wind) : formatWind(a.wind)}`
@@ -49,13 +71,19 @@ export function seriesResult(attempts: (Attempt | null)[]): FieldResult | null {
   return { status: 'ok', mark: best!.mark, wind: best!.wind, tiebreak: rest.map((a) => a.mark!) }
 }
 
-const CELL = /^(o|xo|xxo|xxx|x|xx|-|x-|xx-)$/
+const CELL = /^(o|xo|xxo|xxx|x|xx|-|x-|xx-|r|xr|xxr)$/
 
 /** A bar-height cell as typed: "XO", "xxx", "-" (spaces and capitals allowed); empty for not jumped there. */
 export function readCell(raw: string): Read<string | null> {
   const text = raw.replace(/\s+/g, '').toLowerCase().replace('–', '-')
   if (text === '') return { ok: true, value: null }
-  return CELL.test(text) ? { ok: true, value: text } : { ok: false, message: 'Use o, xo, xxo, xxx, – or x– (x for a failure, o for a clearance, – for a pass).' }
+  return CELL.test(text) ? { ok: true, value: text } : { ok: false, message: 'Use o, xo, xxo, xxx, –, x– or r (x for a failure, o for a clearance, – for a pass, r for retired).' }
+}
+
+/** True when something was typed after the athlete retired; attempts or bars in order. */
+export function afterRetired(taken: (string | null | undefined)[]): boolean {
+  const at = taken.findIndex((t) => /r$/i.test(t ?? ''))
+  return at >= 0 && taken.slice(at + 1).some(Boolean)
 }
 
 /** Failures in a row, carried across heights (passes don't break the run): 3 means the athlete is out. */
