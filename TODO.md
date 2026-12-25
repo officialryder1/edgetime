@@ -148,6 +148,8 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-25 (122)** — Fixed: people with a role on one meet got "page not found" on all its pages while the club was unverified. **On dev only. Migration `20270210000000_helpers_see_organization` is on dev, not on prod; no app code changed.** `loadCompetition` needs the meet's organization, and the read rule on `organizations` hid an unverified one from everybody but its members. Anyone with a role on one of its meets may now read it (`private.helps_organization`).
+  - DB test 059 (7/7). Browser on dev at 375 px as a check-in official of an unverified club: 404 before, opens after; Access stays closed.
 - **2026-12-25 (121)** — Client: a role for the person who handles check-in. **Live 2026-12-25 (owner approved). Migrations `20270209000000_check_in_official_role` and `20270209000100_check_in_official` are on dev and prod.** "Check-in official" on a meet's Access page: checks athletes in and out, sees the meet's other pages as a viewer does, changes nothing else (no scratching no-shows, no switching check-in on or off). Managers can hand it out. Referees and results officials can still check people in.
   - DB test 058 (13/13). Browser on dev at 375 px as such an official, and the invite form. The email itself was not sent; the invitation row was tested in the database.
   - Left out: athletes' pictures stay visible to managers only, so this person sees initials.
