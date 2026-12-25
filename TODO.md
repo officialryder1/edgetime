@@ -148,7 +148,7 @@
 
 ## Handoff log (append newest at top)
 
-- **2026-12-25 (124)** — Requests table, like Roster's registrations list: a new Requests page per competition (managers only, 404 for everyone else) with every request to enter, for all events. **On dev, not pushed; waits for the owner. No migration.**
+- **2026-12-25 (124)** — Requests table, like Roster's registrations list: a new Requests page per competition (managers only, 404 for everyone else) with every request to enter, for all events. **Live 2026-12-25 (owner approved). No migration.**
   - Search (name, club, team, runner; accents ignored), filters for status, event, club and entry standard, sorting, and a CSV file of what is shown. Tick several, or all waiting, and accept or decline them together, with one shared reason. Only ticked rows the filters show are decided. "Tick all" includes requests below the entry standard, and the bar says how many; "Accept all" on Entries still leaves those out. A decision cannot be undone here, as before.
   - Checked in the browser on dev at 375 and 1360 px with 1,109 requests: search, filters, declining 2 with a reason, accepting 4 with 2 places left (2 accepted, 2 explained), accepting 1,105 at once (12 s on dev), the file's content, a results official (404, no menu entry), the empty page. Test data deleted.
   - Left out: Roster's order number (payments are on hold) and the athlete's message (EdgeTime has none).
