@@ -4,17 +4,25 @@ import type { Enums } from '@/lib/supabase/database.types'
 export type OrgKind = Enums<'organization_kind'>
 export type AppRole = Enums<'app_role'>
 
-/** In the order an organizer is most likely to look for their own kind. */
+/** What a new organization can choose from, in the client's order. */
 export const ORG_KINDS: { value: OrgKind; label: string; description: string }[] = [
-  { value: 'club', label: 'Athletics club', description: 'Trains athletes and enters them in meets.' },
-  { value: 'school', label: 'School', description: 'Primary or secondary school with an athletics team or sports day.' },
-  { value: 'university', label: 'University or college', description: 'Runs campus games or sends a team to inter-varsity meets.' },
-  { value: 'sports_council', label: 'Sports council or ministry', description: 'Government body that hosts state or regional championships.' },
-  { value: 'federation', label: 'Federation or association', description: 'Governing body that sanctions meets and keeps records.' },
-  { value: 'private_organizer', label: 'Private organizer', description: 'Company or individual hosting an open meet or road race.' },
+  { value: 'school', label: 'School', description: 'School, university or college with an athletics team or sports day.' },
+  { value: 'club', label: 'Club', description: 'Trains athletes and enters them in meets.' },
+  { value: 'open_meet', label: 'Open meet', description: 'A meet any athlete can ask to enter.' },
+  { value: 'state', label: 'State', description: 'State sports council or association that hosts state championships.' },
+  { value: 'regional', label: 'Regional', description: 'Body that hosts meets for several states or a zone.' },
+  { value: 'national', label: 'National', description: 'National federation or ministry that hosts national championships.' },
+  { value: 'international', label: 'International', description: 'Body that hosts meets between countries.' },
+  { value: 'private_organizer', label: 'Meet organizer', description: 'Company or individual that hosts meets or road races.' },
 ]
 
-export const ORG_KIND_LABEL = Object.fromEntries(ORG_KINDS.map((k) => [k.value, k.label])) as Record<OrgKind, string>
+export const ORG_KIND_LABEL: Record<OrgKind, string> = {
+  // No longer offered; organizations registered before keep them.
+  university: 'University or college',
+  sports_council: 'Sports council or ministry',
+  federation: 'Federation or association',
+  ...(Object.fromEntries(ORG_KINDS.map((k) => [k.value, k.label])) as Record<Exclude<OrgKind, 'university' | 'sports_council' | 'federation'>, string>),
+}
 
 export function isOrgKind(value: string): value is OrgKind {
   return ORG_KINDS.some((k) => k.value === value)

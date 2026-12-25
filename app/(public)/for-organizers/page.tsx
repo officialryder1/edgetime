@@ -25,7 +25,7 @@ const QUESTIONS = [
   },
   {
     q: 'Who can register an organization?',
-    a: 'Federations, state sports councils, schools, universities, clubs and private meet organizers. Our team verifies each one before it can host public meets.',
+    a: 'Federations, state sports councils, schools, universities, clubs and meet organizers. Our team verifies each one before it can host public meets.',
   },
   {
     q: 'Is EdgeTime only for Nigeria?',

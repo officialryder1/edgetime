@@ -148,6 +148,10 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-25 (128)** — Kinds of organization, the client's list: School, Club, Open meet, State, Regional, National, International, and Meet organizer (was "Private organizer"). **On dev; not live yet. Migration `20270214000000_organization_kinds` is on dev only: it must go to prod before the push.**
+  - University, sports council and federation are no longer offered (universities choose School); organizations that have them keep them and their names.
+  - Checks: browser on dev at 375 and 1360 px, registering a State and a Meet organizer; vitest 250.
+
 - **2026-12-25 (127)** — Print or save the checked-in athletes as PDF, event by event (client request). **On dev; not live yet. No migration.**
   - "Print or save as PDF" on Check-in, and "Checked-in athletes" in the same menu on Details: every event with someone here, in start order, each on its own page, with bib, name and club (a relay shows its runners). Counts of absent and not marked stand under the event; their names are not listed. "Print the n here" under an open event prints only that one.
   - The sheet says when it was made. Check-in officials can open it too; it is the one other page of the meet they reach.

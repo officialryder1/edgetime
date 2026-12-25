@@ -1853,6 +1853,11 @@ export type Database = {
         | "university"
         | "club"
         | "private_organizer"
+        | "open_meet"
+        | "state"
+        | "regional"
+        | "national"
+        | "international"
       registration_status: "pending" | "accepted" | "declined"
       result_status: "ok" | "dns" | "dnf" | "dq" | "nm"
       result_type: "time" | "distance" | "height" | "points"
@@ -2039,6 +2044,11 @@ export const Constants = {
         "university",
         "club",
         "private_organizer",
+        "open_meet",
+        "state",
+        "regional",
+        "national",
+        "international",
       ],
       registration_status: ["pending", "accepted", "declined"],
       result_status: ["ok", "dns", "dnf", "dq", "nm"],
