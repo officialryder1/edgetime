@@ -7,6 +7,7 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
+- **Registration settings, 2026-12-25 (TODO.md 123), on dev only:** `/competitions/[id]/registration` (`registration-board.tsx`, `registration-actions.ts`); the meet's switches save through `saveDetails` (`SWITCHES` in `details-actions.ts`). What athletes are asked is `marksAsked` in `lib/registration-marks.ts`. Closed and full are refused in `private.guard_registration_visible`; every way of accepting goes through `private.accept_registration`. Migrations `20270211000000` and `20270211000100` must go to prod before the push.
 - **Check-in official, 2026-12-25 (TODO.md 121), live:** role `check_in_official`, `canCheckIn` in `lib/competition-roles.ts`, `set_check_in` in the database. Both `20270209…` migrations are on dev and prod (same fingerprint).
 - **Throwing weights, 2026-12-25 (TODO.md 120), live:** the tables are in `lib/hurdles.ts` (`standardSize`, `sizeText`); `EventFacts` takes one `size` = `hurdle_cm ?? implement_g`. A meet's own value is saved by `saveEventSize` in `schedule-actions.ts`. Migration `20270208000000_throw_weights` is on dev and prod (same fingerprint).
 - **Bar heights, 2026-12-25 (TODO.md 118), live:** `moveBar` in `result-actions.ts` calls `public.move_bar`.

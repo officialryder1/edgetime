@@ -2,6 +2,7 @@
 
 import { ChevronDown } from 'lucide-react'
 import { startTransition, useActionState, useState } from 'react'
+import { MarkBoxes } from '@/components/athlete/mark-boxes'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
@@ -9,13 +10,14 @@ import { Flag } from '@/components/ui/flag'
 import { Select } from '@/components/ui/select'
 import { listName, nameColor } from '@/lib/athletes'
 import { IDLE, keepTypedOnFailure, type FormState } from '@/lib/auth/form-state'
+import type { MarkBox, MarkEvent } from '@/lib/registration-marks'
 import { cn } from '@/lib/utils'
 import { requestSquad } from '../actions'
 
-type SquadEvent = { id: string; name: string; status: 'pending' | 'accepted' | 'declined' | null }
+type SquadEvent = { id: string; name: string; status: 'pending' | 'accepted' | 'declined' | 'full' | 'closed' | null; kind: MarkEvent; boxes: MarkBox[]; standard: string | null }
 type SquadAthlete = { id: string; first_name: string; last_name: string; sex: 'female' | 'male'; country_code: string; events: SquadEvent[] }
 
-const STATUS = { pending: 'waiting', accepted: 'accepted', declined: 'declined' } as const
+const STATUS = { pending: 'waiting', accepted: 'accepted', declined: 'declined', full: 'full', closed: 'closed' } as const
 // Longer programmes start folded, so the list of athletes stays easy to scan.
 const SHOW_AT_MOST = 8
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -99,6 +101,22 @@ export function SquadForm({ competitionId, open, athletes, teams }: { competitio
                         </li>
                       )
                     })}
+                  </ul>
+                )}
+                {picked.some((e) => e.boxes.length > 0) && (
+                  <ul aria-label={`Marks for ${name}`} className="mt-4 grid gap-4 border-l-4 border-sprint pl-4">
+                    {picked
+                      .filter((e) => e.boxes.length > 0)
+                      .map((e) => (
+                        <li key={e.id}>
+                          <p className="mb-1.5 text-[15px] text-night">
+                            <span className="font-semibold">{e.name}</span>
+                            {e.standard && `. Entry standard: ${e.standard}`}
+                          </p>
+                          <MarkBoxes name={`${a.id}:${e.id}`} boxes={e.boxes} event={e.kind} what={`${e.name}, ${name}`} />
+                        </li>
+                      ))}
+                    <li className="text-[14px] text-muted-foreground">Leave a box empty if the athlete doesn’t have one.</li>
                   </ul>
                 )}
               </details>

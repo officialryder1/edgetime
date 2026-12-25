@@ -85,7 +85,7 @@ begin
 
   e := pg_temp.err(format('update public.managed_athletes set date_of_birth = %L where id = %L', '2008-01-01', pg_temp.id('kid')));
   perform pg_temp.ok('an entered athlete''s birth date is locked', e = 'details_locked', e);
-  e := pg_temp.err(format('update public.managed_athletes set club = %L where id = %L', 'Kings College', pg_temp.id('kid')));
+  e := pg_temp.err(format('update public.managed_athletes set club = %L where id = %L', 'Zz Another College', pg_temp.id('kid')));
   perform pg_temp.ok('and so is their club', e = 'details_locked', e);
   delete from public.managed_athletes where id = pg_temp.id('kid');
   get diagnostics n = row_count;
@@ -140,7 +140,7 @@ end $$;
 reset role;
 select pg_temp.ok('signed-out visitors have no access',
   not has_table_privilege('anon', 'public.managed_athletes', 'select')
-  and not has_function_privilege('anon', 'public.register_for_events(uuid, uuid[], uuid, uuid)', 'execute'));
+  and not has_function_privilege('anon', 'public.register_for_events(uuid, uuid[], uuid, uuid, jsonb)', 'execute'));
 select pg_temp.ok('banners are public', (select public from storage.buckets where id = 'competition-banners'));
 
 select count(*) filter (where pass) as passed, count(*) as total,

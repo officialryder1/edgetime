@@ -8,6 +8,7 @@ import { requireViewer } from '@/lib/auth/session'
 import { UUID } from '@/lib/auth/validation'
 import { formatCompetitionDay, formatCompetitionTime, registrationWindow, zoneName } from '@/lib/competitions'
 import { ageDate, compareEvents } from '@/lib/events'
+import { marksAsked, standardText } from '@/lib/registration-marks'
 import { SquadForm } from './squad-form'
 
 export const metadata: Metadata = { title: 'Enter your team — EdgeTime' }
@@ -17,11 +18,11 @@ export default async function SquadPage({ params }: PageProps<'/register/[id]/sq
   const { id } = await params
   if (!UUID.test(id)) notFound()
   const { supabase, user } = await requireViewer(`/register/${id}/squad`)
-  const [{ data: c }, { data: eventRows }, { data: mine }, { data: requests }, { data: meetTeams }] = await Promise.all([
-    supabase.from('competitions').select('id, name, status, starts_at, entries_close_at, registration_open, timezone, age_counted, age_date').eq('id', id).maybeSingle(),
+  const [{ data: c }, { data: eventRows }, { data: mine }, { data: requests }, { data: meetTeams }, { data: fullEvents }] = await Promise.all([
+    supabase.from('competitions').select('id, name, status, starts_at, entries_close_at, registration_open, ask_pb, ask_sb, ask_seed, timezone, age_counted, age_date').eq('id', id).maybeSingle(),
     supabase
       .from('competition_events')
-      .select('id, sex, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order)')
+      .select('id, sex, entries_open, entry_standard, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, result_type, road_race_profile)')
       .eq('competition_id', id)
       .eq('hidden', false),
     supabase.from('managed_athletes').select('id, first_name, last_name, sex, date_of_birth, country_code').eq('manager_id', user.id).order('last_name').order('first_name'),
@@ -32,6 +33,7 @@ export default async function SquadPage({ params }: PageProps<'/register/[id]/sq
       .eq('user_id', user.id)
       .not('managed_athlete_id', 'is', null),
     supabase.from('competition_teams').select('id, name, sex').eq('competition_id', id).order('name'),
+    supabase.rpc('full_events', { p_competition: id }),
   ])
   if (!c || c.status === 'draft') notFound()
 
@@ -39,6 +41,7 @@ export default async function SquadPage({ params }: PageProps<'/register/[id]/sq
   const ageOnDate = ageDate(c)
   const events = (eventRows ?? []).flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : [])).sort(compareEvents)
   const statusOf = new Map((requests ?? []).map((r) => [`${r.managed_athlete_id}:${r.competition_event_id}`, r.status]))
+  const full = new Set(fullEvents ?? [])
   const athletes = (mine ?? []).map((a) => ({
     ...a,
     events: events.flatMap((e) => {
@@ -48,7 +51,16 @@ export default async function SquadPage({ params }: PageProps<'/register/[id]/sq
         { sex: e.sex, isRelay: e.def.category === 'relay', hasAgeGroup: Boolean(e.age_group_id), minAge: e.age_groups?.min_age ?? null, maxAge: e.age_groups?.max_age ?? null },
         ageOnDate,
       ).ok
-      return fits || status ? [{ id: e.id, name: [e.def.name, e.sex === 'mixed' && 'mixed', e.age_groups?.name].filter(Boolean).join(', '), status }] : []
+      return fits || status ? [
+            {
+              id: e.id,
+              name: [e.def.name, e.sex === 'mixed' && 'mixed', e.age_groups?.name].filter(Boolean).join(', '),
+              status: status ?? (e.entries_open ? (full.has(e.id) ? ('full' as const) : null) : ('closed' as const)),
+              kind: { result_type: e.def.result_type, road_race_profile: e.def.road_race_profile },
+              boxes: marksAsked(c, e.entry_standard),
+              standard: e.entry_standard === null ? null : standardText(e.entry_standard, e.def),
+            },
+          ] : []
     }),
   }))
   const addAthletes = `/my-athletes?next=/register/${c.id}/squad`

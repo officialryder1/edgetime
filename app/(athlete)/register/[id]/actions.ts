@@ -5,11 +5,30 @@ import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { text, UUID } from '@/lib/auth/validation'
 import { refusalMessage } from '@/lib/registration'
+import { readMarks, type AskedMarks } from '@/lib/registration-marks'
 import { createClient } from '@/lib/supabase/server'
 
 // The registration page for the account holder, or for one of their athletes (?for=).
 function pageFor(competitionId: string, athlete: string) {
   return `/register/${competitionId}${athlete ? `?for=${athlete}&` : '?'}`
+}
+
+/**
+ * The marks typed for the ticked events. `picks` pairs each event with the name its boxes carry. Null when one can't
+ * be read; the form checks them first, so that is rare.
+ */
+async function typedMarks(supabase: Awaited<ReturnType<typeof createClient>>, form: FormData, picks: { event: string; key: string }[]) {
+  if (![...form.keys()].some((k) => /^(pb|sb|seed):/.test(k))) return new Map<string, AskedMarks>()
+  const { data } = await supabase.from('competition_events').select('id, event_definitions(result_type, road_race_profile)').eq('competition_id', text(form, 'competition_id'))
+  const defs = new Map((data ?? []).map((e) => [e.id, e.event_definitions]))
+  const marks = new Map<string, AskedMarks>()
+  for (const { event, key } of picks) {
+    const def = defs.get(event)
+    const typed = def ? readMarks(form, key, def) : {}
+    if (!typed) return null
+    marks.set(key, typed)
+  }
+  return marks
 }
 
 /** Sends the request for the ticked events; the database checks deadline, eligibility and whose athlete it is. */
@@ -23,11 +42,14 @@ export async function requestEntries(form: FormData) {
   if (events.length === 0) redirect(`${back}error=choose_events`)
 
   const supabase = await createClient()
+  const marks = await typedMarks(supabase, form, events.map((event) => ({ event, key: event })))
+  if (!marks) redirect(`${back}error=mark_unreadable`)
   const { data, error } = await supabase.rpc('register_for_events', {
     p_competition: competitionId,
     p_events: events,
     ...(athlete ? { p_athlete: athlete } : {}),
     ...(team ? { p_team: team } : {}),
+    p_marks: Object.fromEntries(marks),
   })
   if (error) redirect(`${back}error=${encodeURIComponent(error.message)}`)
   revalidatePath(`/register/${competitionId}`)
@@ -44,12 +66,17 @@ export async function requestSquad(_prev: FormState, form: FormData): Promise<Fo
   const women = text(form, 'women_team')
   const men = text(form, 'men_team')
   const supabase = await createClient()
+  const marks = await typedMarks(supabase, form, picks.map((p) => ({ event: p[1]!, key: p.join(':') })))
+  if (!marks) return { status: 'error', message: refusalMessage('mark_unreadable') }
+  const byAthlete: Record<string, Record<string, AskedMarks>> = {}
+  for (const [athlete, event] of picks) (byAthlete[athlete!] ??= {})[event!] = marks.get(`${athlete}:${event}`) ?? {}
   const { data, error } = await supabase.rpc('register_squad', {
     p_competition: competitionId,
     p_athletes: picks.map((p) => p[0]!),
     p_events: picks.map((p) => p[1]!),
     ...(UUID.test(women) ? { p_women_team: women } : {}),
     ...(UUID.test(men) ? { p_men_team: men } : {}),
+    p_marks: byAthlete,
   })
   if (error) return { status: 'error', message: `${refusalMessage(error.message)} Nothing was sent.` }
   revalidatePath(`/register/${competitionId}`, 'layout')
@@ -57,7 +84,7 @@ export async function requestSquad(_prev: FormState, form: FormData): Promise<Fo
   return {
     status: 'success',
     message: data
-      ? `Sent ${data} ${data === 1 ? 'entry' : 'entries'} for ${people} ${people === 1 ? 'athlete' : 'athletes'}. The organizer will accept or decline each one.`
+      ? `Sent ${data} ${data === 1 ? 'entry' : 'entries'} for ${people} ${people === 1 ? 'athlete' : 'athletes'}. The organizer decides on any that still say waiting.`
       : 'Those events were already asked for.',
   }
 }

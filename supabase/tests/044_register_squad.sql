@@ -38,7 +38,7 @@ begin
   exception when insufficient_privilege then insert into r values ('someone else''s athlete is refused', sqlerrm = 'athlete_not_yours'); end;
   reset role;
 
-  insert into r values ('signed-out visitors cannot call it', not has_function_privilege('anon', 'public.register_squad(uuid, uuid[], uuid[], uuid, uuid)', 'execute'));
+  insert into r values ('signed-out visitors cannot call it', not has_function_privilege('anon', 'public.register_squad(uuid, uuid[], uuid[], uuid, uuid, jsonb)', 'execute'));
 end $$;
 select count(*) filter (where ok) as passed, count(*) as total, coalesce(string_agg(name, '; ') filter (where not ok), 'none') as failed from r;
 rollback;

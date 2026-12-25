@@ -22,7 +22,7 @@ const useDetails = () => {
 }
 
 /** Holds what is saved, so each row knows whether it has something new, and warns before leaving with unsaved typing. */
-export function DetailsProvider({ id, initial, canEdit, children }: { id: string; initial: Record<DetailName, string>; canEdit: boolean; children: ReactNode }) {
+export function DetailsProvider({ id, initial, canEdit, children }: { id: string; initial: Values; canEdit: boolean; children: ReactNode }) {
   const saved = useRef(initial)
   const unsaved = useRef(new Set<string>())
   const router = useRouter()
@@ -32,7 +32,7 @@ export function DetailsProvider({ id, initial, canEdit, children }: { id: string
   const shared = useMemo<Shared>(
     () => ({
       canEdit,
-      saved: (name) => saved.current[name],
+      saved: (name) => saved.current[name] ?? '',
       save: async (patch) => {
         clearTimeout(refresh.current)
         const result = await saveDetails(id, patch)

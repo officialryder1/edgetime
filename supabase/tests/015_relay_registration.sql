@@ -116,8 +116,8 @@ begin
 
   e := pg_temp.err(format('update public.managed_athletes set last_name = %L where id = %L', 'Changed', pg_temp.id('w3')));
   perform pg_temp.ok('a runner''s details lock while the team waits', e = 'details_locked', e);
-  update public.athlete_profiles set last_name = 'Changed' where user_id = pg_temp.id('co');
-  perform pg_temp.ok('the coach''s own details stay editable', (select last_name from public.athlete_profiles where user_id = pg_temp.id('co')) = 'Changed');
+  e := pg_temp.err(format('update public.athlete_profiles set last_name = %L where user_id = %L', 'Changed', pg_temp.id('co')));
+  perform pg_temp.ok('the coach''s own details are locked too', e = 'details_locked', e);
   delete from public.managed_athletes where id = pg_temp.id('w4');
   perform pg_temp.ok('a runner in a waiting team cannot be removed', exists (select 1 from public.managed_athletes where id = pg_temp.id('w4')));
 
@@ -155,7 +155,7 @@ end $$;
 
 reset role;
 select pg_temp.ok('signed-out visitors cannot ask for teams',
-  not has_function_privilege('anon', 'public.register_relay_team(uuid, uuid, text, uuid[])', 'execute'));
+  not has_function_privilege('anon', 'public.register_relay_team(uuid, uuid, text, uuid[], uuid)', 'execute'));
 
 select count(*) filter (where pass) as passed, count(*) as total,
   string_agg(name || ': ' || coalesce(detail, ''), ' | ') filter (where not pass) as failures

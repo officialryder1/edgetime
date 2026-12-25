@@ -35,6 +35,13 @@ const TABS = [
     help: 'Choose the age groups of each event, and give every round a day and a start time, so athletes know when to warm up and fans know when to watch.',
   },
   {
+    key: 'registration',
+    label: 'Registration',
+    path: '/registration',
+    managersOnly: true,
+    help: 'How athletes and coaches sign up on the public site: which events take requests, how many places each has, how good an athlete should be, and what you ask them. Everything saves by itself.',
+  },
+  {
     key: 'entries',
     label: 'Entries',
     path: '/entries',

@@ -8,6 +8,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
 import { Select } from '@/components/ui/select'
+import { AskRow } from '@/components/athlete/mark-boxes'
 import { Avatar } from '@/components/ui/avatar'
 import { GenderText } from '@/components/ui/gender-text'
 import { photoUrls } from '@/lib/photos'
@@ -17,6 +18,7 @@ import { requireViewer } from '@/lib/auth/session'
 import { formatCompetitionDay, formatCompetitionTime, registrationWindow, zoneName } from '@/lib/competitions'
 import { ageDate, ageDayLabel, ageOn, bornIn, compareEvents, eventFor } from '@/lib/events'
 import { refusalMessage } from '@/lib/registration'
+import { marksAsked, standardText } from '@/lib/registration-marks'
 import { cn } from '@/lib/utils'
 import { changeTeam, requestEntries, requestTeam, withdrawRequest } from './actions'
 import { UUID } from '@/lib/auth/validation'
@@ -46,16 +48,16 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
     .eq('user_id', user.id)
     .is('team_name', null)
 
-  const [{ data: c }, { data: me }, { data: eventRows }, { data: requests }, { data: mine }, { data: teamRequests }, { data: meetTeams }, photos] = await Promise.all([
+  const [{ data: c }, { data: me }, { data: eventRows }, { data: requests }, { data: mine }, { data: teamRequests }, { data: meetTeams }, photos, { data: fullEvents }] = await Promise.all([
     supabase
       .from('competitions')
-      .select('id, name, status, starts_at, ends_at, entries_close_at, registration_open, timezone, venue_name, city, banner_path, age_counted, age_date, organizations(name)')
+      .select('id, name, status, starts_at, ends_at, entries_close_at, registration_open, ask_pb, ask_sb, ask_seed, accept_automatically, timezone, venue_name, city, banner_path, age_counted, age_date, organizations(name)')
       .eq('id', id)
       .maybeSingle(),
     supabase.from('athlete_profiles').select('first_name, last_name, sex, date_of_birth, country_code').eq('user_id', user.id).maybeSingle(),
     supabase
       .from('competition_events')
-      .select('id, event_code, sex, hurdle_cm, implement_g, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order)')
+      .select('id, event_code, sex, hurdle_cm, implement_g, entries_open, entry_standard, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, result_type, road_race_profile)')
       .eq('competition_id', id),
     forId ? requestsOf.eq('managed_athlete_id', forId) : requestsOf.is('managed_athlete_id', null),
     supabase.from('managed_athletes').select('id, first_name, last_name, sex, date_of_birth, country_code').eq('manager_id', user.id).order('last_name'),
@@ -68,6 +70,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
       .order('created_at'),
     supabase.from('competition_teams').select('id, name, sex').eq('competition_id', id).order('name'),
     photoUrls(supabase, [user.id]),
+    supabase.rpc('full_events', { p_competition: id }),
   ])
   if (!c || c.status === 'draft' || !me) notFound()
   const athletes = mine ?? []
@@ -98,7 +101,9 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
         ).ok,
     )
     .sort(compareEvents)
-  const canAsk = open && events.some((e) => !requestOf.has(e.id))
+  const full = new Set(fullEvents ?? [])
+  const noPlace = (e: { id: string; entries_open: boolean }) => (e.entries_open ? (full.has(e.id) ? 'Full' : null) : 'Closed')
+  const canAsk = open && events.some((e) => !requestOf.has(e.id) && !noPlace(e))
   // The meet's own teams (organizer's Teams tab) that fit this athlete; the pick rides on the request.
   const teams = (meetTeams ?? []).filter((t) => t.sex === 'mixed' || t.sex === (chosen.sex === 'female' ? 'women' : 'men'))
   const pickedId = (requests ?? []).find((r) => r.status !== 'declined' && r.meet_team_id)?.meet_team_id
@@ -132,13 +137,13 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
     typeof query.error === 'string'
       ? { tone: 'error' as const, text: query.error === 'not_withdrawn' ? 'That request was already decided, so it cannot be withdrawn.' : refusalMessage(query.error) }
       : query.team === 'sent'
-        ? { tone: 'success' as const, text: 'Team request sent. The organizer will accept or decline it.' }
+        ? { tone: 'success' as const, text: c.accept_automatically ? 'Team request sent. Below you see if it is accepted or waits for the organizer.' : 'Team request sent. The organizer will accept or decline it.' }
         : query.team === 'changed'
         ? { tone: 'success' as const, text: 'Team changed. It still waits for the organizer to accept or decline it.' }
         : query.withdrawn
         ? { tone: 'success' as const, text: 'Request withdrawn.' }
         : Number.isInteger(sent) && query.sent !== undefined
-          ? { tone: 'success' as const, text: sent === 0 ? 'Those events were already asked for.' : `Request sent for ${sent} ${sent === 1 ? 'event' : 'events'}. The organizer will accept or decline it.` }
+          ? { tone: 'success' as const, text: sent === 0 ? 'Those events were already asked for.' : `Request sent for ${sent} ${sent === 1 ? 'event' : 'events'}. ${c.accept_automatically ? 'Below you see which are accepted; the organizer decides on any that wait.' : 'The organizer will accept or decline it.'}` }
           : null
 
   const days = formatCompetitionDay(c.starts_at, tz)
@@ -256,6 +261,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                       {e.age_groups && `, ${bornIn(e.age_groups.min_age, e.age_groups.max_age, ageOnDate).toLowerCase()}`}
                     </span>
                     <EventFacts code={e.event_code} sex={e.sex} ages={e.age_groups} size={e.hurdle_cm ?? e.implement_g} />
+                    {e.entry_standard !== null && <span className="block text-[15px] text-night">Entry standard: {standardText(e.entry_standard, e.def)}</span>}
                   </span>
                 )
                 return (
@@ -274,10 +280,12 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                         {r.note && <span className="w-full text-[15px] text-muted-foreground">Organizer’s note: {r.note}</span>}
                       </>
                     ) : (
-                      <label className={cn('flex flex-1 items-center gap-4', open ? 'cursor-pointer' : 'opacity-60')}>
-                        <input type="checkbox" name="event" value={e.id} disabled={!open} className="size-5 shrink-0 accent-sprint-deep" />
-                        {label}
-                      </label>
+                      <>
+                        <AskRow id={e.id} disabled={!open || Boolean(noPlace(e))} boxes={marksAsked(c, e.entry_standard)} event={e.def} what={e.def.name}>
+                          {label}
+                        </AskRow>
+                        {open && noPlace(e) && <span className="rounded bg-line px-2.5 py-1 text-sm font-semibold text-night">{noPlace(e)}</span>}
+                      </>
                     )}
                   </li>
                 )
@@ -306,7 +314,12 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
             <Button type="submit" size="lg" className="w-full sm:w-auto sm:justify-self-start">
               Ask to enter
             </Button>
-            <p className="text-[15px] text-muted-foreground">Entry is free. The organizer accepts or declines each event.</p>
+            <p className="text-[15px] text-muted-foreground">Entry is free.{' '}
+              {c.accept_automatically
+                ? 'You are entered at once if you fit the event and meet its entry standard. If not, the organizer decides.'
+                : 'The organizer accepts or declines each event.'}
+              {events.some((e) => e.entry_standard !== null) && ' You can still ask if you are below an entry standard.'}
+            </p>
           </div>
         )}
       </form>
@@ -331,7 +344,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                 .
               </>
             ) : (
-              'Pick four runners in running order, and up to two reserves, from your athletes who fit the relay. The organizer accepts or declines each team.'
+              `Pick four runners in running order, and up to two reserves, from your athletes who fit the relay. ${c.accept_automatically ? 'A team is entered at once if it fits.' : 'The organizer accepts or declines each team.'}`
             )}
           </p>
           <ul className="mt-2 divide-y divide-border border-b border-border">
@@ -388,7 +401,9 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                 )}
                 {athletes.length > 0 &&
                   open &&
-                  (e.enough ? (
+                  (noPlace(e) ? (
+                    <p className="mt-2 text-[15px] text-muted-foreground">{noPlace(e) === 'Full' ? 'This relay is full.' : 'This relay takes no more teams.'}</p>
+                  ) : e.enough ? (
                     <details className="group mt-3" open={e.teams.length === 0 && relays.length === 1}>
                       <summary className="cursor-pointer text-[16px] font-medium text-sprint-deep underline-offset-4 hover:underline">
                         Enter {e.teams.length > 0 ? 'another' : 'a'} team

@@ -20,6 +20,8 @@ import { pickerAthletes } from '@/lib/entry-picker'
 import { loadCompetition } from '@/lib/competition-access'
 import { ageDate, ageDayLabel, compareEvents, eventFor } from '@/lib/events'
 import { countryOptions } from '@/lib/orgs'
+import { MARK_LABEL, standardMet, standardText } from '@/lib/registration-marks'
+import { formatMark } from '@/lib/results'
 import { cn } from '@/lib/utils'
 import { athletePhotos, photoUrls } from '@/lib/photos'
 
@@ -33,6 +35,7 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   'request-declined': { tone: 'success', text: 'Request declined. The athlete sees your note.' },
   team_name_taken: { tone: 'error', text: 'This relay already has a team with that name. Decline the request with a note, or rename the existing team.' },
   already_in_another_team: { tone: 'error', text: 'One of the runners is already in another team in this relay. Decline the request with a note, or change the other team first.' },
+  event_full: { tone: 'error', text: 'That event has no place left. Give it more places on the Registration page, or scratch someone first.' },
   'already-decided': { tone: 'error', text: 'Someone already decided that request.' },
   'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission to change this competition.' },
 }
@@ -45,7 +48,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
 
   const { data: eventRows } = await supabase
     .from('competition_events')
-    .select('id, sex, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order), entries(status, athlete_id)')
+    .select('id, sex, entry_standard, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, result_type, road_race_profile), entries(status, athlete_id)')
     .eq('competition_id', c.id)
   const events = (eventRows ?? [])
     .flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : []))
@@ -65,7 +68,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     ? await Promise.all([
         supabase
           .from('registrations')
-          .select('id, user_id, managed_athlete_id, competition_event_id, created_at, team_name, team_members, meet_team_id, managed_athletes(first_name, last_name, sex, date_of_birth, club, country_code)')
+          .select('id, user_id, managed_athlete_id, competition_event_id, created_at, team_name, team_members, meet_team_id, pb, sb, seed_mark, managed_athletes(first_name, last_name, sex, date_of_birth, club, country_code)')
           .eq('competition_id', c.id)
           .eq('status', 'pending')
           .order('created_at'),
@@ -95,7 +98,8 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   const runnerOf = new Map((runners ?? []).map((m) => [m.id, { label: `${listName(m.first_name, m.last_name)} (${m.date_of_birth.slice(0, 4)})`, sex: m.sex }]))
   const requesterOf = new Map((requesters ?? []).map((p) => [p.user_id, p]))
   const eventLabel = new Map(events.map((e) => [e.id, e.label]))
-  const requests = (pending ?? []).flatMap((r): { id: string; name: string; countryCode: string | null; detail: ReactNode; sex?: 'female' | 'male'; photo?: string }[] => {
+  const eventOf = new Map(events.map((e) => [e.id, e]))
+  const requests = (pending ?? []).flatMap((r): { id: string; name: string; countryCode: string | null; detail: ReactNode; sex?: 'female' | 'male'; photo?: string; marks?: string; below?: string }[] => {
     const event = eventLabel.get(r.competition_event_id) ?? 'Event'
     if (r.team_name) {
       const legs = (r.team_members ?? []).map((m, i) => (
@@ -111,8 +115,20 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     const p = r.managed_athletes ?? requesterOf.get(r.user_id)
     if (!p) return []
     const detail = `${event}. Born ${p.date_of_birth.slice(0, 4)}${p.club ? `, ${p.club}` : ''}${r.managed_athletes ? '. Entered by their coach' : ''}${r.meet_team_id && meetTeamOf.has(r.meet_team_id) ? `. Team: ${meetTeamOf.get(r.meet_team_id)}` : ''}`
-    return [{ id: r.id, name: listName(p.first_name, p.last_name), countryCode: p.country_code, sex: p.sex, detail: <GenderText>{detail}</GenderText>, photo: r.managed_athletes ? undefined : photos.get(r.user_id) }]
+    const ev = eventOf.get(r.competition_event_id)
+    const mark = (value: number) => formatMark(value, ev!.def.result_type, { road: ev!.def.road_race_profile })
+    const marks = ev
+      ? [r.pb !== null && `${MARK_LABEL.pb} ${mark(r.pb)}`, r.sb !== null && `${MARK_LABEL.sb.toLowerCase()} ${mark(r.sb)}`, r.seed_mark && `${MARK_LABEL.seed.toLowerCase()} ${r.seed_mark}`]
+          .filter(Boolean)
+          .join(', ')
+          .replace(/^./, (x) => x.toUpperCase())
+      : ''
+    const met = ev ? standardMet(ev.entry_standard, r.pb, r.sb, ev.def.result_type) : 'met'
+    const below = met === 'met' ? undefined : `${met === 'none' ? 'No best given' : 'Below the entry standard'} (${standardText(ev!.entry_standard!, ev!.def)})`
+    return [{ marks, below, id: r.id, name: listName(p.first_name, p.last_name), countryCode: p.country_code, sex: p.sex, detail: <GenderText>{detail}</GenderText>, photo: r.managed_athletes ? undefined : photos.get(r.user_id) }]
   })
+  // Accept all leaves out the ones to look at: below the entry standard, or without a best to compare.
+  const ready = requests.filter((r) => !r.below)
   const acceptedNow = Number(query.accepted)
   const notice =
     typeof query.notice === 'string'
@@ -145,17 +161,17 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
               Requests to enter
               <span className="ml-2 font-display text-[16px] font-semibold not-italic tabular-nums text-muted-foreground">{requests.length}</span>
             </h2>
-            {requests.length > 1 && (
+            {ready.length > 1 && (
               <ConfirmAction
                 // New requests or fewer left: start from the plain button again.
-                key={requests.map((r) => r.id).join()}
+                key={ready.map((r) => r.id).join()}
                 action={acceptAllRegistrations}
-                fields={{ competition_id: c.id, competition_event_id: selected?.id ?? '', registrations: requests.map((r) => r.id).join() }}
-                label="Accept all"
-                question={`Accept all ${requests.length} requests?`}
-                confirmLabel="Accept all"
+                fields={{ competition_id: c.id, competition_event_id: selected?.id ?? '', registrations: ready.map((r) => r.id).join() }}
+                label={ready.length === requests.length ? 'Accept all' : `Accept the ${ready.length} that meet the standard`}
+                question={`Accept ${ready.length === requests.length ? 'all ' : ''}${ready.length} requests?`}
+                confirmLabel={ready.length === requests.length ? 'Accept all' : `Accept ${ready.length}`}
                 pendingLabel="Accepting…"
-                summary={`${requests.length} requests to enter`}
+                summary={`${ready.length} requests to enter`}
                 positive
               />
             )}
@@ -178,6 +194,8 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                           <span className={nameColor(r.sex)}>{name}</span>
                         </span>
                         <span className="block text-[15px] text-muted-foreground">{r.detail}</span>
+                        {r.marks && <span className="block text-[15px] tabular-nums text-night">{r.marks}</span>}
+                        {r.below && <span className="mt-1 inline-block rounded bg-amber/30 px-2 py-0.5 text-sm font-semibold text-night">{r.below}</span>}
                       </span>
                     </span>
                     <Input name="note" maxLength={200} placeholder="Reason, if you decline" aria-label={`Reason for declining ${name} (optional)`} className="h-10" />

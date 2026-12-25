@@ -273,7 +273,7 @@ export async function decideRegistration(form: FormData) {
   const back = entriesPath(competitionId, text(form, 'competition_event_id'))
   const sep = back.includes('?') ? '&' : '?'
   if (error) {
-    const known: Record<string, string> = { already_decided: 'already-decided', team_name_taken: 'team_name_taken', already_in_another_team: 'already_in_another_team' }
+    const known: Record<string, string> = { already_decided: 'already-decided', team_name_taken: 'team_name_taken', event_full: 'event_full', already_in_another_team: 'already_in_another_team' }
     redirect(`${back}${sep}notice=${known[error.message] ?? 'not-allowed'}`)
   }
   refresh(competitionId)

@@ -155,7 +155,7 @@ end $$;
 reset role;
 select pg_temp.ok('signed-out visitors have no access',
   not has_table_privilege('anon', 'public.registrations', 'select')
-  and not has_function_privilege('anon', 'public.register_for_events(uuid, uuid[], uuid, uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.register_for_events(uuid, uuid[], uuid, uuid, jsonb)', 'execute')
   and not has_function_privilege('anon', 'public.decide_registration(uuid, boolean, text)', 'execute'));
 
 select count(*) filter (where pass) as passed, count(*) as total,

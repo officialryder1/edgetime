@@ -521,6 +521,9 @@ export type Database = {
           hurdle_cm: number | null
           id: string
           implement_g: number | null
+          entries_open: boolean
+          max_entries: number | null
+          entry_standard: number | null
           sex: Database["public"]["Enums"]["event_sex"]
           timing_number: number
         }
@@ -535,6 +538,9 @@ export type Database = {
           hurdle_cm?: number | null
           id?: string
           implement_g?: number | null
+          entries_open?: boolean
+          max_entries?: number | null
+          entry_standard?: number | null
           sex: Database["public"]["Enums"]["event_sex"]
           timing_number?: number
         }
@@ -548,6 +554,9 @@ export type Database = {
           hurdle_cm?: number | null
           id?: string
           implement_g?: number | null
+          entries_open?: boolean
+          max_entries?: number | null
+          entry_standard?: number | null
           sex?: Database["public"]["Enums"]["event_sex"]
           timing_number?: number
         }
@@ -671,6 +680,10 @@ export type Database = {
           contact_email: string | null
           contact_phone: string | null
           check_in: boolean
+          ask_pb: boolean
+          ask_sb: boolean
+          ask_seed: boolean
+          accept_automatically: boolean
           hide_scratched: boolean
           postal_code: string | null
           registration_open: boolean
@@ -719,6 +732,10 @@ export type Database = {
           contact_email?: string | null
           contact_phone?: string | null
           check_in?: boolean
+          ask_pb?: boolean
+          ask_sb?: boolean
+          ask_seed?: boolean
+          accept_automatically?: boolean
           hide_scratched?: boolean
           postal_code?: string | null
           registration_open?: boolean
@@ -766,6 +783,10 @@ export type Database = {
           contact_email?: string | null
           contact_phone?: string | null
           check_in?: boolean
+          ask_pb?: boolean
+          ask_sb?: boolean
+          ask_seed?: boolean
+          accept_automatically?: boolean
           hide_scratched?: boolean
           postal_code?: string | null
           registration_open?: boolean
@@ -1188,6 +1209,9 @@ export type Database = {
           managed_athlete_id: string | null
           meet_team_id: string | null
           note: string | null
+          pb: number | null
+          sb: number | null
+          seed_mark: string | null
           status: Database["public"]["Enums"]["registration_status"]
           team_members: string[] | null
           team_name: string | null
@@ -1205,6 +1229,9 @@ export type Database = {
           managed_athlete_id?: string | null
           meet_team_id?: string | null
           note?: string | null
+          pb?: number | null
+          sb?: number | null
+          seed_mark?: string | null
           status?: Database["public"]["Enums"]["registration_status"]
           team_members?: string[] | null
           team_name?: string | null
@@ -1221,6 +1248,9 @@ export type Database = {
           managed_athlete_id?: string | null
           meet_team_id?: string | null
           note?: string | null
+          pb?: number | null
+          sb?: number | null
+          seed_mark?: string | null
           status?: Database["public"]["Enums"]["registration_status"]
           team_members?: string[] | null
           team_name?: string | null
@@ -1638,8 +1668,12 @@ export type Database = {
         Args: { p_competition: string }
         Returns: { event_round_id: string; heats: number; started: number; official: number }[]
       }
+      full_events: {
+        Args: { p_competition: string }
+        Returns: string[]
+      }
       register_for_events: {
-        Args: { p_competition: string; p_events: string[]; p_athlete?: string; p_team?: string }
+        Args: { p_competition: string; p_events: string[]; p_athlete?: string; p_team?: string; p_marks?: Json }
         Returns: number
       }
       register_relay_team: {
@@ -1679,7 +1713,7 @@ export type Database = {
         Returns: undefined
       }
       register_squad: {
-        Args: { p_athletes: string[]; p_competition: string; p_events: string[]; p_men_team?: string; p_women_team?: string }
+        Args: { p_athletes: string[]; p_competition: string; p_events: string[]; p_men_team?: string; p_women_team?: string; p_marks?: Json }
         Returns: number
       }
       search_athletes: {
