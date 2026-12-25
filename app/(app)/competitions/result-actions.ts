@@ -11,7 +11,7 @@ import { MAX_ATTEMPTS, attemptText, failuresInARow, heightResult, readAttempt, r
 import { isResultStatus, parseMark, parseReaction, parseWind, statusesFor, type ResultKind } from '@/lib/results'
 import { createClient } from '@/lib/supabase/server'
 
-export type Saved = { message?: string }
+export type Saved = { message?: string; reset?: boolean }
 
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition’s results.'
 const LOCKED = 'This one is finished, so it is locked. Switch Finished off to correct it.'

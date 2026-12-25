@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
 
 /** A pop-up. Its heading needs the id "ask-title"; `children` get the function that closes it. */
 export function Modal({ onClose, children }: { onClose: () => void; children: (close: () => void) => ReactNode }) {
@@ -16,5 +17,17 @@ export function Modal({ onClose, children }: { onClose: () => void; children: (c
     >
       <div className="p-5 sm:p-6">{children(() => dialog?.close())}</div>
     </dialog>
+  )
+}
+
+/** The buttons under a pop-up: Cancel, then what it does. */
+export function Ask({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="mt-6 flex flex-wrap justify-end gap-3">
+      <Button type="button" variant="outline" onClick={onClose}>
+        Cancel
+      </Button>
+      {children}
+    </div>
   )
 }

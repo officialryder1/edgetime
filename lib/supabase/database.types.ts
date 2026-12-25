@@ -828,6 +828,9 @@ export type Database = {
           checked_in_at: string | null
           checked_in_by: string | null
           entry_mark: string | null
+          initial_pb: number | null
+          initial_sb: number | null
+          start_note: string | null
           id: string
           status: Database["public"]["Enums"]["entry_status"]
           team_name: string | null
@@ -843,6 +846,9 @@ export type Database = {
           checked_in_at?: string | null
           checked_in_by?: string | null
           entry_mark?: string | null
+          initial_pb?: number | null
+          initial_sb?: number | null
+          start_note?: string | null
           id?: string
           status?: Database["public"]["Enums"]["entry_status"]
           team_name?: string | null
@@ -857,6 +863,9 @@ export type Database = {
           checked_in_at?: string | null
           checked_in_by?: string | null
           entry_mark?: string | null
+          initial_pb?: number | null
+          initial_sb?: number | null
+          start_note?: string | null
           id?: string
           status?: Database["public"]["Enums"]["entry_status"]
           team_name?: string | null

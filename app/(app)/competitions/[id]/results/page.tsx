@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { EventFacts } from '@/components/competitions/event-facts'
 import { HeatTable, type HeatRow } from '@/components/competitions/heat-table'
-import { RaceList, type RaceEvent } from '@/components/competitions/race-list'
+import { RaceList } from '@/components/competitions/race-list'
 import { RoundSummary } from '@/components/results/heat-board'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
@@ -14,8 +14,9 @@ import { entrant } from '@/lib/entrants'
 import { getViewer } from '@/lib/auth/session'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
-import { ROUND_LABEL, advanceRule, compareKeys, roundAdvances, roundOrder, type RoundKind } from '@/lib/events'
+import { ROUND_LABEL, advanceRule, roundAdvances } from '@/lib/events'
 import { attemptText, failuresInARow, FINALISTS, MAX_ATTEMPTS, type Attempt } from '@/lib/field'
+import { heatName, raceEvents } from '@/lib/race-events'
 import { isRecordKind, roundRecordFlags, type RecordMark } from '@/lib/records'
 import { roundSummary } from '@/lib/results-board'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
@@ -23,11 +24,6 @@ import { STATUS_LABEL, WIND_LIMIT, bestLabel, formatMark, formatReaction, placeR
 import { loadRounds, unitOf } from '@/lib/rounds'
 
 export const metadata: Metadata = { title: 'Results — EdgeTime' }
-
-/** "Heat 3", "Semifinal 1", "Final, heat 2". */
-function heatName(kind: RoundKind, unitWord: string, number: number): string {
-  return kind === 'heat' || kind === 'quarterfinal' || kind === 'semifinal' ? `${ROUND_LABEL[kind].slice(0, -1)} ${number}` : `${ROUND_LABEL[kind]}, ${unitWord.toLowerCase()} ${number}`
-}
 
 export default async function ResultsPage({ params, searchParams }: PageProps<'/competitions/[id]/results'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
@@ -204,40 +200,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   const h = showSummary ? undefined : (asked ?? heats.find((x) => !x.official) ?? heats[0])
   const path = `/competitions/${c.id}/results`
 
-  const events = new Map<string, RaceEvent & { order: number[] }>()
-  for (const r of rounds) {
-    const mine = (heatRows ?? []).filter((x) => x.event_round_id === r.id)
-    const word = unitOf(r) === 'heat' ? 'Heat' : 'Group'
-    const time = (iso: string | null) => (iso ? formatCompetitionTime(iso, c.timezone) : '')
-    const item = (key: string, label: string, heat: (typeof mine)[number] | undefined, done: boolean) => ({
-      key: `${r.id}:${key}`,
-      href: `${path}?round=${r.id}${key ? `&heat=${key}` : ''}`,
-      label,
-      heatId: heat?.id ?? null,
-      time: key === 'summary' ? '' : time(heat?.starts_at ?? r.startsAt),
-      done,
-      empty: mine.length === 0,
-    })
-    const event = events.get(r.eventId) ?? { id: r.eventId, sex: r.sex, name: [r.def.name, r.facts.ages?.name].filter(Boolean).join(', '), rounds: [], order: r.order }
-    event.rounds.push({
-      id: r.id,
-      day: r.startsAt ? formatCompetitionDay(r.startsAt, c.timezone) : '',
-      items:
-        mine.length > 1
-          ? [
-              item('summary', `${ROUND_LABEL[r.kind]}, summary`, undefined, mine.every((x) => finishedHeats.has(x.id))),
-              ...mine.map((x) => item(String(x.number), heatName(r.kind, word, x.number), x, finishedHeats.has(x.id))),
-            ]
-          : [item(mine[0] ? String(mine[0].number) : '', ROUND_LABEL[r.kind], mine[0], mine[0] ? finishedHeats.has(mine[0].id) : false)],
-    })
-    events.set(r.eventId, event)
-  }
-  // Events in programme order, each with its rounds in running order.
-  const roundAt = new Map(rounds.map((r) => [r.id, roundOrder(r.kind)]))
-  const raceEvents = [...events.values()]
-    .sort((a, b) => compareKeys(a.order, b.order))
-    .map(({ id, sex, name, rounds: own }) => ({ id, sex, name, rounds: own.sort((a, b) => roundAt.get(a.id)! - roundAt.get(b.id)!) }))
-  const days = [...new Set(rounds.flatMap((r) => (r.startsAt ? [formatCompetitionDay(r.startsAt, c.timezone)] : [])))].map((d) => ({ value: d, label: d }))
+  const { events, days } = raceEvents(rounds, heatRows ?? [], finishedHeats, path, c.timezone)
 
   const part = h ? (heats.length > 1 ? heatName(selected.kind, unitWord, h.number) : ROUND_LABEL[selected.kind]) : showSummary ? `${ROUND_LABEL[selected.kind]}, summary` : ROUND_LABEL[selected.kind]
   const startsAt = (h && heatRows?.find((x) => x.id === h.id)?.starts_at) || selected.startsAt
@@ -381,7 +344,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-8">
         <RaceList
           competitionId={c.id}
-          events={raceEvents}
+          events={events}
           days={days}
           current={`${selected.id}:${h ? h.number : showSummary ? 'summary' : ''}`}
           currentLabel={`${selected.label}, ${part}`}

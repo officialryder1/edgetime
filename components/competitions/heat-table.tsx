@@ -2,17 +2,17 @@
 
 // One heat or group: every athlete in one table, each box saved on leaving it. Jumps and throws have their attempts or
 // bars as columns, and their best attempt is the result. The Finished switch makes the results official and locks them.
-import { Check, CircleAlert, CirclePlus, Delete, EllipsisVertical, Eye, EyeOff, ListOrdered, LoaderCircle, Monitor, NotebookPen, Printer, Ruler, UserX, Users } from 'lucide-react'
+import { Check, CirclePlus, Delete, EllipsisVertical, Eye, EyeOff, ListOrdered, Monitor, NotebookPen, Printer, Ruler, UserX, Users } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { DropdownMenu } from 'radix-ui'
-import { useEffect, useState, useTransition, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useState, useTransition, type CSSProperties, type FocusEvent, type ReactNode } from 'react'
 import { finishHeat, markDns, removeLast, reopenHeat, saveAttempts, saveBarHeights, saveExtra, saveResult, saveWind, setEventHidden, setTwoPeople, type Saved } from '@/app/(app)/competitions/result-actions'
+import { CONTROL, MENU, MENU_ITEM, SaveNote, useBoxes } from '@/components/competitions/use-boxes'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Flag } from '@/components/ui/flag'
 import { Input } from '@/components/ui/input'
-import { Modal } from '@/components/ui/modal'
+import { Ask, Modal } from '@/components/ui/modal'
 import { nameColor, type AthleteSex } from '@/lib/athletes'
 import { MAX_ATTEMPTS, readAttempt, readCell } from '@/lib/field'
 import { recordLabel } from '@/lib/records'
@@ -55,8 +55,6 @@ export type HeatRow = {
   out: boolean
 }
 
-const CONTROL =
-  'h-11 w-full min-w-0 rounded-md border border-input bg-line px-2 text-[16px] tabular-nums text-night @[44rem]:h-9 focus-visible:border-sprint-deep focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive disabled:border-transparent disabled:bg-transparent disabled:text-night disabled:opacity-100'
 const BOXES = 'grid gap-1.5 @[44rem]:grid-cols-[repeat(var(--boxes),minmax(0,4.5rem))] @[44rem]:justify-end @[44rem]:gap-1'
 const SORTS = ['place', 'lane', 'name', 'bib'] as const
 type Sort = (typeof SORTS)[number]
@@ -66,14 +64,6 @@ const ADVANCE = [
   { value: 'q', label: 'q, through on time or mark' },
   { value: '-', label: 'Not through' },
 ]
-
-/** Saves still on their way: they go one at a time, and the page refreshes once, after the last. */
-let waiting = 0
-async function save(work: () => Promise<Saved>): Promise<Saved & { last: boolean }> {
-  waiting++
-  const result = await work().catch(() => ({ message: 'Not saved. Check your connection, then try again.' }))
-  return { ...result, last: --waiting === 0 }
-}
 
 export function HeatTable({
   competitionId,
@@ -131,60 +121,16 @@ export function HeatTable({
   heading: ReactNode
   lastChange: string
 }) {
-  // What is typed but not saved yet, by box; a box without a draft shows what is saved.
-  const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [note, setNote] = useState<{ tone: 'saved' | 'error'; text: string } | null>(null)
-  const [saving, startSaving] = useTransition()
-  const router = useRouter()
   const [sort, setSort] = useState<Sort | null>(null)
   const [showNotes, setShowNotes] = useState(false)
   const [asking, setAsking] = useState<'reopen' | 'dns' | 'bars' | 'height' | 'remove' | null>(null)
   const [feet, setFeet] = useState(false)
   // Attempt columns opened with the plus; columns with something in them always show.
   const [opened, setOpened] = useState(1)
-  // While someone types, the rows hold still: a new place must not carry the row away.
-  const [held, setHeld] = useState<string[] | null>(null)
 
   const locked = finished || !canEnter
+  const { drafts, setDrafts, errors, setErrors, note, setNote, saving, run, type, forget, fail, box, still, holding, router } = useBoxes(locked)
   const missing = rows.filter((r) => !r.status).length
-
-  useEffect(() => {
-    if (!saving) return
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [saving])
-
-  const run = (work: () => Promise<Saved>, sent: Record<string, string> = {}, at?: string, after?: () => void) => {
-    setNote(null)
-    startSaving(async () => {
-      const result = await save(work)
-      startSaving(() => {
-        if (result.last) router.refresh()
-        setNote((n) => (result.message ? { tone: 'error', text: result.message } : n?.tone === 'error' ? n : { tone: 'saved', text: 'Saved' }))
-        if (result.message) {
-          if (at) setErrors((e) => ({ ...e, [at]: result.message! }))
-          // A refused status goes back to the saved one; a refused mark stays, to be corrected.
-          if (at?.endsWith(':status') || at?.endsWith(':advance')) forget(at)
-          return
-        }
-        // Only drafts that still say what was sent: someone may have typed on.
-        setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k, v]) => sent[k] !== v)))
-        after?.()
-      })
-    })
-  }
-
-  const type = (key: string, value: string) => {
-    setDrafts((d) => ({ ...d, [key]: value }))
-    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== key)))
-  }
-  const forget = (key: string) => setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== key)))
-  const fail = (key: string, message: string) => {
-    setErrors((e) => ({ ...e, [key]: message }))
-    setNote({ tone: 'error', text: message })
-  }
 
   const leaveMark = (r: HeatRow) => {
     const key = `${r.entryId}:mark`
@@ -261,27 +207,6 @@ export function HeatTable({
     run(() => saveAttempts(competitionId, heatId, r.entryId, values), sent, at(name, 'mark'))
   }
 
-  // Enter goes to the same box of the next athlete, as in a spreadsheet.
-  const down = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== 'Enter') return
-    e.preventDefault()
-    const column = [...(e.currentTarget.closest('ol')?.querySelectorAll<HTMLInputElement>(`input[data-col="${e.currentTarget.dataset.col}"]`) ?? [])].filter((x) => !x.disabled)
-    const next = column[column.indexOf(e.currentTarget) + 1]
-    if (next) next.focus()
-    else e.currentTarget.blur()
-  }
-  const box = (key: string, saved: string, column: string, leave: (e: FocusEvent<HTMLInputElement>) => void) => ({
-    value: drafts[key] ?? saved,
-    onChange: (e: { target: { value: string } }) => type(key, e.target.value),
-    onBlur: leave,
-    onFocus: (e: { target: HTMLInputElement }) => e.target.select(),
-    onKeyDown: down,
-    'data-col': column,
-    'aria-invalid': errors[key] ? true : undefined,
-    disabled: locked,
-    autoComplete: 'off',
-  })
-
   const by = sort ?? (finished ? 'place' : 'lane')
   const compare: Record<Sort, (a: HeatRow, b: HeatRow) => number> = {
     place: (a, b) => (a.place ?? 999) - (b.place ?? 999),
@@ -289,9 +214,7 @@ export function HeatTable({
     name: (a, b) => a.name.localeCompare(b.name),
     bib: (a, b) => (a.bib ?? 99999) - (b.bib ?? 99999),
   }
-  const sorted = [...rows].sort((a, b) => compare[by](a, b) || a.position - b.position)
-  const spot = held ? new Map(held.map((id, i) => [id, i])) : null
-  const shown = spot ? [...sorted].sort((a, b) => (spot.get(a.entryId) ?? 999) - (spot.get(b.entryId) ?? 999)) : sorted
+  const shown = still([...rows].sort((a, b) => compare[by](a, b) || a.position - b.position))
 
   const typedIn = (name: string) => rows.some((r) => r.boxes.some((b) => b.name === name && b.mark) || drafts[`${r.entryId}:${name}:mark`])
   const all = rows[0]?.boxes ?? []
@@ -325,7 +248,6 @@ export function HeatTable({
     if (kind === 'height') return run(() => removeLast(competitionId, heatId, lastBox.name))
     setOpened(boxCount - 1)
   }
-  const item = 'flex min-h-11 cursor-default select-none items-center gap-3 rounded-sm px-3 text-[15px] text-night outline-none data-[highlighted]:bg-ice data-[disabled]:opacity-50'
   const tick = (
     <span className="grid size-4 shrink-0 place-items-center">
       <DropdownMenu.ItemIndicator>
@@ -363,11 +285,11 @@ export function HeatTable({
               <EllipsisVertical aria-hidden className="size-5" />
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
-              <DropdownMenu.Content align="end" collisionPadding={8} className="z-40 min-w-60 rounded-md border border-border bg-line p-1 shadow-[0_18px_40px_-20px_rgba(12,30,48,.6)]">
+              <DropdownMenu.Content align="end" collisionPadding={8} className={MENU}>
                 <DropdownMenu.Label className="px-3 py-1.5 text-[14px] text-muted-foreground">Sort by</DropdownMenu.Label>
                 <DropdownMenu.RadioGroup value={by} onValueChange={(v) => setSort(v as Sort)}>
                   {SORTS.map((v) => (
-                    <DropdownMenu.RadioItem key={v} value={v} className={item}>
+                    <DropdownMenu.RadioItem key={v} value={v} className={MENU_ITEM}>
                       {tick} {{ place: 'Place', lane: placeWord, name: 'Name', bib: 'Bib' }[v]}
                     </DropdownMenu.RadioItem>
                   ))}
@@ -375,42 +297,42 @@ export function HeatTable({
                 <DropdownMenu.Separator className="my-1 h-px bg-border" />
                 {!locked && (
                   <>
-                    <DropdownMenu.Item className={item} onSelect={() => setShowNotes(!showNotes)}>
+                    <DropdownMenu.Item className={MENU_ITEM} onSelect={() => setShowNotes(!showNotes)}>
                       <NotebookPen aria-hidden className="size-4" /> {showNotes ? 'Hide the note boxes' : 'Edit notes'}
                     </DropdownMenu.Item>
-                    <DropdownMenu.Item className={item} disabled={missing === 0} onSelect={() => setAsking('dns')}>
+                    <DropdownMenu.Item className={MENU_ITEM} disabled={missing === 0} onSelect={() => setAsking('dns')}>
                       <UserX aria-hidden className="size-4" /> Mark DNS
                     </DropdownMenu.Item>
                     {heights && (
-                      <DropdownMenu.Item className={item} onSelect={() => setAsking('bars')}>
+                      <DropdownMenu.Item className={MENU_ITEM} onSelect={() => setAsking('bars')}>
                         <ListOrdered aria-hidden className="size-4" /> Change bar heights
                       </DropdownMenu.Item>
                     )}
                   </>
                 )}
-                <DropdownMenu.Item asChild className={item}>
+                <DropdownMenu.Item asChild className={MENU_ITEM}>
                   <Link href={links.print}>
                     <Printer aria-hidden className="size-4" /> Print or save as PDF
                   </Link>
                 </DropdownMenu.Item>
-                <DropdownMenu.Item asChild className={item}>
+                <DropdownMenu.Item asChild className={MENU_ITEM}>
                   <a href={links.scoreboard} target="_blank" rel="noopener">
                     <Monitor aria-hidden className="size-4" /> Open the scoreboard
                   </a>
                 </DropdownMenu.Item>
                 {(kind === 'distance' || kind === 'height') && (
-                  <DropdownMenu.Item className={item} onSelect={() => setFeet(!feet)}>
+                  <DropdownMenu.Item className={MENU_ITEM} onSelect={() => setFeet(!feet)}>
                     <Ruler aria-hidden className="size-4" /> {feet ? 'Hide feet and inches' : 'Show feet and inches'}
                   </DropdownMenu.Item>
                 )}
                 {canManage && (
-                  <DropdownMenu.Item className={item} onSelect={() => run(() => setEventHidden(competitionId, event.id, !event.hidden))}>
+                  <DropdownMenu.Item className={MENU_ITEM} onSelect={() => run(() => setEventHidden(competitionId, event.id, !event.hidden))}>
                     {event.hidden ? <Eye aria-hidden className="size-4" /> : <EyeOff aria-hidden className="size-4" />}
                     {event.hidden ? 'Show this event to the public' : 'Hide this event from the public'}
                   </DropdownMenu.Item>
                 )}
                 {canManage && (
-                  <DropdownMenu.CheckboxItem checked={twoPeople} onCheckedChange={(on) => run(() => setTwoPeople(competitionId, on))} className={item}>
+                  <DropdownMenu.CheckboxItem checked={twoPeople} onCheckedChange={(on) => run(() => setTwoPeople(competitionId, on))} className={MENU_ITEM}>
                     {twoPeople ? tick : <Users aria-hidden className="size-4 shrink-0" />}
                     <span className="max-w-52 py-1.5 leading-tight">
                       Two people finish
@@ -467,19 +389,7 @@ export function HeatTable({
                   : `${missing} of ${rows.length} still without a result.`}{' '}
             {lastChange}
           </p>
-          <p role="status" className="min-w-20 max-w-[55%] text-[15px] font-medium">
-          {saving ? (
-            <span className="flex items-center gap-1.5 text-muted-foreground">
-              <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
-              Saving…
-            </span>
-          ) : note ? (
-            <span className={cn('flex items-start gap-1.5', note.tone === 'error' ? 'text-destructive' : 'text-sprint-deep')}>
-              {note.tone === 'error' ? <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" /> : <Check aria-hidden className="mt-0.5 size-4 shrink-0" />}
-              {note.text}
-            </span>
-          ) : null}
-          </p>
+          <SaveNote saving={saving} note={note} />
         </div>
       </div>
 
@@ -487,10 +397,7 @@ export function HeatTable({
         <div
           className="rounded-lg border border-border border-t-[3px] border-t-sprint bg-line"
           style={style}
-          onFocus={() => held ?? setHeld(shown.map((r) => r.entryId))}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) setHeld(null)
-          }}
+          {...holding(shown)}
         >
           <div aria-hidden className={cn('hidden items-end gap-x-2 border-b border-border px-3 py-2 text-[14px] font-semibold text-night/75 @[44rem]:grid', layout)}>
             <span>Place</span>
@@ -841,17 +748,6 @@ function Advance({ name, qualifier, hand, disabled, onChoose }: { name: string; 
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
-  )
-}
-
-function Ask({ onClose, children }: { onClose: () => void; children: ReactNode }) {
-  return (
-    <div className="mt-6 flex flex-wrap justify-end gap-3">
-      <Button type="button" variant="outline" onClick={onClose}>
-        Cancel
-      </Button>
-      {children}
-    </div>
   )
 }
 

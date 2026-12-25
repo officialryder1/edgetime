@@ -1,6 +1,6 @@
 'use client'
 
-// The Results page's list: Men, Women, Mixed, then each event with its heats. A tick means finished. On phones it
+// The list beside the Results and Start lists tables: Men, Women, Mixed, then each event with its heats. A tick means finished. On phones it
 // opens from a button, so the results come first.
 import { Check, ChevronDown, Search } from 'lucide-react'
 import Link from 'next/link'

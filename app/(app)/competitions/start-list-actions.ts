@@ -3,21 +3,19 @@
 // Start lists of a competition's rounds. RLS allows these only to the competition's managers; the database
 // also checks that every athlete belongs to the round's event and that lanes exist (20261217000000_start_lists).
 import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
-import type { FormState } from '@/lib/auth/form-state'
+import { setBib } from '@/app/(app)/competitions/entry-actions'
+import type { Saved } from '@/app/(app)/competitions/result-actions'
+import { parseEntryMark } from '@/lib/athletes'
+import { IDLE, saveErrorMessage, type FormState } from '@/lib/auth/form-state'
 import { text, UUID } from '@/lib/auth/validation'
 import { roundOrder } from '@/lib/events'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
-import type { ResultKind } from '@/lib/results'
+import { formatMark, parseMark, quickMark, type ResultKind } from '@/lib/results'
 import { MAX_LANES, nextFreePosition, seed, seedRanking, type LaneDraw } from '@/lib/seeding'
 import { createClient } from '@/lib/supabase/server'
 
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
 const LOCKED = 'Results have been entered for this round, so its start list can no longer change.'
-
-function back(competitionId: string, roundId: string, notice: string): never {
-  redirect(`/competitions/${competitionId}/start-lists?round=${roundId}&notice=${notice}`)
-}
 
 function refresh(competitionId: string) {
   revalidatePath(`/competitions/${competitionId}`, 'layout')
@@ -37,7 +35,7 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
   const supabase = await createClient()
   const { data: round } = await supabase
     .from('event_rounds')
-    .select('id, kind, competition_event_id, competition_events(competition_id, event_definitions(result_type, uses_lanes, category), event_rounds(kind))')
+    .select('id, kind, competition_event_id, competition_events(competition_id, event_definitions(result_type, uses_lanes, category, road_race_profile), event_rounds(kind))')
     .eq('id', roundId)
     .maybeSingle()
   const event = round?.competition_events
@@ -54,7 +52,7 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
 
   const { data: setting } = await supabase.from('competitions').select('check_in').eq('id', competitionId).maybeSingle()
   const checkInOn = setting?.check_in ?? false
-  let entriesQuery = supabase.from('entries').select('id, entry_mark').eq('competition_event_id', round.competition_event_id).eq('status', 'entered')
+  let entriesQuery = supabase.from('entries').select('id, entry_mark, initial_pb, initial_sb').eq('competition_event_id', round.competition_event_id).eq('status', 'entered')
   // With check-in on, only athletes who reported to the call room are seeded (migration 20270106000000_check_in).
   if (checkInOn) entriesQuery = entriesQuery.not('checked_in_at', 'is', null)
   const { data: entries, error: entriesError } = await entriesQuery
@@ -70,7 +68,11 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
   }
 
   const plan = seed(
-    entries.map((e) => ({ entryId: e.id, mark: e.entry_mark })),
+    // Without a seed mark, the season best counts, then the personal best.
+    entries.map((e) => {
+      const best = e.initial_sb ?? e.initial_pb
+      return { entryId: e.id, mark: e.entry_mark ?? (best === null ? null : formatMark(best, def.result_type as ResultKind, { road: def.road_race_profile })) }
+    }),
     { heats, lanes, laneDraw, result: def.result_type },
   )
   if (!plan.ok) return { status: 'error', fieldErrors: { [plan.field]: plan.message }, values }
@@ -85,83 +87,6 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
 
   refresh(competitionId)
   return { status: 'success', message: `Seeded ${entries.length} ${entries.length === 1 ? 'athlete' : 'athletes'}.`, values }
-}
-
-export async function clearStartList(form: FormData) {
-  const competitionId = text(form, 'competition_id')
-  const roundId = text(form, 'round_id')
-  if (!UUID.test(competitionId) || !UUID.test(roundId)) redirect('/account')
-  const supabase = await createClient()
-  const { error } = await supabase.rpc('save_start_list', { p_round: roundId, p_lanes: null, p_heats: [] })
-  if (error) back(competitionId, roundId, error.message === 'has_results' ? 'locked' : 'not-allowed')
-  refresh(competitionId)
-  back(competitionId, roundId, 'cleared')
-}
-
-/** Moves an athlete to a heat and lane (or order). Whoever held that place swaps with them. */
-export async function moveAthlete(_prev: FormState, form: FormData): Promise<FormState> {
-  const competitionId = text(form, 'competition_id')
-  const assignmentId = text(form, 'id')
-  const heatId = text(form, 'heat_id')
-  const raw = text(form, 'position')
-  const values = { heat: heatId, position: raw }
-  if (!UUID.test(competitionId) || !UUID.test(assignmentId) || !UUID.test(heatId)) return { status: 'error', message: NOT_ALLOWED, values }
-  const position = wholeNumber(raw)
-  if (position === null || position < 1 || position > 99) return { status: 'error', fieldErrors: { position: 'Use a whole number.' }, values }
-
-  const supabase = await createClient()
-  const { error } = await supabase.rpc('move_start_list_place', { p_assignment: assignmentId, p_heat: heatId, p_position: position })
-  if (error?.message === 'no_such_lane') return { status: 'error', fieldErrors: { position: 'That heat has no such lane.' }, values }
-  if (error?.message === 'has_results') return { status: 'error', message: 'That heat has results, so it is locked.', values }
-  if (error) return { status: 'error', message: NOT_ALLOWED, values }
-  refresh(competitionId)
-  return { status: 'success', message: 'Moved', values }
-}
-
-export async function removeFromStartList(form: FormData) {
-  const competitionId = text(form, 'competition_id')
-  const roundId = text(form, 'round_id')
-  const id = text(form, 'id')
-  if (!UUID.test(competitionId) || !UUID.test(roundId) || !UUID.test(id)) redirect('/account')
-  const supabase = await createClient()
-  const { data, error } = await supabase.from('heat_assignments').delete().eq('id', id).select('id')
-  if (error?.message === 'has_results') back(competitionId, roundId, 'locked')
-  if (error || !data?.length) back(competitionId, roundId, 'not-allowed')
-  refresh(competitionId)
-  back(competitionId, roundId, 'removed')
-}
-
-/** Adds an entered athlete to a heat, in the free lane nearest the middle or at the end of the order. */
-export async function addToStartList(_prev: FormState, form: FormData): Promise<FormState> {
-  const competitionId = text(form, 'competition_id')
-  const roundId = text(form, 'round_id')
-  const entryId = text(form, 'entry_id')
-  const heatId = text(form, 'heat_id')
-  const values = { entry: entryId, heat: heatId }
-  if (!UUID.test(competitionId) || !UUID.test(roundId)) return { status: 'error', message: NOT_ALLOWED, values }
-  if (!UUID.test(entryId)) return { status: 'error', fieldErrors: { entry: 'Choose an athlete.' }, values }
-  if (!UUID.test(heatId)) return { status: 'error', fieldErrors: { heat: 'Choose a heat.' }, values }
-
-  const supabase = await createClient()
-  const { data: heat } = await supabase
-    .from('heats')
-    .select('id, number, lanes, heat_assignments(position)')
-    .eq('id', heatId)
-    .eq('event_round_id', roundId)
-    .maybeSingle()
-  if (!heat) return { status: 'error', message: NOT_ALLOWED, values }
-  const position = nextFreePosition(heat.heat_assignments.map((a) => a.position), heat.lanes)
-  const unit = text(form, 'unit') === 'group' ? 'group' : 'heat'
-  if (position === null) return { status: 'error', fieldErrors: { heat: `Every lane in ${unit} ${heat.number} is taken.` }, values }
-
-  const { error } = await supabase
-    .from('heat_assignments')
-    .insert({ event_round_id: roundId, heat_id: heatId, entry_id: entryId, position })
-  if (error?.code === '23505') return { status: 'error', message: 'That athlete is already in this round, or the place was just taken. Try again.', values }
-  if (error?.message === 'has_results') return { status: 'error', message: LOCKED, values }
-  if (error) return { status: 'error', message: NOT_ALLOWED, values }
-  refresh(competitionId)
-  return { status: 'success', message: `Added to ${unit} ${heat.number}, ${heat.lanes ? 'lane' : 'place'} ${position}.` }
 }
 
 /**
@@ -219,4 +144,146 @@ export async function seedFromResults(_prev: FormState, form: FormData): Promise
 
   refresh(competitionId)
   return { status: 'success', message: `Seeded ${ranking.length} qualifiers.`, values }
+}
+
+// ---------------------------------------------------------------- the table: each box saves itself
+// As on the Results page, these answer with a message when something was not saved, and the table refreshes the page.
+
+function refused(error: { message: string; code?: string }): Saved {
+  if (error.message === 'has_results') return { message: LOCKED }
+  if (error.message === 'no_such_lane') return { message: 'There is no such lane here.' }
+  return { message: saveErrorMessage(error, NOT_ALLOWED) }
+}
+
+const allIds = (ids: string[]) => Array.isArray(ids) && ids.length > 0 && ids.length <= 500 && ids.every((x) => UUID.test(x))
+
+export async function clearStartList(roundId: string): Promise<Saved> {
+  if (!UUID.test(roundId)) return { message: NOT_ALLOWED }
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('save_start_list', { p_round: roundId, p_lanes: null, p_heats: [] })
+  return error ? refused(error) : {}
+}
+
+/** Another lane or order in the same heat. Whoever held it swaps. */
+export async function savePlace(assignmentId: string, heatId: string, raw: string): Promise<Saved> {
+  if (!UUID.test(assignmentId) || !UUID.test(heatId)) return { message: NOT_ALLOWED }
+  const position = wholeNumber(String(raw).trim())
+  if (position === null || position < 1 || position > 99) return { message: 'Use a whole number from 1 to 99.' }
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('move_start_list_place', { p_assignment: assignmentId, p_heat: heatId, p_position: position })
+  return error ? refused(error) : {}
+}
+
+/**
+ * Athletes to another heat: the same lane if it is free, else the free one nearest the middle; without lanes, the end
+ * of the order. One athlete moved to a full heat swaps with whoever has their lane there.
+ */
+export async function moveToHeat(assignmentIds: string[], heatId: string): Promise<Saved> {
+  if (!allIds(assignmentIds) || !UUID.test(heatId)) return { message: NOT_ALLOWED }
+  const supabase = await createClient()
+  const [{ data: heat }, { data: moving }] = await Promise.all([
+    supabase.from('heats').select('lanes, heat_assignments(position)').eq('id', heatId).maybeSingle(),
+    supabase.from('heat_assignments').select('id, heat_id, position').in('id', assignmentIds).order('position'),
+  ])
+  if (!heat || !moving?.length) return { message: NOT_ALLOWED }
+  const taken = heat.heat_assignments.map((a) => a.position)
+  for (const a of moving.filter((m) => m.heat_id !== heatId)) {
+    const free = heat.lanes !== null && a.position <= heat.lanes && !taken.includes(a.position) ? a.position : nextFreePosition(taken, heat.lanes)
+    if (free === null && assignmentIds.length > 1) return { message: 'That one is full, so not everyone was moved.' }
+    const position = free ?? a.position
+    const { error } = await supabase.rpc('move_start_list_place', { p_assignment: a.id, p_heat: heatId, p_position: position })
+    if (error) return refused(error)
+    taken.push(position)
+  }
+  return {}
+}
+
+export async function takeOff(assignmentIds: string[]): Promise<Saved> {
+  if (!allIds(assignmentIds)) return { message: NOT_ALLOWED }
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('heat_assignments').delete().in('id', assignmentIds).select('id')
+  if (error) return refused(error)
+  return data.length ? {} : { message: NOT_ALLOWED }
+}
+
+/** Scratched athletes keep their place on the list, crossed out. */
+export async function setScratched(entryIds: string[], scratched: boolean): Promise<Saved> {
+  if (!allIds(entryIds)) return { message: NOT_ALLOWED }
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('entries')
+    .update({ status: scratched === true ? 'scratched' : 'entered' })
+    .in('id', entryIds)
+    .select('id')
+  return error || !data.length ? { message: NOT_ALLOWED } : {}
+}
+
+/** Entered athletes onto the list: into one heat, or (no heat) each into the emptiest one. */
+export async function addAthletes(roundId: string, entryIds: string[], heatId: string): Promise<Saved> {
+  if (!UUID.test(roundId) || !allIds(entryIds) || (heatId && !UUID.test(heatId))) return { message: NOT_ALLOWED }
+  const supabase = await createClient()
+  const { data } = await supabase.from('heats').select('id, lanes, heat_assignments(position)').eq('event_round_id', roundId).order('number')
+  const heats = (data ?? []).filter((h) => !heatId || h.id === heatId).map((h) => ({ ...h, taken: h.heat_assignments.map((a) => a.position) }))
+  if (heats.length === 0) return { message: NOT_ALLOWED }
+  const rows = []
+  for (const entryId of new Set(entryIds)) {
+    const open = heats.filter((h) => nextFreePosition(h.taken, h.lanes) !== null).sort((a, b) => a.taken.length - b.taken.length)[0]
+    if (!open) return { message: `There are only ${rows.length} free lanes. Choose fewer athletes, or seed again with more heats.` }
+    const position = nextFreePosition(open.taken, open.lanes)!
+    open.taken.push(position)
+    rows.push({ event_round_id: roundId, heat_id: open.id, entry_id: entryId, position })
+  }
+  const { error } = await supabase.from('heat_assignments').insert(rows)
+  if (error?.code === '23505') return { message: 'Someone else just changed this list. Close this, look again, then add them.' }
+  return error ? refused(error) : {}
+}
+
+export async function saveBib(competitionId: string, athleteId: string, raw: string): Promise<Saved> {
+  const form = new FormData()
+  form.set('competition_id', competitionId)
+  form.set('athlete_id', athleteId)
+  form.set('number', String(raw))
+  const result = await setBib(IDLE, form)
+  return result.status === 'error' ? { message: result.fieldErrors?.number ? `Bib: ${result.fieldErrors.number}.` : result.message } : {}
+}
+
+export type EntryBox = 'pb' | 'sb' | 'seed' | 'note'
+
+/** A personal best, season best, seed mark or note. An empty box takes it back. */
+export async function saveEntryBox(roundId: string, entryId: string, box: EntryBox, raw: string): Promise<Saved> {
+  if (!UUID.test(roundId) || !UUID.test(entryId)) return { message: NOT_ALLOWED }
+  const supabase = await createClient()
+  const { data: entry } = await supabase.from('entries').select('competition_events(event_definitions(result_type, road_race_profile))').eq('id', entryId).maybeSingle()
+  const def = entry?.competition_events?.event_definitions
+  if (!def) return { message: NOT_ALLOWED }
+  const save = async (values: { initial_pb: number | null } | { initial_sb: number | null } | { entry_mark: string | null } | { start_note: string | null }): Promise<Saved> => {
+    const { data, error } = await supabase.from('entries').update(values).eq('id', entryId).select('id')
+    return error || !data.length ? { message: NOT_ALLOWED } : {}
+  }
+
+  if (box === 'note') {
+    const note = String(raw).replace(/\s+/g, ' ').trim()
+    return note.length > 100 ? { message: 'Use at most 100 characters.' } : save({ start_note: note || null })
+  }
+  const kind = def.result_type as ResultKind
+  const typed = quickMark(String(raw), kind, def.road_race_profile)
+  const mark = typed ? parseMark(typed, kind) : null
+  if (mark && !mark.ok) return { message: mark.message }
+  if (box === 'seed') {
+    const seedMark = parseEntryMark(typed)
+    return seedMark === undefined ? { message: 'Use at most two decimals.' } : save({ entry_mark: seedMark })
+  }
+  if (box !== 'pb' && box !== 'sb') return { message: NOT_ALLOWED }
+
+  const put = (value: number | null) => save(box === 'pb' ? { initial_pb: value } : { initial_sb: value })
+  const value = mark ? mark.value : null
+  const saved = await put(value)
+  if (saved.message) return saved
+  // The better of what is typed and what EdgeTime knows counts: say so when that is not what was typed.
+  const { data: bests } = await supabase.rpc('round_bests', { p_round: roundId })
+  const now = bests?.find((b) => b.entry_id === entryId)?.[box] ?? null
+  if (now === null || now === value) return {}
+  if (value !== null) await put(null)
+  const known = formatMark(now, kind, { road: def.road_race_profile })
+  return { reset: true, message: `${known} stays: ${box === 'pb' ? 'it is their season best or comes from' : 'it comes from'} earlier results on EdgeTime.` }
 }
