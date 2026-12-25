@@ -139,7 +139,7 @@ In this order; ask the owner before starting each one:
 3. Rest of the registration settings: who gets an email when someone registers, and an information PDF.
 4. Timing system: agree the design first, once the client approves stage one. Payments stay on hold.
 
-Waiting on the client: feedback on stage one and the high jump page; whether there is a men's pentathlon; whether
+Waiting on the client: feedback on stage one and the high jump page; whether the men's pentathlon really ends with 800m, not 1000m; whether
 check-in officials should see athletes' photos; throwing weights for U12 to U16; the U16 men's hurdle height (84.0 cm).
 Waiting on the owner: Google sign-in keys (dev first); a test on a real phone (install, offline, picture upload).
 
