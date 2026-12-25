@@ -148,7 +148,7 @@
 
 ## Handoff log (append newest at top)
 
-- **2026-12-25 (123)** — Registration settings, like Roster's registration setup: a new Registration page per competition (managers only, 404 for everyone else). **Built and tested on dev, not live: migrations `20270211000000_registration_setup` and `20270211000100_relay_team_without_meet_team` are on dev only.**
+- **2026-12-25 (123)** — Registration settings, like Roster's registration setup: a new Registration page per competition (managers only, 404 for everyone else). **Live 2026-12-25 (owner approved). Migrations `20270211000000_registration_setup` and `20270211000100_relay_team_without_meet_team` are on dev and prod (same fingerprint).**
   - Per event: open or closed, places, entry standard (an event's own unit; relays have none). For the meet: ask for personal best, season best and seed mark, and accept requests by itself. Everything saves by itself.
   - Closed and full events take no requests. Only accepted entries fill places, so waiting requests don't; a scratch gives the place back. Managers can still enter anyone by hand, past the limit too. Below the standard an athlete can still ask, and the request is labelled on Entries; "Accept all" leaves those out. By itself accepts only who meets the standard; the rest waits. Marks are optional and are copied to the start list when accepted. "Use as template" copies the settings, not the closed switch.
   - Found on the way and fixed: asking to enter a relay team without picking a meet team failed for everybody (`record "t" is not assigned yet`), on prod too, where nobody had asked for one yet.
