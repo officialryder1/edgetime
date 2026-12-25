@@ -1,6 +1,6 @@
 import 'server-only'
 import { entrant } from '@/lib/entrants'
-import { ROUND_LABEL, SEX_LABEL, type EventSex } from '@/lib/events'
+import { SEX_LABEL, type EventSex } from '@/lib/events'
 import { loadRounds } from '@/lib/rounds'
 import { ROUND_NUMBER, raceName, type StartListPlace, type TimingAthlete, type TimingRace } from '@/lib/timing'
 import type { createClient } from '@/lib/supabase/server'
@@ -76,7 +76,7 @@ export async function loadTimingRaces(supabase: Client, competitionId: string) {
   for (const round of rounds) {
     const event = eventOf.get(round.eventId)
     if (!event) continue
-    const roundNo = ROUND_NUMBER[round.kind]
+    const roundNo = ROUND_NUMBER[round.kind] + (round.part ?? 0)
     const roundHeats = (heats ?? []).filter((h) => h.event_round_id === round.id)
     for (const heat of roundHeats) {
       const placed = [...heat.heat_assignments]
@@ -90,7 +90,7 @@ export async function loadTimingRaces(supabase: Client, competitionId: string) {
         sex: SEX_LABEL[event.sex as EventSex],
         event: round.def.name,
         ageGroup: event.age_groups?.name ?? null,
-        round: ROUND_LABEL[round.kind],
+        round: round.part !== null ? round.eventName : round.name,
       })
       races.push({
         key: raceKey(event.timing_number, roundNo, heat.number),
@@ -103,7 +103,7 @@ export async function loadTimingRaces(supabase: Client, competitionId: string) {
         athletes: placed.filter((p) => !p.out),
         roundId: round.id,
         heatId: heat.id,
-        label: `${round.label}, ${ROUND_LABEL[round.kind]}`,
+        label: `${round.label}, ${round.name}`,
         heatWord: roundHeats.length > 1 ? `Heat ${heat.number}` : null,
         windMeasured: round.def.wind_measured,
         currentWind: heat.wind,

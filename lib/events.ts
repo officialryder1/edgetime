@@ -132,10 +132,11 @@ export const ROUNDS: { value: RoundKind; label: string }[] = [
   { value: 'final_b', label: 'Finals' },
   { value: 'final', label: 'Final' },
 ]
-export const ROUND_LABEL = Object.fromEntries(ROUNDS.map((r) => [r.value, r.label])) as Record<RoundKind, string>
+export const ROUND_LABEL = { ...Object.fromEntries(ROUNDS.map((r) => [r.value, r.label])), part: 'Event' } as Record<RoundKind, string>
 const ROUND_ORDER = new Map(ROUNDS.map((r, i) => [r.value, i]))
-export function roundOrder(k: RoundKind): number {
-  return ROUND_ORDER.get(k) ?? 99
+/** `part`: which event of a decathlon or heptathlon it is; those come first, in their own order. */
+export function roundOrder(k: RoundKind, part: number | null = null): number {
+  return part !== null ? part - 100 : ROUND_ORDER.get(k) ?? 99
 }
 export function isRoundKind(v: string): v is RoundKind {
   return ROUND_ORDER.has(v as RoundKind)
@@ -151,7 +152,7 @@ export const ROUND_TITLE_MAX = 60
 
 /** Finals decide places; only earlier rounds send athletes on. */
 export function roundAdvances(k: RoundKind): boolean {
-  return k !== 'final' && k !== 'final_b'
+  return k !== 'final' && k !== 'final_b' && k !== 'part'
 }
 
 /** Common age groups. Ages count on the meet's age date (31 December by default, as World Athletics does). */

@@ -2,10 +2,9 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { GenderText } from '@/components/ui/gender-text'
-import { ROUND_LABEL, type RoundKind } from '@/lib/events'
 import { cn } from '@/lib/utils'
 
-type PickerRound = { id: string; kind: RoundKind; label: string; time: string }
+type PickerRound = { id: string; name: string; label: string; time: string }
 
 /** The day's rounds: a running-order rail on wide screens, a menu on phones. `aside` is the right-hand figure. */
 export function RoundPicker({
@@ -38,7 +37,7 @@ export function RoundPicker({
                   <span className="font-display font-semibold tabular-nums">{r.time}</span>
                   <span className="min-w-0">
                     <span className={cn('block', active && 'font-semibold')}><GenderText>{r.label}</GenderText></span>
-                    <span className="block text-sm">{ROUND_LABEL[r.kind]}</span>
+                    <span className="block text-sm">{r.name}</span>
                   </span>
                   <span className="font-display font-semibold tabular-nums">{aside(r.id)}</span>
                 </Link>
@@ -55,7 +54,7 @@ export function RoundPicker({
           <Select id="round" name="round" defaultValue={selectedId}>
             {rounds.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.time} {r.label}, {ROUND_LABEL[r.kind]}
+                {r.time} {r.label}, {r.name}
               </option>
             ))}
           </Select>

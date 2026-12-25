@@ -21,7 +21,7 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
 
   const { data: eventRows } = await supabase
     .from('competition_events')
-    .select('id, event_code, sex, hurdle_cm, implement_g, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order), event_rounds(kind, starts_at)')
+    .select('id, event_code, sex, hurdle_cm, implement_g, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order), event_rounds(kind, part, starts_at)')
     .eq('competition_id', c.id)
   const events = (eventRows ?? [])
     .flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : []))
@@ -60,7 +60,7 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
                     {e.age_groups && <span className="block text-muted-foreground">{bornIn(e.age_groups.min_age, e.age_groups.max_age, ageOnDate)}</span>}
                   </span>
                   <span className="text-[15px] text-muted-foreground">
-                    {rounds.length > 0 ? rounds.map((r) => ROUND_LABEL[r.kind]).join(', ') : 'Rounds not set yet'}
+                    {rounds.length > 0 ? rounds.filter((r) => r.part === null).map((r) => ROUND_LABEL[r.kind]).join(', ') : 'Rounds not set yet'}
                     {start && <span className="block">Starts {formatCompetitionDay(start, tz)}, {formatCompetitionTime(start, tz)}</span>}
                   </span>
                 </li>

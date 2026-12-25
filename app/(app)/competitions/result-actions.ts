@@ -28,12 +28,13 @@ async function findHeat(competitionId: string, heatId: string) {
   const supabase = await createClient()
   const { data: heat } = await supabase
     .from('heats')
-    .select('id, wind, event_round_id, event_rounds(competition_events(competition_id, event_definitions(result_type, category, wind_measured)))')
+    .select('id, wind, event_round_id, event_rounds(part_definition:event_definitions(result_type, category, wind_measured), competition_events(competition_id, event_definitions(result_type, category, wind_measured)))')
     .eq('id', heatId)
     .maybeSingle()
   const event = heat?.event_rounds?.competition_events
-  const def = event?.event_definitions
-  if (!heat || !def || event.competition_id !== competitionId) return null
+  // An event of a decathlon has its own kind of mark; the decathlon itself is in points.
+  const def = heat?.event_rounds?.part_definition ?? event?.event_definitions
+  if (!heat || !def || event?.competition_id !== competitionId) return null
   const kind = def.result_type as ResultKind
   return { supabase, heat, kind, windMeasured: def.wind_measured, byAttempts: (kind === 'distance' || kind === 'height') && def.category !== 'relay' }
 }

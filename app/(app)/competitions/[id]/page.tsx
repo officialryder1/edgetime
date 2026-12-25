@@ -36,15 +36,18 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
   const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}`)
 
   const [{ data: events }, { count: entryCount }, { data: progress }] = await Promise.all([
-    supabase.from('competition_events').select('id, event_rounds(id, starts_at)').eq('competition_id', c.id),
+    supabase.from('competition_events').select('id, event_rounds(id, part, starts_at)').eq('competition_id', c.id),
     supabase.from('entries').select('id', { count: 'exact', head: true }).eq('competition_id', c.id).eq('status', 'entered'),
     supabase.rpc('public_round_progress', { p_competition: c.id }),
   ])
   const eventCount = events?.length ?? 0
-  const rounds = (events ?? []).flatMap((e) => e.event_rounds)
+  // The overall points of a decathlon need no time or start list, so only its events count.
+  const rounds = (events ?? []).flatMap((e) => (e.event_rounds.some((r) => r.part !== null) ? e.event_rounds.filter((r) => r.part !== null) : e.event_rounds))
+  const counted = new Set(rounds.map((r) => r.id))
+  const ready = (progress ?? []).filter((p) => counted.has(p.event_round_id) && p.heats > 0)
   const scheduled = rounds.filter((r) => r.starts_at).length
-  const withLists = (progress ?? []).filter((p) => p.heats > 0).length
-  const officialRounds = (progress ?? []).filter((p) => p.heats > 0 && p.official === p.heats).length
+  const withLists = ready.length
+  const officialRounds = ready.filter((p) => p.official === p.heats).length
   const base = `/competitions/${c.id}`
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
   const steps: Step[] = [

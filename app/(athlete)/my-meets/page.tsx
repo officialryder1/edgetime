@@ -8,9 +8,10 @@ import { GenderText } from '@/components/ui/gender-text'
 import { photoUrls } from '@/lib/photos'
 import { requireViewer } from '@/lib/auth/session'
 import { formatCompetitionDay } from '@/lib/competitions'
-import { ROUND_LABEL, eventFor } from '@/lib/events'
+import { eventFor } from '@/lib/events'
 import { buildBoard, type BoardAthlete } from '@/lib/results-board'
 import { STATUS_MEANING, formatMark, formatWind, type ResultKind } from '@/lib/results'
+import { overallRows } from '@/lib/combined'
 import { loadRounds, unitOf, type Round } from '@/lib/rounds'
 import { ordinal } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -112,7 +113,9 @@ export default async function MyMeetsPage() {
       await Promise.all(
         rounds.map(async (round) => {
           const [{ data: rows }, { data: bests }] = await Promise.all([
-            supabase.rpc('public_round_heats', { p_round: round.id }),
+            round.overall
+              ? supabase.rpc('combined_results', { p_event: round.eventId }).then(({ data }) => ({ data: overallRows(data ?? []).filter((r) => r.status !== null) }))
+              : supabase.rpc('public_round_heats', { p_round: round.id }),
             supabase.rpc('round_bests', { p_round: round.id }),
           ])
           if (!rows || rows.length === 0) return
@@ -278,7 +281,7 @@ function ResultLine({ line: { round, heatNumber, heats, athlete: a, official } }
   const hasResult = a.status !== null
   return (
     <li className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[15px]">
-      <span className="font-medium text-night/80">{ROUND_LABEL[round.kind]}</span>
+      <span className="font-medium text-night/80">{round.name}</span>
       {!hasResult ? (
         <span className="text-muted-foreground">
           {heats > 1 ? `In ${unit} ${heatNumber}` : 'On the start list'}
@@ -291,6 +294,7 @@ function ResultLine({ line: { round, heatNumber, heats, athlete: a, official } }
           </span>
           <span className="font-display text-[18px] font-bold tabular-nums text-night">
             {formatMark(a.mark, kind, { road: round.def.road_race_profile })}
+            {kind === 'points' && ' points'}
           </span>
           {a.wind !== null && <span className="text-muted-foreground">wind {formatWind(a.wind)}</span>}
           {a.best && (

@@ -213,6 +213,7 @@ export function describe(row: AuditRow, look: Lookup): string {
       return `Changed the event ${what}`
     }
     case 'public.event_rounds': {
+      if (data.kind === 'part') return `${row.action === 'INSERT' ? 'Added' : row.action === 'DELETE' ? 'Removed' : 'Changed the time or timing of'} event ${data.part} (${str(data.part_code)}) of a combined event`
       const kind = (str(data.kind) ?? 'round').replace('final_b', 'finals')
       if (row.action === 'INSERT') return `Added a ${kind} round`
       if (row.action === 'DELETE') return `Removed a ${kind} round`

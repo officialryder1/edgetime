@@ -6,7 +6,6 @@ import { Flag } from '@/components/ui/flag'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { entrant } from '@/lib/entrants'
-import { ROUND_LABEL } from '@/lib/events'
 import { formatMark, type ResultKind } from '@/lib/results'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { loadRounds, unitOf } from '@/lib/rounds'
@@ -28,7 +27,8 @@ export default async function StartListPrintPage({ params, searchParams }: PageP
   const { supabase, competition: c, isStaff } = await loadCompetition(id, `/competitions/${id}/start-lists`)
   if (!isStaff) notFound()
 
-  const [rounds, { data: bibs }] = await Promise.all([loadRounds(supabase, c.id), supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id)])
+  const [allRounds, { data: bibs }] = await Promise.all([loadRounds(supabase, c.id), supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id)])
+  const rounds = allRounds.filter((r) => !r.overall)
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
 
   if (all) {
@@ -73,7 +73,7 @@ export default async function StartListPrintPage({ params, searchParams }: PageP
 }
 
 const when = (r: Round, tz: string) =>
-  `${ROUND_LABEL[r.kind]}${r.startsAt ? `, ${formatCompetitionDay(r.startsAt, tz)}, ${formatCompetitionTime(r.startsAt, tz)}` : ''}`
+  `${r.name}${r.startsAt ? `, ${formatCompetitionDay(r.startsAt, tz)}, ${formatCompetitionTime(r.startsAt, tz)}` : ''}`
 
 /** The heats of one round with lanes or order, bibs, clubs, PB and SB, and for later rounds how each athlete got through. */
 async function RoundStartList({ supabase, rounds, selected, tz, bibOf }: { supabase: Client; rounds: Round[]; selected: Round; tz: string; bibOf: Map<string, number> }) {
@@ -98,7 +98,7 @@ async function RoundStartList({ supabase, rounds, selected, tz, bibOf }: { supab
     previous && prevRound.length > 0 && prevRound.every((h) => h.official)
       ? roundQualification(prevRound, kind, previous.advanceByPlace, previous.advanceByTime).marks
       : null
-  const prevLabel = previous ? ROUND_LABEL[previous.kind] : null
+  const prevLabel = previous ? previous.name : null
   const qualified = (entryId: string) => {
     const r = prevResult.get(entryId)
     const q = prevQ?.get(entryId)

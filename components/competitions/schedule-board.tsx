@@ -30,6 +30,10 @@ export type ScheduleRow = {
   facts: EventFactsOf
   age: string | null
   kind: RoundKind
+  /** One event of a decathlon or heptathlon. */
+  part: { number: number; name: string } | null
+  /** Its overall points: added up from the events, so without a time. */
+  overall: boolean
   /** The venue's date and time; both empty while the round has no time. */
   date: string
   time: string
@@ -59,7 +63,9 @@ const CONTROL =
 const TICK = 'relative size-5 accent-sprint-deep before:absolute before:-inset-3 before:content-[""]'
 const COLUMNS = '@[54rem]:grid-cols-[1.5rem_minmax(7rem,1fr)_5.75rem_8.25rem_8.75rem_7.75rem_5.25rem_5rem] @[54rem]:gap-x-2'
 const people = (r: ScheduleRow) => `${r.entries} ${r.entries === 1 ? 'entry' : 'entries'}`
-const label = (r: ScheduleRow) => `${r.title ?? r.name}, ${SEX_LABEL[r.sex]}${r.age ? `, ${r.age}` : ''}, ${ROUND_LABEL[r.kind]}`
+const roundText = (r: ScheduleRow) => (r.part ? `Event ${r.part.number}` : r.overall ? 'Overall' : ROUND_LABEL[r.kind])
+const heading = (r: ScheduleRow) => r.title ?? r.part?.name ?? r.name
+const label = (r: ScheduleRow) => `${heading(r)}, ${SEX_LABEL[r.sex]}${r.age ? `, ${r.age}` : ''}, ${r.part ? `${r.name} event ${r.part.number}` : roundText(r)}`
 
 /**
  * The running order, edited where it is read: each round's age group, round, day, time and how many go through save by
@@ -117,9 +123,10 @@ export function ScheduleBoard({
   const place = held ? new Map(held.map((id, i) => [id, i])) : null
   const ordered = place ? [...sorted].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity) || 0) : sorted
   const shown = ordered.filter((r) => (!sex || r.sex === sex) && words.every((w) => ` ${label(r)} ${r.name}`.toLowerCase().includes(` ${w}`)))
-  const chosen = shown.filter((r) => picked.has(r.id))
+  const tickable = shown.filter((r) => !r.overall)
+  const chosen = tickable.filter((r) => picked.has(r.id))
   const genders = (['men', 'women', 'mixed'] as const).filter((s) => rows.some((r) => r.sex === s))
-  const untimed = rows.filter((r) => !r.time).length
+  const untimed = rows.filter((r) => !r.time && !r.overall).length
   const ageless = rows.filter((r) => !r.ageGroupId)
   const agelessEvents = new Set(ageless.map((r) => r.eventId)).size
 
@@ -233,11 +240,11 @@ export function ScheduleBoard({
                 <input
                   type="checkbox"
                   aria-label="Tick every round shown"
-                  checked={chosen.length === shown.length}
+                  checked={chosen.length > 0 && chosen.length === tickable.length}
                   ref={(el) => {
-                    if (el) el.indeterminate = chosen.length > 0 && chosen.length < shown.length
+                    if (el) el.indeterminate = chosen.length > 0 && chosen.length < tickable.length
                   }}
-                  onChange={(e) => pick(shown.map((r) => r.id), e.target.checked)}
+                  onChange={(e) => pick(tickable.map((r) => r.id), e.target.checked)}
                   className={TICK}
                 />
               ) : (
@@ -262,7 +269,7 @@ export function ScheduleBoard({
                     picked.has(r.id) && 'bg-ice/70',
                   )}
                 >
-                  {canManage ? (
+                  {canManage && !r.overall ? (
                     <input
                       type="checkbox"
                       aria-label={`Tick ${label(r)}`}
@@ -276,17 +283,17 @@ export function ScheduleBoard({
                   <div className={cn('min-w-0 @[54rem]:col-span-1', canManage ? 'col-span-2' : 'col-span-3')}>
                     {isStaff ? (
                       <Link
-                        href={`/competitions/${competitionId}/start-lists?round=${r.id}`}
-                        title="Open the start list"
+                        href={`/competitions/${competitionId}/${r.overall ? 'results' : 'start-lists'}?round=${r.id}`}
+                        title={r.overall ? 'Open the overall points' : 'Open the start list'}
                         className="font-semibold leading-tight text-night underline-offset-4 hover:underline"
                       >
-                        {r.title ?? r.name}
+                        {heading(r)}
                       </Link>
                     ) : (
-                      <span className="font-semibold leading-tight text-night">{r.title ?? r.name}</span>
+                      <span className="font-semibold leading-tight text-night">{heading(r)}</span>
                     )}
                     <span className="block text-[14px] leading-snug text-muted-foreground">
-                      {r.title && `${r.name}, `}
+                      {(r.title || r.part) && `${r.name}, `}
                       <span className="font-semibold">
                         <GenderText>{SEX_LABEL[r.sex]}</GenderText>
                       </span>
@@ -410,8 +417,8 @@ function Look({ row: r }: { row: ScheduleRow }) {
   return (
     <>
       <span className="col-start-2 text-[15px] text-night @[54rem]:col-start-auto">{r.age ?? 'Any age'}</span>
-      <span className="col-span-2 text-[15px] text-night @[54rem]:col-span-1">{ROUND_LABEL[r.kind]}</span>
-      <span className="col-start-2 text-[15px] text-night @[54rem]:col-start-auto">{r.day || 'No time yet'}</span>
+      <span className="col-span-2 text-[15px] text-night @[54rem]:col-span-1">{roundText(r)}</span>
+      <span className="col-start-2 text-[15px] text-night @[54rem]:col-start-auto">{r.overall ? 'Added up' : r.day || 'No time yet'}</span>
       <span className="col-span-2 text-[16px] font-semibold tabular-nums text-night @[54rem]:col-span-1">{r.time}</span>
       <span className="col-start-2 text-[15px] font-semibold tabular-nums text-sprint-deep @[54rem]:col-start-auto">{rule}</span>
     </>
@@ -450,7 +457,7 @@ function Manage({
     <>
       {/* On phones the actions sit beside the name; in the wide list they come last. */}
       <div className="flex justify-end @[54rem]:order-last">
-        {free.length > 0 && (
+        {free.length > 0 && !r.part && !r.overall && (
           <DropdownMenu.Root>
             <DropdownMenu.Trigger aria-label={`Add a round to ${r.name}, ${SEX_LABEL[r.sex]}${r.age ? ` ${r.age}` : ''}`} title="Add a round" className={cn(icon, 'text-sprint-deep')}>
               <Plus aria-hidden className="size-5" />
@@ -513,9 +520,11 @@ function Manage({
                   </DropdownMenu.Portal>
                 </DropdownMenu.Sub>
               )}
-              <DropdownMenu.Item className={cn(item, 'text-destructive')} onSelect={() => onAsk('remove')}>
-                <Trash2 aria-hidden className="size-4" /> {r.kind === 'final' ? 'Remove event' : 'Remove round'}
-              </DropdownMenu.Item>
+              {!r.part && (
+                <DropdownMenu.Item className={cn(item, 'text-destructive')} onSelect={() => onAsk('remove')}>
+                  <Trash2 aria-hidden className="size-4" /> {r.kind === 'final' ? 'Remove event' : 'Remove round'}
+                </DropdownMenu.Item>
+              )}
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
@@ -530,8 +539,8 @@ function Manage({
         {r.age ?? 'Set age'}
       </button>
       <div className="col-span-2 min-w-0 @[54rem]:col-span-1">
-        {r.kind === 'final' ? (
-          <span className="flex h-11 items-center px-2.5 text-[16px] font-medium text-night @[54rem]:h-10 @[54rem]:px-2 @[54rem]:text-[15px]">Final</span>
+        {r.kind === 'final' || r.part ? (
+          <span className="flex h-11 items-center px-2.5 text-[16px] font-medium text-night @[54rem]:h-10 @[54rem]:px-2 @[54rem]:text-[15px]">{roundText(r)}</span>
         ) : (
           <Select
             key={`${r.kind}|${refused}`}
@@ -548,7 +557,11 @@ function Manage({
           </Select>
         )}
       </div>
-      <DayAndTime date={r.date} time={r.time} firstDay={firstDay} label={label(r)} onSave={onTime} />
+      {r.overall ? (
+        <span className="col-span-3 col-start-2 text-[15px] leading-snug text-muted-foreground @[54rem]:col-span-2 @[54rem]:col-start-auto">Points add up from the events, so no time is needed.</span>
+      ) : (
+        <DayAndTime date={r.date} time={r.time} firstDay={firstDay} label={label(r)} onSave={onTime} />
+      )}
       <div className="col-span-3 col-start-2 @[54rem]:col-span-1 @[54rem]:col-start-auto">
         {roundAdvances(r.kind) && (
           <button

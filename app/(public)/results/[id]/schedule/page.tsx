@@ -4,7 +4,6 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { formatCompetitionDay, formatCompetitionTime, utcToLocal, zoneName } from '@/lib/competitions'
-import { ROUND_LABEL } from '@/lib/events'
 import { roundState } from '@/lib/results-board'
 import { roundsData, sharedRounds } from '@/lib/public-cache'
 import { cn } from '@/lib/utils'
@@ -24,7 +23,9 @@ export default async function PublicSchedulePage({ params }: PageProps<'/results
   const { supabase, competition: c } = loaded
   const tz = c.timezone
 
-  const { rounds, progress: progressRows } = loaded.shared ? await sharedRounds(c.id) : await roundsData(supabase, c.id)
+  const { rounds: all, progress: progressRows } = loaded.shared ? await sharedRounds(c.id) : await roundsData(supabase, c.id)
+  // Points that are added up have no start time.
+  const rounds = all.filter((r) => !r.overall)
   if (rounds.length === 0) {
     return <p className="mt-10 max-w-[60ch] text-[17px] text-muted-foreground">The timetable appears here once the organizers add events and rounds.</p>
   }
@@ -51,7 +52,7 @@ export default async function PublicSchedulePage({ params }: PageProps<'/results
                     </span>
                     <span className="min-w-0">
                       <span className="block font-semibold text-night"><GenderText>{r.label}</GenderText></span>
-                      <span className="block text-[15px] text-muted-foreground">{ROUND_LABEL[r.kind]}</span>
+                      <span className="block text-[15px] text-muted-foreground">{r.name}</span>
                       <EventFacts {...r.facts} />
                     </span>
                     {link ? (

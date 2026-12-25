@@ -58,6 +58,7 @@ export function StartTable({
   placeWord,
   unitWord,
   previous,
+  soFar,
   canManage,
   hasResults,
   event,
@@ -79,6 +80,8 @@ export function StartTable({
   unitWord: string
   /** The round before, "heats", or null in a first round. */
   previous: string | null
+  /** An event of a decathlon: shows the points so far, and the bests come only from results, since those typed are for the decathlon. */
+  soFar: boolean
   canManage: boolean
   hasResults: boolean
   event: { id: string; hidden: boolean }
@@ -132,7 +135,7 @@ export function StartTable({
 
   const layout = 'grid-cols-[minmax(0,1fr)_2.75rem] @[44rem]:grid-cols-[var(--cols)]'
   const style = {
-    '--cols': [canManage && '1.75rem', '3rem', 'minmax(0,1fr)', heatColumn && '3.5rem', !relay && '4rem', '4.75rem', '4.75rem', previous ? '5.5rem' : '4.75rem', canManage && '2.25rem'].filter(Boolean).join(' '),
+    '--cols': [canManage && '1.75rem', '3rem', 'minmax(0,1fr)', heatColumn && '3.5rem', !relay && '4rem', '4.75rem', '4.75rem', previous || soFar ? '5.5rem' : '4.75rem', canManage && '2.25rem'].filter(Boolean).join(' '),
   } as CSSProperties
   const checked = (
     <span className="grid size-4 shrink-0 place-items-center">
@@ -234,7 +237,7 @@ export function StartTable({
               </Link>
             </>
           ) : unplaced.length > 0 ? (
-            `${unplaced.length} entered ${unplaced.length === 1 ? `${one} is` : `${many} are`} not on this list.${previous ? '' : ` Press Add ${many} to put them in.`}`
+            `${unplaced.length} entered ${unplaced.length === 1 ? `${one} is` : `${many} are`} not on this list.${previous ? '' : soFar ? ' Anyone who missed an earlier event stays off.' : ` Press Add ${many} to put them in.`}`
           ) : (
             `Everyone entered is on this list.`
           )}
@@ -266,7 +269,7 @@ export function StartTable({
             {!relay && <span aria-hidden className="hidden @[44rem]:block">Bib</span>}
             <span aria-hidden title="Personal best before this race" className="hidden text-right @[44rem]:block">PB</span>
             <span aria-hidden title="Season best before this race" className="hidden text-right @[44rem]:block">SB</span>
-            <span aria-hidden title={previous ? `Result in the ${previous}` : 'The mark used to make the heats'} className="hidden text-right @[44rem]:block">{previous ? `In ${previous}` : 'Seed mark'}</span>
+            <span aria-hidden title={soFar ? 'Points from the events before this one' : previous ? `Result in the ${previous}` : 'The mark used to make the heats'} className="hidden text-right @[44rem]:block">{soFar ? 'Points so far' : previous ? `In ${previous}` : 'Seed mark'}</span>
           </div>
           <ol className="divide-y divide-border">
             {shown.map((r) => {
@@ -327,11 +330,11 @@ export function StartTable({
                     {!relay && r.athleteId && (
                       <div className="@[44rem]:order-5">{field(r, 'bib', 'Bib', r.bib ? String(r.bib) : '', canManage, input('bib', r.bib ? String(r.bib) : '', canManage, 'Bib', (v) => saveBib(competitionId, r.athleteId!, v), 'text-center'))}</div>
                     )}
-                    <div className="@[44rem]:order-6">{field(r, 'pb', 'Personal best', r.pb, canManage, input('pb', r.pb, canManage, 'Personal best', entryBox('pb'), 'text-right'))}</div>
-                    <div className="@[44rem]:order-7">{field(r, 'sb', 'Season best', r.sb, canManage, input('sb', r.sb, canManage, 'Season best', entryBox('sb'), 'text-right'))}</div>
-                    {previous ? (
+                    <div className="@[44rem]:order-6">{field(r, 'pb', 'Personal best', r.pb, canManage && !soFar, input('pb', r.pb, canManage && !soFar, 'Personal best', entryBox('pb'), 'text-right'))}</div>
+                    <div className="@[44rem]:order-7">{field(r, 'sb', 'Season best', r.sb, canManage && !soFar, input('sb', r.sb, canManage && !soFar, 'Season best', entryBox('sb'), 'text-right'))}</div>
+                    {previous || soFar ? (
                       <span className="grid content-start gap-0.5 text-[13px] text-muted-foreground @[44rem]:order-8 @[44rem]:text-right">
-                        <span className="font-medium @[44rem]:hidden">In {previous}</span>
+                        <span className="font-medium @[44rem]:hidden">{soFar ? 'Points so far' : `In ${previous}`}</span>
                         <span className="text-[16px] font-semibold tabular-nums text-night @max-[44rem]:leading-[2.75rem]">{r.through || '–'}</span>
                       </span>
                     ) : (
@@ -409,7 +412,7 @@ export function StartTable({
       {lanesOpen && (
         <p className="mt-3 max-w-[75ch] text-[15px] text-muted-foreground">
           Every box saves when you leave it, and Enter takes you to the next {one}. If a {placeWord === 'Lane' ? 'lane' : 'place'} is taken, the two swap. PB and SB are the bests from before this race; the public sees them too.
-          {!previous && ' The seed mark decides the heats: without one, the season best or personal best is used.'}
+          {!previous && !soFar && ' The seed mark decides the heats: without one, the season best or personal best is used.'}
         </p>
       )}
 

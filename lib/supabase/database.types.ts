@@ -983,6 +983,8 @@ export type Database = {
           created_at: string
           id: string
           kind: Database["public"]["Enums"]["round_kind"]
+          part: number | null
+          part_code: string | null
           starts_at: string | null
           timing: string | null
           title: string | null
@@ -996,6 +998,8 @@ export type Database = {
           created_at?: string
           id?: string
           kind: Database["public"]["Enums"]["round_kind"]
+          part?: number | null
+          part_code?: string | null
           starts_at?: string | null
           timing?: string | null
           title?: string | null
@@ -1008,6 +1012,8 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: Database["public"]["Enums"]["round_kind"]
+          part?: number | null
+          part_code?: string | null
           starts_at?: string | null
           timing?: string | null
           title?: string | null
@@ -1020,6 +1026,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "competition_events"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_rounds_part_code_fkey"
+            columns: ["part_code"]
+            isOneToOne: false
+            referencedRelation: "event_definitions"
+            referencedColumns: ["code"]
           },
         ]
       }
@@ -1769,6 +1782,28 @@ export type Database = {
         Args: { p_accept: boolean; p_id: string; p_note?: string }
         Returns: undefined
       }
+      combined_results: {
+        Args: { p_event: string }
+        Returns: {
+          bib: number
+          club: string
+          country_code: string
+          entry_id: string
+          first_name: string
+          last_name: string
+          mark: number
+          official: boolean
+          overall: Database["public"]["Enums"]["result_status"]
+          part: number
+          part_official: boolean
+          points: number
+          scratched: boolean
+          sex: Database["public"]["Enums"]["athlete_sex"]
+          status: Database["public"]["Enums"]["result_status"]
+          total: number
+          wind: number
+        }[]
+      }
       competition_scoring: {
         Args: { p_competition: string }
         Returns: {
@@ -1868,6 +1903,7 @@ export type Database = {
         | "qualification"
         | "final_b"
         | "final"
+        | "part"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2060,6 +2096,7 @@ export const Constants = {
         "qualification",
         "final_b",
         "final",
+        "part",
       ],
     },
   },

@@ -13,7 +13,6 @@ import { entrant } from '@/lib/entrants'
 import { checkMark } from '@/lib/check-in'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
-import { ROUND_LABEL } from '@/lib/events'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { heatName, raceEvents } from '@/lib/race-events'
 import { formatMark, type ResultKind } from '@/lib/results'
@@ -27,7 +26,8 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/start-lists`)
   if (!isStaff) notFound()
 
-  const rounds = await loadRounds(supabase, c.id)
+  // Nobody competes in the overall points of a decathlon, so they have no start list.
+  const rounds = (await loadRounds(supabase, c.id)).filter((r) => !r.overall)
 
   const ids = rounds.map((r) => r.id)
   const [{ data: allHeats }, { data: activeApprovals }] = ids.length
@@ -75,7 +75,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const [one, many] = relay ? ['team', 'teams'] : ['athlete', 'athletes']
 
   const previousRound = selected.previous ? rounds.find((r) => r.id === selected.previous!.id) : undefined
-  const [{ data: heatRows }, { data: entries }, { data: bibs }, thisRound, prevRound, { data: bestRows }, photos, { data: eventRow }, { data: setting }] = await Promise.all([
+  const [{ data: heatRows }, { data: entries }, { data: bibs }, thisRound, prevRound, { data: bestRows }, photos, { data: eventRow }, { data: setting }, { data: standing }] = await Promise.all([
     supabase
       .from('heats')
       .select('id, number, lanes, starts_at, heat_assignments(id, position, entry_id)')
@@ -92,7 +92,11 @@ export default async function StartListsPage({ params, searchParams }: PageProps
     athletePhotos(supabase, org.id),
     supabase.from('competition_events').select('hidden').eq('id', selected.eventId).maybeSingle(),
     supabase.from('competitions').select('check_in').eq('id', c.id).maybeSingle(),
+    selected.part !== null ? supabase.rpc('combined_results', { p_event: selected.eventId }) : { data: [] },
   ])
+  // In a decathlon the figure beside each athlete is their points so far; whoever missed an earlier event is out.
+  const outIds = new Set((standing ?? []).filter((r) => r.overall === 'dns' || r.overall === 'dnf').map((r) => r.entry_id))
+  const isOut = (entryId: string) => outIds.has(entryId)
   // A heat with results keeps its start list; the database refuses changes too.
   const locked = thisRound.some((h) => h.hasResults)
   const hasRules = Boolean(previousRound && (previousRound.advanceByPlace || previousRound.advanceByTime))
@@ -105,6 +109,10 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   // In later rounds the figure beside each athlete is how they got there: their result and Q or q.
   const prevResult = new Map(prevRound.flatMap((h) => h.results).map((r) => [r.entryId, r]))
   const through = (entryId: string) => {
+    if (selected.part !== null) {
+      const before = (standing ?? []).filter((r) => r.entry_id === entryId && r.part < selected.part! && r.status)
+      return before.length ? String(before.reduce((sum, r) => sum + (r.points ?? 0), 0)) : ''
+    }
     const r = prevResult.get(entryId)
     if (!r || r.mark === null) return ''
     const q = prevQualification?.marks.get(entryId)
@@ -112,7 +120,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   }
   const bestsOf = new Map((bestRows ?? []).map((b) => [b.entry_id, b]))
   const best = (mark: number | null | undefined) => (mark == null ? '' : formatMark(mark, kind, { exact: !road, road }))
-  const prevLabel = previousRound ? ROUND_LABEL[previousRound.kind].toLowerCase() : 'round before'
+  const prevLabel = previousRound ? previousRound.name.toLowerCase() : 'round before'
 
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
   const entryOf = new Map((entries ?? []).flatMap((e) => {
@@ -161,12 +169,13 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const entered = (entries ?? []).filter((e) => e.status === 'entered')
   const scratched = (entries ?? []).length - entered.length
   const absent = entered.filter((e) => e.absent_at).length
+  const out = entered.filter((e) => isOut(e.id)).length
   // As seedFirstRound picks them.
-  const toSeed = setting?.check_in ? entered.filter((e) => e.checked_in_at).length : entered.length - absent
+  const toSeed = entered.filter((e) => (setting?.check_in ? e.checked_in_at : !e.absent_at) && !isOut(e.id)).length
   const unplaced: Unplaced[] = entered
     .flatMap((e) => {
       const known = entryOf.get(e.id)
-      return known && !placed.has(e.id) ? [{ ...person(known), mark: selected.isFirst ? (e.entry_mark ?? '') : through(e.id) }] : []
+      return known && !placed.has(e.id) ? [{ ...person(known), mark: selected.isFirst && selected.part === null ? (e.entry_mark ?? '') : isOut(e.id) ? 'Out' : through(e.id) }] : []
     })
     .sort((a, b) => a.name.localeCompare(b.name))
   const hasList = heats.length > 0
@@ -176,7 +185,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const asked = heats.find((h) => String(h.number) === query.heat)
   const oneHeat = asked ?? (heats.length === 1 ? heats[0] : undefined)
   const rows = oneHeat ? allRows.filter((r) => r.heatId === oneHeat.id) : allRows
-  const part = heats.length > 1 ? (asked ? heatName(selected.kind, unitWord, asked.number) : `${ROUND_LABEL[selected.kind]}, summary`) : ROUND_LABEL[selected.kind]
+  const part = heats.length > 1 ? (asked ? heatName(selected, unitWord, asked.number) : `${selected.name}, summary`) : selected.name
   const path = `/competitions/${c.id}`
   const { events, days } = raceEvents(rounds, allHeats ?? [], new Set((activeApprovals ?? []).map((a) => a.heat_id)), `${path}/start-lists`, c.timezone)
   const heading = (
@@ -266,10 +275,13 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                 <p className="mb-5 mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
                   {entered.length} {entered.length === 1 ? `${one} is` : `${many} are`} entered
                   {scratched > 0 && `; ${scratched} scratched ${scratched === 1 ? 'is' : 'are'} left out`}
-                  {absent > 0 && `; ${absent} marked absent at check-in ${absent === 1 ? 'is' : 'are'} left out too`}.
-                  {setting?.check_in && ` Check-in is on, so only athletes marked here go in (${toSeed} so far).`} Athletes are ranked by seed
-                  mark (or their season best or personal best) and spread across {unit === 'heat' ? 'heats' : 'groups'} so each is equally strong; those without a mark are drawn by lot.
-                  {usesLanes
+                  {absent > 0 && `; ${absent} marked absent at check-in ${absent === 1 ? 'is' : 'are'} left out too`}
+                  {out > 0 && `; ${out} did not start or finish an earlier event, so ${out === 1 ? 'is' : 'are'} left out too`}.
+                  {setting?.check_in && ` Check-in is on, so only athletes marked here go in (${toSeed} so far).`}{' '}
+                  {selected.part !== null
+                    ? `Athletes are drawn by lot across ${unit === 'heat' ? 'heats' : 'groups'}; you can move anyone afterwards.`
+                    : `Athletes are ranked by seed mark (or their season best or personal best) and spread across ${unit === 'heat' ? 'heats' : 'groups'} so each is equally strong; those without a mark are drawn by lot.`}
+                  {selected.part !== null ? '' : usesLanes
                     ? ' With “Best in lanes 3–6” the four fastest of each heat are drawn into the middle lanes, as in a final.'
                     : ` The ${unit === 'heat' ? 'running' : 'competing'} order is drawn by lot.`}
                 </p>
@@ -299,6 +311,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
               placeWord={placeWord}
               unitWord={unitWord}
               previous={selected.isFirst ? null : prevLabel}
+              soFar={selected.part !== null}
               canManage={canManage}
               hasResults={locked}
               event={{ id: selected.eventId, hidden: eventRow?.hidden ?? false }}

@@ -5,7 +5,6 @@ import { Flag } from '@/components/ui/flag'
 import { GenderText } from '@/components/ui/gender-text'
 import { LiveRefresh } from '@/components/ui/live-refresh'
 import { nameColor } from '@/lib/athletes'
-import { ROUND_LABEL } from '@/lib/events'
 import { roundBoardData, roundsData, sharedRoundBoard, sharedRounds } from '@/lib/public-cache'
 import { buildBoard, roundState } from '@/lib/results-board'
 import { STATUS_LABEL, formatMark, formatWind, type ResultKind } from '@/lib/results'
@@ -26,7 +25,7 @@ export default async function ScoreboardPage({ params, searchParams }: PageProps
   if (!round) notFound()
 
   const kind = round.def.result_type as ResultKind
-  const { rows } = shared ? await sharedRoundBoard(round.id, round.eventId, false) : await roundBoardData(supabase, round.id, round.eventId, false)
+  const { rows } = shared ? await sharedRoundBoard(round.id, round.eventId, false, round.overall) : await roundBoardData(supabase, round.id, round.eventId, false, round.overall)
   const heats = buildBoard(rows, kind, round.advanceByPlace, round.advanceByTime)
   const heat = heats.find((h) => String(h.number) === query.heat) ?? heats[0]
   const official = heat?.state === 'official' || heat?.state === 'corrected'
@@ -41,7 +40,7 @@ export default async function ScoreboardPage({ params, searchParams }: PageProps
           </h1>
         </div>
         <p className="font-display text-[clamp(1.25rem,2.4vw,3rem)] font-semibold leading-tight">
-          {ROUND_LABEL[round.kind]}
+          {round.name}
           {heat && heats.length > 1 && `, ${unitOf(round)} ${heat.number}`}
           {heat && heat.wind !== null && <span className="ml-[1.5vw] tabular-nums text-line/75">wind {formatWind(heat.wind)}</span>}
         </p>

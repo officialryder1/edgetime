@@ -1,19 +1,25 @@
 // The list of races beside the Results and Start lists tables: each event with its rounds and their heats.
 import type { RaceEvent } from '@/components/competitions/race-list'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
-import { ROUND_LABEL, compareKeys, roundOrder, type RoundKind } from '@/lib/events'
+import { compareKeys } from '@/lib/events'
 import { unitOf, type Round } from '@/lib/rounds'
 
 type Heat = { id: string; event_round_id: string; number: number; starts_at: string | null }
 
-/** "Heat 3", "Semifinal 1", "Final, heat 2". */
-export function heatName(kind: RoundKind, unitWord: string, number: number): string {
-  return kind === 'heat' || kind === 'quarterfinal' || kind === 'semifinal' ? `${ROUND_LABEL[kind].slice(0, -1)} ${number}` : `${ROUND_LABEL[kind]}, ${unitWord.toLowerCase()} ${number}`
+/** "Heat 3", "Semifinal 1", "Final, heat 2", "1. 100m, heat 2". */
+export function heatName({ kind, name }: Pick<Round, 'kind' | 'name'>, unitWord: string, number: number): string {
+  return kind === 'heat' || kind === 'quarterfinal' || kind === 'semifinal' ? `${name.slice(0, -1)} ${number}` : `${name}, ${unitWord.toLowerCase()} ${number}`
 }
 
 /** Events in programme order, each with its rounds in running order, and the days they are on. */
 export function raceEvents(rounds: Round[], heats: Heat[], finished: Set<string>, path: string, tz: string) {
   const events = new Map<string, RaceEvent & { order: number[] }>()
+  /** The overall points are final once every event they come from is. */
+  const added = (eventId: string) =>
+    rounds.filter((r) => r.eventId === eventId && r.part !== null).every((r) => {
+      const own = heats.filter((h) => h.event_round_id === r.id)
+      return own.length > 0 && own.every((h) => finished.has(h.id))
+    })
   for (const r of rounds) {
     const mine = heats.filter((x) => x.event_round_id === r.id)
     const word = unitOf(r) === 'heat' ? 'Heat' : 'Group'
@@ -26,24 +32,24 @@ export function raceEvents(rounds: Round[], heats: Heat[], finished: Set<string>
         heatId: heat?.id ?? null,
         time: key === 'summary' || !at ? '' : formatCompetitionTime(at, tz),
         done,
-        empty: mine.length === 0,
+        empty: mine.length === 0 && !r.overall,
       }
     }
-    const event = events.get(r.eventId) ?? { id: r.eventId, sex: r.sex, name: [r.def.name, r.facts.ages?.name].filter(Boolean).join(', '), rounds: [], order: r.order }
+    const event = events.get(r.eventId) ?? { id: r.eventId, sex: r.sex, name: [r.eventName, r.facts.ages?.name].filter(Boolean).join(', '), rounds: [], order: r.order }
     event.rounds.push({
       id: r.id,
       day: r.startsAt ? formatCompetitionDay(r.startsAt, tz) : '',
       items:
         mine.length > 1
           ? [
-              item('summary', `${ROUND_LABEL[r.kind]}, summary`, undefined, mine.every((x) => finished.has(x.id))),
-              ...mine.map((x) => item(String(x.number), heatName(r.kind, word, x.number), x, finished.has(x.id))),
+              item('summary', `${r.name}, summary`, undefined, mine.every((x) => finished.has(x.id))),
+              ...mine.map((x) => item(String(x.number), heatName(r, word, x.number), x, finished.has(x.id))),
             ]
-          : [item(mine[0] ? String(mine[0].number) : '', ROUND_LABEL[r.kind], mine[0], mine[0] ? finished.has(mine[0].id) : false)],
+          : [item(mine[0] ? String(mine[0].number) : '', r.name, mine[0], r.overall ? added(r.eventId) : mine[0] ? finished.has(mine[0].id) : false)],
     })
     events.set(r.eventId, event)
   }
-  const roundAt = new Map(rounds.map((r) => [r.id, roundOrder(r.kind)]))
+  const roundAt = new Map(rounds.map((r) => [r.id, r.order.at(-1)!]))
   return {
     events: [...events.values()]
       .sort((a, b) => compareKeys(a.order, b.order))

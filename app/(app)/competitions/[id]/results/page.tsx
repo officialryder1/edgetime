@@ -6,6 +6,7 @@ import { EventFacts } from '@/components/competitions/event-facts'
 import { HeatTable, type HeatRow } from '@/components/competitions/heat-table'
 import { RaceList } from '@/components/competitions/race-list'
 import { RoundSummary } from '@/components/results/heat-board'
+import { OverallTable } from '@/components/results/overall-table'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { GenderText } from '@/components/ui/gender-text'
@@ -14,7 +15,7 @@ import { entrant } from '@/lib/entrants'
 import { getViewer } from '@/lib/auth/session'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
-import { ROUND_LABEL, advanceRule, roundAdvances } from '@/lib/events'
+import { advanceRule, roundAdvances } from '@/lib/events'
 import { attemptText, failuresInARow, FINALISTS, MAX_ATTEMPTS, type Attempt } from '@/lib/field'
 import { heatName, raceEvents } from '@/lib/race-events'
 import { isRecordKind, roundRecordFlags, type RecordMark } from '@/lib/records'
@@ -103,10 +104,16 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
     supabase.rpc('round_bests', { p_round: selected.id }),
     athletePhotos(supabase, org.id),
   ])
-  const [{ data: recordRows }, { data: eventRow }] = await Promise.all([
-    supabase.from('competition_records').select('kind, mark').eq('competition_event_id', selected.eventId),
+  const [{ data: recordRows }, { data: eventRow }, { data: combinedRows }] = await Promise.all([
+    // A record of the decathlon is in points; it says nothing about its 100m.
+    selected.part !== null ? { data: [] } : supabase.from('competition_records').select('kind, mark').eq('competition_event_id', selected.eventId),
     supabase.from('competition_events').select('hidden').eq('id', selected.eventId).maybeSingle(),
+    selected.overall ? supabase.rpc('combined_results', { p_event: selected.eventId }) : { data: [] },
   ])
+  // The events of this decathlon or heptathlon, in their order.
+  const parts = rounds.filter((r) => r.eventId === selected.eventId && r.part !== null).sort((a, b) => a.part! - b.part!)
+  const nextPart = selected.part === null ? undefined : parts.find((r) => r.part === selected.part! + 1)
+  const overall = parts.length > 0 ? rounds.find((r) => r.eventId === selected.eventId && r.overall) : undefined
   const records = (recordRows ?? []).filter((x): x is RecordMark => isRecordKind(x.kind))
   const recordOf = roundRecordFlags(
     heats.flatMap((h) => h.results.filter((r) => r.status === 'ok').map((r) => ({ entryId: r.entryId, mark: r.mark, wind: heatWind ? h.wind : athleteWind ? r.wind : null }))),
@@ -202,7 +209,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
 
   const { events, days } = raceEvents(rounds, heatRows ?? [], finishedHeats, path, c.timezone)
 
-  const part = h ? (heats.length > 1 ? heatName(selected.kind, unitWord, h.number) : ROUND_LABEL[selected.kind]) : showSummary ? `${ROUND_LABEL[selected.kind]}, summary` : ROUND_LABEL[selected.kind]
+  const part = h && heats.length > 1 ? heatName(selected, unitWord, h.number) : showSummary ? `${selected.name}, summary` : selected.name
   const startsAt = (h && heatRows?.find((x) => x.id === h.id)?.starts_at) || selected.startsAt
   const heading = (
     <div className="min-w-0">
@@ -211,7 +218,8 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
       </h2>
       <p className="text-[16px] font-semibold text-muted-foreground">
         {part}
-        {h && ` (${h.assigned.length})`}, {when(startsAt)}
+        {h && ` (${h.assigned.length})`}
+        {!selected.overall && `, ${when(startsAt)}`}
         {rule && `. Through: ${rule}`}
       </p>
       <EventFacts {...selected.facts} className="text-[15px]" />
@@ -351,7 +359,20 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
         />
 
         <div className="min-w-0">
-          {heats.length === 0 ? (
+          {selected.overall ? (
+            <>
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+                {heading}
+                <Button asChild variant="outline">
+                  <Link href={`${path}/print?round=${selected.id}`}>Print or save as PDF</Link>
+                </Button>
+              </div>
+              <OverallTable rows={combinedRows ?? []} parts={parts} />
+              <p className="mt-3 max-w-[70ch] text-[15px] text-muted-foreground">
+                Nothing is typed here. Enter each event’s results in the list, and World Athletics’ scoring tables turn them into points. The total is official, and counts for medals, once every event is finished.
+              </p>
+            </>
+          ) : heats.length === 0 ? (
             <>
               {heading}
               <p className="mt-4 max-w-[60ch] text-muted-foreground">
@@ -381,15 +402,33 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
             heatTable()
           )}
 
+          {overall && selected.part !== null && heats.length > 0 && (
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg bg-ice px-5 py-4">
+              <p className="max-w-[60ch] text-[16px] text-night">
+                <span className="font-semibold">{allOfficial ? 'This event is finished.' : `Event ${selected.part} of ${parts.length}.`}</span> Its points are in the overall table.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                {allOfficial && nextPart && canManage && (
+                  <Button asChild>
+                    <Link href={`/competitions/${c.id}/start-lists?round=${nextPart.id}`}>Start list for {nextPart.name}</Link>
+                  </Button>
+                )}
+                <Button asChild variant="outline">
+                  <Link href={`${path}?round=${overall.id}`}>Overall points</Link>
+                </Button>
+              </div>
+            </div>
+          )}
+
           {allOfficial && nextRound && (
             <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg bg-ice px-5 py-4">
               <p className="max-w-[60ch] text-[16px] text-night">
                 <span className="font-semibold">This round is finished.</span> {qualification.ranking.length} {qualification.ranking.length === 1 ? 'athlete goes' : 'athletes go'} through to the{' '}
-                {ROUND_LABEL[nextRound.kind].toLowerCase()}.
+                {nextRound.name.toLowerCase()}.
               </p>
               {canManage && (
                 <Button asChild>
-                  <Link href={`/competitions/${c.id}/start-lists?round=${nextRound.id}`}>Seed the {ROUND_LABEL[nextRound.kind].toLowerCase()}</Link>
+                  <Link href={`/competitions/${c.id}/start-lists?round=${nextRound.id}`}>Seed the {nextRound.name.toLowerCase()}</Link>
                 </Button>
               )}
             </div>

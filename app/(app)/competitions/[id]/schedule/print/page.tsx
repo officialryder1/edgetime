@@ -4,7 +4,6 @@ import { EventFacts } from '@/components/competitions/event-facts'
 import { NUM, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime, utcToLocal, zoneName } from '@/lib/competitions'
-import { ROUND_LABEL } from '@/lib/events'
 import { loadRounds } from '@/lib/rounds'
 
 export const metadata: Metadata = { title: 'Schedule — EdgeTime' }
@@ -18,7 +17,7 @@ export default async function SchedulePrintPage({ params }: PageProps<'/competit
 
   const tz = c.timezone
   // loadRounds already runs in time order, untimed rounds last.
-  const rounds = await loadRounds(supabase, c.id)
+  const rounds = (await loadRounds(supabase, c.id)).filter((r) => !r.overall)
   const days = Map.groupBy(rounds, (r) => (r.startsAt ? utcToLocal(r.startsAt, tz).date : 'later'))
 
   return (
@@ -45,7 +44,7 @@ export default async function SchedulePrintPage({ params }: PageProps<'/competit
                       {r.label}
                       <EventFacts {...r.facts} className="text-[13px] text-black" />
                     </td>
-                    <td className={TD}>{ROUND_LABEL[r.kind]}</td>
+                    <td className={TD}>{r.name}</td>
                   </tr>
                 ))}
               </tbody>

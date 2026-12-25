@@ -3,6 +3,7 @@
 // cached (the public client sends no cookies), and keys are ids from the database, never raw values from the address.
 import 'server-only'
 import { unstable_cache } from 'next/cache'
+import { overallRows, type CombinedRow } from '@/lib/combined'
 import { loadRounds } from '@/lib/rounds'
 import { buildStandings, type ScoringRow } from '@/lib/scoring'
 import { createPublicClient } from '@/lib/supabase/public'
@@ -36,24 +37,29 @@ export async function roundsData(supabase: ReturnType<typeof createPublicClient>
   return { rounds, progress: progress ?? [] }
 }
 
-export const sharedRounds = unstable_cache((competitionId: string) => roundsData(createPublicClient(), competitionId), ['public-rounds-4'], {
+export const sharedRounds = unstable_cache((competitionId: string) => roundsData(createPublicClient(), competitionId), ['public-rounds-5'], {
   revalidate: SHARED_SECONDS,
 })
 
-/** One round's heats, PB/SB, field attempts and records, as the public results page shows them. */
-export async function roundBoardData(supabase: ReturnType<typeof createPublicClient>, roundId: string, eventId: string, field: boolean) {
+/** One round's heats, PB/SB, field attempts and records, as the public results page shows them. `overall` (lib/rounds.ts): the added-up points instead. */
+export async function roundBoardData(supabase: ReturnType<typeof createPublicClient>, roundId: string, eventId: string, field: boolean, overall: boolean) {
+  if (overall) {
+    const { data } = await supabase.rpc('combined_results', { p_event: eventId })
+    const combined: CombinedRow[] = data ?? []
+    return { rows: overallRows(combined), combined, bests: [], attempts: [], records: [] }
+  }
   const [{ data: rows }, { data: bests }, { data: attempts }, { data: records }] = await Promise.all([
     supabase.rpc('public_round_heats', { p_round: roundId }),
     supabase.rpc('round_bests', { p_round: roundId }),
     field ? supabase.rpc('public_field_attempts', { p_round: roundId }) : Promise.resolve({ data: [] }),
     supabase.from('competition_records').select('kind, mark').eq('competition_event_id', eventId),
   ])
-  return { rows: rows ?? [], bests: bests ?? [], attempts: attempts ?? [], records: records ?? [] }
+  return { rows: rows ?? [], combined: [] as CombinedRow[], bests: bests ?? [], attempts: attempts ?? [], records: records ?? [] }
 }
 
 export const sharedRoundBoard = unstable_cache(
-  (roundId: string, eventId: string, field: boolean) => roundBoardData(createPublicClient(), roundId, eventId, field),
-  ['public-round-board-4'],
+  (roundId: string, eventId: string, field: boolean, overall: boolean) => roundBoardData(createPublicClient(), roundId, eventId, field, overall),
+  ['public-round-board-5'],
   { revalidate: SHARED_SECONDS },
 )
 

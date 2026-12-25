@@ -4,13 +4,14 @@ import { notFound } from 'next/navigation'
 import { EventFacts } from '@/components/competitions/event-facts'
 import { RoundPicker } from '@/components/competitions/round-picker'
 import { HeatBoard, RoundSummary } from '@/components/results/heat-board'
+import { OverallTable } from '@/components/results/overall-table'
 import { ResultsKey } from '@/components/results/results-key'
 import { seriesText } from '@/lib/field'
 import { isRecordKind, type RecordMark } from '@/lib/records'
 import { LiveRefresh } from '@/components/ui/live-refresh'
 import { GenderText } from '@/components/ui/gender-text'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
-import { ROUND_LABEL, advanceRule, roundAdvances } from '@/lib/events'
+import { advanceRule, roundAdvances } from '@/lib/events'
 import { buildBoard, roundState, roundSummary } from '@/lib/results-board'
 import type { ResultKind } from '@/lib/results'
 import { roundBoardData, roundsData, sharedRoundBoard, sharedRounds } from '@/lib/public-cache'
@@ -51,16 +52,17 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
     const kind = selected.def.result_type as ResultKind
     const isJump = selected.def.category === 'jump'
     const field = (kind === 'distance' || kind === 'height') && selected.def.category !== 'relay'
-    const { rows, bests: bestRows, attempts, records: recordRows } = loaded.shared
-      ? await sharedRoundBoard(selected.id, selected.eventId, field)
-      : await roundBoardData(supabase, selected.id, selected.eventId, field)
+    const { rows, combined, bests: bestRows, attempts, records: recordRows } = loaded.shared
+      ? await sharedRoundBoard(selected.id, selected.eventId, field, selected.overall)
+      : await roundBoardData(supabase, selected.id, selected.eventId, field, selected.overall)
     const byEntry = new Map<string, NonNullable<typeof attempts>>()
     for (const a of attempts) byEntry.set(a.entry_id, [...(byEntry.get(a.entry_id) ?? []), a])
     const series = new Map([...byEntry].map(([id, list]) => [id, seriesText(list)]))
     const heats = buildBoard(rows, kind, selected.advanceByPlace, selected.advanceByTime, {
       of: new Map(bestRows.map((b) => [b.entry_id, b])),
       wind: selected.def.wind_measured ? (isJump ? 'athlete' : 'heat') : null,
-      records: recordRows.filter((x): x is RecordMark => isRecordKind(x.kind)),
+      // A record of the decathlon is in points; it says nothing about its 100m.
+      records: (selected.part !== null ? [] : recordRows).filter((x): x is RecordMark => isRecordKind(x.kind)),
     })
     const unitWord = unitOf(selected) === 'heat' ? 'Heat' : 'Group'
     const summary = heats.length > 1 ? roundSummary(heats, kind) : []
@@ -75,7 +77,7 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
         <div className="border-b-2 border-sprint pb-3">
           <h2 className="text-[28px] font-extrabold italic leading-tight text-night sm:text-[32px]"><GenderText>{selected.label}</GenderText></h2>
           <p className="mt-1 text-[16px] font-semibold text-night/80">
-            {ROUND_LABEL[selected.kind]}
+            {selected.name}
             {selected.startsAt && `, ${formatCompetitionDay(selected.startsAt, tz)}, ${formatCompetitionTime(selected.startsAt, tz)}`}
           </p>
           <EventFacts {...selected.facts} className="mt-1 text-[15px]" />
@@ -91,7 +93,8 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
           {state !== 'official' && during && <LiveRefresh renderedAt={renderedAt} timeZone={tz} />}
         </div>
         <div className="mt-6 grid gap-6">
-          {heats.map((h) => (
+          {selected.overall && <OverallTable rows={combined} parts={rounds.filter((r) => r.eventId === selected.eventId && r.part !== null).sort((a, b) => a.part! - b.part!)} />}
+          {!selected.overall && heats.map((h) => (
             <HeatBoard
               sex={selected.sex}
               key={h.id}
@@ -117,7 +120,7 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
               relay={relay}
             />
           )}
-          <ResultsKey kind={kind} wind={selected.def.wind_measured} rounds={rule !== null} />
+          {!selected.overall && <ResultsKey kind={kind} wind={selected.def.wind_measured} rounds={rule !== null} />}
         </div>
       </div>
     )
@@ -130,7 +133,7 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
           <RoundPicker
             rounds={shown.map((r) => ({
               id: r.id,
-              kind: r.kind,
+              name: r.name,
               label: r.label,
               time: r.startsAt ? formatCompetitionTime(r.startsAt, tz) : '',
             }))}

@@ -19,7 +19,7 @@ export default async function SchedulePage({ params }: PageProps<'/competitions/
     supabase
       .from('competition_events')
       .select(
-        'id, event_code, sex, hurdle_cm, implement_g, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, result_type), entries(status), registrations(status), event_rounds(id, kind, title, timing, starts_at, advance_by_place, advance_by_time, heats(id, number, starts_at))',
+        'id, event_code, sex, hurdle_cm, implement_g, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, result_type), entries(status), registrations(status), event_rounds(id, part, part_code, part_definition:event_definitions(name, result_type), kind, title, timing, starts_at, advance_by_place, advance_by_time, heats(id, number, starts_at))',
       )
       .eq('competition_id', c.id),
     supabase.from('age_groups').select('id, name, min_age, max_age').eq('competition_id', c.id).order('sort_order'),
@@ -34,17 +34,19 @@ export default async function SchedulePage({ params }: PageProps<'/competitions/
     const def = e.event_definitions
     if (!def) return []
     return [...e.event_rounds]
-      .sort((a, b) => roundOrder(a.kind) - roundOrder(b.kind))
+      .sort((a, b) => roundOrder(a.kind, a.part) - roundOrder(b.kind, b.part))
       .map((r) => ({
         id: r.id,
         eventId: e.id,
         code: e.event_code,
         name: def.name,
         title: r.title,
+        part: r.part === null ? null : { number: r.part, name: r.part_definition?.name ?? '' },
+        overall: r.part === null && e.event_rounds.some((x) => x.part !== null),
         timing: r.timing,
         sex: e.sex,
         ageGroupId: e.age_group_id,
-        facts: { code: e.event_code, sex: e.sex, ages: e.age_groups, size: e.hurdle_cm ?? e.implement_g },
+        facts: { code: r.part_code ?? e.event_code, sex: e.sex, ages: e.age_groups, size: e.hurdle_cm ?? e.implement_g },
         age: e.age_groups?.name ?? null,
         kind: r.kind,
         ...(r.starts_at ? utcToLocal(r.starts_at, tz) : { date: '', time: '' }),
@@ -53,7 +55,7 @@ export default async function SchedulePage({ params }: PageProps<'/competitions/
         byTime: r.advance_by_time,
         entries: e.entries.filter((x) => x.status === 'entered').length,
         waiting: e.registrations.filter((x) => x.status === 'pending').length,
-        unit: def.result_type === 'time' ? ('Heat' as const) : ('Group' as const),
+        unit: (r.part_definition ?? def).result_type === 'time' ? ('Heat' as const) : ('Group' as const),
         heats: [...r.heats]
           .sort((a, b) => a.number - b.number)
           .map((h) => ({ id: h.id, number: h.number, time: h.starts_at ? utcToLocal(h.starts_at, tz).time : '' })),

@@ -4,8 +4,8 @@ import { NUM, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sh
 import { Flag } from '@/components/ui/flag'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
+import { overallRows, type CombinedRow } from '@/lib/combined'
 import { entrant } from '@/lib/entrants'
-import { ROUND_LABEL } from '@/lib/events'
 import { buildBoard, roundSummary, type BoardAthlete, type BoardRow } from '@/lib/results-board'
 import { loadRoundResults } from '@/lib/round-results'
 import { seriesText } from '@/lib/field'
@@ -32,6 +32,58 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
     )
   }
 
+  if (selected.overall) {
+    const { data } = await supabase.rpc('combined_results', { p_event: selected.eventId })
+    const combined: CombinedRow[] = data ?? []
+    const board = buildBoard(overallRows(combined), 'points', null, null)[0]
+    const parts = rounds.filter((r) => r.eventId === selected.eventId && r.part !== null).sort((a, b) => a.part! - b.part!)
+    return (
+      <PrintSheet competition={c} back={back} title={`${selected.label}: overall points`} subtitle={board?.state === 'official' ? 'Official' : 'Provisional (not yet official)'}>
+        {!board ? (
+          <p className="mt-4">There are no results yet.</p>
+        ) : (
+          <PrintTable>
+            <thead>
+              <tr>
+                <th className={TH}>Place</th>
+                <th className={TH}>Bib</th>
+                <th className={TH}>Name and events</th>
+                <th className={`${TH} text-right`}>Points</th>
+              </tr>
+            </thead>
+            <tbody>
+              {board.athletes.map((a) => (
+                <tr key={a.entryId} className="break-inside-avoid">
+                  <td className={`${TD} ${NUM} font-bold`}>{a.place ?? ''}</td>
+                  <td className={`${TD} ${NUM}`}>{a.bib ?? '—'}</td>
+                  <td className={TD}>
+                    <span className="inline-flex items-center gap-2 font-semibold">
+                      <Flag code={a.countryCode} />
+                      <span className={nameColor(a.sex)}>{a.name}</span>
+                    </span>
+                    , {a.club ?? 'No club'}
+                    <span className={`mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[12px] ${NUM}`}>
+                      {parts.map((p) => {
+                        const r = combined.find((x) => x.entry_id === a.entryId && x.part === p.part)
+                        return (
+                          <span key={p.id}>
+                            {p.def.name} <b>{r?.status ? (r.status === 'ok' ? formatMark(r.mark!, p.def.result_type) : STATUS_LABEL[r.status]) : '—'}</b>
+                            {r?.points != null && ` (${r.points})`}
+                          </span>
+                        )
+                      })}
+                    </span>
+                  </td>
+                  <td className={`${TD} ${NUM} text-right font-bold`}>{a.status === 'ok' ? a.mark : a.status ? STATUS_LABEL[a.status] : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </PrintTable>
+        )}
+      </PrintSheet>
+    )
+  }
+
   const [heats, { data: entries }, { data: bibs }, { data: bestRows }] = await Promise.all([
     loadRoundResults(supabase, selected.id),
     supabase
@@ -41,7 +93,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     supabase.rpc('round_bests', { p_round: selected.id }),
   ])
-  const { data: recordRows } = await supabase.from('competition_records').select('kind, mark').eq('competition_event_id', selected.eventId)
+  const { data: recordRows } = selected.part !== null ? { data: [] } : await supabase.from('competition_records').select('kind, mark').eq('competition_event_id', selected.eventId)
 
   const kind = selected.def.result_type as ResultKind
   const road = selected.def.road_race_profile
@@ -107,7 +159,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
 
   const markOf = (a: BoardAthlete) =>
     a.status === 'ok' && a.mark !== null ? formatMark(a.mark, kind, { road }) : a.status ? STATUS_LABEL[a.status] : a.scratched ? 'Scratched' : '—'
-  const subtitle = `${ROUND_LABEL[selected.kind]}${
+  const subtitle = `${selected.name}${
     selected.startsAt ? `, ${formatCompetitionDay(selected.startsAt, c.timezone)}, ${formatCompetitionTime(selected.startsAt, c.timezone)}` : ''
   }`
   const nameCell = (a: BoardAthlete) => (

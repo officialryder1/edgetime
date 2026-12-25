@@ -148,6 +148,14 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-25 (130)** — Results inside a decathlon (men) and heptathlon (women), added up automatically.
+  - Each of the ten or seven events is now its own line on Schedule, Start lists and Results, with its own time, start list, results, Finished switch and timing files. "Overall points" adds up by itself with World Athletics' scoring tables; nobody types it.
+  - Rules: no mark, not finished or disqualified in one event = 0 points and the athlete goes on; not starting an event = out of the rest (DNF, or DNS when it is the first), and left out of the next start lists. Hand times go up to the next tenth, then 0.24 s more (0.14 s in the 400m, nothing in the 1500m and 800m).
+  - The overall points are official, and count for medals and athlete points, once every event is Finished. They show on the public page, scoreboard, My meets and a printout.
+  - PB and SB of the events come from real results of that event; the marks typed for the decathlon itself are for the decathlon. A meet record of the decathlon is not applied to its events.
+  - Points checked against both world records: 9126 and 7291. DB test `064_combined_events.sql` 18/18; vitest 253. Browser-tested on dev at 1360 and 375 px.
+  - Not included: the pentathlon (waiting for the client: 800m or 1000m for men), masters' age factors, a PB/SB of the decathlon itself from earlier decathlons, a warning when the events are timed in the wrong order.
+  - **On dev only: the live database needs migrations `20270215000000`, `20270215000100`, `20270215000200` before the push.**
 - **2026-12-25 (129)** — The client's own lists for combined events. The decathlon and heptathlon already matched (events, order, days). New: the pentathlon shows its events (60m hurdles, high jump, shot put, long jump, 800m), for the Pentathlon (men and women) and Pentathlon short track. **Live 2026-12-25 (owner approved). No migration.**
   - The client gave the same five events for men. World Athletics' men's indoor pentathlon has another order and ends with 1000m; worth confirming before points are built.
   - Checks: vitest 250; browser on dev at 375 and 1360 px (Schedule and its printed page).

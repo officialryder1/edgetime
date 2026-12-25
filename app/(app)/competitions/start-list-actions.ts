@@ -35,14 +35,16 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
   const supabase = await createClient()
   const { data: round } = await supabase
     .from('event_rounds')
-    .select('id, kind, competition_event_id, competition_events(competition_id, event_definitions(result_type, uses_lanes, category, road_race_profile), event_rounds(kind))')
+    .select('id, kind, competition_event_id, part_definition:event_definitions(result_type, uses_lanes, category, road_race_profile), competition_events(competition_id, event_definitions(result_type, uses_lanes, category, road_race_profile), event_rounds(kind, part))')
     .eq('id', roundId)
     .maybeSingle()
   const event = round?.competition_events
-  const def = event?.event_definitions
+  const def = round?.part_definition ?? event?.event_definitions
   if (!round || !event || !def || event.competition_id !== competitionId) return { status: 'error', message: NOT_ALLOWED, values }
-  const first = Math.min(...event.event_rounds.map((r) => roundOrder(r.kind)))
-  if (roundOrder(round.kind) !== first) return { status: 'error', message: NOT_ALLOWED, values }
+  const part = round.kind === 'part'
+  const first = Math.min(...event.event_rounds.map((r) => roundOrder(r.kind, r.part)))
+  // Every event of a decathlon is seeded from the entries; its overall points have no start list.
+  if (!part && roundOrder(round.kind) !== first) return { status: 'error', message: NOT_ALLOWED, values }
 
   const heats = wholeNumber(values.heats)
   const lanes = def.uses_lanes ? wholeNumber(values.lanes) : null
@@ -55,9 +57,15 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
   let entriesQuery = supabase.from('entries').select('id, entry_mark, initial_pb, initial_sb').eq('competition_event_id', round.competition_event_id).eq('status', 'entered').is('absent_at', null)
   // Absent athletes are never seeded; with check-in on, only those marked here are (migration 20270213000000).
   if (checkInOn) entriesQuery = entriesQuery.not('checked_in_at', 'is', null)
-  const { data: entries, error: entriesError } = await entriesQuery
-  if (entriesError) return { status: 'error', message: NOT_ALLOWED, values }
-  if (!entries?.length) {
+  const [{ data: entered, error: entriesError }, { data: standing, error: standingError }] = await Promise.all([
+    entriesQuery,
+    part ? supabase.rpc('combined_results', { p_event: round.competition_event_id }) : { data: [], error: null },
+  ])
+  if (entriesError || standingError) return { status: 'error', message: NOT_ALLOWED, values }
+  // Whoever did not start an earlier event of the decathlon is out of the rest.
+  const out = new Set((standing ?? []).filter((r) => r.overall === 'dns' || r.overall === 'dnf').map((r) => r.entry_id))
+  const entries = entered.filter((e) => !out.has(e.id))
+  if (!entries.length) {
     return {
       status: 'error',
       message: checkInOn
@@ -70,6 +78,8 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
   const plan = seed(
     // Without a seed mark, the season best counts, then the personal best.
     entries.map((e) => {
+      // Their marks are for the whole decathlon, in points, so its events are drawn by lot.
+      if (part) return { entryId: e.id, mark: null }
       const best = e.initial_sb ?? e.initial_pb
       return { entryId: e.id, mark: e.entry_mark ?? (best === null ? null : formatMark(best, def.result_type as ResultKind, { road: def.road_race_profile })) }
     }),
@@ -110,6 +120,7 @@ export async function seedFromResults(_prev: FormState, form: FormData): Promise
   if (!round || !event || !def || event.competition_id !== competitionId) {
     return { status: 'error', message: NOT_ALLOWED, values }
   }
+  if (round.kind === 'part') return { status: 'error', message: NOT_ALLOWED, values }
   const previous = event.event_rounds
     .filter((r) => roundOrder(r.kind) < roundOrder(round.kind))
     .sort((a, b) => roundOrder(b.kind) - roundOrder(a.kind))[0]

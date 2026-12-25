@@ -6,7 +6,7 @@
 import { parseMark, parseWind, type ResultStatus } from '@/lib/results'
 import type { RoundKind } from '@/lib/events'
 
-/** Round numbers in the files, fixed by round kind so they never shift when a round is added. */
+/** Round numbers in the files, fixed by round kind so they never shift when a round is added. The first event of a decathlon is 11, the second 12. */
 export const ROUND_NUMBER: Record<RoundKind, number> = {
   heat: 1,
   quarterfinal: 2,
@@ -14,6 +14,7 @@ export const ROUND_NUMBER: Record<RoundKind, number> = {
   final: 4,
   final_b: 5,
   qualification: 6,
+  part: 10,
 }
 
 const TEXT_MAX = 31

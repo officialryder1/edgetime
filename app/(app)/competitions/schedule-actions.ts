@@ -22,7 +22,7 @@ function done(competitionId: string): Saved {
 async function findRound(id: string) {
   const supabase = await createClient()
   const { data } = UUID.test(id)
-    ? await supabase.from('event_rounds').select('id, kind, starts_at, competition_events(competition_id, event_definitions(result_type), competitions(timezone))').eq('id', id).maybeSingle()
+    ? await supabase.from('event_rounds').select('id, kind, starts_at, part_definition:event_definitions(result_type), competition_events(competition_id, event_definitions(result_type), competitions(timezone))').eq('id', id).maybeSingle()
     : { data: null }
   const event = data?.competition_events
   return data && event?.competitions
@@ -40,7 +40,7 @@ export async function saveRound(id: string, change: RoundChange): Promise<Saved>
 
   let row: { kind?: typeof round.kind; title?: string | null; timing?: string; advance_by_place?: number | null; advance_by_time?: number | null }
   if ('kind' in change) {
-    if (!isRoundKind(change.kind) || change.kind === 'final' || round.kind === 'final') return { message: NOT_ALLOWED }
+    if (!isRoundKind(change.kind) || change.kind === 'final' || round.kind === 'final' || round.kind === 'part') return { message: NOT_ALLOWED }
     // Nobody goes through from an extra final.
     row = { kind: change.kind, ...(roundAdvances(change.kind) ? {} : { advance_by_place: null, advance_by_time: null }) }
   } else if ('title' in change) {
@@ -49,7 +49,7 @@ export async function saveRound(id: string, change: RoundChange): Promise<Saved>
     row = { title: title || null }
   } else if ('timing' in change) {
     // Jumps, throws and combined events are not timed.
-    if (!TIMINGS.some((t) => t.value === change.timing) || round.competition_events?.event_definitions?.result_type !== 'time') return { message: NOT_ALLOWED }
+    if (!TIMINGS.some((t) => t.value === change.timing) || (round.part_definition ?? round.competition_events?.event_definitions)?.result_type !== 'time') return { message: NOT_ALLOWED }
     row = { timing: change.timing }
   } else {
     const place = parseAdvance(String(change.place).trim())
@@ -137,11 +137,11 @@ export async function addRound(competitionId: string, eventId: string, kind: str
   return done(competitionId)
 }
 
-/** Any round but the final, which every event keeps. */
+/** Any round but the final, which every event keeps, and the events of a decathlon. */
 export async function removeRound(id: string): Promise<Saved> {
   const found = await findRound(id)
   if (!found) return { message: LOST }
-  const { data, error } = await found.supabase.from('event_rounds').delete().eq('id', id).neq('kind', 'final').select('id')
+  const { data, error } = await found.supabase.from('event_rounds').delete().eq('id', id).not('kind', 'in', '(final,part)').select('id')
   if (error) return { message: 'This round has results, so it was not removed. Clear its results first.' }
   if (!data.length) return { message: NOT_ALLOWED }
   return done(found.competitionId)
