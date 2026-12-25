@@ -57,9 +57,11 @@ begin
   insert into public.clubs (organization_id, name) values (pg_temp.id('org'), 'Lagos Striders') returning id into x; perform pg_temp.put('club', x);
 
   perform pg_temp.act_as('ada');
+  insert into storage.objects (bucket_id, name) values ('profile-photos', (select auth.uid())::text);
   insert into public.athlete_profiles (user_id, first_name, last_name, date_of_birth, sex, club, terms_version)
   values (pg_temp.id('ada'), 'Ada', 'Okon', '2008-05-14', 'female', 'lagos striders', 'demo-2026-12');
   perform pg_temp.act_as('ben');
+  insert into storage.objects (bucket_id, name) values ('profile-photos', (select auth.uid())::text);
   insert into public.athlete_profiles (user_id, first_name, last_name, date_of_birth, sex, terms_version)
   values (pg_temp.id('ben'), 'Ben', 'Udo', '2000-01-01', 'male', 'demo-2026-12');
 end $$;

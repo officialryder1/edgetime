@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { EventFacts } from '@/components/competitions/event-facts'
 import { NUM, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
 import { Flag } from '@/components/ui/flag'
 import { loadCompetition } from '@/lib/competition-access'
@@ -118,6 +119,7 @@ async function RoundStartList({ supabase, rounds, selected, tz, bibOf }: { supab
 
   return (
     <>
+      <EventFacts {...selected.facts} className="mt-2 text-[14px] text-black" />
       {heats.length === 0 ? (
         <p className="mt-4">There is no start list for this round yet.</p>
       ) : (

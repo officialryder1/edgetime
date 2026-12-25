@@ -52,6 +52,7 @@ begin
 
   -- An athlete with no entries at all.
   perform pg_temp.act_as('at');
+  insert into storage.objects (bucket_id, name) values ('profile-photos', (select auth.uid())::text);
   insert into public.athlete_profiles (user_id, first_name, last_name, date_of_birth, sex, club, terms_version, country_code)
   values (pg_temp.id('at'), 'Ada', 'Okon', '2006-05-14', 'female', 'Lagos Striders', 'demo-2026-12', 'NG');
   perform pg_temp.ok('the account takes the athlete''s name', (select full_name = 'Ada Okon' from public.profiles where id = pg_temp.id('at')));
@@ -94,8 +95,7 @@ begin
   perform pg_temp.act_as('at');
   e := pg_temp.err(format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'profile-photos', pg_temp.id('oa')));
   perform pg_temp.ok('nobody adds a picture for someone else', e like '%row-level security%', e);
-  insert into storage.objects (bucket_id, name) values ('profile-photos', pg_temp.id('at')::text);
-  perform pg_temp.ok('an athlete adds and sees their picture', pg_temp.photos('at') = 1);
+  perform pg_temp.ok('an athlete sees their picture', pg_temp.photos('at') = 1);
   delete from storage.objects where bucket_id = 'profile-photos' and name = pg_temp.id('at')::text;
   update storage.objects set metadata = '{}' where bucket_id = 'profile-photos' and name = pg_temp.id('at')::text;
   get diagnostics n = row_count;

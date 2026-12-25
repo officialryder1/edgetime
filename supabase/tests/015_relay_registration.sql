@@ -65,6 +65,7 @@ begin
   insert into public.competition_events (competition_id, event_code, sex) values (pg_temp.id('c1'), '100m', 'women') returning id into x; perform pg_temp.put('ind', x);
 
   perform pg_temp.act_as('co');
+  insert into storage.objects (bucket_id, name) values ('profile-photos', (select auth.uid())::text);
   insert into public.athlete_profiles (user_id, first_name, last_name, date_of_birth, sex, terms_version)
   values (pg_temp.id('co'), 'Coach', 'Bello', '1980-02-02', 'male', 'demo-2026-12');
   perform pg_temp.kid('w1', 'Ada', 'female', '2010-05-01');
@@ -77,6 +78,7 @@ begin
   perform pg_temp.kid('m2', 'Hassan', 'male', '2010-02-01');
 
   perform pg_temp.act_as('ot');
+  insert into storage.objects (bucket_id, name) values ('profile-photos', (select auth.uid())::text);
   insert into public.athlete_profiles (user_id, first_name, last_name, date_of_birth, sex, terms_version)
   values (pg_temp.id('ot'), 'Other', 'Coach', '1985-01-01', 'female', 'demo-2026-12');
   perform pg_temp.kid('theirs', 'Ife', 'female', '2010-01-01');

@@ -6,11 +6,13 @@ import { DropdownMenu } from 'radix-ui'
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { saveEvents } from '@/app/(app)/competitions/program-actions'
 import { addRound, removeRound, saveAgeGroups, saveHeatTime, saveRound, timeRounds, type Saved } from '@/app/(app)/competitions/schedule-actions'
+import { EventFacts } from '@/components/competitions/event-facts'
 import { Button } from '@/components/ui/button'
 import { GenderText } from '@/components/ui/gender-text'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { AGE_GROUP_PRESETS, advanceRule, describeAgeRange, type EventSex, ROUND_LABEL, ROUND_TITLE_MAX, roundAdvances, type RoundKind, ROUNDS, SEX_LABEL } from '@/lib/events'
+import type { EventFactsOf } from '@/lib/hurdles'
 import { cn } from '@/lib/utils'
 
 export type ScheduleRow = {
@@ -21,6 +23,7 @@ export type ScheduleRow = {
   title: string | null
   sex: EventSex
   ageGroupId: string | null
+  facts: EventFactsOf
   age: string | null
   kind: RoundKind
   /** The venue's date and time; both empty while the round has no time. */
@@ -259,6 +262,7 @@ export function ScheduleBoard({
                       </span>
                       {isStaff && `, ${people(r)}`}
                     </span>
+                    <EventFacts {...r.facts} />
                   </div>
                   {canManage ? (
                     <Manage

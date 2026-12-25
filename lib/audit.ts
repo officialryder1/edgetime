@@ -71,6 +71,7 @@ const FIELD_LABELS: Record<string, string> = {
   search_names: 'Other names for search',
   published_at: 'Published',
   event_code: 'Event',
+  hurdle_cm: 'Hurdle height (cm)',
   sex: 'For',
   age_group_id: 'Age group',
   advance_by_place: 'Q (by place)',

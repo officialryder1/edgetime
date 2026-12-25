@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { EventFacts } from '@/components/competitions/event-facts'
 import { NUM, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime, utcToLocal, zoneName } from '@/lib/competitions'
@@ -40,7 +41,10 @@ export default async function SchedulePrintPage({ params }: PageProps<'/competit
                 {list.map((r) => (
                   <tr key={r.id}>
                     <td className={`${TD} ${NUM} font-bold`}>{r.startsAt ? formatCompetitionTime(r.startsAt, tz) : '—'}</td>
-                    <td className={`${TD} font-semibold`}>{r.label}</td>
+                    <td className={`${TD} font-semibold`}>
+                      {r.label}
+                      <EventFacts {...r.facts} className="text-[13px] text-black" />
+                    </td>
                     <td className={TD}>{ROUND_LABEL[r.kind]}</td>
                   </tr>
                 ))}

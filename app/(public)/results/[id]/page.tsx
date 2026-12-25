@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { EventFacts } from '@/components/competitions/event-facts'
 import { RoundPicker } from '@/components/competitions/round-picker'
 import { HeatBoard, RoundSummary } from '@/components/results/heat-board'
 import { ResultsKey } from '@/components/results/results-key'
@@ -77,6 +78,7 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
             {ROUND_LABEL[selected.kind]}
             {selected.startsAt && `, ${formatCompetitionDay(selected.startsAt, tz)}, ${formatCompetitionTime(selected.startsAt, tz)}`}
           </p>
+          <EventFacts {...selected.facts} className="mt-1 text-[15px]" />
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           {rule ? (

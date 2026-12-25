@@ -22,6 +22,7 @@ do $$
 declare n int;
 begin
   perform pg_temp.act_as('00000000-0000-4000-8000-0000000011a1');
+  insert into storage.objects (bucket_id, name) values ('profile-photos', (select auth.uid())::text);
   insert into public.athlete_profiles (user_id, first_name, last_name, date_of_birth, sex, club, terms_version)
   values ('00000000-0000-4000-8000-0000000011a1', 'Ada', 'Okon', '2008-05-14', 'female', 'Lagos Striders', 'demo-2026-12');
   perform pg_temp.ok('an athlete saves their own profile', true);

@@ -2,10 +2,22 @@
 // rules decide who gets one: the owner, organizers of meets they asked to enter, and platform admins.
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { checkBanner } from '@/lib/banners'
 import type { Database } from '@/lib/supabase/database.types'
 
 export const PHOTO_BUCKET = 'profile-photos'
 const LINK_SECONDS = 60 * 60
+
+/** Saves an account's picture under its own id, in place of an older one its owner may still remove (organizers only). */
+export async function uploadPhoto(supabase: SupabaseClient<Database>, userId: string, file: FormDataEntryValue | null): Promise<'saved' | 'not-a-photo' | 'locked' | 'failed'> {
+  const checked = file instanceof File ? checkBanner(new Uint8Array(await file.arrayBuffer())) : null
+  if (!(file instanceof File) || !checked?.ok || checked.type !== 'image/jpeg') return 'not-a-photo'
+  const photos = supabase.storage.from(PHOTO_BUCKET)
+  // For an athlete the bucket's rules make this do nothing.
+  await photos.remove([userId])
+  const { error } = await photos.upload(userId, file, { contentType: 'image/jpeg' })
+  return error ? (/exists/i.test(error.message) ? 'locked' : 'failed') : 'saved'
+}
 
 /** Links that work for an hour, by account id; accounts with no picture, or one this viewer may not see, are left out. */
 export async function photoUrls(supabase: SupabaseClient<Database>, userIds: string[]): Promise<Map<string, string>> {

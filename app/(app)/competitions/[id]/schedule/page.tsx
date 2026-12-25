@@ -19,7 +19,7 @@ export default async function SchedulePage({ params }: PageProps<'/competitions/
     supabase
       .from('competition_events')
       .select(
-        'id, event_code, sex, age_group_id, age_groups(name, sort_order), event_definitions(name, category, sort_order, result_type), entries(status), registrations(status), event_rounds(id, kind, title, starts_at, advance_by_place, advance_by_time, heats(id, number, starts_at))',
+        'id, event_code, sex, hurdle_cm, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, result_type), entries(status), registrations(status), event_rounds(id, kind, title, starts_at, advance_by_place, advance_by_time, heats(id, number, starts_at))',
       )
       .eq('competition_id', c.id),
     supabase.from('age_groups').select('id, name, min_age, max_age').eq('competition_id', c.id).order('sort_order'),
@@ -43,6 +43,7 @@ export default async function SchedulePage({ params }: PageProps<'/competitions/
         title: r.title,
         sex: e.sex,
         ageGroupId: e.age_group_id,
+        facts: { code: e.event_code, sex: e.sex, ages: e.age_groups, hurdleCm: e.hurdle_cm },
         age: e.age_groups?.name ?? null,
         kind: r.kind,
         ...(r.starts_at ? utcToLocal(r.starts_at, tz) : { date: '', time: '' }),

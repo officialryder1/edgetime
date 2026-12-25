@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { EventFacts } from '@/components/competitions/event-facts'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
@@ -54,7 +55,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
     supabase.from('athlete_profiles').select('first_name, last_name, sex, date_of_birth, country_code').eq('user_id', user.id).maybeSingle(),
     supabase
       .from('competition_events')
-      .select('id, sex, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order)')
+      .select('id, event_code, sex, hurdle_cm, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order)')
       .eq('competition_id', id),
     forId ? requestsOf.eq('managed_athlete_id', forId) : requestsOf.is('managed_athlete_id', null),
     supabase.from('managed_athletes').select('id, first_name, last_name, sex, date_of_birth, country_code').eq('manager_id', user.id).order('last_name'),
@@ -254,6 +255,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                       <GenderText>{eventFor(e.sex, e.age_groups?.name ?? null)}</GenderText>
                       {e.age_groups && `, ${bornIn(e.age_groups.min_age, e.age_groups.max_age, ageOnDate).toLowerCase()}`}
                     </span>
+                    <EventFacts code={e.event_code} sex={e.sex} ages={e.age_groups} hurdleCm={e.hurdle_cm} />
                   </span>
                 )
                 return (

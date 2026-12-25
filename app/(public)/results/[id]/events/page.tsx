@@ -1,3 +1,4 @@
+import { EventFacts } from '@/components/competitions/event-facts'
 import { GenderText } from '@/components/ui/gender-text'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -20,7 +21,7 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
 
   const { data: eventRows } = await supabase
     .from('competition_events')
-    .select('id, sex, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order), event_rounds(kind, starts_at)')
+    .select('id, event_code, sex, hurdle_cm, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order), event_rounds(kind, starts_at)')
     .eq('competition_id', c.id)
   const events = (eventRows ?? [])
     .flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : []))
@@ -49,7 +50,10 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
               const start = rounds.map((r) => r.starts_at).filter((t): t is string => !!t).sort()[0]
               return (
                 <li key={e.id} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)] sm:items-baseline">
-                  <span className="text-[17px] font-bold text-night">{e.def.name}</span>
+                  <span className="text-[17px] font-bold text-night">
+                    {e.def.name}
+                    <EventFacts code={e.event_code} sex={e.sex} ages={e.age_groups} hurdleCm={e.hurdle_cm} />
+                  </span>
                   <span className="text-[15px] text-night">
                     <span className="font-semibold"><GenderText>{SEX_LABEL[e.sex]}</GenderText></span>
                     {e.age_groups && `, ${e.age_groups.name}`}

@@ -5,6 +5,7 @@ import { approveHeat, setApprovalMode } from '@/app/(app)/competitions/result-ac
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { BarHeightsForm, FieldAttempts, type FieldAthlete } from '@/components/competitions/field-forms'
 import { ApproveButton, HeatResultsForm, WithdrawApprovalForm, type ResultRow } from '@/components/competitions/result-forms'
+import { EventFacts } from '@/components/competitions/event-facts'
 import { RoundPicker } from '@/components/competitions/round-picker'
 import { RoundSummary } from '@/components/results/heat-board'
 import { PageHeading } from '@/components/site/page-heading'
@@ -283,6 +284,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
               {ROUND_LABEL[selected.kind]}, {when(selected.startsAt)}
             </span>
           </h2>
+          <EventFacts {...selected.facts} className="mt-2 text-[15px]" />
           {heats.length > 0 && (
             <p className="mt-2">
               <Link href={`/competitions/${c.id}/results/print?round=${selected.id}`} className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">

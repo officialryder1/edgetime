@@ -13,6 +13,7 @@ import {
   isSex,
   validateAgeGroup,
 } from '@/lib/events'
+import { isHurdles, parseHurdle } from '@/lib/hurdles'
 import { createClient } from '@/lib/supabase/server'
 
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
@@ -164,6 +165,24 @@ export async function setEventHidden(form: FormData) {
   refresh(competitionId)
   revalidatePath(`/results/${competitionId}`, 'layout')
   meetList(competitionId, form, hidden === 'true' ? 'event-hidden' : 'event-shown')
+}
+
+/** This meet's own hurdle height for one event; empty goes back to the standard height. */
+export async function setHurdleHeight(form: FormData) {
+  const id = text(form, 'id')
+  const competitionId = text(form, 'competition_id')
+  if (!UUID.test(id) || !UUID.test(competitionId)) redirect('/account')
+  const cm = parseHurdle(text(form, 'height'))
+  if (cm === undefined) meetList(competitionId, form, 'hurdles-wrong')
+
+  const supabase = await createClient()
+  const { data: event } = await supabase.from('competition_events').select('event_code').eq('id', id).maybeSingle()
+  if (!event || !isHurdles(event.event_code)) meetList(competitionId, form, 'not-allowed')
+  const { data, error } = await supabase.from('competition_events').update({ hurdle_cm: cm }).eq('id', id).select('id')
+  if (error || !data?.length) meetList(competitionId, form, 'not-allowed')
+  refresh(competitionId)
+  revalidatePath(`/results/${competitionId}`, 'layout')
+  meetList(competitionId, form, 'hurdles-saved')
 }
 
 // ---------------------------------------------------------------- use as template

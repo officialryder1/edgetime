@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { clearStartList, removeFromStartList } from '@/app/(app)/competitions/start-list-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
+import { EventFacts } from '@/components/competitions/event-facts'
 import { RoundPicker } from '@/components/competitions/round-picker'
 import { AddToStartListForm, MoveForm, SeedForm, type Unit } from '@/components/competitions/start-list-forms'
 import { PageHeading } from '@/components/site/page-heading'
@@ -178,6 +179,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
               {ROUND_LABEL[selected.kind]}, {when(selected.startsAt)}
             </span>
           </h2>
+          <EventFacts {...selected.facts} className="mt-2 text-[15px]" />
           {hasList && (
             <p className="mt-2">
               <Link href={`/competitions/${c.id}/start-lists/print?round=${selected.id}`} className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">

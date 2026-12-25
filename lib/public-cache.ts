@@ -36,7 +36,7 @@ export async function roundsData(supabase: ReturnType<typeof createPublicClient>
   return { rounds, progress: progress ?? [] }
 }
 
-export const sharedRounds = unstable_cache((competitionId: string) => roundsData(createPublicClient(), competitionId), ['public-rounds-3'], {
+export const sharedRounds = unstable_cache((competitionId: string) => roundsData(createPublicClient(), competitionId), ['public-rounds-4'], {
   revalidate: SHARED_SECONDS,
 })
 

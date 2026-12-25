@@ -1,3 +1,4 @@
+import { EventFacts } from '@/components/competitions/event-facts'
 import { GenderText } from '@/components/ui/gender-text'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -51,6 +52,7 @@ export default async function PublicSchedulePage({ params }: PageProps<'/results
                     <span className="min-w-0">
                       <span className="block font-semibold text-night"><GenderText>{r.label}</GenderText></span>
                       <span className="block text-[15px] text-muted-foreground">{ROUND_LABEL[r.kind]}</span>
+                      <EventFacts {...r.facts} />
                     </span>
                     {link ? (
                       <Link
