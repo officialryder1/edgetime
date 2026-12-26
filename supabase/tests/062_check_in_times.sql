@@ -48,7 +48,7 @@ begin
   update public.event_rounds set starts_at = now() + interval '15 minutes' where competition_event_id = ev;
   perform set_config('role', 'authenticated', true);
   begin perform public.set_check_in(en, false); e := null; exception when check_violation then e := sqlerrm; end;
-  insert into r values ('an official never undoes', e is not distinct from 'locked');
+  insert into r values ('closed: an official cannot undo either', e is not distinct from 'closed');
   perform set_config('role', 'postgres', true);
   update public.entries set checked_in_at = null, checked_in_by = null where id = en;
   perform set_config('role', 'authenticated', true);

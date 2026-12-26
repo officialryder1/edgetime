@@ -23,7 +23,7 @@ const VIEWS = { event: 'By event', athlete: 'By athlete' } as const
 
 type BoardEvent = CheckInEvent & {
   canCheckIn: boolean
-  /** Managers and head officials: also outside the event's times, and only they change a mark once made. */
+  /** Managers and head officials: also outside the event's times. */
   anyTime: boolean
   /** Where this person types its results, if they do. */
   results: string | null
@@ -82,15 +82,15 @@ export function CheckInBoard({
   const narrowed = Boolean(filter.search.trim() || filter.club)
   const eventOf = new Map(events.map((e) => [e.id, e]))
   const canCheckIn = events.some((e) => e.canCheckIn)
-  const anyTime = events.every((e) => e.anyTime)
+  const closes = events.some((e) => e.canCheckIn && !e.anyTime && e.closesText)
 
   const button = (p: CheckInEntry, wide = true) => {
     const event = eventOf.get(p.eventId)!
     const state = checkInState(event, now)
     if (p.scratched) return <span className="shrink-0 text-[15px] font-semibold text-muted-foreground">Scratched</span>
     const { canCheckIn, anyTime } = event
-    if (p.mark && !anyTime) return <Marked mark={p.mark} />
     if (!canCheckIn || ((state === 'early' || state === 'closed') && !anyTime)) {
+      if (p.mark) return <Marked mark={p.mark} />
       return (
         <span className="shrink-0 text-right text-[15px] font-semibold text-night">
           {canCheckIn && state === 'early' ? `Opens ${event.opensText}` : canCheckIn && state === 'closed' ? 'Closed' : 'Not yet'}
@@ -184,7 +184,7 @@ export function CheckInBoard({
         <p className="mt-4 text-[15px] text-muted-foreground">
           Press <Check aria-label="the tick" className="inline size-4 align-[-3px] text-sprint-deep" strokeWidth={3} /> for an athlete who is here, or{' '}
           <X aria-label="the X" className="inline size-4 align-[-3px] text-destructive" strokeWidth={3} /> for one who is absent (DNS). When everyone in an event is marked, press Save.{' '}
-          {anyTime ? 'Press the same one again to clear it. Officials cannot change a mark once made; you can.' : <strong className="font-semibold text-night">You cannot change it afterwards, so look twice. A manager or head official can correct a mistake.</strong>}
+          To correct a mistake{closes && ', until check-in closes'}, press the other one, or the same one again to clear it. After a change, press Save again.
         </p>
       )}
 

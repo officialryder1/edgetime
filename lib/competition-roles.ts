@@ -9,7 +9,7 @@ export const COMPETITION_ROLE_INFO: Record<CompetitionRole, { label: string; doe
   competition_manager: { label: 'Manager', does: 'Runs the whole meet, except deleting it' },
   referee: { label: 'Head official', does: 'Checks athletes in, enters results, and gives the final approval that makes them count. For every event or the ones you pick' },
   results_official: { label: 'Event official', does: 'Checks athletes in, enters results and gives the first approval; they stay pending until a head official approves them too' },
-  check_in_official: { label: 'Call room official', does: 'Gets one page: ticks who is here, puts an X on who is absent, then saves each event' },
+  check_in_official: { label: 'Call room official', does: 'Gets one page: ticks who is here, puts an X on who is absent, corrects mistakes, then saves each event' },
   competition_viewer: { label: 'Viewer', does: 'Sees every page of the meet, changes nothing' },
 }
 

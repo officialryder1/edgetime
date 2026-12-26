@@ -65,7 +65,7 @@ const TABS = [
     staffOnly: true,
     step: 5,
     optional: true,
-    help: 'On the day, tick each athlete who is here and put an X on each one who is absent, event by event. It is made for a phone. When everyone in an event is marked, press Save. A call room official gets this page only, and cannot change a tick or X once made. Absent athletes show as DNS on the start list and in the results, are left off new start lists and are not sent to the timing system. With check-in switched on, only those who are here go into the first-round start lists.',
+    help: 'On the day, tick each athlete who is here and put an X on each one who is absent, event by event. It is made for a phone. To correct a mistake, press the other one. When everyone in an event is marked, press Save. A call room official gets this page only. Absent athletes show as DNS on the start list and in the results, are left off new start lists and are not sent to the timing system. With check-in switched on, only those who are here go into the first-round start lists.',
   },
   {
     key: 'start-lists',
