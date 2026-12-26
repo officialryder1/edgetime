@@ -7,7 +7,8 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 **In one minute:** everything up to TODO.md 142 is live on edgetime.ng and nothing waits to be pushed. Dev and prod have the
-same migrations, the last one is `20270226000000`. The next free numbers are TODO 143, a migration after `20270226000000`,
+same schema (compared in full on 2026-12-26); the last migration is `20270226000000`. Dev's migration list is 6 longer
+because small follow-up fixes there were merged into one file before prod. The next free numbers are TODO 143, a migration after `20270226000000`,
 and DB test `072`. How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
 
 **Done on 2026-12-26 (138 to 142), all from client feedback on officials:**
