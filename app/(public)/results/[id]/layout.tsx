@@ -75,7 +75,7 @@ export default async function PublicCompetitionLayout({ params, children }: Layo
           )}
         </div>
       </header>
-      <PublicTabs id={c.id} scoring={c.scoring_points.length > 0} news={posts > 0} sponsor={Boolean(c.sponsor_name || c.sponsor_logo_path)} />
+      <PublicTabs id={c.id} scoring={c.medal_table || c.athlete_points} news={posts > 0} sponsor={Boolean(c.sponsor_name || c.sponsor_logo_path)} />
       {children}
     </main>
   )

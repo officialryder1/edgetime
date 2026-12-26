@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { buildStandings, DEFAULT_POINTS, placeFinal, readPoints, type ScoringRow } from '@/lib/scoring'
+import { buildStandings, placeFinal, readPoints, type ScoringRow } from '@/lib/scoring'
+
+const DEFAULT_POINTS = [8, 7, 6, 5, 4, 3, 2, 1]
 
 let n = 0
 function row(p: Partial<ScoringRow> & { mark: number | null }): ScoringRow {

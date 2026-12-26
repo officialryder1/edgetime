@@ -266,10 +266,11 @@ function Board({ heat, unitWord, placeWord, kind, road, athleteWind, timeZone, r
 }
 
 /**
- * Every heat of a round in one ranking. Light, so it reads as a summary beside the night heat boards; marks stay
+ * Every heat of a round in one ranking, or with a `title` the whole event (eventSummary). Light, so it reads as a summary beside the night heat boards; marks stay
  * night because only the official heat boards carry the amber.
  */
 export function RoundSummary({
+  title,
   athletes,
   unitWord,
   kind,
@@ -278,6 +279,7 @@ export function RoundSummary({
   relay,
   sex,
 }: {
+  title?: string
   athletes: SummaryAthlete[]
   unitWord: string
   kind: ResultKind
@@ -291,24 +293,24 @@ export function RoundSummary({
     <section aria-labelledby="round-summary" className="rounded-lg border border-border bg-line">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3 sm:px-5">
         <h3 id="round-summary" className="text-[22px] font-bold italic leading-tight text-night">
-          All {unit}s, ranked
+          {title ?? `All ${unit}s, ranked`}
         </h3>
         <span className="text-[15px] font-medium text-muted-foreground">{official ? 'Official' : 'Can still change'}</span>
       </header>
       <table className="w-full border-collapse text-left">
         <caption className="sr-only">
-          Every {unit} of the round in one ranking. {official ? 'All heats are official.' : 'Some results are not official yet.'}
+          {title ? 'Everyone in the event' : `Every ${unit} of the round`} in one ranking. {official ? 'Every result is official.' : 'Some results are not official yet.'}
         </caption>
         <thead>
           <tr className="text-[13px] text-muted-foreground">
             <th scope="col" className="py-2 pl-4 pr-2 font-normal sm:pl-5">
-              Rank
+              {title ? 'Place' : 'Rank'}
             </th>
             <th scope="col" className="py-2 pr-2 font-normal">
               {relay ? 'Team' : 'Athlete'}
             </th>
             <th scope="col" className="hidden py-2 pr-2 font-normal sm:table-cell">
-              {unitWord}
+              {title ? 'Round' : unitWord}
             </th>
             <th scope="col" className="py-2 pr-4 text-right font-normal sm:pr-5">
               {kind === 'time' ? 'Time' : kind === 'points' ? 'Points' : 'Mark'}
@@ -331,12 +333,12 @@ export function RoundSummary({
                   </span>
                   <span className="block text-[14px] text-muted-foreground">
                     <span className="sm:hidden">
-                      {unitWord} {a.heat},{' '}
+                      {a.from ?? `${unitWord} ${a.heat}`},{' '}
                     </span>
                     <span className={cn(relay && nameColor(eventAthleteSex(sex)))}>{athleteLine(a)}</span>
                   </span>
                 </td>
-                <td className="hidden w-16 py-2.5 pr-2 align-top font-display text-[18px] tabular-nums text-muted-foreground sm:table-cell">{a.heat}</td>
+                <td className={cn('hidden py-2.5 pr-2 align-top text-muted-foreground sm:table-cell', a.from ? 'w-36 text-[15px]' : 'w-16 font-display text-[18px] tabular-nums')}>{a.from ?? a.heat}</td>
                 <td className="py-2.5 pr-4 text-right align-top sm:pr-5">
                   <span className="inline-flex items-baseline gap-2">
                     {a.qualifier && (

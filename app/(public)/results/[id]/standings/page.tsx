@@ -15,10 +15,11 @@ export async function generateMetadata({ params }: PageProps<'/results/[id]/stan
 export default async function PublicStandingsPage({ params, searchParams }: PageProps<'/results/[id]/standings'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
   const loaded = await loadPublicCompetition(id)
-  if (!loaded || loaded.competition.scoring_points.length === 0) notFound()
+  if (!loaded || !(loaded.competition.medal_table || loaded.competition.athlete_points)) notFound()
   const { supabase, competition: c } = loaded
 
-  const standings = loaded.shared ? await sharedStandings(c.id, c.scoring_points) : await loadStandings(supabase, c.id, c.scoring_points)
+  const points = c.athlete_points ? c.scoring_points : []
+  const standings = loaded.shared ? await sharedStandings(c.id, points) : await loadStandings(supabase, c.id, points)
   const renderedAt = new Date().toISOString()
   // Same window as the Results tab: from the morning of the first day to the evening of the last.
   const now = new Date(renderedAt).getTime()
@@ -27,7 +28,7 @@ export default async function PublicStandingsPage({ params, searchParams }: Page
   return (
     <div className="mt-8">
       {during && <LiveRefresh renderedAt={renderedAt} timeZone={c.timezone} />}
-      <StandingsView standings={standings} table={typeof query.table === 'string' ? query.table : undefined} basePath={`/results/${c.id}/standings`} />
+      <StandingsView medals={c.medal_table} standings={standings} table={typeof query.table === 'string' ? query.table : undefined} basePath={`/results/${c.id}/standings`} />
     </div>
   )
 }

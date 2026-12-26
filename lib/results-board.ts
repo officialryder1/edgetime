@@ -173,7 +173,8 @@ export function roundState(p: { heats: number; started: number; official: number
   return 'start-list'
 }
 
-export type SummaryAthlete = BoardAthlete & { status: ResultStatus; heat: number; rank: number | null }
+/** `from`: in an event summary, the round and heat the mark is from. */
+export type SummaryAthlete = BoardAthlete & { status: ResultStatus; heat: number; rank: number | null; from?: string }
 
 /**
  * The round summary: everyone with a result, across all heats, ranked by mark (ties share a rank), then NM, DNF, DQ
@@ -185,4 +186,27 @@ export function roundSummary(heats: BoardHeat[], kind: ResultKind): SummaryAthle
   return all
     .map((a) => ({ ...a, rank: ranks.get(a.entryId) ?? null }))
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (a.rank ?? 0) - (b.rank ?? 0) || a.heat - b.heat)
+}
+
+/**
+ * The whole event in one ranking (`rounds` in running order): everyone in the last round by their result there, then those
+ * who went out in the round before, and so on. Each athlete counts once, with the mark of the last round they have a
+ * result in. Who has no mark there (DNF, DQ, DNS) comes last without a rank.
+ */
+export function eventSummary(rounds: { heats: BoardHeat[]; nameOf: (heat: number) => string }[], kind: ResultKind): SummaryAthlete[] {
+  const seen = new Set<string>()
+  const ranked: SummaryAthlete[] = []
+  const unranked: SummaryAthlete[] = []
+  for (const { heats, nameOf } of [...rounds].reverse()) {
+    const out = roundSummary(heats, kind).filter((a) => !seen.has(a.entryId))
+    const placed = out.filter((a) => a.rank !== null)
+    const before = ranked.length
+    for (const a of out) {
+      seen.add(a.entryId)
+      const row = { ...a, from: nameOf(a.heat) }
+      if (a.rank === null) unranked.push({ ...row })
+      else ranked.push({ ...row, rank: before + placed.findIndex((p) => p.rank === a.rank) + 1 })
+    }
+  }
+  return [...ranked, ...unranked]
 }

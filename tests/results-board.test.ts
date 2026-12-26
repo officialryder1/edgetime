@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildBoard, roundState, roundSummary, type BoardRow } from '@/lib/results-board'
+import { buildBoard, eventSummary, roundState, roundSummary, type BoardRow } from '@/lib/results-board'
 import type { ResultStatus } from '@/lib/results'
 
 const row = (heat: number, entry: string, position: number, status: ResultStatus | null = null, mark: number | null = null, extra: Partial<BoardRow> = {}): BoardRow => ({
@@ -111,5 +111,31 @@ describe('round summary', () => {
       ['f', 5, 2, null],
       ['c', null, 1, null],
     ])
+  })
+})
+
+describe('event summary', () => {
+  it('ranks the final first, then who went out before it, each athlete once, and who has no mark last', () => {
+    const heats = buildBoard(
+      [
+        row(1, 'a', 4, 'ok', 11480), row(1, 'b', 5, 'ok', 11620), row(1, 'c', 6, 'dnf'),
+        row(2, 'd', 4, 'ok', 11410), row(2, 'e', 5, 'ok', 11620), row(2, 'f', 6, 'ok', 11900), row(2, 'g', 3, 'ok', 11300),
+      ],
+      'time', 1, 1,
+    )
+    // g was fastest in the heats but did not finish the final; a's 11.70 there still beats b's 11.62 in the heats.
+    const final = buildBoard([row(1, 'd', 4, 'ok', 11500), row(1, 'a', 5, 'ok', 11700), row(1, 'g', 6, 'dnf')], 'time', null, null)
+    const summary = eventSummary([{ heats, nameOf: (n) => `Heat ${n}` }, { heats: final, nameOf: () => 'Final' }], 'time')
+    expect(summary.map((x) => [x.entryId, x.rank, x.from, x.mark])).toEqual([
+      ['d', 1, 'Final', 11500],
+      ['a', 2, 'Final', 11700],
+      ['b', 3, 'Heat 1', 11620],
+      ['e', 3, 'Heat 2', 11620],
+      ['f', 5, 'Heat 2', 11900],
+      ['g', null, 'Final', summary.find((x) => x.entryId === 'g')!.mark],
+      ['c', null, 'Heat 1', summary.find((x) => x.entryId === 'c')!.mark],
+    ])
+    // Before the final has results, the heats decide.
+    expect(eventSummary([{ heats, nameOf: (n) => `Heat ${n}` }, { heats: [], nameOf: () => 'Final' }], 'time').map((x) => x.entryId)[0]).toBe('g')
   })
 })

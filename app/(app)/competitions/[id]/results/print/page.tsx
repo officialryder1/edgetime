@@ -4,6 +4,8 @@ import { NUM, printCountry, PrintSheet, PrintTable, TD, TH } from '@/components/
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { overallRows, type CombinedRow } from '@/lib/combined'
+import { isField, loadEventSummary, summaryRounds } from '@/lib/event-summary'
+import { roundBoardData } from '@/lib/public-cache'
 import { entrant } from '@/lib/entrants'
 import { buildBoard, roundSummary, type BoardAthlete, type BoardRow } from '@/lib/results-board'
 import { loadRoundResults } from '@/lib/round-results'
@@ -27,6 +29,49 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
     return (
       <PrintSheet competition={c} back={back} title="Results">
         <p className="mt-4">There are no events yet.</p>
+      </PrintSheet>
+    )
+  }
+
+  const whole = summaryRounds(rounds, query.event)
+  if (whole.length > 0) {
+    const { athletes, official } = await loadEventSummary(whole, (r) => roundBoardData(supabase, r.id, r.eventId, isField(r), false))
+    const { eventId, label, def } = whole[0]!
+    const team = def.category === 'relay'
+    return (
+      <PrintSheet competition={c} back={{ href: `/competitions/${id}/results?event=${eventId}&view=summary`, label: 'Back to results' }} title={`${label}: summary`} subtitle={official ? 'Official' : 'Provisional (not yet official)'}>
+        {athletes.length === 0 ? (
+          <p className="mt-4">There are no results yet.</p>
+        ) : (
+          <PrintTable>
+            <thead>
+              <tr>
+                <th className={TH}>Place</th>
+                {!team && <th className={TH}>Bib</th>}
+                {!team && <th className={TH}>Country</th>}
+                <th className={TH}>{team ? 'Team' : 'Name'}</th>
+                <th className={TH}>{team ? 'Runners' : 'Club'}</th>
+                <th className={TH}>Round</th>
+                <th className={`${TH} text-right`}>{def.result_type === 'time' ? 'Time' : 'Mark'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {athletes.map((a) => (
+                <tr key={a.entryId} className="break-inside-avoid">
+                  <td className={`${TD} ${NUM} font-bold`}>{a.rank ?? ''}</td>
+                  {!team && <td className={`${TD} ${NUM}`}>{a.bib ?? '—'}</td>}
+                  {!team && <td className={TD}>{printCountry(a.countryCode)}</td>}
+                  <td className={`${TD} font-semibold`}>
+                    <span className={nameColor(a.sex)}>{a.name}</span>
+                  </td>
+                  <td className={TD}>{a.club ?? 'No club'}</td>
+                  <td className={TD}>{a.from}</td>
+                  <td className={`${TD} ${NUM} text-right font-bold`}>{a.status === 'ok' && a.mark !== null ? formatMark(a.mark, def.result_type as ResultKind, { road: def.road_race_profile }) : STATUS_LABEL[a.status]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </PrintTable>
+        )}
       </PrintSheet>
     )
   }

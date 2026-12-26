@@ -733,6 +733,8 @@ export type Database = {
           published_at: string | null
           score_by: string
           scoring_points: number[]
+          medal_table: boolean
+          athlete_points: boolean
           region: string | null
           slug: string
           starts_at: string
@@ -786,6 +788,8 @@ export type Database = {
           published_at?: string | null
           score_by?: string
           scoring_points?: number[]
+          medal_table?: boolean
+          athlete_points?: boolean
           region?: string | null
           slug: string
           starts_at: string
@@ -838,6 +842,8 @@ export type Database = {
           published_at?: string | null
           score_by?: string
           scoring_points?: number[]
+          medal_table?: boolean
+          athlete_points?: boolean
           region?: string | null
           slug?: string
           starts_at?: string

@@ -81,7 +81,7 @@ const TABS = [
     path: '/results',
     staffOnly: true,
     step: 7,
-    help: 'Pick a race in the list and type each time or mark; every box saves by itself. The public sees them straight away as provisional. When everyone has a result, it needs approval: managers switch Finished on, officials press Approve. Then the results are official and lock.',
+    help: 'Pick a race in the list and type each time or mark; every box saves by itself. The summary at the top of each event lists everyone in it, over all its rounds, with their place and time. The public sees them straight away as provisional. When everyone has a result, it needs approval: managers switch Finished on, officials press Approve. Then the results are official and lock.',
   },
   {
     key: 'records',
@@ -95,7 +95,7 @@ const TABS = [
     label: 'Scoring',
     path: '/scoring',
     staffOnly: true,
-    help: 'The medal table: gold, silver and bronze from every official final, counted per club (or per meet team, from the Teams tab), so the meet can crown its best team. Teams are ranked by golds, then silvers, then bronzes. Below it, athlete points: each athlete gets points for their place in every final, added up over the meet. You choose the points.',
+    help: 'The medal table: gold, silver and bronze from every official final, counted per club (or per meet team, from the Teams tab), so the meet can crown its best team. Teams are ranked by golds, then silvers, then bronzes. Athlete points: each athlete gets points for their place in every final, added up over the meet. You choose the points. Turn each of the two on or off on its own.',
   },
   {
     key: 'teams',

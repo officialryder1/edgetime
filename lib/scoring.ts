@@ -25,10 +25,9 @@ export type ScoringRow = {
 }
 
 /**
- * `competitions.scoring_points`: the points an athlete gets per place, 1st first. A meet shows standings (medal table
- * and athlete points) when it is not empty; turning them on starts from these, the column's default.
+ * `competitions.scoring_points`: the points an athlete gets per place, 1st first; at most this many places. Whether a meet
+ * shows them is `athlete_points`, and the medal table `medal_table`.
  */
-export const DEFAULT_POINTS = [8, 7, 6, 5, 4, 3, 2, 1]
 export const SCORED_PLACES_MAX = 12
 
 /** "1st", "2nd", "3rd", "4th" up to 12th. */

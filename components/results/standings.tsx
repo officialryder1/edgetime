@@ -11,9 +11,9 @@ const SHOWN = 10
 
 /**
  * The medal table for teams (one table at a time, chosen with ?table=, so it works without JavaScript) and the
- * athletes with the most medals, then the points each athlete collected. Used by the console and the public Standings tab.
+ * athletes with the most medals (`medals`: when it is on), then the points each athlete collected. Used by the console and the public Standings tab.
  */
-export function StandingsView({ standings, table, basePath }: { standings: Standings; table?: string; basePath: string }) {
+export function StandingsView({ medals, standings, table, basePath }: { medals: boolean; standings: Standings; table?: string; basePath: string }) {
   const { tables, medallists, points, finals } = standings
   if (finals === 0) {
     return <p className="mt-6 max-w-[60ch] text-[17px] text-muted-foreground">Standings appear when the first final is official.</p>
@@ -23,10 +23,10 @@ export function StandingsView({ standings, table, basePath }: { standings: Stand
   return (
     <div id="standings" className="mt-6 scroll-mt-4">
       <p className="max-w-[68ch] text-[15px] text-muted-foreground">
-        {finals} {finals === 1 ? 'final' : 'finals'} counted. Teams are ranked by gold medals, then silver, then bronze. Only official finals count, athletes who tie for a place both get its medal, and relays count for the team only.
+        {finals} {finals === 1 ? 'final' : 'finals'} counted. {medals && 'Teams are ranked by gold medals, then silver, then bronze. '}Only official finals count{medals && ', athletes who tie for a place both get its medal, and relays count for the team only'}.
       </p>
 
-      <div className="mt-8 grid items-start gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      {medals && <div className="mt-8 grid items-start gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <section aria-labelledby="teams">
           <h2 id="teams" className={H2}>
             Medal table
@@ -61,10 +61,10 @@ export function StandingsView({ standings, table, basePath }: { standings: Stand
           <Medallists id="medallists-women" title="Most medals, women" sex="female" list={medallists.women} />
           <Medallists id="medallists-men" title="Most medals, men" sex="male" list={medallists.men} />
         </div>
-      </div>
+      </div>}
 
       {points.women.length + points.men.length > 0 && (
-        <div className="mt-14">
+        <div className={medals ? 'mt-14' : 'mt-8'}>
           <p className="max-w-[68ch] text-[15px] text-muted-foreground">
             Each athlete gets points for their place in every final, added up over the whole meet. Athletes who tie share the points.
           </p>

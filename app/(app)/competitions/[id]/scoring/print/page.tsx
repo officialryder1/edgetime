@@ -17,9 +17,10 @@ export default async function MedalTablePrintPage({ params }: PageProps<'/compet
   const { supabase, competition: c, isStaff } = await loadCompetition(id, `/competitions/${id}/scoring`)
   if (!isStaff) notFound()
 
-  const { data: setting } = await supabase.from('competitions').select('scoring_points').eq('id', c.id).maybeSingle()
-  const { tables, medallists, points, finals } = await loadStandings(supabase, c.id, setting?.scoring_points ?? [])
-  const subtitle = `${finals} official ${finals === 1 ? 'final' : 'finals'} counted. Teams are ranked by gold, then silver, then bronze; athlete points are added up over all their finals.`
+  const { data: setting } = await supabase.from('competitions').select('scoring_points, medal_table, athlete_points').eq('id', c.id).maybeSingle()
+  const medals = setting?.medal_table ?? false
+  const { tables, medallists, points, finals } = await loadStandings(supabase, c.id, setting?.athlete_points ? setting.scoring_points : [])
+  const subtitle = `${finals} official ${finals === 1 ? 'final' : 'finals'} counted.${medals ? ' Teams are ranked by gold, then silver, then bronze.' : ''}${setting?.athlete_points ? ' Athlete points are added up over all their finals.' : ''}`
 
   return (
     <PrintSheet competition={c} back={back} title="Standings" subtitle={subtitle}>
@@ -27,7 +28,7 @@ export default async function MedalTablePrintPage({ params }: PageProps<'/compet
         <p className="mt-4">The standings fill in when the first final is official.</p>
       ) : (
         <>
-          {tables.map((t) => (
+          {medals && tables.map((t) => (
             <section key={t.key} className="mt-6 break-inside-avoid">
               <h2 className="mb-1.5 text-[18px] font-bold italic">Medal table: {t.title}</h2>
               <PrintTable>
@@ -60,8 +61,8 @@ export default async function MedalTablePrintPage({ params }: PageProps<'/compet
               </PrintTable>
             </section>
           ))}
-          <Medallists sex="female" title="Most medals, women" list={medallists.women} />
-          <Medallists sex="male" title="Most medals, men" list={medallists.men} />
+          <Medallists sex="female" title="Most medals, women" list={medals ? medallists.women : []} />
+          <Medallists sex="male" title="Most medals, men" list={medals ? medallists.men : []} />
           <Points sex="female" title="Athlete points, women" list={points.women} />
           <Points sex="male" title="Athlete points, men" list={points.men} />
         </>

@@ -1,26 +1,27 @@
 'use server'
 
-// Whether a competition shows standings, the points per place, and whether it counts clubs or the meet's own teams.
+// Whether a competition shows a medal table and athlete points, the points per place, and whether it counts clubs or the meet's own teams.
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { text, UUID } from '@/lib/auth/validation'
-import { DEFAULT_POINTS, readPoints } from '@/lib/scoring'
+import { readPoints } from '@/lib/scoring'
 import { createClient } from '@/lib/supabase/server'
 
-/** Turns the standings on or off (stored in scoring_points: not empty means on). */
-export async function setMedalTable(form: FormData) {
+/** Turns the medal table or the athlete points on or off. The points per place stay saved. */
+export async function setStandings(form: FormData) {
   const competitionId = text(form, 'competition_id')
-  const on = text(form, 'medals') === 'on'
-  if (!UUID.test(competitionId)) redirect('/account')
+  const part = text(form, 'part')
+  const on = text(form, 'on') === 'true'
+  if (!UUID.test(competitionId) || !['medals', 'points'].includes(part)) redirect('/account')
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('competitions')
-    .update({ scoring_points: on ? DEFAULT_POINTS : [] })
+    .update(part === 'medals' ? { medal_table: on } : { athlete_points: on })
     .eq('id', competitionId)
     .select('id')
   // RLS hides the row from non-managers, so a refused update comes back empty rather than as an error.
-  const notice = error || !data?.length ? 'not-allowed' : on ? 'medals-on' : 'medals-off'
+  const notice = error || !data?.length ? 'not-allowed' : `${part}-${on ? 'on' : 'off'}`
   revalidatePath(`/competitions/${competitionId}`, 'layout')
   revalidatePath(`/results/${competitionId}`, 'layout')
   redirect(`/competitions/${competitionId}/scoring?notice=${notice}`)
