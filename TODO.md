@@ -148,6 +148,9 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-26 (135)** — The client chose the official men's pentathlon: 60m hurdles, long jump, shot put, high jump, 1000m, with the official 1000m points. The women's stays (60m hurdles, high jump, shot put, long jump, 800m), which is the official one. Replaces the men's list of 132.
+  - DB test `066` 13/13. Browser-tested on dev at 1360 and 375 px.
+  - **On dev only: the live database needs migration `20270220000000_mens_pentathlon_official` before the push.**
 - **2026-12-26 (134)** — Client video and photo. The note under the Events list ("Each event starts with a final…") is gone. On Details, switching "Take requests" on now shows "Limit entries by": number of entries, personal best (each event's entry standard, by gender and age group) or both; only the chosen columns show in the event table and only they count. The other numbers are kept. Switching requests on also switches "Accept requests" to by itself; it can be switched off after. New meets start that way.
   - DB tests `068_limit_requests_by.sql` 9/9, `060` 22/22 and the switch part of `066`. Browser-tested on dev at 1360 and 375 px.
   - **On dev only: the live database needs migration `20270219000000_limit_requests_by` before the push.**

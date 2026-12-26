@@ -89,7 +89,7 @@ describe('combined events', () => {
     expect(combinedDays('Hep', 'women', senior)![0]![0]).toBe('100m hurdles (84.0 cm)')
     expect(combinedDays('Pen', 'women', senior)).toEqual([['60m hurdles (84.0 cm)', 'high jump', 'shot put (4 kg)', 'long jump', '800m']])
     expect(combinedDays('Pensh', 'women', senior)).toEqual(combinedDays('Pen', 'women', senior))
-    expect(combinedDays('Pen', 'men', senior)).toEqual([['60m hurdles (106.7 cm)', 'high jump', 'shot put (7.26 kg)', 'long jump', '800m']])
+    expect(combinedDays('Pen', 'men', senior)).toEqual([['60m hurdles (106.7 cm)', 'long jump', 'shot put (7.26 kg)', 'high jump', '1000m']])
     expect(combinedDays('100m', 'men', senior)).toBeNull()
   })
 })

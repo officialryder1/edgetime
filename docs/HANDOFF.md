@@ -7,6 +7,7 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
+- **Men's pentathlon, 2026-12-26 (TODO.md 135), on dev, not pushed:** the official order, ending with 1000m. Migration `20270220000000` must be on prod **before** the push.
 - **What limits entries, 2026-12-26 (TODO.md 134), on dev, not pushed:** `competitions.limit_by` (`entries`, `standard`, `both`; saved meets are `both`), read by `private.event_full` and `private.meets_standard`, and by `usedStandard` in the app. Migration `20270219000000` must be on prod **before** the push.
 - **Club and country in the athlete search, 2026-12-26 (TODO.md 133), on dev, not pushed:** `search_athletes` has two optional arguments, `p_club` and `p_country`. Migration `20270218000000` must be on prod **before** the push.
 - **Pentathlon events and the requests switch, 2026-12-26 (TODO.md 132), on dev, not pushed:** `Pen` and `Pensh` are in `private.combined_parts` like the decathlon. `competitions.registration_open` and `competition_events.entries_open` move each other by triggers; Details shows it at once through `requests` in `DetailsProvider`. Migrations `20270217000000` and `20270217000100` must be on prod **before** the push.
@@ -140,7 +141,7 @@ the owner saying so.
 ## 4. Next (as of the night of 2026-12-25; everything up to TODO.md 131 is live)
 In this order; ask the owner before starting each one:
 1. Email the registered athletes (all, or accepted only).
-2. The men's pentathlon's last event, if the client wants 1000m instead of 800m (TODO.md 132 says what to change).
+2. (Done, TODO.md 135: the men's pentathlon is the official one, ending with 1000m.)
 3. Rest of the registration settings: who gets an email when someone registers, and an information PDF.
 4. Timing system: agree the design first, once the client approves stage one. Payments stay on hold.
 

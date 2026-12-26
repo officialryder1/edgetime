@@ -130,8 +130,9 @@ export function parseWeight(code: string, raw: string): number | null | undefine
   return grams >= WEIGHT_MIN && grams <= WEIGHT_MAX ? grams : undefined
 }
 
-// The same for men and women, as the client gave it (World Athletics' men's one ends with 1000m). The database has the same list, with the points: private.combined_parts.
+// The official ones, which differ for men and women. The database has the same lists, with the points: private.combined_parts.
 const PENTATHLON = [[{ name: '60m hurdles', code: '60mH' }, { name: 'high jump' }, { name: 'shot put', code: 'SP' }, { name: 'long jump' }, { name: '800m' }]]
+const MENS_PENTATHLON = [[{ name: '60m hurdles', code: '60mH' }, { name: 'long jump' }, { name: 'shot put', code: 'SP' }, { name: 'high jump' }, { name: '1000m' }]]
 
 // The client's own lists (2026-12-25). The decathlon and heptathlon are the World Athletics order (Rule 39).
 const COMBINED: Record<string, { name: string; code?: string }[][]> = {
@@ -150,7 +151,7 @@ const COMBINED: Record<string, { name: string; code?: string }[][]> = {
 /** The events of a decathlon, heptathlon or pentathlon, day by day, with this age group's hurdle height and weights. Null for any other event. */
 export function combinedDays(code: string, sex: EventSex, ages: AgeRange | null): string[][] | null {
   return (
-    COMBINED[code]?.map((day) =>
+    (sex === 'men' && COMBINED[code] === PENTATHLON ? MENS_PENTATHLON : COMBINED[code])?.map((day) =>
       day.map((e) => {
         const size = e.code ? standardSize(e.code, sex, ages) : null
         return size === null ? e.name : `${e.name} (${sizeText(e.code!, size)})`
