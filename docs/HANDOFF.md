@@ -7,7 +7,7 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
-- **Officials correct check-in marks, 2026-12-26 (TODO.md 141), on dev, not live:** `mark_check_in` no longer refuses with `locked`. Migration `20270226000000` goes on prod before the push. A DNS already written into the results stays when the mark changes; it is corrected on Results.
+- **Officials correct check-in marks, 2026-12-26 (TODO.md 141), live:** `mark_check_in` no longer refuses with `locked`. Migration `20270226000000` on dev and prod. A DNS already written into the results stays when the mark changes; it is corrected on Results.
 - **Event officials by category, 2026-12-26 (TODO.md 140), live:** `event_groups` beside `event_ids`; `OfficialEvents` is the dropdown, `eventKind` in `lib/competition-roles.ts` must match `private.has_event_role`. Migrations `20270224000000` and `20270225000000` on dev and prod. TODO 139 (officials see only their own pages) is live.
 - **Officials and two approvals, 2026-12-26 (TODO.md 138), live:** who may do what per event is `forEvent` in `lib/competition-roles.ts`; official-only people get `desk` pages (`desk-header.tsx`). The button an official sees on Results is `step` in `heat-table.tsx`, and must match `private.guard_heat_approval`. DNS for the absent is written with the first result, not on Save, because any result locks the start list. Migrations `20270222000000` and `20270223000000` on dev and prod (identical).
 - **Men's pentathlon, 2026-12-26 (TODO.md 135), live:** the official order, ending with 1000m. Migration `20270220000000` on dev and prod (identical).
