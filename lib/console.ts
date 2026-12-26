@@ -21,7 +21,7 @@ export type ConsoleCompetition = {
   organizationName: string
   /** Runs this meet (manager, org admin or EdgeTime staff); otherwise an official or viewer. */
   canManage: boolean
-  /** A call room official, or an official for some events: the only pages that open. */
+  /** A call room, event or head official: the only pages that open. */
   desk: DeskPath[] | null
 }
 

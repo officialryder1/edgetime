@@ -41,9 +41,8 @@ export function competitionAccess(roles: RoleRow[], c: { id: string; organizatio
   const forEvent = (eventId: string) =>
     abilities((role) => roles.some((r) => r.role === role && r.competition_id === c.id && (!r.event_ids || r.event_ids.includes(eventId))))
   const isStaff = canCheckIn || has('competition_viewer')
-  /** Here for the call room, or for some events only: these pages are their whole console. Null for everyone else. */
-  const wholeMeet = canManage || roles.some((r) => r.competition_id === c.id && (r.role === 'competition_viewer' || (takesEvents(r.role) && !r.event_ids)))
-  const desk: DeskPath[] | null = !isStaff || wholeMeet ? null : canEnterResults ? ['/check-in', '/results'] : ['/check-in']
+  /** Officials: these pages are their whole console, whether for some events or all. Null for managers, viewers and everyone else. */
+  const desk: DeskPath[] | null = !isStaff || canManage || has('competition_viewer') ? null : canEnterResults ? ['/check-in', '/results'] : ['/check-in']
   /** Competition roles this person may hand out (and take away) here. */
   const grantable: CompetitionRole[] = canDelete ? [...COMPETITION_ROLES] : canManage ? COMPETITION_ROLES.filter((r) => r !== 'competition_manager') : []
   return { canDelete, canManage, canApprove, canEnterResults, canCheckIn, forEvent, desk, isStaff, grantable }
