@@ -124,7 +124,7 @@ const TABS = [
     label: 'Access',
     path: '/access',
     managersOnly: true,
-    help: 'Choose who helps run this meet. Invite people by link as a manager, head official, event official, call room official or viewer. An event official can be for all events, or for track, jump or throw, and there for every event or only the ones you pick: they check athletes in and type results there. A result needs two approvals: a first one, then the final one from a head official.',
+    help: 'Choose who helps run this meet. Invite people by link as a manager, head official, event official, call room official or viewer. An event official can be for all events, or for track, jump or throw, and there for every event or only the ones you pick: they check athletes in and type results there. Head officials and call room officials can also be for every event or only the ones you pick. A result needs two approvals: a first one, then the final one from a head official.',
   },
 ] as const
 

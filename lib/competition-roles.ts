@@ -9,7 +9,7 @@ export const COMPETITION_ROLE_INFO: Record<CompetitionRole, { label: string; doe
   competition_manager: { label: 'Manager', does: 'Runs the whole meet, except deleting it' },
   referee: { label: 'Head official', does: 'Checks athletes in, enters results, and gives the final approval that makes them count. For every event or the ones you pick' },
   results_official: { label: 'Event official', does: 'Checks athletes in, enters results and gives the first approval; they stay pending until a head official approves them too' },
-  check_in_official: { label: 'Call room official', does: 'Gets one page: ticks who is here, puts an X on who is absent, corrects mistakes, then saves each event' },
+  check_in_official: { label: 'Call room official', does: 'Gets one page: ticks who is here, puts an X on who is absent, corrects mistakes, then saves each event. For every event or the ones you pick' },
   competition_viewer: { label: 'Viewer', does: 'Sees every page of the meet, changes nothing' },
 }
 
@@ -37,7 +37,7 @@ export function officialLabel(kinds: readonly string[]): string {
 }
 
 /** Roles that can be for some events only. */
-export const takesEvents = (r: string) => r === 'referee' || r === 'results_official'
+export const takesEvents = (r: string) => r === 'referee' || r === 'results_official' || r === 'check_in_official'
 
 /** `event_ids` and `event_groups`: the only events, and kinds of event, the role is for; both null for all of them. */
 type RoleRow = { role: AppRole; organization_id: string | null; competition_id: string | null; event_ids?: string[] | null; event_groups?: string[] | null }
