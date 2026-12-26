@@ -130,7 +130,7 @@ export function parseWeight(code: string, raw: string): number | null | undefine
   return grams >= WEIGHT_MIN && grams <= WEIGHT_MAX ? grams : undefined
 }
 
-// The same for men and women, as the client gave it (World Athletics' men's indoor one ends with 1000m).
+// The same for men and women, as the client gave it (World Athletics' men's one ends with 1000m). The database has the same list, with the points: private.combined_parts.
 const PENTATHLON = [[{ name: '60m hurdles', code: '60mH' }, { name: 'high jump' }, { name: 'shot put', code: 'SP' }, { name: 'long jump' }, { name: '800m' }]]
 
 // The client's own lists (2026-12-25). The decathlon and heptathlon are the World Athletics order (Rule 39).

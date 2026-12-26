@@ -2,6 +2,7 @@
 
 // Each event's registration settings in one table: taking requests or not, number of entries, entry standard. Boxes save on leaving.
 import { saveEventRegistration } from '@/app/(app)/competitions/registration-actions'
+import { useDetails } from '@/components/competitions/details-fields'
 import { CONTROL, SaveNote, useBoxes } from '@/components/competitions/use-boxes'
 import { GenderText } from '@/components/ui/gender-text'
 import { SEXES, type EventSex } from '@/lib/events'
@@ -27,6 +28,8 @@ const COLUMNS = '@[38rem]:grid-cols-[minmax(0,1fr)_6rem_8.5rem_8.5rem]'
 
 export function RegistrationBoard({ rows }: { rows: RegistrationRow[] }) {
   const { drafts, errors, note, saving, run, type, forget, box } = useBoxes(false)
+
+  const { requests, openOne } = useDetails()
 
   const leave = (row: RegistrationRow, field: 'max' | 'standard') => {
     const key = `${row.id}:${field}`
@@ -59,7 +62,8 @@ export function RegistrationBoard({ rows }: { rows: RegistrationRow[] }) {
             <ol className="divide-y divide-border border-b border-border">
               {list.map((r) => {
                 const what = `${r.name}, ${label}${r.age ? ` ${r.age}` : ''}`
-                const open = drafts[`${r.id}:open`] ? drafts[`${r.id}:open`] === 'on' : r.open
+                const draft = drafts[`${r.id}:open`]
+                const open = requests.on && (draft ? draft === 'on' : (requests.events ?? r.open))
                 const full = r.max !== '' && r.entered >= Number(r.max)
                 const problem = errors[`${r.id}:open`] ?? errors[`${r.id}:max`] ?? errors[`${r.id}:standard`]
                 return (
@@ -85,7 +89,9 @@ export function RegistrationBoard({ rows }: { rows: RegistrationRow[] }) {
                           const next = e.target.checked
                           const key = `${r.id}:open`
                           type(key, next ? 'on' : 'off')
-                          run(async () => ({ ...(await saveEventRegistration(r.id, { open: next })), reset: true }), { [key]: next ? 'on' : 'off' }, key)
+                          const work = () => saveEventRegistration(r.id, { open: next })
+                          const sent = next && !requests.on ? openOne(work) : work()
+                          run(async () => ({ ...(await sent), reset: true }), { [key]: next ? 'on' : 'off' }, key)
                         }}
                         className="size-5 shrink-0 accent-sprint-deep"
                       />

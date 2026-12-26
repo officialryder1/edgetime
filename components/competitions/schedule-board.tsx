@@ -558,7 +558,7 @@ function Manage({
         )}
       </div>
       {r.overall ? (
-        <span className="col-span-3 col-start-2 text-[15px] leading-snug text-muted-foreground @[54rem]:col-span-2 @[54rem]:col-start-auto">Points add up from the events, so no time is needed.</span>
+        <span className="col-span-3 col-start-2 text-[15px] leading-snug text-muted-foreground @[54rem]:col-span-2 @[54rem]:col-start-auto">Each event has its own time. Its points are added here when its result is in.</span>
       ) : (
         <DayAndTime date={r.date} time={r.time} firstDay={firstDay} label={label(r)} onSave={onTime} />
       )}

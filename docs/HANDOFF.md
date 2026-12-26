@@ -7,6 +7,7 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
+- **Pentathlon events and the requests switch, 2026-12-26 (TODO.md 132), on dev, not pushed:** `Pen` and `Pensh` are in `private.combined_parts` like the decathlon. `competitions.registration_open` and `competition_events.entries_open` move each other by triggers; Details shows it at once through `requests` in `DetailsProvider`. Migrations `20270217000000` and `20270217000100` must be on prod **before** the push.
 - **Marathon label, 2026-12-25 (TODO.md 131), live:** `competition_events.race_label` (only for `Mar`), chosen on Events through `saveRaceLabel`, names in `RACE_LABELS` in `lib/hurdles.ts`, shown by `EventFacts`. Migration `20270216000000` is on dev and prod (identical).
 - **Results inside combined events, 2026-12-25 (TODO.md 130), live:** each event of a decathlon or heptathlon is an `event_rounds` row of kind `part` (`part` 1 to 10, `part_code`), made by the database when the event is added (`private.combined_parts` holds the events and scoring constants). Its final is "Overall points" (`Round.overall` in `lib/rounds.ts`): no heats, always read through `combined_results(event)`. In `lib/rounds.ts` a part's `def` is its own event; use `round.name` for a round's name and `round.eventName` for the event it belongs to. Migrations `20270215000000`, `20270215000100` and `20270215000200` are on dev and prod (identical). To add the pentathlon, add its rows to `combined_parts`.
 - **Kinds of organization, 2026-12-25 (TODO.md 128), live:** `ORG_KINDS` in `lib/orgs.ts` is what the form offers; `ORG_KIND_LABEL` also names the three older kinds. Migration `20270214000000` is on dev and prod (identical).
@@ -137,7 +138,7 @@ the owner saying so.
 ## 4. Next (as of the night of 2026-12-25; everything up to TODO.md 131 is live)
 In this order; ask the owner before starting each one:
 1. Email the registered athletes (all, or accepted only).
-2. Results inside the pentathlon, once the client confirms the men's last event. The decathlon and heptathlon are built (TODO.md 130).
+2. The men's pentathlon's last event, if the client wants 1000m instead of 800m (TODO.md 132 says what to change).
 3. Rest of the registration settings: who gets an email when someone registers, and an information PDF.
 4. Timing system: agree the design first, once the client approves stage one. Payments stay on hold.
 

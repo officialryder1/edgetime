@@ -252,8 +252,8 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
                 <div className="py-4">
                   <h4 className="text-[15px] font-semibold text-night">Each event</h4>
                   <p className="mt-1 max-w-[65ch] text-sm text-muted-foreground">
-                    Choose which events take requests, the number of entries each can have, and how good an athlete should be. A closed or full event takes no more requests, but you can still add
-                    athletes yourself. An athlete below the entry standard can still ask, and you see it marked. Events with a standard always ask for a best.
+                    Tick the events that take requests. While requests are off, ticking one turns them on for that event only. Set the number of entries each can have, and how good an athlete
+                    should be. A closed or full event takes no more requests, but you can still add athletes yourself. An athlete below the entry standard can still ask, and you see it marked. Events with a standard always ask for a best.
                   </p>
                   {registration.length === 0 ? (
                     <p className="mt-3 text-[15px]">

@@ -37,7 +37,7 @@ export function RegistrationRows() {
       <SettingRow
         label="Take requests"
         htmlFor="registrationOpen"
-        hint="When off, athletes and coaches cannot ask to enter, even before the closing day. You can still add athletes yourself and answer requests already sent."
+        hint="On opens every event below, off closes them all. Then open or close single events yourself. When off, you can still add athletes yourself and answer requests already sent."
       >
         <SwitchSetting name="registrationOpen" on="On, until it closes" off="Off" />
       </SettingRow>

@@ -2,7 +2,8 @@
 
 import { Check, CircleAlert, Copy, LoaderCircle, PencilLine } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { createContext, use, useEffect, useMemo, useRef, useState, type ChangeEvent, type ComponentProps, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { createContext, startTransition, use, useEffect, useMemo, useRef, useState, type ChangeEvent, type ComponentProps, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
+import type { Saved } from '@/app/(app)/competitions/result-actions'
 import { type DetailName, saveDetails } from '@/app/(app)/competitions/details-actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,11 +12,16 @@ import { cn } from '@/lib/utils'
 
 type Values = Partial<Record<DetailName, string>>
 type Errors = Values
-type Shared = { save: (patch: Values) => ReturnType<typeof saveDetails>; saved: (name: DetailName) => string; markUnsaved: (row: string, unsaved: boolean) => void; canEdit: boolean }
+/**
+ * "Take requests" and the events' boxes move each other in the database; this shows it while the save is on its way.
+ * `events`: what the switch just did to every event, or null.
+ */
+type Requests = { on: boolean; events: boolean | null }
+type Shared = { save: (patch: Values) => ReturnType<typeof saveDetails>; saved: (name: DetailName) => string; requests: Requests; openOne: (work: () => Promise<Saved>) => Promise<Saved>; markUnsaved: (row: string, unsaved: boolean) => void; canEdit: boolean }
 
 const DetailsContext = createContext<Shared | null>(null)
 const RowContext = createContext<{ errors: Errors; hintId?: string }>({ errors: {} })
-const useDetails = () => {
+export const useDetails = () => {
   const shared = use(DetailsContext)
   if (!shared) throw new Error('Details fields need a DetailsProvider')
   return shared
@@ -29,24 +35,48 @@ export function DetailsProvider({ id, initial, canEdit, children }: { id: string
   // The rest of the page (the Empty marks, the sponsor's name) catches up once the person pauses, so it never holds up the next save.
   const refresh = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(refresh.current), [])
-  const shared = useMemo<Shared>(
-    () => ({
+  const [moved, setMoved] = useState<Requests | null>(null)
+  const moving = useRef(0)
+  const on = moved?.on ?? initial.registrationOpen === 'on'
+  const events = moved?.events ?? null
+  useEffect(() => {
+    saved.current = { ...saved.current, registrationOpen: on ? 'on' : '' }
+  }, [on])
+  const shared = useMemo<Shared>(() => {
+    // Let go in the same transition as the refresh, so nothing old shows in between.
+    const move = async <T,>(next: (now: Requests | null) => Requests, work: () => Promise<T>) => {
+      moving.current++
+      setMoved(next)
+      try {
+        return await work()
+      } finally {
+        if (--moving.current === 0)
+          startTransition(() => {
+            router.refresh()
+            setMoved(null)
+          })
+      }
+    }
+    return {
       canEdit,
       saved: (name) => saved.current[name] ?? '',
       save: async (patch) => {
         clearTimeout(refresh.current)
-        const result = await saveDetails(id, patch)
+        const all = patch.registrationOpen
+        const result = await (all === undefined ? saveDetails(id, patch) : move(() => ({ on: all === 'on', events: all === 'on' }), () => saveDetails(id, patch)))
         if (result.ok) {
-          saved.current = { ...saved.current, ...patch }
+          // The switch keeps itself up to date above: an event may have moved it again since this was sent.
+          if (all === undefined) saved.current = { ...saved.current, ...patch }
           clearTimeout(refresh.current)
-          refresh.current = setTimeout(() => router.refresh(), 2000)
+          if (all === undefined) refresh.current = setTimeout(() => router.refresh(), 2000)
         }
         return result
       },
+      requests: { on, events },
+      openOne: (work) => move((now) => ({ on: true, events: now?.events ?? null }), work),
       markUnsaved: (row, yes) => void (yes ? unsaved.current.add(row) : unsaved.current.delete(row)),
-    }),
-    [id, canEdit, router],
-  )
+    }
+  }, [id, canEdit, router, on, events])
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (unsaved.current.size > 0) e.preventDefault()
@@ -316,6 +346,13 @@ export function SwitchSetting({ name, on, off }: { name: DetailName; on: string;
   const { props } = useControl(name)
   const { defaultValue, ...rest } = props
   const [checked, setChecked] = useState(defaultValue === 'on')
+  // Opening an event moves this one too.
+  const { requests } = useDetails()
+  const [seen, setSeen] = useState(requests.on)
+  if (name === 'registrationOpen' && requests.on !== seen) {
+    setSeen(requests.on)
+    setChecked(requests.on)
+  }
   return (
     <label className={cn('flex min-h-11 items-center gap-3', rest.disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer')}>
       <input {...rest} type="checkbox" role="switch" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="peer sr-only" />
