@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { competitionAccess } from '@/lib/competition-roles'
+import { competitionAccess, officialLabel } from '@/lib/competition-roles'
 import type { AppRole } from '@/lib/orgs'
 
 const C = { id: 'c1', organizationId: 'o1', isPlatformAdmin: false }
@@ -28,14 +28,27 @@ describe('competitionAccess', () => {
     expect(competitionAccess([on('competition_viewer')], C)).toMatchObject({ canEnterResults: false, canCheckIn: false, isStaff: true, grantable: [] })
   })
 
+  const LJ = { id: 'lj', category: 'jump' } as const
+  const SP = { id: 'sp', category: 'throw' } as const
+  const M100 = { id: '100m', category: 'sprint' } as const
+
+  it('an event official for a kind gets every event of it, and picked ones besides', () => {
+    const a = competitionAccess([{ ...on('results_official'), event_groups: ['track'], event_ids: ['lj'] }], C)
+    expect([M100, { id: 'dec', category: 'combined' } as const, LJ, { id: 'hj', category: 'jump' } as const, SP].map((e) => a.forEvent(e).canEnterResults)).toEqual([true, true, true, false, false])
+    expect(a.desk).toEqual(['/check-in', '/results'])
+    expect([officialLabel([]), officialLabel(['track']), officialLabel(['throw', 'jump']), officialLabel(['jump', 'track', 'throw'])]).toEqual([
+      'Event official', 'Track official', 'Jump and throw official', 'Track, jump and throw official',
+    ])
+  })
+
   it('officials for some events act there only, on their own two pages', () => {
     const some = (role: AppRole, ...event_ids: string[]) => ({ ...on(role), event_ids })
     const jump = competitionAccess([some('results_official', 'lj')], C)
     expect(jump).toMatchObject({ desk: ['/check-in', '/results'], canManage: false })
-    expect(jump.forEvent('lj')).toEqual({ canApprove: false, canEnterResults: true, canCheckIn: true })
-    expect(jump.forEvent('sp')).toEqual({ canApprove: false, canEnterResults: false, canCheckIn: false })
+    expect(jump.forEvent(LJ)).toEqual({ canApprove: false, canEnterResults: true, canCheckIn: true })
+    expect(jump.forEvent(SP)).toEqual({ canApprove: false, canEnterResults: false, canCheckIn: false })
     const both = competitionAccess([some('referee', 'lj'), some('results_official', 'sp'), on('check_in_official')], C)
-    expect([both.forEvent('lj').canApprove, both.forEvent('sp').canApprove, both.forEvent('100m').canCheckIn]).toEqual([true, false, true])
+    expect([both.forEvent(LJ).canApprove, both.forEvent(SP).canApprove, both.forEvent(M100).canCheckIn]).toEqual([true, false, true])
     expect(competitionAccess([some('referee', 'lj'), on('competition_viewer')], C).desk).toBeNull()
     expect(competitionAccess([some('referee', 'lj'), on('competition_manager')], C)).toMatchObject({ desk: null, canManage: true })
   })

@@ -35,7 +35,7 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
   const on = setting?.check_in ?? false
   const withEntries = all
     .map((e) => {
-      const { canCheckIn, canApprove, canEnterResults } = forEvent(e.id)
+      const { canCheckIn, canApprove, canEnterResults } = forEvent(e)
       return { ...e, canCheckIn, anyTime: canApprove, results: canEnterResults ? `/competitions/${c.id}/results?event=${e.id}` : null }
     })
     .filter((e) => !desk || e.canCheckIn)

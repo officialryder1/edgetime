@@ -7,6 +7,7 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
+- **Event officials by category, 2026-12-26 (TODO.md 140), on dev, not live:** `event_groups` beside `event_ids`; `OfficialEvents` is the dropdown, `eventKind` in `lib/competition-roles.ts` must match `private.has_event_role`. Migrations 20270224000000 and 20270225000000 go on prod before the push. TODO 139 (officials see only their own pages) is live.
 - **Officials and two approvals, 2026-12-26 (TODO.md 138), live:** who may do what per event is `forEvent` in `lib/competition-roles.ts`; official-only people get `desk` pages (`desk-header.tsx`). The button an official sees on Results is `step` in `heat-table.tsx`, and must match `private.guard_heat_approval`. DNS for the absent is written with the first result, not on Save, because any result locks the start list. Migrations `20270222000000` and `20270223000000` on dev and prod (identical).
 - **Men's pentathlon, 2026-12-26 (TODO.md 135), live:** the official order, ending with 1000m. Migration `20270220000000` on dev and prod (identical).
 - **What limits entries, 2026-12-26 (TODO.md 134), live:** `competitions.limit_by` (`entries`, `standard`, `both`; saved meets are `both`), read by `private.event_full` and `private.meets_standard`, and by `usedStandard` in the app. Migration `20270219000000` on dev and prod (identical).

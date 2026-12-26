@@ -6,7 +6,7 @@ import { PageHeading } from '@/components/site/page-heading'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { requireViewer } from '@/lib/auth/session'
 import { loadCompetition } from '@/lib/competition-access'
-import { COMPETITION_ROLE_INFO, isCompetitionRole, takesEvents } from '@/lib/competition-roles'
+import { COMPETITION_ROLE_INFO, EVENT_KINDS, eventKind, isCompetitionRole, officialLabel, takesEvents } from '@/lib/competition-roles'
 import { compareEvents, eventFor } from '@/lib/events'
 import { emailConfigured } from '@/lib/email'
 import { formatDate } from '@/lib/format'
@@ -34,12 +34,12 @@ export default async function AccessPage({ params }: PageProps<'/competitions/[i
   const [{ data: rows }, { data: invites }, { data: eventRows }] = await Promise.all([
     supabase
       .from('role_assignments')
-      .select('id, role, user_id, created_at, event_ids, profiles!role_assignments_user_id_fkey(full_name)')
+      .select('id, role, user_id, created_at, event_ids, event_groups, profiles!role_assignments_user_id_fkey(full_name)')
       .eq('competition_id', c.id)
       .order('created_at'),
     supabase
       .from('invitations')
-      .select('id, email, role, event_ids, expires_at')
+      .select('id, email, role, event_ids, event_groups, expires_at')
       .eq('competition_id', c.id)
       .is('accepted_at', null)
       .is('revoked_at', null)
@@ -48,8 +48,15 @@ export default async function AccessPage({ params }: PageProps<'/competitions/[i
   ])
   const events = [...(eventRows ?? [])]
     .sort(compareEvents)
-    .flatMap((e) => (e.event_definitions ? [{ id: e.id, label: `${e.event_definitions.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}` }] : []))
-  const eventsText = (picked: string[] | null) => (picked ? events.filter((e) => picked.includes(e.id)).map((e) => e.label).join('; ') || 'No events left in this meet' : 'Every event')
+    .flatMap((e) => (e.event_definitions ? [{ id: e.id, kind: eventKind(e.event_definitions.category), label: `${e.event_definitions.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}` }] : []))
+  type Scope = { role: string; event_ids: string[] | null; event_groups: string[] | null }
+  const picked = (r: Scope) => events.filter((e) => r.event_ids?.includes(e.id))
+  const eventsText = (r: Scope) =>
+    !r.event_ids && !r.event_groups
+      ? 'Every event'
+      : [...EVENT_KINDS.filter((k) => r.event_groups?.includes(k.value)).map((k) => `Every ${k.value} event`), ...picked(r).map((e) => e.label)].join('; ') || 'No events left in this meet'
+  const labelOf = (r: Scope) =>
+    r.role === 'results_official' ? officialLabel([...(r.event_groups ?? []), ...picked(r).map((e) => e.kind)]) : COMPETITION_ROLE_INFO[r.role as keyof typeof COMPETITION_ROLE_INFO].label
   const people = (rows ?? []).filter((r) => isCompetitionRole(r.role))
   const open = (invites ?? []).filter((i) => isCompetitionRole(i.role))
   const emailEnabled = emailConfigured()
@@ -77,6 +84,7 @@ export default async function AccessPage({ params }: PageProps<'/competitions/[i
           <ul className="mt-2 divide-y divide-border border-y border-border">
             {people.map((p) => {
               const info = COMPETITION_ROLE_INFO[p.role as keyof typeof COMPETITION_ROLE_INFO]
+              const label = labelOf(p)
               const name = p.profiles?.full_name || 'Name not set'
               return (
                 <li key={p.id} className={ROW}>
@@ -85,15 +93,15 @@ export default async function AccessPage({ params }: PageProps<'/competitions/[i
                       {name}
                       {p.user_id === user.id && <span className="font-normal text-muted-foreground"> (you)</span>}
                     </span>
-                    <span className="block text-[15px] text-muted-foreground sm:hidden">{info.label}</span>
+                    <span className="block text-[15px] text-muted-foreground sm:hidden">{label}</span>
                     {takesEvents(p.role) && (
                       <span className="block text-[15px] text-night">
-                        <GenderText>{eventsText(p.event_ids)}</GenderText>
+                        <GenderText>{eventsText(p)}</GenderText>
                       </span>
                     )}
                   </span>
                   <span className="hidden sm:block">
-                    <span className="block font-semibold text-night">{info.label}</span>
+                    <span className="block font-semibold text-night">{label}</span>
                     <span className="block text-[15px] text-muted-foreground">{info.does}</span>
                   </span>
                   <span className="justify-self-end">
@@ -105,12 +113,12 @@ export default async function AccessPage({ params }: PageProps<'/competitions/[i
                         question="Remove?"
                         confirmLabel="Yes, remove"
                         pendingLabel="Removing…"
-                        summary={`${name}, ${info.label.toLowerCase()}`}
+                        summary={`${name}, ${label.toLowerCase()}`}
                       />
                     )}
                   </span>
                   {takesEvents(p.role) && (grantable as string[]).includes(p.role) && (
-                    <RoleEvents id={p.id} competitionId={c.id} name={name} events={events} current={p.event_ids} />
+                    <RoleEvents id={p.id} competitionId={c.id} name={name} events={events} current={p.event_ids} groups={p.event_groups} byKind={p.role === 'results_official'} />
                   )}
                 </li>
               )
@@ -126,16 +134,15 @@ export default async function AccessPage({ params }: PageProps<'/competitions/[i
           </h2>
           <ul className="mt-2 divide-y divide-border border-b border-border">
             {open.map((i) => {
-              const info = COMPETITION_ROLE_INFO[i.role as keyof typeof COMPETITION_ROLE_INFO]
               const expired = hasExpired(i.expires_at)
               return (
                 <li key={i.id} className={ROW}>
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{i.email}</span>
-                    <span className="block text-[15px] text-muted-foreground">{info.label}</span>
+                    <span className="block text-[15px] text-muted-foreground">{labelOf(i)}</span>
                     {takesEvents(i.role) && (
                       <span className="block text-[15px] text-night">
-                        <GenderText>{eventsText(i.event_ids)}</GenderText>
+                        <GenderText>{eventsText(i)}</GenderText>
                       </span>
                     )}
                   </span>

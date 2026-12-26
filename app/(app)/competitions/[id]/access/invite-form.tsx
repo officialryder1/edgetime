@@ -8,6 +8,7 @@ import { Field, FormMessage } from '@/components/ui/field'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
 import { COMPETITION_ROLE_INFO, takesEvents, type CompetitionRole } from '@/lib/competition-roles'
 import { inviteToCompetition } from '../../access-actions'
+import { OfficialEvents } from './official-events'
 
 export function InviteForm({
   competitionId,
@@ -31,7 +32,7 @@ export function InviteForm({
       <InviteLink
         link={link}
         email={state.values?.email ?? ''}
-        role={state.values?.role as CompetitionRole}
+        label={(state.values?.label ?? '').toLowerCase()}
         emailed={state.values?.emailed ?? 'no'}
         competitionName={competitionName}
         onAnother={() => setDismissed(link)}
@@ -75,7 +76,8 @@ function InviteFields({
   events: PickEvent[]
 }) {
   const values = state.values ?? {}
-  const [role, setRole] = useState<string>(values.role || roles[roles.length - 1] || '')
+  const [role, setRole] = useState<string>(values.role || roles.at(-1) || '')
+  const picked = values.events === undefined ? null : values.events.split(',')
   const emailRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -101,28 +103,36 @@ function InviteFields({
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-[15px] font-semibold text-night">What can they do?</legend>
         {roles.map((r) => (
-          <label
-            key={r}
-            className="flex min-h-11 cursor-pointer items-start gap-3 border-l-[3px] border-border py-2 pl-4 has-[:checked]:border-sprint has-[:checked]:bg-ice/60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sprint-deep"
-          >
-            <input
-              type="radio"
-              name="role"
-              value={r}
-              checked={role === r}
-              onChange={() => setRole(r)}
-              className="mt-1 size-4 shrink-0 accent-sprint-deep"
-            />
-            <span className="min-w-0">
-              <span className="block font-semibold text-night">{COMPETITION_ROLE_INFO[r].label}</span>
-              <span className="block text-[15px] text-muted-foreground">{COMPETITION_ROLE_INFO[r].does}</span>
-            </span>
-          </label>
+          <div key={r}>
+            <label
+              className="flex min-h-11 cursor-pointer items-start gap-3 border-l-[3px] border-border py-2 pl-4 has-[:checked]:border-sprint has-[:checked]:bg-ice/60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sprint-deep"
+            >
+              <input
+                type="radio"
+                name="role"
+                value={r}
+                checked={role === r}
+                onChange={() => setRole(r)}
+                className="mt-1 size-4 shrink-0 accent-sprint-deep"
+              />
+              <span className="min-w-0">
+                <span className="block font-semibold text-night">{COMPETITION_ROLE_INFO[r].label}</span>
+                <span className="block text-[15px] text-muted-foreground">{COMPETITION_ROLE_INFO[r].does}</span>
+              </span>
+            </label>
+            {role === r && takesEvents(r) && (
+              <div className="border-l-[3px] border-sprint py-3 pl-4">
+                {r === 'results_official' ? (
+                  <OfficialEvents events={events} start={values.kind} current={picked} groups={picked || !values.kind || values.kind === 'all' ? null : [values.kind]} error={state.fieldErrors?.events} />
+                ) : (
+                  <EventPicker events={events} initial={picked} error={state.fieldErrors?.events} />
+                )}
+              </div>
+            )}
+          </div>
         ))}
         {state.fieldErrors?.role && <p className="text-[15px] font-medium text-destructive">{state.fieldErrors.role}</p>}
       </fieldset>
-
-      {takesEvents(role) && <EventPicker events={events} initial={values.events === undefined ? null : values.events.split(',')} error={state.fieldErrors?.events} />}
 
       <Button type="submit" disabled={pending} className="sm:justify-self-start">
         {emailEnabled ? (pending ? 'Sending…' : 'Send invitation') : pending ? 'Creating link…' : 'Create invite link'}
@@ -134,20 +144,19 @@ function InviteFields({
 function InviteLink({
   link,
   email,
-  role,
+  label,
   emailed,
   competitionName,
   onAnother,
 }: {
   link: string
   email: string
-  role: CompetitionRole
+  label: string
   emailed: string
   competitionName: string
   onAnother: () => void
 }) {
   const [copied, setCopied] = useState(false)
-  const label = COMPETITION_ROLE_INFO[role].label.toLowerCase()
   const message = `You're invited to ${competitionName} on EdgeTime as ${label}. Open this link to accept: ${link}`
 
   async function copy() {

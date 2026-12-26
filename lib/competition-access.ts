@@ -20,7 +20,7 @@ export async function loadCompetition(id: string, returnPath: string) {
       )
       .eq('id', id)
       .maybeSingle(),
-    supabase.from('role_assignments').select('role, organization_id, competition_id, event_ids').eq('user_id', user.id),
+    supabase.from('role_assignments').select('role, organization_id, competition_id, event_ids, event_groups').eq('user_id', user.id),
   ])
   // Someone with no part in any competition belongs on the welcome page, not inside a meet's console.
   if (!isPlatformAdmin && (roles ?? []).length === 0) redirect('/competitions')

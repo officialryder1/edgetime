@@ -39,7 +39,7 @@ export const loadConsole = cache(async () => {
   if (!user) return { competitions: [] as ConsoleCompetition[], organizations: [] as ConsoleOrganization[], isPlatformAdmin, isOrganizer: false, deskOnly: false }
 
   const [{ data: roles }, { data: clubs }] = await Promise.all([
-    supabase.from('role_assignments').select('role, organization_id, competition_id, event_ids, organizations(id, name)').eq('user_id', user.id),
+    supabase.from('role_assignments').select('role, organization_id, competition_id, event_ids, event_groups, organizations(id, name)').eq('user_id', user.id),
     supabase.rpc('my_club_accounts'),
   ])
   const clubWaiting = new Map((clubs ?? []).map((c) => [c.organization_id, c.waiting]))

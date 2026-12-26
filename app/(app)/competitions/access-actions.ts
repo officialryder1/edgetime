@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import type { FormState } from '@/lib/auth/form-state'
 import { requireViewer } from '@/lib/auth/session'
 import { text, UUID, validateEmail } from '@/lib/auth/validation'
-import { COMPETITION_ROLE_INFO, isCompetitionRole, takesEvents } from '@/lib/competition-roles'
+import { COMPETITION_ROLE_INFO, EVENT_KINDS, isCompetitionRole, officialLabel, takesEvents } from '@/lib/competition-roles'
 import { sendEmail } from '@/lib/email'
 import { invitationEmail } from '@/lib/email-templates'
 import { INVITE_DAYS, newInviteToken } from '@/lib/invitations'
@@ -12,10 +12,32 @@ import { siteOrigin } from '@/lib/site-origin'
 
 const NO_RIGHT = 'You are not allowed to give or take away this role in this competition.'
 
-/** The events ticked in an EventPicker; null for every event. */
-function pickedEvents(form: FormData): string[] | null {
-  if (text(form, 'scope') !== 'some') return null
-  return form.getAll('event_ids').filter((x): x is string => typeof x === 'string' && UUID.test(x)).slice(0, 500)
+type Picked = { events: string[] | null; groups: string[] | null }
+
+const ticked = (form: FormData, name: string) => form.getAll(name).filter((x): x is string => typeof x === 'string' && UUID.test(x)).slice(0, 500)
+
+/** What an EventPicker without a kind says: null events for every event. Null when nothing is chosen or ticked. */
+function pickedEvents(form: FormData): Picked | null {
+  if (text(form, 'scope') === 'all') return { events: null, groups: null }
+  const events = ticked(form, 'event_ids')
+  return events.length ? { events, groups: null } : null
+}
+
+/** What the EventPickers of these kinds say together. Null when one has nothing ticked, or none was chosen: that must never read as every event. */
+function pickedKinds(form: FormData, kinds: readonly string[]): Picked | null {
+  const groups = kinds.filter((k) => text(form, `scope_${k}`) === 'all')
+  const some = kinds.filter((k) => text(form, `scope_${k}`) === 'some').map((k) => ticked(form, `event_ids_${k}`))
+  if (some.some((ids) => ids.length === 0) || groups.length + some.length === 0) return null
+  return { events: some.length ? some.flat() : null, groups: groups.length ? groups : null }
+}
+
+const KINDS: string[] = EVENT_KINDS.map((k) => k.value)
+
+/** What the category dropdown of an event official says, with the pickers under it. */
+function pickedOfficial(form: FormData): Picked | null {
+  const kind = text(form, 'kind')
+  if (kind === 'all') return { events: null, groups: null }
+  return pickedKinds(form, kind === 'several' ? KINDS : KINDS.filter((k) => k === kind))
 }
 
 const NO_EVENTS = 'Tick at least one event, or choose every event.'
@@ -25,16 +47,18 @@ export async function inviteToCompetition(_prev: FormState, form: FormData): Pro
   const competitionId = text(form, 'competition_id')
   const email = text(form, 'email').toLowerCase()
   const role = text(form, 'role')
-  const events = takesEvents(role) ? pickedEvents(form) : null
-  const values: Record<string, string> = { email, role, ...(events && { events: events.join(',') }) }
+  const kind = text(form, 'kind')
+  const isOfficial = role === 'results_official'
+  const picked = isOfficial ? pickedOfficial(form) : takesEvents(role) ? pickedEvents(form) : { events: null, groups: null }
+  const values: Record<string, string> = { email, role, kind, ...(picked?.events || !picked ? { events: picked?.events?.join(',') ?? '' } : {}) }
 
   if (!UUID.test(competitionId)) return { status: 'error', message: 'Something went wrong. Reload the page and try again.', values }
   const fieldErrors = {
     email: validateEmail(email)?.replace('your email address', 'their email address'),
     role: isCompetitionRole(role) ? undefined : 'Choose a role.',
-    events: events?.length === 0 ? NO_EVENTS : undefined,
+    events: picked ? undefined : NO_EVENTS,
   }
-  if (Object.values(fieldErrors).some(Boolean) || !isCompetitionRole(role)) return { status: 'error', fieldErrors, values }
+  if (Object.values(fieldErrors).some(Boolean) || !isCompetitionRole(role) || !picked) return { status: 'error', fieldErrors, values }
 
   const path = `/competitions/${competitionId}/access`
   const { supabase } = await requireViewer(path)
@@ -58,10 +82,11 @@ export async function inviteToCompetition(_prev: FormState, form: FormData): Pro
   const { token, hash } = newInviteToken()
   const { error } = await supabase
     .from('invitations')
-    .insert({ organization_id: competition.organization_id, competition_id: competitionId, email, role, event_ids: events, token_hash: hash })
+    .insert({ organization_id: competition.organization_id, competition_id: competitionId, email, role, event_ids: picked.events, event_groups: picked.groups, token_hash: hash })
   if (error?.code === '42501') return { status: 'error', message: NO_RIGHT, values }
   if (error) return { status: 'error', message: 'The invitation could not be created. Try again.', values }
 
+  const label = isOfficial ? officialLabel([kind]) : COMPETITION_ROLE_INFO[role].label
   const origin = await siteOrigin()
   const link = `${origin}/invite/${token}`
   const orgName = competition.organizations?.name
@@ -69,7 +94,7 @@ export async function inviteToCompetition(_prev: FormState, form: FormData): Pro
     email,
     invitationEmail({
       organizationName: orgName ? `${competition.name} (${orgName})` : competition.name,
-      roleLabel: COMPETITION_ROLE_INFO[role].label,
+      roleLabel: label,
       link,
       email,
       days: INVITE_DAYS,
@@ -80,18 +105,18 @@ export async function inviteToCompetition(_prev: FormState, form: FormData): Pro
   revalidatePath(path)
   return {
     status: 'success',
-    values: { email, role, link, emailed: sent.ok ? 'yes' : sent.reason === 'not_configured' ? 'no' : 'failed' },
+    values: { email, label, link, emailed: sent.ok ? 'yes' : sent.reason === 'not_configured' ? 'no' : 'failed' },
   }
 }
 
 /** Changes which events an official is for. */
 export async function setRoleEvents(_prev: FormState, form: FormData): Promise<FormState> {
   const f = ids(form)
-  const events = pickedEvents(form)
+  const picked = form.has('kind') ? pickedOfficial(form) : pickedEvents(form)
   if (!f) return { status: 'error', message: NO_RIGHT }
-  if (events?.length === 0) return { status: 'error', message: NO_EVENTS }
+  if (!picked) return { status: 'error', message: NO_EVENTS }
   const { supabase } = await requireViewer(f.path)
-  const { error } = await supabase.rpc('set_role_events', { p_role: f.id, p_events: events })
+  const { error } = await supabase.rpc('set_role_events', { p_role: f.id, p_events: picked.events, p_groups: picked.groups })
   if (error) return { status: 'error', message: error.code === '42501' ? NO_RIGHT : 'Not saved. Try again.' }
   revalidatePath(f.path)
   return { status: 'success' }

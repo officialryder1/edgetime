@@ -40,6 +40,7 @@ export async function checkInRows(supabase: Awaited<ReturnType<typeof createClie
     return [
       {
         id: e.id,
+        category: e.event_definitions.category,
         label: `${e.event_definitions.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`,
         ...base,
         day: base.start === null ? null : day.format(base.start),

@@ -35,6 +35,8 @@ export async function loadRounds(supabase: Client, competitionId: string) {
         advanceByPlace: r.advance_by_place,
         advanceByTime: r.advance_by_time,
         eventId: e.id,
+        /** Of the event itself, so a decathlon's long jump is still combined. */
+        category: def.category,
         sex: e.sex,
         label: `${r.title ?? def.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`,
         def: r.part_definition ?? def,

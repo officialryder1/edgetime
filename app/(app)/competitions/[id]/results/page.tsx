@@ -42,7 +42,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   ])
   const twoPeople = approvalSetting?.two_person_approval ?? true
   // An official for some events sees those only.
-  const rounds = desk ? allRounds.filter((r) => forEvent(r.eventId).canEnterResults) : allRounds
+  const rounds = desk ? allRounds.filter((r) => forEvent({ id: r.eventId, category: r.category }).canEnterResults) : allRounds
   const selected = rounds.find((r) => r.id === query.round) ?? rounds.find((r) => r.eventId === query.event) ?? rounds[0]
 
   // Every heat of the meet, for the list; the ones with a standing approval are finished.
@@ -89,7 +89,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
     )
   }
 
-  const { canApprove, canEnterResults } = forEvent(selected.eventId)
+  const { canApprove, canEnterResults } = forEvent({ id: selected.eventId, category: selected.category })
   const kind = selected.def.result_type as ResultKind
   const road = selected.def.road_race_profile
   const unit = unitOf(selected)

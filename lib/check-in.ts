@@ -1,5 +1,6 @@
 // The Check-in page: when check-in opens and closes for an event, and the lists by event and by athlete.
 import type { AthleteSex } from '@/lib/athletes'
+import type { EventCategory } from '@/lib/events'
 
 const MINUTE = 60_000
 
@@ -8,6 +9,7 @@ export const checkMark = (e: { checked_in_at: string | null; absent_at: string |
 
 export type CheckInEvent = {
   id: string
+  category: EventCategory
   label: string
   /** The first round's start, in milliseconds; null when the schedule has none yet. */
   start: number | null

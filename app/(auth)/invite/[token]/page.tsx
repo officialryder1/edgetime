@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { AuthHeading } from '@/components/site/auth-heading'
 import { Button } from '@/components/ui/button'
 import { getViewer } from '@/lib/auth/session'
+import { officialLabel } from '@/lib/competition-roles'
 import { formatDate } from '@/lib/format'
 import { isInviteTokenShape } from '@/lib/invitations'
 import { ROLE_LABELS } from '@/lib/orgs'
@@ -54,7 +55,7 @@ export default async function InvitePage({ params }: PageProps<'/invite/[token]'
   }
 
   const back = encodeURIComponent(`/invite/${token}`)
-  const role = ROLE_LABELS[invite.role].toLowerCase()
+  const role = (invite.role === 'results_official' ? officialLabel(invite.event_kinds ?? []) : ROLE_LABELS[invite.role]).toLowerCase()
 
   return (
     <>

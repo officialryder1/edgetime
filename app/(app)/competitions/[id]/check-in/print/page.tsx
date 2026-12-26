@@ -17,7 +17,7 @@ export default async function CheckInPrintPage({ params, searchParams }: PagePro
   if (!isStaff) notFound()
 
   const { withEntries: all, entries } = await checkInRows(supabase, c)
-  const withEntries = all.filter((e) => !desk || forEvent(e.id).canCheckIn)
+  const withEntries = all.filter((e) => !desk || forEvent(e).canCheckIn)
   const now = new Date().toISOString()
   const one = withEntries.find((e) => e.id === query.event)
   const sheets = (one ? [one] : sortEvents(withEntries, 'start')).map((e) => {

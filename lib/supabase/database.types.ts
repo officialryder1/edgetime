@@ -1058,6 +1058,7 @@ export type Database = {
           accepted_by: string | null
           competition_id: string | null
           created_at: string
+          event_groups: string[] | null
           event_ids: string[] | null
           email: string
           expires_at: string
@@ -1074,6 +1075,7 @@ export type Database = {
           accepted_by?: string | null
           competition_id?: string | null
           created_at?: string
+          event_groups?: string[] | null
           event_ids?: string[] | null
           email: string
           expires_at?: string
@@ -1089,6 +1091,7 @@ export type Database = {
           accepted_by?: string | null
           competition_id?: string | null
           created_at?: string
+          event_groups?: string[] | null
           event_ids?: string[] | null
           email?: string
           expires_at?: string
@@ -1442,6 +1445,7 @@ export type Database = {
         Row: {
           competition_id: string | null
           created_at: string
+          event_groups: string[] | null
           event_ids: string[] | null
           granted_by: string | null
           id: string
@@ -1453,6 +1457,7 @@ export type Database = {
         Insert: {
           competition_id?: string | null
           created_at?: string
+          event_groups?: string[] | null
           event_ids?: string[] | null
           granted_by?: string | null
           id?: string
@@ -1463,6 +1468,7 @@ export type Database = {
         Update: {
           competition_id?: string | null
           created_at?: string
+          event_groups?: string[] | null
           event_ids?: string[] | null
           granted_by?: string | null
           id?: string
@@ -1782,7 +1788,7 @@ export type Database = {
         Returns: string
       }
       set_role_events: {
-        Args: { p_events: string[] | null; p_role: string }
+        Args: { p_events: string[] | null; p_groups?: string[] | null; p_role: string }
         Returns: undefined
       }
       set_check_in: {
@@ -1864,6 +1870,7 @@ export type Database = {
           competition_id: string | null
           competition_name: string | null
           email_hint: string
+          event_kinds: string[] | null
           expires_at: string
           invited_by_name: string
           organization_name: string
