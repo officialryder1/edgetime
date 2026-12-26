@@ -6,8 +6,8 @@ Read this section first. It is the current state and the plan; everything below 
 reference (where they disagree with this section, this section wins). Do not change the plan or its order without
 the owner saying so.
 
-**In one minute:** everything up to TODO.md 142 is live on edgetime.ng; 143 is committed and waits for the owner's yes. Dev and prod had the
-same schema (compared in full on 2026-12-26) up to `20270226000000`; `20270227000000` is on dev only. Dev's migration list is 6 longer
+**In one minute:** everything up to TODO.md 143 is live on edgetime.ng and nothing waits to be pushed. Dev and prod have the
+same schema (compared in full on 2026-12-26); the last migration is `20270227000000`. Dev's migration list is 6 longer
 because small follow-up fixes there were merged into one file before prod. The next free numbers are TODO 144, a migration after `20270227000000`,
 and DB test `073`. How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
 
@@ -19,7 +19,7 @@ and DB test `073`. How to work, test and go live is in the `edgetime` skill (on 
 - 142: PDFs write the country in a Country column where the flag was. Screens keep the flag.
 
 ## 1. State right now
-- **Call room officials for chosen events, 2026-12-26 (TODO.md 143), waits for the owner's yes to go live:** `takesEvents` in `lib/competition-roles.ts` and `set_role_events` now include `check_in_official`. Migration `20270227000000` is on dev, not on prod: apply it there before pushing.
+- **Call room officials for chosen events, 2026-12-26 (TODO.md 143), live:** `takesEvents` in `lib/competition-roles.ts` and `set_role_events` now include `check_in_official`. Migration `20270227000000` on dev and prod (identical).
 - **Officials correct check-in marks, 2026-12-26 (TODO.md 141), live:** `mark_check_in` no longer refuses with `locked`. Migration `20270226000000` on dev and prod. A DNS already written into the results stays when the mark changes; it is corrected on Results.
 - **Event officials by category, 2026-12-26 (TODO.md 140), live:** `event_groups` beside `event_ids`; `OfficialEvents` is the dropdown, `eventKind` in `lib/competition-roles.ts` must match `private.has_event_role`. Migrations `20270224000000` and `20270225000000` on dev and prod. TODO 139 (officials see only their own pages) is live.
 - **Officials and two approvals, 2026-12-26 (TODO.md 138), live:** who may do what per event is `forEvent` in `lib/competition-roles.ts`; official-only people get `desk` pages (`desk-header.tsx`). The button an official sees on Results is `step` in `heat-table.tsx`, and must match `private.guard_heat_approval`. DNS for the absent is written with the first result, not on Save, because any result locks the start list. Migrations `20270222000000` and `20270223000000` on dev and prod (identical).
