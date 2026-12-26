@@ -1,8 +1,9 @@
+import { ChevronLeft } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { EventFacts } from '@/components/competitions/event-facts'
-import { RoundPicker } from '@/components/competitions/round-picker'
+import { RoundList } from '@/components/competitions/round-list'
 import { HeatBoard, RoundSummary } from '@/components/results/heat-board'
 import { OverallTable } from '@/components/results/overall-table'
 import { ResultsKey } from '@/components/results/results-key'
@@ -16,6 +17,7 @@ import { roundState, roundSummary } from '@/lib/results-board'
 import type { ResultKind } from '@/lib/results'
 import { roundBoardData, roundsData, sharedRoundBoard, sharedRounds } from '@/lib/public-cache'
 import { unitOf, type Round } from '@/lib/rounds'
+import { cn } from '@/lib/utils'
 import { loadPublicCompetition } from './competition'
 
 export async function generateMetadata({ params }: PageProps<'/results/[id]'>): Promise<Metadata> {
@@ -31,8 +33,6 @@ export async function generateMetadata({ params }: PageProps<'/results/[id]'>): 
 
 /** One line in the list: a round, its summary, or one of its heats. */
 type Item = { id: string; round: Round; heat: number | null; name: string; startsAt: string | null; state: ReturnType<typeof roundState> }
-
-const STATE_ASIDE = { none: '', 'start-list': '', live: 'Live', official: 'Official' } as const
 
 export default async function PublicResultsPage({ params, searchParams }: PageProps<'/results/[id]'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
@@ -63,7 +63,10 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
     return state === 'start-list' ? each : [{ id: `${round.id}:summary`, round, heat: null, name: `${round.name} summary`, startsAt: round.startsAt, state }, ...each]
   })
   // A link to a round opens its summary, or its first heat before there are results.
-  const item = items.find((i) => i.id === query.round) ?? items.find((i) => i.round.id === query.round) ?? items.find((i) => i.state === 'live') ?? items[0]
+  const picked = items.find((i) => i.id === query.round) ?? items.find((i) => i.round.id === query.round)
+  // Without one, wide screens still show a result beside the list; phones show the list alone.
+  const item = picked ?? items.find((i) => i.state === 'live') ?? items[0]
+  const days = Map.groupBy(items, (i) => (i.startsAt ? formatCompetitionDay(i.startsAt, tz) : 'Time to be confirmed'))
   const selected = item?.round
 
   const renderedAt = new Date().toISOString()
@@ -145,13 +148,22 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
     <>
       {item ? (
         <div className="mt-8 grid gap-8 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-10">
-          <RoundPicker
-            rounds={items.map((i) => ({ id: i.id, name: i.name, label: i.round.label, time: i.startsAt ? formatCompetitionTime(i.startsAt, tz) : '' }))}
+          <RoundList
+            className={picked && 'hidden lg:block'}
+            days={[...days].map(([heading, list]) => ({
+              heading,
+              rounds: list.map((i) => ({ id: i.id, name: i.name, label: i.round.label, time: i.startsAt ? formatCompetitionTime(i.startsAt, tz) : '–:–', state: i.state })),
+            }))}
             selectedId={item.id}
             path={`/results/${c.id}`}
-            aside={(id) => STATE_ASIDE[items.find((i) => i.id === id)!.state]}
           />
-          {board}
+          <div id="result" className={cn('min-w-0 scroll-mt-4', !picked && 'hidden lg:block')}>
+            <Link href={`/results/${c.id}`} className="-mt-3 mb-3 inline-flex min-h-11 items-center gap-1 text-[16px] font-semibold text-sprint-deep underline-offset-4 hover:underline lg:hidden">
+              <ChevronLeft aria-hidden className="size-5" />
+              All events
+            </Link>
+            {board}
+          </div>
         </div>
       ) : (
         <p className="mt-10 max-w-[60ch] text-[17px] text-muted-foreground">

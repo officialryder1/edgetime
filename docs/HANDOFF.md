@@ -6,9 +6,9 @@ Read this section first. It is the current state and the plan; everything below 
 reference (where they disagree with this section, this section wins). Do not change the plan or its order without
 the owner saying so.
 
-**In one minute:** everything up to TODO.md 146 is live on edgetime.ng. Dev and prod have the
+**In one minute:** everything up to TODO.md 146 is live on edgetime.ng; 147 is committed and waits for the owner's yes to push. Dev and prod have the
 same schema (compared in full on 2026-12-26); the last migration is `20270301000000`. Dev's migration list is 6 longer
-because small follow-up fixes there were merged into one file before prod. The next free numbers are TODO 147, a migration after `20270301000000`,
+because small follow-up fixes there were merged into one file before prod. The next free numbers are TODO 148, a migration after `20270301000000`,
 and DB test `075`. How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
 
 **Done on 2026-12-26 (138 to 142), all from client feedback on officials:**
@@ -19,6 +19,7 @@ and DB test `075`. How to work, test and go live is in the `edgetime` skill (on 
 - 142: PDFs write the country in a Country column where the flag was. Screens keep the flag.
 
 ## 1. State right now
+- **Tap list on the public results, 2026-12-26 (TODO.md 147), not pushed yet:** `RoundList` (`components/competitions/round-list.tsx`, was `round-picker.tsx`). Without `?round=` phones show only the list, with it only the result; wide screens show both. Links end in `#result` so a tap far down the list lands on the result. `LinkPending` is the spinner. No migration. On dev, if new styles do not show, the pane's offline worker may be stuck on an old stylesheet: unregister it on localhost and reload.
 - **Round summaries, 2026-12-26 (TODO.md 146), live:** `RoundSummary` in `heat-board.tsx`, from `roundSummary`; `lib/round-board.ts` builds the heats for the public page and the console summary. Public addresses: `?round=<round id>:summary` or `:<heat number>`; a plain round id still works. Heat times and states come from `public_heats`. Migration `20270301000000` on dev and prod (identical).
 - **Two standings switches, 2026-12-26 (TODO.md 145), live:** `competitions.medal_table` and `athlete_points` are the on/off switches; `scoring_points` is now only the points per place (not "empty = off" any more, as TODO.md 104 below says). Migration `20270228000000` on dev and prod (identical). The event summary of 145 was replaced by 146.
 - **Bib numbers, 2026-12-26 (TODO.md 144), live:** `BibEditor` in `entry-forms.tsx` saves through `saveBib` and `useBoxes`; `BibAllocationForm` asks for the first number in a pop-up. No migration.
@@ -396,7 +397,7 @@ Roster Athletics; their organizer console was reviewed read-only and summarized 
 `000400` admin user lookup · `000500` audit skips no-op updates · `000600` invitations · `20261215000000` competitions. · `20261215000100` events and schedule · `20261215000200` tidy competition policies. · `20261216000000` athletes, clubs, entries, bibs. · `20261217000000` start lists. · `20261218000000` results. · `20261219000000` public results. · `20261220000000` timing numbers. · `20261221000000` athlete profiles (dev and prod, owner approved 2026-12-15; fingerprints identical, 46 items). · `20261222000000` registrations (dev and prod, owner approved 2026-12-15; 44 items match except that dev also grants service_role execute on functions, a standing difference between the projects). · `20261223000000` coaches' athletes, countries, banners (dev and prod, owner approved 2026-12-15).
 
 ## Step 4b, results entry
-Page `/competitions/[id]/results` (competition managers), actions `app/(app)/competitions/result-actions.ts`, forms `components/competitions/result-forms.tsx`, rules `lib/results.ts` (unit-tested), loaders `lib/rounds.ts` and `lib/round-results.ts`, rail `components/competitions/round-picker.tsx`. Every save is a new revision; approval is two-person unless the competition switches it off; correcting official results needs a reason. Later rounds seed from official results on the start-lists page.
+Page `/competitions/[id]/results` (competition managers), actions `app/(app)/competitions/result-actions.ts`, forms `components/competitions/result-forms.tsx`, rules `lib/results.ts` (unit-tested), loaders `lib/rounds.ts` and `lib/round-results.ts`, rail `components/competitions/round-list.tsx`. Every save is a new revision; approval is two-person unless the competition switches it off; correcting official results needs a reason. Later rounds seed from official results on the start-lists page.
 
 ## Public results
 `app/(public)/` (layout with `components/site/public-header.tsx`): `/results` lists published competitions, `/results/[id]` shows rounds and heats as results boards (`components/results/heat-board.tsx`, logic in `lib/results-board.ts`). Data only through `public_round_heats` and `public_round_progress`. `components/ui/live-refresh.tsx` refreshes every 30 s during the competition days.
