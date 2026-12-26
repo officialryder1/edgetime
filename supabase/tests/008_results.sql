@@ -163,6 +163,9 @@ begin
   exception when others then err := sqlerrm; end;
   perform pg_temp.ok('a heat without all its results cannot be approved', err = 'results_incomplete', err);
 
+  perform pg_temp.act_as('ro');
+  perform public.first_approve_heat(pg_temp.id('h1'));
+  perform pg_temp.act_as('rf');
   insert into public.heat_approvals (event_round_id, heat_id) values (pg_temp.id('rH'), pg_temp.id('h1'));
   select count(*) into n from public.heat_approvals where heat_id = pg_temp.id('h1') and revoked_at is null and approved_by = pg_temp.id('rf');
   perform pg_temp.ok('a referee approves a heat someone else entered', n = 1, n::text);

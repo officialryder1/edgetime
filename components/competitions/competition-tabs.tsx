@@ -65,7 +65,7 @@ const TABS = [
     staffOnly: true,
     step: 5,
     optional: true,
-    help: 'On the day, tick each athlete who is here and put an X on each one who is absent, event by event. It is made for a phone. A check-in official gets this page only, and cannot change a tick or X once made. Absent athletes are left off new start lists and are not sent to the timing system. With check-in switched on, only those who are here go into the first-round start lists.',
+    help: 'On the day, tick each athlete who is here and put an X on each one who is absent, event by event. It is made for a phone. When everyone in an event is marked, press Save. A call room official gets this page only, and cannot change a tick or X once made. Absent athletes show as DNS on the start list and in the results, are left off new start lists and are not sent to the timing system. With check-in switched on, only those who are here go into the first-round start lists.',
   },
   {
     key: 'start-lists',
@@ -81,7 +81,7 @@ const TABS = [
     path: '/results',
     staffOnly: true,
     step: 7,
-    help: 'Pick a race in the list and type each time or mark; every box saves by itself. The public sees them straight away as provisional. When everyone has a result, switch Finished on: the results become official and lock.',
+    help: 'Pick a race in the list and type each time or mark; every box saves by itself. The public sees them straight away as provisional. When everyone has a result, it needs approval: managers switch Finished on, officials press Approve. Then the results are official and lock.',
   },
   {
     key: 'records',
@@ -124,7 +124,7 @@ const TABS = [
     label: 'Access',
     path: '/access',
     managersOnly: true,
-    help: 'Choose who helps run this meet. Invite people by link as a manager, referee, results official, check-in official or viewer; each of them sees only what their job needs.',
+    help: 'Choose who helps run this meet. Invite people by link as a manager, head official, event official, call room official or viewer. Event and head officials can be for every event or only the ones you pick, such as the long jump: they check athletes in and type results there. A result needs two approvals: a first one, then the final one from a head official.',
   },
 ] as const
 

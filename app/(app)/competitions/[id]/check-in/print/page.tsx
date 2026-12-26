@@ -13,10 +13,11 @@ export const metadata: Metadata = { title: 'Checked-in athletes — EdgeTime' }
 /** Who is checked in: ?event=<id> for one event, otherwise every event with someone here, each on its own page. */
 export default async function CheckInPrintPage({ params, searchParams }: PageProps<'/competitions/[id]/check-in/print'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, isStaff } = await loadCompetition(id, `/competitions/${id}/check-in/print`)
+  const { supabase, competition: c, desk, forEvent, isStaff } = await loadCompetition(id, `/competitions/${id}/check-in/print`)
   if (!isStaff) notFound()
 
-  const { withEntries, entries } = await checkInRows(supabase, c)
+  const { withEntries: all, entries } = await checkInRows(supabase, c)
+  const withEntries = all.filter((e) => !desk || forEvent(e.id).canCheckIn)
   const now = new Date().toISOString()
   const one = withEntries.find((e) => e.id === query.event)
   const sheets = (one ? [one] : sortEvents(withEntries, 'start')).map((e) => {

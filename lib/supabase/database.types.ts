@@ -332,6 +332,13 @@ export type Database = {
         }
         Relationships: []
       }
+      heat_first_approvals: {
+        Row: { approved_at: string; approved_by: string | null; event_round_id: string; heat_id: string }
+        Insert: { approved_at?: string; approved_by?: string | null; event_round_id: string; heat_id: string }
+        Update: { approved_at?: string; approved_by?: string | null; event_round_id?: string; heat_id?: string }
+        ComputedFields: never
+        Relationships: []
+      }
       heat_approvals: {
         Row: {
           approved_at: string
@@ -523,6 +530,7 @@ export type Database = {
           implement_g: number | null
           race_label: string | null
           check_in_closes: number | null
+          check_in_saved_at: string | null
           check_in_opens: number | null
           entries_open: boolean
           max_entries: number | null
@@ -543,6 +551,7 @@ export type Database = {
           implement_g?: number | null
           race_label?: string | null
           check_in_closes?: number | null
+          check_in_saved_at?: string | null
           check_in_opens?: number | null
           entries_open?: boolean
           max_entries?: number | null
@@ -562,6 +571,7 @@ export type Database = {
           implement_g?: number | null
           race_label?: string | null
           check_in_closes?: number | null
+          check_in_saved_at?: string | null
           check_in_opens?: number | null
           entries_open?: boolean
           max_entries?: number | null
@@ -1048,6 +1058,7 @@ export type Database = {
           accepted_by: string | null
           competition_id: string | null
           created_at: string
+          event_ids: string[] | null
           email: string
           expires_at: string
           id: string
@@ -1063,6 +1074,7 @@ export type Database = {
           accepted_by?: string | null
           competition_id?: string | null
           created_at?: string
+          event_ids?: string[] | null
           email: string
           expires_at?: string
           id?: string
@@ -1077,6 +1089,7 @@ export type Database = {
           accepted_by?: string | null
           competition_id?: string | null
           created_at?: string
+          event_ids?: string[] | null
           email?: string
           expires_at?: string
           id?: string
@@ -1429,6 +1442,7 @@ export type Database = {
         Row: {
           competition_id: string | null
           created_at: string
+          event_ids: string[] | null
           granted_by: string | null
           id: string
           organization_id: string | null
@@ -1439,6 +1453,7 @@ export type Database = {
         Insert: {
           competition_id?: string | null
           created_at?: string
+          event_ids?: string[] | null
           granted_by?: string | null
           id?: string
           organization_id?: string | null
@@ -1448,6 +1463,7 @@ export type Database = {
         Update: {
           competition_id?: string | null
           created_at?: string
+          event_ids?: string[] | null
           granted_by?: string | null
           id?: string
           organization_id?: string | null
@@ -1758,6 +1774,15 @@ export type Database = {
       }
       mark_check_in: {
         Args: { p_entry: string; p_mark?: string }
+        Returns: undefined
+      }
+      first_approve_heat: { Args: { p_heat: string }; Returns: undefined }
+      save_check_in: {
+        Args: { p_event: string }
+        Returns: string
+      }
+      set_role_events: {
+        Args: { p_events: string[] | null; p_role: string }
         Returns: undefined
       }
       set_check_in: {

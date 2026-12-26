@@ -11,7 +11,7 @@ export async function checkInRows(supabase: Awaited<ReturnType<typeof createClie
   const [{ data: eventRows }, entryRows, bibs] = await Promise.all([
     supabase
       .from('competition_events')
-      .select('id, sex, check_in_opens, check_in_closes, age_groups(name, sort_order), event_definitions(name, category, sort_order), event_rounds(starts_at)')
+      .select('id, sex, check_in_opens, check_in_closes, check_in_saved_at, age_groups(name, sort_order), event_definitions(name, category, sort_order), event_rounds(starts_at)')
       .eq('competition_id', c.id),
     allRows((from, to) =>
       supabase
@@ -46,6 +46,7 @@ export async function checkInRows(supabase: Awaited<ReturnType<typeof createClie
         startTime: base.start === null ? null : time.format(base.start),
         opensText: at(opensAt(base)),
         closesText: at(closesAt(base)),
+        savedText: e.check_in_saved_at && time.format(Date.parse(e.check_in_saved_at)),
       },
     ]
   })

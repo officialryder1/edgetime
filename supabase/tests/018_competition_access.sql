@@ -110,6 +110,7 @@ begin
     'select public.save_heat_results(%L, 0.5, %L::jsonb, null)', pg_temp.id('h'), jsonb_build_array(jsonb_build_object('entry', pg_temp.id('e'), 'status', 'ok', 'mark', 11500)))));
   perform pg_temp.ok('official cannot approve', pg_temp.refused(format(
     'insert into public.heat_approvals (event_round_id, heat_id) values (%L, %L)', pg_temp.id('r'), pg_temp.id('h'))));
+  perform public.first_approve_heat(pg_temp.id('h'));
   perform pg_temp.ok('official cannot change the start list', pg_temp.refused(format(
     'select public.save_start_list(%L, 8, ''[[]]''::jsonb)', pg_temp.id('r'))));
   perform pg_temp.act_as('ref');

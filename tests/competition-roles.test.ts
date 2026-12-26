@@ -22,10 +22,22 @@ describe('competitionAccess', () => {
   it('referees approve, officials only enter, check-in officials only check in, viewers only see', () => {
     expect(competitionAccess([on('referee')], C)).toMatchObject({ canManage: false, canApprove: true, canEnterResults: true, grantable: [] })
     expect(competitionAccess([on('results_official')], C)).toMatchObject({ canApprove: false, canEnterResults: true, isStaff: true })
-    expect(competitionAccess([on('check_in_official')], C)).toMatchObject({ canManage: false, canEnterResults: false, canCheckIn: true, checkInOnly: true, isStaff: true, grantable: [] })
-    expect(competitionAccess([on('check_in_official'), on('competition_viewer')], C).checkInOnly).toBe(false)
-    expect(competitionAccess([on('check_in_official'), on('results_official')], C).checkInOnly).toBe(false)
+    expect(competitionAccess([on('check_in_official')], C)).toMatchObject({ canManage: false, canEnterResults: false, canCheckIn: true, desk: ['/check-in'], isStaff: true, grantable: [] })
+    expect(competitionAccess([on('check_in_official'), on('competition_viewer')], C).desk).toBeNull()
+    expect(competitionAccess([on('check_in_official'), on('results_official')], C).desk).toBeNull()
     expect(competitionAccess([on('competition_viewer')], C)).toMatchObject({ canEnterResults: false, canCheckIn: false, isStaff: true, grantable: [] })
+  })
+
+  it('officials for some events act there only, on their own two pages', () => {
+    const some = (role: AppRole, ...event_ids: string[]) => ({ ...on(role), event_ids })
+    const jump = competitionAccess([some('results_official', 'lj')], C)
+    expect(jump).toMatchObject({ desk: ['/check-in', '/results'], canManage: false })
+    expect(jump.forEvent('lj')).toEqual({ canApprove: false, canEnterResults: true, canCheckIn: true })
+    expect(jump.forEvent('sp')).toEqual({ canApprove: false, canEnterResults: false, canCheckIn: false })
+    const both = competitionAccess([some('referee', 'lj'), some('results_official', 'sp'), on('check_in_official')], C)
+    expect([both.forEvent('lj').canApprove, both.forEvent('sp').canApprove, both.forEvent('100m').canCheckIn]).toEqual([true, false, true])
+    expect(competitionAccess([some('referee', 'lj'), on('competition_viewer')], C).desk).toBeNull()
+    expect(competitionAccess([some('referee', 'lj'), on('competition_manager')], C)).toMatchObject({ desk: null, canManage: true })
   })
 
   it('a role on another competition, or an organization role other than admin, gives nothing here', () => {

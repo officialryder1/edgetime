@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
+import { DeskHeader } from '@/components/competitions/desk-header'
 import { EventFacts } from '@/components/competitions/event-facts'
 import { HeatTable, type HeatRow } from '@/components/competitions/heat-table'
 import { RaceList } from '@/components/competitions/race-list'
@@ -28,19 +29,21 @@ export const metadata: Metadata = { title: 'Results — EdgeTime' }
 
 export default async function ResultsPage({ params, searchParams }: PageProps<'/competitions/[id]/results'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage, canApprove, canEnterResults, isStaff } = await loadCompetition(
+  const { supabase, competition: c, org, canManage, forEvent, desk, isStaff } = await loadCompetition(
     id,
     `/competitions/${id}/results`,
   )
   if (!isStaff) notFound()
   const { user } = await getViewer()
 
-  const [rounds, { data: approvalSetting }] = await Promise.all([
+  const [allRounds, { data: approvalSetting }] = await Promise.all([
     loadRounds(supabase, c.id),
     supabase.from('competitions').select('two_person_approval').eq('id', c.id).maybeSingle(),
   ])
   const twoPeople = approvalSetting?.two_person_approval ?? true
-  const selected = rounds.find((r) => r.id === query.round) ?? rounds[0]
+  // An official for some events sees those only.
+  const rounds = desk ? allRounds.filter((r) => forEvent(r.eventId).canEnterResults) : allRounds
+  const selected = rounds.find((r) => r.id === query.round) ?? rounds.find((r) => r.eventId === query.event) ?? rounds[0]
 
   // Every heat of the meet, for the list; the ones with a standing approval are finished.
   const ids = rounds.map((r) => r.id)
@@ -52,7 +55,9 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
     : [{ data: [] }, { data: [] }]
   const finishedHeats = new Set((activeApprovals ?? []).map((a) => a.heat_id))
 
-  const header = (
+  const header = desk ? (
+    <DeskHeader competition={c} desk={desk} current="/results" />
+  ) : (
     <>
       <p className="crumb mb-4 text-[15px]">
         <Link href={`/organizations/${org.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
@@ -69,15 +74,22 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
         {header}
         <p className="mt-10 max-w-[60ch] text-muted-foreground">
-          There are no events yet.{' '}
-          <Link href={`/competitions/${c.id}/events`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-            Add events first.
-          </Link>
+          {desk ? (
+            'None of your events is in this meet any more. Ask the organizer to pick your events again.'
+          ) : (
+            <>
+              There are no events yet.{' '}
+              <Link href={`/competitions/${c.id}/events`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                Add events first.
+              </Link>
+            </>
+          )}
         </p>
       </main>
     )
   }
 
+  const { canApprove, canEnterResults } = forEvent(selected.eventId)
   const kind = selected.def.result_type as ResultKind
   const road = selected.def.road_race_profile
   const unit = unitOf(selected)
@@ -93,7 +105,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
     loadRoundResults(supabase, selected.id),
     supabase
       .from('entries')
-      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
+      .select('id, status, absent_at, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
       .eq('competition_event_id', selected.eventId),
     supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
     supabase
@@ -127,6 +139,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   // Names of whoever entered or approved results; people the viewer may not see are described instead.
   const people = new Set<string>()
   for (const h of heats) for (const a of h.approvals) [a.approved_by, a.revoked_by].forEach((p) => p && people.add(p))
+  for (const h of heats) if (h.firstApproval?.approved_by) people.add(h.firstApproval.approved_by)
   for (const r of history ?? []) if (r.created_by) people.add(r.created_by)
   const { data: profiles } = people.size ? await supabase.from('profiles').select('id, full_name').in('id', [...people]) : { data: [] }
   const nameOf = new Map((profiles ?? []).map((p) => [p.id, p.full_name]))
@@ -261,6 +274,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
         best: newBest(a.entry_id, r, h.wind),
         record: recordOf.get(a.entry_id) ?? null,
         scratched: e?.status === 'scratched',
+        absent: !r && selected.isFirst && Boolean(e?.absent_at) && !history?.some((x) => x.heat_id === h.id && x.entry_id === a.entry_id),
         status: r?.status ?? null,
         mark: r && r.mark !== null ? formatMark(r.mark, kind, { exact: true }) : '',
         shown: r ? showMark(r.status, r.mark) : '',
@@ -306,12 +320,18 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
           heights={fieldMode === 'height' ? h.barHeights.map((b) => formatMark(b, 'height')).join(' ') : null}
           finished={h.official}
           finishedNote={h.approval && `Finished by ${who(h.approval.approved_by)}, ${formatCompetitionTime(h.approval.approved_at, c.timezone)}. These results are official.`}
+          pending={
+            h.firstApproval && {
+              note: `First approval by ${who(h.firstApproval.approved_by)}, ${formatCompetitionTime(h.firstApproval.approved_at, c.timezone)}.`,
+              mine: h.firstApproval.approved_by === user?.id,
+            }
+          }
           canEnter={canEnterResults}
           canFinish={canApprove}
           canManage={canManage}
           twoPeople={twoPeople}
           event={{ id: selected.eventId, hidden: eventRow?.hidden ?? false }}
-          links={{ scoreboard: `/scoreboard/${c.id}?round=${selected.id}&heat=${h.number}`, print: `${path}/print?round=${selected.id}`, startList: `/competitions/${c.id}/start-lists?round=${selected.id}` }}
+          links={{ scoreboard: `/scoreboard/${c.id}?round=${selected.id}&heat=${h.number}`, print: `${path}/print?round=${selected.id}`, startList: desk ? null : `/competitions/${c.id}/start-lists?round=${selected.id}` }}
           heading={heading}
           lastChange={lastChange ? `Last change ${formatCompetitionTime(lastChange, c.timezone)}.` : ''}
         />
@@ -377,9 +397,13 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
               {heading}
               <p className="mt-4 max-w-[60ch] text-muted-foreground">
                 There is no start list for this round yet.{' '}
-                <Link href={`/competitions/${c.id}/start-lists?round=${selected.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-                  Seed the start list first.
-                </Link>
+                {desk ? (
+                  'The organizer makes it; then you can type results here.'
+                ) : (
+                  <Link href={`/competitions/${c.id}/start-lists?round=${selected.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                    Seed the start list first.
+                  </Link>
+                )}
               </p>
             </>
           ) : showSummary ? (

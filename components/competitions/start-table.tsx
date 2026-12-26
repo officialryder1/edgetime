@@ -504,7 +504,7 @@ export function StartTable({
 const MarkText = ({ mark }: { mark: CheckMark }) =>
   mark === 'absent' ? (
     <span className="ml-1.5 whitespace-nowrap font-semibold text-destructive">
-      <X aria-hidden className="inline size-3.5 align-[-2px]" strokeWidth={3} /> Absent
+      <X aria-hidden className="inline size-3.5 align-[-2px]" strokeWidth={3} /> DNS
     </span>
   ) : (
     <span className="ml-1.5 whitespace-nowrap font-semibold text-sprint-deep">

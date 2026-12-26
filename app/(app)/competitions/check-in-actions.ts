@@ -24,17 +24,28 @@ export async function setCheckInMode(form: FormData) {
 
 const REFUSED: Record<string, string> = {
   scratched: 'Scratched: not marked.',
-  locked: 'Already marked. A manager or referee can correct it.',
-  not_open_yet: 'Check-in is not open yet. A manager or referee can still do it.',
-  closed: 'Check-in has closed. A manager or referee can still do it.',
+  locked: 'Already marked. A manager or head official can correct it.',
+  not_open_yet: 'Check-in is not open yet. A manager or head official can still do it.',
+  unmarked: 'Someone in this event is still not marked. Reload the page to see who.',
+  closed: 'Check-in has closed. A manager or head official can still do it.',
 }
 
-/** Marks one entry here or absent, or (managers and referees) clears the mark. The board keeps the tap itself, so a phone in the call room need not load the page again. */
+/** Marks one entry here or absent, or (managers and head officials) clears the mark. The board keeps the tap itself, so a phone in the call room need not load the page again. */
 export async function checkIn(competitionId: string, entryId: string, mark: CheckMark | null): Promise<Saved> {
   if (!UUID.test(competitionId) || !UUID.test(entryId) || (mark !== null && mark !== 'in' && mark !== 'absent')) return { message: 'Not saved.' }
   const supabase = await createClient()
   const { error } = await supabase.rpc('mark_check_in', { p_entry: entryId, p_mark: mark ?? undefined })
   return error ? { message: REFUSED[error.message] ?? 'Not saved. Try again.' } : {}
+}
+
+/** The call room is done with one event: everyone is marked, and the absent count as DNS. */
+export async function saveCheckIn(competitionId: string, eventId: string): Promise<Saved> {
+  if (!UUID.test(competitionId) || !UUID.test(eventId)) return { message: 'Not saved.' }
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('save_check_in', { p_event: eventId })
+  if (error) return { message: REFUSED[error.message] ?? 'Not saved. Try again.' }
+  revalidatePath(`/competitions/${competitionId}`, 'layout')
+  return {}
 }
 
 /** When check-in opens and closes, in minutes before the start, for one event or (null) every event of the meet. RLS lets managers only. */

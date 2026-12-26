@@ -1,7 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { getViewer } from '@/lib/auth/session'
-import { competitionAccess } from '@/lib/competition-roles'
+import { competitionAccess, type DeskPath } from '@/lib/competition-roles'
 import type { CompetitionStatus } from '@/lib/competitions'
 
 export type ConsoleCompetition = {
@@ -21,8 +21,8 @@ export type ConsoleCompetition = {
   organizationName: string
   /** Runs this meet (manager, org admin or EdgeTime staff); otherwise an official or viewer. */
   canManage: boolean
-  /** A check-in official and nothing more: only the Check-in page opens. */
-  checkInOnly: boolean
+  /** A call room official, or an official for some events: the only pages that open. */
+  desk: DeskPath[] | null
 }
 
 /** `clubWaiting`: athletes waiting for this club's answer; null when the organization is not a club on EdgeTime. */
@@ -32,14 +32,14 @@ const LIMIT = 500
 
 /**
  * What the console is about for this person: the competitions they run (every one for EdgeTime staff) and the
- * organizations they belong to. `deskOnly`: a check-in official and nothing else, anywhere. Cached per request, so the layout and the page share it.
+ * organizations they belong to. `deskOnly`: such an official and nothing else, anywhere. Cached per request, so the layout and the page share it.
  */
 export const loadConsole = cache(async () => {
   const { supabase, user, isPlatformAdmin } = await getViewer()
   if (!user) return { competitions: [] as ConsoleCompetition[], organizations: [] as ConsoleOrganization[], isPlatformAdmin, isOrganizer: false, deskOnly: false }
 
   const [{ data: roles }, { data: clubs }] = await Promise.all([
-    supabase.from('role_assignments').select('role, organization_id, competition_id, organizations(id, name)').eq('user_id', user.id),
+    supabase.from('role_assignments').select('role, organization_id, competition_id, event_ids, organizations(id, name)').eq('user_id', user.id),
     supabase.rpc('my_club_accounts'),
   ])
   const clubWaiting = new Map((clubs ?? []).map((c) => [c.organization_id, c.waiting]))
@@ -71,7 +71,7 @@ export const loadConsole = cache(async () => {
   const { data } = await query
 
   const competitions: ConsoleCompetition[] = (data ?? []).map((c) => {
-    const { canManage, checkInOnly } = competitionAccess(roles ?? [], { id: c.id, organizationId: c.organization_id, isPlatformAdmin })
+    const { canManage, desk } = competitionAccess(roles ?? [], { id: c.id, organizationId: c.organization_id, isPlatformAdmin })
     return {
       id: c.id,
       name: c.name,
@@ -87,10 +87,10 @@ export const loadConsole = cache(async () => {
       organizationId: c.organization_id,
       organizationName: c.organizations?.name ?? '',
       canManage,
-      checkInOnly,
+      desk,
     }
   })
-  const deskOnly = orgs.size === 0 && competitions.length > 0 && competitions.every((c) => c.checkInOnly)
+  const deskOnly = orgs.size === 0 && competitions.length > 0 && competitions.every((c) => c.desk)
   return { competitions, organizations: sortByName([...orgs.values()]), isPlatformAdmin, isOrganizer, deskOnly }
 })
 

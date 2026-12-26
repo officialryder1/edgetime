@@ -55,7 +55,7 @@ const LESSONS = [
     where: '[aria-labelledby="mode"]',
     missing: 'This part is not on the page right now.',
     title: 'See who has arrived',
-    todo: ['This one is optional. To use it, press Turn check-in on.', 'On the day, press the tick for each athlete who is here, and the X for each one who is absent.', 'Those who did not come can be scratched together.'],
+    todo: ['This one is optional. To use it, press Turn check-in on.', 'On the day, press the tick for each athlete who is here, and the X for each one who is absent.', 'When everyone in an event is marked, press Save. Absent athletes show as DNS.'],
   },
   {
     key: 'start-lists',

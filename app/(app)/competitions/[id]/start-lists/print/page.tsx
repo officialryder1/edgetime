@@ -157,7 +157,7 @@ async function RoundStartList({ supabase, rounds, selected, tz, bibOf }: { supab
                         <span className="inline-flex items-center gap-2">
                           <Flag code={r.who.countryCode} />
                           <span className={nameColor(r.who.sex)}>{r.who.name}</span>
-                          {r.absent && r.status !== 'scratched' && <span className="font-normal">(absent)</span>}
+                          {r.absent && r.status !== 'scratched' && <span className="font-normal">(DNS)</span>}
                         </span>
                       </td>
                       <td className={TD}>{r.who.detail ?? 'No club'}</td>

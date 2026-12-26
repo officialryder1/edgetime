@@ -20,7 +20,7 @@ const yearOf = (iso: string, tz: string) => new Intl.DateTimeFormat('en-GB', { y
 export default async function CompetitionsPage({ searchParams }: PageProps<'/competitions'>) {
   await requireViewer('/competitions')
   const [query, { competitions, organizations, isPlatformAdmin, deskOnly }] = await Promise.all([searchParams, loadConsole()])
-  // A check-in official with one meet goes straight to it.
+  // A call room or event official with one meet goes straight to it.
   if (deskOnly && competitions.length === 1) redirect(`/competitions/${competitions[0]!.id}/check-in`)
   const q = typeof query.q === 'string' ? query.q.trim().slice(0, 100) : ''
   const status = typeof query.status === 'string' && (STATUSES as string[]).includes(query.status) ? query.status : ''
@@ -47,7 +47,7 @@ export default async function CompetitionsPage({ searchParams }: PageProps<'/com
     <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageHeading title="Competitions">
-          {deskOnly ? 'The meets you check athletes in at. Open one to start.' : 'Every meet your organization runs. Open one to set it up, take entries and post results.'}
+          {deskOnly ? 'The meets you are an official at. Open one to start.' : 'Every meet your organization runs. Open one to set it up, take entries and post results.'}
         </PageHeading>
         {canCreate && (
           <Button asChild>

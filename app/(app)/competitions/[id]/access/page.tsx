@@ -6,11 +6,14 @@ import { PageHeading } from '@/components/site/page-heading'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { requireViewer } from '@/lib/auth/session'
 import { loadCompetition } from '@/lib/competition-access'
-import { COMPETITION_ROLE_INFO, isCompetitionRole } from '@/lib/competition-roles'
+import { COMPETITION_ROLE_INFO, isCompetitionRole, takesEvents } from '@/lib/competition-roles'
+import { compareEvents, eventFor } from '@/lib/events'
 import { emailConfigured } from '@/lib/email'
 import { formatDate } from '@/lib/format'
 import { cancelCompetitionInvitation, removeCompetitionAccess } from '../../access-actions'
+import { GenderText } from '@/components/ui/gender-text'
 import { InviteForm } from './invite-form'
+import { RoleEvents } from './role-events'
 
 export const metadata: Metadata = { title: 'Access — EdgeTime' }
 
@@ -28,20 +31,25 @@ export default async function AccessPage({ params }: PageProps<'/competitions/[i
   if (!canManage) notFound()
   const { user } = await requireViewer(`/competitions/${id}/access`)
 
-  const [{ data: rows }, { data: invites }] = await Promise.all([
+  const [{ data: rows }, { data: invites }, { data: eventRows }] = await Promise.all([
     supabase
       .from('role_assignments')
-      .select('id, role, user_id, created_at, profiles!role_assignments_user_id_fkey(full_name)')
+      .select('id, role, user_id, created_at, event_ids, profiles!role_assignments_user_id_fkey(full_name)')
       .eq('competition_id', c.id)
       .order('created_at'),
     supabase
       .from('invitations')
-      .select('id, email, role, expires_at')
+      .select('id, email, role, event_ids, expires_at')
       .eq('competition_id', c.id)
       .is('accepted_at', null)
       .is('revoked_at', null)
       .order('created_at', { ascending: false }),
+    supabase.from('competition_events').select('id, sex, age_groups(name, sort_order), event_definitions(name, category, sort_order)').eq('competition_id', c.id),
   ])
+  const events = [...(eventRows ?? [])]
+    .sort(compareEvents)
+    .flatMap((e) => (e.event_definitions ? [{ id: e.id, label: `${e.event_definitions.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}` }] : []))
+  const eventsText = (picked: string[] | null) => (picked ? events.filter((e) => picked.includes(e.id)).map((e) => e.label).join('; ') || 'No events left in this meet' : 'Every event')
   const people = (rows ?? []).filter((r) => isCompetitionRole(r.role))
   const open = (invites ?? []).filter((i) => isCompetitionRole(i.role))
   const emailEnabled = emailConfigured()
@@ -78,6 +86,11 @@ export default async function AccessPage({ params }: PageProps<'/competitions/[i
                       {p.user_id === user.id && <span className="font-normal text-muted-foreground"> (you)</span>}
                     </span>
                     <span className="block text-[15px] text-muted-foreground sm:hidden">{info.label}</span>
+                    {takesEvents(p.role) && (
+                      <span className="block text-[15px] text-night">
+                        <GenderText>{eventsText(p.event_ids)}</GenderText>
+                      </span>
+                    )}
                   </span>
                   <span className="hidden sm:block">
                     <span className="block font-semibold text-night">{info.label}</span>
@@ -96,6 +109,9 @@ export default async function AccessPage({ params }: PageProps<'/competitions/[i
                       />
                     )}
                   </span>
+                  {takesEvents(p.role) && (grantable as string[]).includes(p.role) && (
+                    <RoleEvents id={p.id} competitionId={c.id} name={name} events={events} current={p.event_ids} />
+                  )}
                 </li>
               )
             })}
@@ -117,6 +133,11 @@ export default async function AccessPage({ params }: PageProps<'/competitions/[i
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{i.email}</span>
                     <span className="block text-[15px] text-muted-foreground">{info.label}</span>
+                    {takesEvents(i.role) && (
+                      <span className="block text-[15px] text-night">
+                        <GenderText>{eventsText(i.event_ids)}</GenderText>
+                      </span>
+                    )}
                   </span>
                   <span
                     className={`hidden font-display text-[15px] tabular-nums sm:block ${expired ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}
@@ -157,7 +178,7 @@ export default async function AccessPage({ params }: PageProps<'/competitions/[i
           They get access when they open it, signed in with the email you enter here.
         </p>
         {grantable.length > 0 ? (
-          <InviteForm competitionId={c.id} competitionName={c.name} roles={grantable} emailEnabled={emailEnabled} />
+          <InviteForm competitionId={c.id} competitionName={c.name} roles={grantable} emailEnabled={emailEnabled} events={events} />
         ) : (
           <p className="text-muted-foreground">You cannot invite people to this competition.</p>
         )}

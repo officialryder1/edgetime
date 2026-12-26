@@ -20,13 +20,13 @@ export async function loadCompetition(id: string, returnPath: string) {
       )
       .eq('id', id)
       .maybeSingle(),
-    supabase.from('role_assignments').select('role, organization_id, competition_id').eq('user_id', user.id),
+    supabase.from('role_assignments').select('role, organization_id, competition_id, event_ids').eq('user_id', user.id),
   ])
   // Someone with no part in any competition belongs on the welcome page, not inside a meet's console.
   if (!isPlatformAdmin && (roles ?? []).length === 0) redirect('/competitions')
   if (!competition || !competition.organizations) notFound()
 
   const access = competitionAccess(roles ?? [], { id, organizationId: competition.organization_id, isPlatformAdmin })
-  if (access.checkInOnly && ![`/competitions/${id}/check-in`, `/competitions/${id}/check-in/print`].includes(returnPath)) redirect(`/competitions/${id}/check-in`)
+  if (access.desk && !access.desk.some((path) => returnPath.startsWith(`/competitions/${id}${path}`))) redirect(`/competitions/${id}/check-in`)
   return { supabase, competition, org: competition.organizations, ...access }
 }

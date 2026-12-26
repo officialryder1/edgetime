@@ -254,8 +254,19 @@ export async function markDns(competitionId: string, heatId: string): Promise<Sa
 }
 
 const FINISH_ERRORS: Record<string, string> = {
-  same_person: 'You entered results here, so someone else must finish it: this meet asks for two people. A manager can change that in the menu beside the switch.',
+  same_person: 'You entered results here, so someone else must approve them: this meet asks for two people. A manager can change that in the Results menu (three dots).',
+  first_approval_needed: 'These results need a first approval from another official before the final one.',
+  same_approver: 'You gave the first approval, so another head official must give the final one.',
   results_incomplete: 'Not finished yet: someone has no result. Enter it, or choose DNS, DNF or DQ. "Mark DNS" in the menu does it for everyone left.',
+}
+
+/** The first of two approvals: the results stay pending until a head official gives the final one. */
+export async function firstApproveHeat(competitionId: string, heatId: string): Promise<Saved> {
+  const found = await findHeat(competitionId, heatId)
+  if (!found) return { message: NOT_ALLOWED }
+  const { error } = await found.supabase.rpc('first_approve_heat', { p_heat: heatId })
+  if (error && error.message !== 'already_official') return { message: FINISH_ERRORS[error.message] ?? saveErrorMessage(error, NOT_ALLOWED) }
+  return {}
 }
 
 /** Finished: the results become official for everyone, and the boxes lock. */

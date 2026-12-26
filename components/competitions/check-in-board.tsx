@@ -5,7 +5,7 @@ import { Check, ChevronDown, Printer, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
-import { checkIn, scratchNoShows } from '@/app/(app)/competitions/check-in-actions'
+import { checkIn, saveCheckIn, scratchNoShows } from '@/app/(app)/competitions/check-in-actions'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
@@ -21,6 +21,14 @@ const LABEL = 'grid min-w-0 gap-1.5 text-[15px] font-semibold text-night'
 const STEP = 100
 const VIEWS = { event: 'By event', athlete: 'By athlete' } as const
 
+type BoardEvent = CheckInEvent & {
+  canCheckIn: boolean
+  /** Managers and head officials: also outside the event's times, and only they change a mark once made. */
+  anyTime: boolean
+  /** Where this person types its results, if they do. */
+  results: string | null
+}
+
 export function CheckInBoard({
   competitionId,
   events,
@@ -28,22 +36,17 @@ export function CheckInBoard({
   now,
   on,
   canManage,
-  canCheckIn,
-  anyTime,
   first,
 }: {
   competitionId: string
   /** In programme order, only those with entries. */
-  events: CheckInEvent[]
+  events: BoardEvent[]
   entries: CheckInEntry[]
   /** When the page was made. */
   now: number
   /** Check-in counts for seeding, so who did not come can be scratched. */
   on: boolean
   canManage: boolean
-  canCheckIn: boolean
-  /** Managers and referees: also outside an event's times, and only they change a mark once made. */
-  anyTime: boolean
   /** The event to open first. */
   first: string | null
 }) {
@@ -56,6 +59,8 @@ export function CheckInBoard({
   })
   // Taps saved here, by entry. The refresh right after one may have been on its way already, so a tap counts for one more.
   const [taps, setTaps] = useState<Record<string, { mark: CheckMark | null; seen: number }>>({})
+  // Events saved here, or marked again since: as with taps, until the page has caught up.
+  const [saves, setSaves] = useState<Record<string, { text: string | null; seen: number }>>({})
   const [last, setLast] = useState(entries)
   const [seen, setSeen] = useState(0)
   if (last !== entries) {
@@ -76,11 +81,14 @@ export function CheckInBoard({
   const found = findEntries(list, events, filter)
   const narrowed = Boolean(filter.search.trim() || filter.club)
   const eventOf = new Map(events.map((e) => [e.id, e]))
+  const canCheckIn = events.some((e) => e.canCheckIn)
+  const anyTime = events.every((e) => e.anyTime)
 
   const button = (p: CheckInEntry, wide = true) => {
     const event = eventOf.get(p.eventId)!
     const state = checkInState(event, now)
     if (p.scratched) return <span className="shrink-0 text-[15px] font-semibold text-muted-foreground">Scratched</span>
+    const { canCheckIn, anyTime } = event
     if (p.mark && !anyTime) return <Marked mark={p.mark} />
     if (!canCheckIn || ((state === 'early' || state === 'closed') && !anyTime)) {
       return (
@@ -95,7 +103,10 @@ export function CheckInBoard({
         entryId={p.id}
         mark={p.mark}
         name={wide ? p.name : `${p.name}, ${event.label}`}
-        onSaved={(value) => setTaps((t) => ({ ...t, [p.id]: { mark: value, seen } }))}
+        onSaved={(value) => {
+          setTaps((t) => ({ ...t, [p.id]: { mark: value, seen } }))
+          setSaves((s) => ({ ...s, [p.eventId]: { text: null, seen } }))
+        }}
       />
     )
   }
@@ -172,8 +183,8 @@ export function CheckInBoard({
       {canCheckIn && (
         <p className="mt-4 text-[15px] text-muted-foreground">
           Press <Check aria-label="the tick" className="inline size-4 align-[-3px] text-sprint-deep" strokeWidth={3} /> for an athlete who is here, or{' '}
-          <X aria-label="the X" className="inline size-4 align-[-3px] text-destructive" strokeWidth={3} /> for one who is absent.{' '}
-          {anyTime ? 'Press the same one again to clear it. Officials cannot change a mark once made; you can.' : <strong className="font-semibold text-night">You cannot change it afterwards, so look twice. A manager or referee can correct a mistake.</strong>}
+          <X aria-label="the X" className="inline size-4 align-[-3px] text-destructive" strokeWidth={3} /> for one who is absent (DNS). When everyone in an event is marked, press Save.{' '}
+          {anyTime ? 'Press the same one again to clear it. Officials cannot change a mark once made; you can.' : <strong className="font-semibold text-night">You cannot change it afterwards, so look twice. A manager or head official can correct a mistake.</strong>}
         </p>
       )}
 
@@ -186,6 +197,8 @@ export function CheckInBoard({
             const here = active.filter((p) => p.mark === 'in').length
             const absent = active.filter((p) => p.mark === 'absent').length
             const missing = active.length - here
+            const own = saves[e.id]
+            const saved = own && seen <= own.seen + 1 ? own.text : e.savedText
             // A search opens every event it finds someone in.
             const isOpen = narrowed || open.has(e.id)
             return (
@@ -214,7 +227,7 @@ export function CheckInBoard({
                           {here} <span className="text-[16px] text-muted-foreground">of {active.length} here</span>
                         </span>
                         <span className="block text-[14px] tabular-nums text-muted-foreground">
-                          {[absent > 0 && `${absent} absent`, missing > absent ? `${missing - absent} to mark` : 'all marked'].filter(Boolean).join(', ')}
+                          {[absent > 0 && `${absent} absent`, missing > absent ? `${missing - absent} to mark` : saved ? 'saved' : 'all marked'].filter(Boolean).join(', ')}
                         </span>
                       </span>
                       <ChevronDown aria-hidden className={cn('size-5 text-muted-foreground', isOpen && 'rotate-180', narrowed && 'invisible')} />
@@ -243,11 +256,22 @@ export function CheckInBoard({
                     <ul className="divide-y divide-border">
                       {byPerson(found.filter((p) => p.eventId === e.id), events, 'list').map(({ entries: [p] }) => (
                         <li key={p!.id} className="flex items-center justify-between gap-4 py-3">
-                          <Person entry={p!} />
+                          <Person entry={p!} dns={p!.mark === 'absent'} />
                           {button(p!)}
                         </li>
                       ))}
                     </ul>
+                    {e.canCheckIn && !narrowed && active.length > 0 && (
+                      <SaveEvent
+                        competitionId={competitionId}
+                        eventId={e.id}
+                        label={e.label}
+                        toMark={missing - absent}
+                        saved={saved}
+                        results={e.results}
+                        onSaved={(text) => setSaves((s) => ({ ...s, [e.id]: { text, seen } }))}
+                      />
+                    )}
                     {here > 0 && (
                       <Link href={`/competitions/${competitionId}/check-in/print?event=${e.id}`} className="inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
                         <Printer aria-hidden className="size-4" />
@@ -273,6 +297,7 @@ export function CheckInBoard({
                       <span className="min-w-0">
                         <span className="block font-semibold text-night">
                           <GenderText>{eventOf.get(e.eventId)!.label}</GenderText>
+                          {e.mark === 'absent' && <Dns />}
                         </span>
                         <Times event={eventOf.get(e.eventId)!} now={now} showDay={days.length > 1} />
                       </span>
@@ -308,7 +333,14 @@ function Times({ event: e, now, showDay }: { event: CheckInEvent; now: number; s
   )
 }
 
-function Person({ entry: p }: { entry: CheckInEntry }) {
+/** What an X means on the start list and in the results. */
+const Dns = () => (
+  <abbr title="Did not start" className="ml-2 whitespace-nowrap font-bold text-destructive no-underline">
+    DNS
+  </abbr>
+)
+
+function Person({ entry: p, dns = false }: { entry: CheckInEntry; dns?: boolean }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
       <span className="w-11 shrink-0 font-display text-[22px] font-bold tabular-nums text-night sm:w-14 sm:text-[24px]">{p.bib ?? '—'}</span>
@@ -319,7 +351,7 @@ function Person({ entry: p }: { entry: CheckInEntry }) {
           <Flag code={p.countryCode} className="mt-1 shrink-0" />
           <span className={cn('min-w-0 break-words', nameColor(p.sex))}>{p.name}</span>
         </span>
-        <span className="block break-words text-[15px] text-muted-foreground">{p.detail ?? 'No club'}</span>
+        <span className="block break-words text-[15px] text-muted-foreground">{p.detail ?? 'No club'}{dns && <Dns />}</span>
       </span>
     </span>
   )
@@ -338,6 +370,39 @@ function Marked({ mark }: { mark: CheckMark }) {
       <Icon aria-hidden className="size-5" strokeWidth={3} />
       {word}
     </span>
+  )
+}
+
+/** Below the list, where marking ends. */
+function SaveEvent({ competitionId, eventId, label, toMark, saved, results, onSaved }: { competitionId: string; eventId: string; label: string; toMark: number; saved: string | null; results: string | null; onSaved: (text: string) => void }) {
+  const router = useRouter()
+  const [pending, setPending] = useState(false)
+  const [problem, setProblem] = useState('')
+  const save = async () => {
+    setPending(true)
+    const { message } = await saveCheckIn(competitionId, eventId).catch(() => ({ message: 'Not saved. Check your connection, then try again.' }))
+    setPending(false)
+    setProblem(message ?? '')
+    if (!message) onSaved('just now')
+    router.refresh()
+  }
+  return (
+    <div className="flex min-h-19 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border py-3">
+      <p role={problem ? 'alert' : 'status'} className={cn('min-w-0 flex-1 basis-60 text-[15px]', problem ? 'font-medium text-destructive' : 'text-muted-foreground')}>
+        {problem || (toMark > 0 ? `${toMark} still to mark. Then you can save this event.` : saved ? `Saved ${/^\d/.test(saved) ? `at ${saved}` : saved}. The start list is up to date.` : 'Everyone is marked. Save to finish, and the start list is up to date.')}
+      </p>
+      {saved && toMark === 0 ? (
+        results && (
+          <Button asChild variant="outline">
+            <Link href={results}>Go to results</Link>
+          </Button>
+        )
+      ) : (
+        <Button type="button" onClick={save} disabled={pending || toMark > 0} aria-label={`Save check-in: ${label}`}>
+          {pending ? 'Saving…' : 'Save'}
+        </Button>
+      )}
+    </div>
   )
 }
 

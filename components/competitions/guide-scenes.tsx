@@ -148,7 +148,7 @@ export const SCENES: Record<string, ReactNode> = {
   access: (
     <div className="grid grid-cols-[auto_1.75rem_1fr] items-center gap-y-2">
       <span className="row-span-3 grid size-14 place-items-center rounded-full bg-night font-semibold text-white">You</span>
-      {['Manager', 'Referee', 'Results official'].map((job, i) => (
+      {['Manager', 'Head official', 'Event official'].map((job, i) => (
         <span key={job} className="col-span-2 col-start-2 grid grid-cols-subgrid items-center">
           <span className="h-0.5 origin-left bg-sprint" style={play('draw', 400 + i * 600, 350)} />
           <span className="justify-self-start whitespace-nowrap rounded-full border border-sprint bg-ice px-3 py-0.5 font-medium" style={play('pop', 700 + i * 600)}>

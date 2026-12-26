@@ -29,8 +29,8 @@ export function CheckInTimes({ competitionId, events }: { competitionId: string;
       </summary>
       <div className="border-t border-border px-5 pb-5 pt-4">
         <p className="max-w-[62ch] text-[15px] text-muted-foreground">
-          Write minutes before the event starts, for example 60 and 15. The times move with the schedule. Empty means no limit. Outside these times check-in and results officials
-          cannot check anyone in; managers and referees still can.
+          Write minutes before the event starts, for example 60 and 15. The times move with the schedule. Empty means no limit. Outside these times call room and event officials
+          cannot check anyone in; managers and head officials still can.
         </p>
         <form
           className="mt-4 flex flex-wrap items-end gap-3"

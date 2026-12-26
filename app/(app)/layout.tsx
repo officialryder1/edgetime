@@ -34,7 +34,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     )
   }
 
-  // A check-in official gets the call room's list and nothing around it.
+  // A call room or event official gets their own pages and nothing around them.
   if (console_.deskOnly) {
     return (
       <GuestShell name={profile?.full_name ?? ''} desk={{ meets: console_.competitions.length }}>

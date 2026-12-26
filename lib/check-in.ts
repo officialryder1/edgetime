@@ -19,6 +19,8 @@ export type CheckInEvent = {
   startTime: string | null
   opensText: string | null
   closesText: string | null
+  /** When the call room saved this event, everyone marked; null when it has not, or a mark changed since. */
+  savedText: string | null
 }
 
 export type CheckInEntry = {
@@ -66,7 +68,7 @@ export function findEntries(entries: CheckInEntry[], events: CheckInEvent[], f: 
 }
 
 /** Events arrive in programme order and keep it where the times are equal; those without a time go last. */
-export function sortEvents(events: CheckInEvent[], sort: CheckInFilter['sort']): CheckInEvent[] {
+export function sortEvents<T extends CheckInEvent>(events: T[], sort: CheckInFilter['sort']): T[] {
   if (sort === 'list') return events
   const time = (e: CheckInEvent) => (sort === 'start' ? e.start : closesAt(e)) ?? Number.MAX_SAFE_INTEGER
   return [...events].sort((a, b) => time(a) - time(b))

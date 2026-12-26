@@ -2,10 +2,11 @@
 
 import { Check, Copy, Mail, MessageCircle } from 'lucide-react'
 import { useActionState, useEffect, useRef, useState } from 'react'
+import { EventPicker, type PickEvent } from '@/components/competitions/event-picker'
 import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
-import { COMPETITION_ROLE_INFO, type CompetitionRole } from '@/lib/competition-roles'
+import { COMPETITION_ROLE_INFO, takesEvents, type CompetitionRole } from '@/lib/competition-roles'
 import { inviteToCompetition } from '../../access-actions'
 
 export function InviteForm({
@@ -13,10 +14,12 @@ export function InviteForm({
   competitionName,
   roles,
   emailEnabled,
+  events,
 }: {
   competitionId: string
   competitionName: string
   roles: CompetitionRole[]
+  events: PickEvent[]
   emailEnabled: boolean
 }) {
   const [state, action, pending] = useActionState(inviteToCompetition, IDLE)
@@ -47,6 +50,7 @@ export function InviteForm({
       roles={roles}
       focusEmail={Boolean(link)}
       emailEnabled={emailEnabled}
+      events={events}
     />
   )
 }
@@ -59,6 +63,7 @@ function InviteFields({
   roles,
   focusEmail,
   emailEnabled,
+  events,
 }: {
   state: FormState
   action: (form: FormData) => void
@@ -67,6 +72,7 @@ function InviteFields({
   roles: CompetitionRole[]
   focusEmail: boolean
   emailEnabled: boolean
+  events: PickEvent[]
 }) {
   const values = state.values ?? {}
   const [role, setRole] = useState<string>(values.role || roles[roles.length - 1] || '')
@@ -115,6 +121,8 @@ function InviteFields({
         ))}
         {state.fieldErrors?.role && <p className="text-[15px] font-medium text-destructive">{state.fieldErrors.role}</p>}
       </fieldset>
+
+      {takesEvents(role) && <EventPicker events={events} initial={values.events === undefined ? null : values.events.split(',')} error={state.fieldErrors?.events} />}
 
       <Button type="submit" disabled={pending} className="sm:justify-self-start">
         {emailEnabled ? (pending ? 'Sending…' : 'Send invitation') : pending ? 'Creating link…' : 'Create invite link'}

@@ -277,6 +277,8 @@ export function describe(row: AuditRow, look: Lookup): string {
       return data.advance ? 'Chose by hand who goes through' : 'Let the results decide who goes through'
     case 'public.heat_approvals':
       return row.action === 'INSERT' ? 'Approved a heat’s results' : 'Withdrew the approval of a heat’s results'
+    case 'public.heat_first_approvals':
+      return row.action === 'INSERT' ? 'Gave a heat’s results the first approval' : 'Took back the first approval of a heat’s results'
     default:
       return `${row.action.toLowerCase()} on ${row.table_name}`
   }

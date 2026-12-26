@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { DropdownMenu } from 'radix-ui'
 import { flushSync } from 'react-dom'
 import { useState, useTransition, type CSSProperties, type FocusEvent, type ReactNode } from 'react'
-import { finishHeat, markDns, moveBar, removeLast, reopenHeat, saveAttempts, saveBarHeights, saveExtra, saveResult, saveWind, setEventHidden, setTwoPeople, type Saved } from '@/app/(app)/competitions/result-actions'
+import { finishHeat, firstApproveHeat, markDns, moveBar, removeLast, reopenHeat, saveAttempts, saveBarHeights, saveExtra, saveResult, saveWind, setEventHidden, setTwoPeople, type Saved } from '@/app/(app)/competitions/result-actions'
 import { AttemptBox, Unit } from '@/components/competitions/attempt-box'
 import { CONTROL, MENU, MENU_ITEM, SaveNote, useBoxes } from '@/components/competitions/use-boxes'
 import { Avatar } from '@/components/ui/avatar'
@@ -37,6 +37,8 @@ export type HeatRow = {
   /** A record broken ("MR") or equalled ("=MR"). */
   record: string | null
   scratched: boolean
+  /** Marked absent at check-in and nothing typed yet: DNS, which the database saves with the first result or on approval. */
+  absent: boolean
   status: ResultStatus | null
   /** Written so it reads back unchanged, and as shown to people. */
   mark: string
@@ -67,6 +69,8 @@ const ADVANCE = [
   { value: '-', label: 'Not through' },
 ]
 
+const STATUS = 'whitespace-nowrap rounded-sm border border-night/25 px-2 py-1 text-[15px] font-semibold text-night'
+
 export function HeatTable({
   competitionId,
   heatId,
@@ -84,6 +88,7 @@ export function HeatTable({
   heights,
   finished,
   finishedNote,
+  pending,
   canEnter,
   canFinish,
   canManage,
@@ -114,12 +119,14 @@ export function HeatTable({
   heights: string | null
   finished: boolean
   finishedNote: string | null
+  /** The first of two approvals is in; the final one is not. */
+  pending: { note: string; mine: boolean } | null
   canEnter: boolean
   canFinish: boolean
   canManage: boolean
   twoPeople: boolean
   event: { id: string; hidden: boolean }
-  links: { print: string; startList: string; scoreboard: string }
+  links: { print: string; startList: string | null; scoreboard: string }
   heading: ReactNode
   lastChange: string
 }) {
@@ -132,7 +139,9 @@ export function HeatTable({
 
   const locked = finished || !canEnter
   const { drafts, setDrafts, errors, setErrors, note, setNote, saving, run, type, forget, fail, box, still, holding, router } = useBoxes(locked)
-  const missing = rows.filter((r) => !r.status).length
+  const missing = rows.filter((r) => !r.status && !r.absent).length
+  // The approval this official can give now. With two people asked for, the final one comes from someone else than the first.
+  const step = finished || !canEnter || missing > 0 ? null : twoPeople && !pending ? 'first' : canFinish && !pending?.mine ? 'final' : null
 
   const leaveMark = (r: HeatRow) => {
     const key = `${r.entryId}:mark`
@@ -277,8 +286,31 @@ export function HeatTable({
     <section aria-labelledby="heat-title">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         {heading}
-        <div className="flex items-center gap-2">
-          {canFinish ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {canManage && pending && !finished && <span className={STATUS}>Pending</span>}
+          {!canManage ? (
+            // Officials: one clear button for the step that is theirs, not a switch.
+            <>
+              <span className={cn(STATUS, finished && 'border-night bg-night text-amber')}>
+                {finished ? 'Approved' : pending ? 'Pending' : missing === 0 ? 'Waiting for approval' : 'Not finished'}
+              </span>
+              {finished && canFinish && (
+                <Button type="button" variant="outline" onClick={() => setAsking('reopen')}>
+                  Reopen
+                </Button>
+              )}
+              {step === 'first' && (
+                <Button type="button" onClick={() => run(() => firstApproveHeat(competitionId, heatId))}>
+                  Approve results
+                </Button>
+              )}
+              {step === 'final' && (
+                <Button type="button" onClick={() => run(() => finishHeat(competitionId, heatId), {}, undefined, () => setSort(null))}>
+                  {twoPeople ? 'Give final approval' : 'Approve results'}
+                </Button>
+              )}
+            </>
+          ) : (
             <button
               type="button"
               role="switch"
@@ -291,12 +323,12 @@ export function HeatTable({
               </span>
               Finished
             </button>
-          ) : (
-            <span className={cn('rounded-sm px-2 py-1 text-[15px] font-semibold', finished ? 'bg-night text-amber' : 'border border-night/25 text-night')}>{finished ? 'Finished' : 'Not finished'}</span>
           )}
-          <Button asChild variant="outline">
-            <Link href={links.startList}>{canManage ? 'Seed' : 'Start list'}</Link>
-          </Button>
+          {links.startList && (
+            <Button asChild variant="outline">
+              <Link href={links.startList}>{canManage ? 'Seed' : 'Start list'}</Link>
+            </Button>
+          )}
           <DropdownMenu.Root>
             <DropdownMenu.Trigger aria-label="More for these results" title="More" className="grid size-11 place-items-center rounded-md text-night hover:bg-ice focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
               <EllipsisVertical aria-hidden className="size-5" />
@@ -396,13 +428,17 @@ export function HeatTable({
         <div className="flex min-w-0 flex-1 basis-80 items-start justify-between gap-4">
           <p className="max-w-[60ch] text-[15px] text-muted-foreground">
             {finished
-              ? `${finishedNote ?? 'Finished.'}${canFinish ? ' Switch Finished off to correct something.' : ''}`
+              ? `${finishedNote ?? 'Finished.'}${canManage ? ' Switch Finished off to correct something.' : canFinish ? ' Reopen them to correct something.' : ''}`
               : !canEnter
                 ? 'You can look at these results, but not change them.'
                 : missing === 0
-                  ? canFinish
-                    ? 'Everyone has a result. Switch Finished on to make it official.'
-                    : 'Everyone has a result. A referee or manager can now finish it.'
+                  ? canManage
+                    ? `${pending?.note ?? 'Everyone has a result.'} Switch Finished on to make it official.`
+                    : step === 'final'
+                      ? `${pending?.note ?? 'Everyone has a result.'} Check them, then approve them to make them official.`
+                      : step === 'first'
+                        ? 'Everyone has a result. Check them, then approve them. They stay pending until a head official gives the final approval.'
+                        : `${pending?.note ?? 'Everyone has a result.'} They count once a head official gives the final approval.${pending ? ' Changing a result takes the first approval back.' : ''}`
                   : `${missing} of ${rows.length} still without a result.`}{' '}
             {lastChange}
           </p>
@@ -456,7 +492,7 @@ export function HeatTable({
           </div>
           <ol className="divide-y divide-border">
             {shown.map((r) => {
-              const status = (drafts[`${r.entryId}:status`] as ResultStatus | undefined) ?? r.status ?? 'ok'
+              const status = (drafts[`${r.entryId}:status`] as ResultStatus | undefined) ?? r.status ?? (r.absent ? 'dns' : 'ok')
               const problem = Object.entries(errors).find(([k]) => k.startsWith(r.entryId))?.[1]
               const flags = (
                 <>
@@ -529,6 +565,8 @@ export function HeatTable({
                       // A time typed before choosing DNS no longer counts.
                       setDrafts((d) => ({ ...Object.fromEntries(Object.entries(d).filter(([k]) => k !== `${r.entryId}:mark`)), [key]: value }))
                       setErrors({})
+                      // They came after all: nothing is saved yet, so this only opens the boxes.
+                      if (r.absent && value === 'ok') return
                       run(() => saveResult(competitionId, heatId, r.entryId, { status: value }), { [key]: value }, key)
                     }}
                     className={cn(CONTROL, 'px-1.5 disabled:appearance-none', !advances && 'col-start-2 @[44rem]:col-start-auto', status !== 'ok' && 'font-semibold text-destructive disabled:text-destructive')}
@@ -554,7 +592,7 @@ export function HeatTable({
 
                   {byAttempts ? (
                     <span className="text-right font-display text-[20px] font-bold tabular-nums leading-tight text-night">
-                      {r.status ? r.shown : '–'}
+                      {r.status ? r.shown : r.absent ? 'DNS' : '–'}
                       {feet && r.cm !== null && <span className="block font-sans text-[13px] font-medium text-muted-foreground">{feetInches(r.cm)}</span>}
                       <span className="block font-sans text-[13px]">{flags}</span>
                     </span>
@@ -712,7 +750,7 @@ export function HeatTable({
             ) : asking === 'reopen' ? (
               <OneField
                 title={`Reopen this ${unitWord.toLowerCase()}?`}
-                text="Its results stop being official until someone finishes it again. Say why, for the record."
+                text="Its results stop being official until they are approved again. Say why, for the record."
                 label="Reason"
                 saved=""
                 example="For example: lanes 3 and 4 were swapped"

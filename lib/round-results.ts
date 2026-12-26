@@ -16,7 +16,7 @@ export type CurrentResult = Result & {
 
 /** A round's heats with their start lists, current results and approvals. RLS limits it to results staff. */
 export async function loadRoundResults(supabase: Client, roundId: string) {
-  const [{ data: heats }, { data: results }, { data: approvals }, { data: extras }] = await Promise.all([
+  const [{ data: heats }, { data: results }, { data: approvals }, { data: extras }, { data: firsts }] = await Promise.all([
     supabase
       .from('heats')
       .select('id, number, lanes, wind, bar_heights, heat_assignments(id, position, entry_id)')
@@ -32,6 +32,7 @@ export async function loadRoundResults(supabase: Client, roundId: string) {
       .eq('event_round_id', roundId)
       .order('approved_at'),
     supabase.from('result_extras').select('heat_id, entry_id, advance, reaction').eq('event_round_id', roundId),
+    supabase.from('heat_first_approvals').select('heat_id, approved_by, approved_at').eq('event_round_id', roundId),
   ])
 
   const current: CurrentResult[] = (results ?? []).flatMap((r) =>
@@ -71,6 +72,7 @@ export async function loadRoundResults(supabase: Client, roundId: string) {
       results: heatResults,
       extras: (extras ?? []).filter((x) => x.heat_id === h.id),
       approval,
+      firstApproval: (firsts ?? []).find((f) => f.heat_id === h.id) ?? null,
       approvals: history,
       missing,
       complete: assigned.length > 0 && missing === 0,

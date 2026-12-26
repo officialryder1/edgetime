@@ -3,7 +3,7 @@ import { allRows } from '@/lib/all-rows'
 import { byPerson, checkInState, findEntries, sortEvents, type CheckInEntry, type CheckInEvent, type CheckInFilter } from '@/lib/check-in'
 
 const at = (minutes: number) => minutes * 60_000
-const event = (p: Partial<CheckInEvent>): CheckInEvent => ({ id: 'x', label: '', start: null, opens: null, closes: null, day: null, startTime: null, opensText: null, closesText: null, ...p })
+const event = (p: Partial<CheckInEvent>): CheckInEvent => ({ id: 'x', label: '', start: null, opens: null, closes: null, day: null, startTime: null, opensText: null, closesText: null, savedText: null, ...p })
 const events = [
   event({ id: 'e100', start: at(600), closes: 10, day: 'Sat' }),
   event({ id: 'lj', start: at(610), closes: 60, day: 'Sat' }),

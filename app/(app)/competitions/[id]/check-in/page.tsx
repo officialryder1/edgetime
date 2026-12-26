@@ -5,6 +5,7 @@ import { setCheckInMode } from '@/app/(app)/competitions/check-in-actions'
 import { CheckInBoard } from '@/components/competitions/check-in-board'
 import { CheckInTimes } from '@/components/competitions/check-in-times'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
+import { DeskHeader } from '@/components/competitions/desk-header'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
@@ -12,7 +13,6 @@ import { ForgetNotice } from '@/components/ui/forget-notice'
 import { LiveRefresh } from '@/components/ui/live-refresh'
 import { checkInRows } from '@/lib/check-in-rows'
 import { loadCompetition } from '@/lib/competition-access'
-import { formatCompetitionDay } from '@/lib/competitions'
 
 export const metadata: Metadata = { title: 'Check-in — EdgeTime' }
 
@@ -25,14 +25,21 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
 /** The call room: find athletes by event, name, bib or club, and tap them in. */
 export default async function CheckInPage({ params, searchParams }: PageProps<'/competitions/[id]/check-in'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage, canApprove, canCheckIn, checkInOnly, isStaff } = await loadCompetition(id, `/competitions/${id}/check-in`)
+  const { supabase, competition: c, org, canManage, forEvent, desk, isStaff } = await loadCompetition(id, `/competitions/${id}/check-in`)
   if (!isStaff) notFound()
 
-  const [{ data: setting }, { events, withEntries, entries }] = await Promise.all([
+  const [{ data: setting }, { events, withEntries: all, entries }] = await Promise.all([
     supabase.from('competitions').select('check_in').eq('id', c.id).maybeSingle(),
     checkInRows(supabase, c),
   ])
   const on = setting?.check_in ?? false
+  const withEntries = all
+    .map((e) => {
+      const { canCheckIn, canApprove, canEnterResults } = forEvent(e.id)
+      return { ...e, canCheckIn, anyTime: canApprove, results: canEnterResults ? `/competitions/${c.id}/results?event=${e.id}` : null }
+    })
+    .filter((e) => !desk || e.canCheckIn)
+  const shown = new Set(withEntries.map((e) => e.id))
   const renderedAt = new Date()
   const scratchedNow = Number(query.n)
   const notice =
@@ -50,7 +57,7 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
-      {!checkInOnly && (
+      {!desk && (
         <p className="crumb mb-4 text-[15px]">
           <Link href={`/organizations/${org.id}`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
             {org.name}
@@ -63,17 +70,16 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
           <ForgetNotice />
         </div>
       )}
-      <PageHeading title={c.name} />
-      {checkInOnly ? (
-        <p className="mt-2 text-[16px] text-muted-foreground">
-          {[...new Set([formatCompetitionDay(c.starts_at, c.timezone), formatCompetitionDay(c.ends_at, c.timezone)])].join(' to ')}
-          {c.venue_name && `, ${c.venue_name}`}
-        </p>
+      {desk ? (
+        <DeskHeader competition={c} desk={desk} current="/check-in" />
       ) : (
-        <CompetitionTabs id={c.id} current="check-in" staff={isStaff} manage={canManage} />
+        <>
+          <PageHeading title={c.name} />
+          <CompetitionTabs id={c.id} current="check-in" staff={isStaff} manage={canManage} />
+        </>
       )}
 
-      {!checkInOnly && (
+      {!desk && (
         <section aria-labelledby="mode" className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-line px-5 py-4">
           <div className="max-w-[55ch]">
             <h2 id="mode" className="font-semibold text-night">
@@ -100,18 +106,16 @@ export default async function CheckInPage({ params, searchParams }: PageProps<'/
       {canManage && events.length > 0 && <CheckInTimes competitionId={c.id} events={events} />}
 
       {withEntries.length === 0 ? (
-        <p className="mt-8 text-muted-foreground">Nobody is entered yet.</p>
+        <p className="mt-8 text-muted-foreground">{desk ? 'Nobody is entered in your events yet.' : 'Nobody is entered yet.'}</p>
       ) : (
         <>
           <CheckInBoard
             competitionId={c.id}
             events={withEntries}
-            entries={entries}
+            entries={entries.filter((p) => shown.has(p.eventId))}
             now={renderedAt.getTime()}
             on={on}
             canManage={canManage}
-            canCheckIn={canCheckIn}
-            anyTime={canApprove}
             first={withEntries.find((e) => e.id === query.event)?.id ?? null}
           />
           <div className="mt-6">
