@@ -1,10 +1,21 @@
-# EdgeTime handoff (last updated 2026-12-25, break)
+# EdgeTime handoff (last updated 2026-12-26, end of session)
 
 # START HERE (new session)
 
 Read this section first. It is the current state and the plan; everything below "History" is older notes kept for
 reference (where they disagree with this section, this section wins). Do not change the plan or its order without
 the owner saying so.
+
+**In one minute:** everything up to TODO.md 142 is live on edgetime.ng and nothing waits to be pushed. Dev and prod have the
+same migrations, the last one is `20270226000000`. The next free numbers are TODO 143, a migration after `20270226000000`,
+and DB test `072`. How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
+
+**Done on 2026-12-26 (138 to 142), all from client feedback on officials:**
+- 138: officials for chosen events, the call room's Save and DNS, and two approvals of a result.
+- 139: every official sees only their own pages (call room: Check-in; event and head officials: Check-in and Results).
+- 140: Event official has a Category dropdown (All events, Track, Jump, Throw), then every event of it or picked ones.
+- 141: call room and event officials can change or clear a tick or X, within the check-in times.
+- 142: PDFs write the country in a Country column where the flag was. Screens keep the flag.
 
 ## 1. State right now
 - **Officials correct check-in marks, 2026-12-26 (TODO.md 141), live:** `mark_check_in` no longer refuses with `locked`. Migration `20270226000000` on dev and prod. A DNS already written into the results stays when the mark changes; it is corrected on Results.
@@ -141,19 +152,43 @@ the owner saying so.
   cleanup still waits for the owner's decision. Its 100m final (`8c2bb9e3-…`) must keep `starts_at` null (it was set
   temporarily for checks and reset each time).
 
-## 4. Next (as of the night of 2026-12-25; everything up to TODO.md 131 is live)
-In this order; ask the owner before starting each one:
+## 4. Next (as of 2026-12-26, end of session)
+New client feedback comes first. Otherwise in this order, asking the owner before starting each one:
 1. Email the registered athletes (all, or accepted only).
-2. (Done, TODO.md 135: the men's pentathlon is the official one, ending with 1000m.)
-3. Rest of the registration settings: who gets an email when someone registers, and an information PDF.
-4. Timing system: agree the design first, once the client approves stage one. Payments stay on hold.
+2. Rest of the registration settings: who gets an email when someone registers, and an information PDF.
+3. Timing system: agree the design first, once the client approves stage one. It is not finished, so never present it as
+   built. Payments stay on hold.
 
-Dev only, to remove once the owner has finished looking: in "Zz Points Meet", the test marathon (men and women), the two pentathlons and the decathlon's
-four entries with their results.
+**Waiting on the client:**
+- Should the track official also handle the jumps and throws inside a decathlon, heptathlon or pentathlon? Today they do:
+  combined events count as track.
+- Should the public see results before the final approval? Should managers need two approvals too? (Today a manager can finish alone.)
+- Do half marathons and 10km races need the label choice (gold, silver, bronze)? Should call room officials see athletes' photos?
+- Throwing weights for U12 to U16; the U16 men's hurdle height (84.0 cm); what R means in their results (retired?); one or
+  two decimals for hand times; whether "Final" and "Finals" both stay; the wording under each kind of organization.
+- Feedback on stage one, Results and the high jump page.
 
-Waiting on the client: whether half marathons and 10km races need the label choice too; feedback on stage one and the high jump page; whether the men's pentathlon really ends with 800m, not 1000m; whether
-check-in officials should see athletes' photos; throwing weights for U12 to U16; the U16 men's hurdle height (84.0 cm).
-Waiting on the owner: Google sign-in keys (dev first); a test on a real phone (install, offline, picture upload).
+**Waiting on the owner:**
+- Google sign-in keys (dev first), and Supabase's leaked-password protection.
+- A test on a real phone: install, offline, picture upload.
+- Old women's decathlon and two older women's 110m hurdles still in live meets.
+- The live official in "ABUJA 2027" is for every event; "Change events" on Access limits them.
+
+**Not checked yet:** signed-in pages on live (they need the owner's sign-in); a real invitation email, and the invitation page
+opened from one; a PDF actually saved or printed, and a long country name in it; two officials marking at once.
+DB test 069 was not rerun after 140 (071 covers the functions that changed).
+
+**Known limit:** a DNS already written into results stays when check-in changes the athlete to here; correct it on Results.
+
+**Offered, not started:** "Event type" wording for "What kind of competition/organization is it?"; hide only an event's time;
+hide a meet from search; one race for several age groups; out-of-competition athletes; more bib sorting; name display and
+birthday settings; notify followers of news; give a whole organization access; own questions on the registration form;
+support tools to rename or merge clubs; Apple sign-in; paging on Entries (1000-row limit); offline result entry; push alerts.
+
+**Test data on dev, to remove once the owner has finished looking** (result rows are append-only, so deleting may need a
+closer look): "Officials Demo" (`4aa9ca4d-0b8f-43a4-844d-cf8ff1b30ed0`) and its user `zz-demo-official@example.test`,
+"Zz Desk Meet" (`e675a64b-6cfa-4422-817d-e4c5df98895f`), "Zz Desk Club" (`b6e11b1d-235f-43c4-be0d-f977ee402a49`),
+"Zz Points Meet" (`175c5e56-e525-4fbe-b6e4-780182fa0f07`), "Zz Results Meet" (`8a5f1144-d1c1-48f1-8609-ad6f4ff66bfd`).
 
 ## 4a. Earlier plan (2026-12-21 break)
 - Sponsor tab LIVE 2026-12-21 (TODO.md entry 70): public Sponsor tab with logo, organizer's write-up, website,
@@ -237,10 +272,9 @@ from old scratchpad files.
 - **Design:** distinctive, not templated; use the frontend-design and DesignFIT craft guidance. Brand: night
   `#0c1e30`, sprint `#009bff`, sprint-deep `#0068b8`, ice `#e6f4ff`, amber only on official results boards; Barlow
   italic headings, `font-display` for numbers. **Always show the country flag beside an athlete's name**
-  (`components/ui/flag.tsx`). Keep secondary lines under names short (they get crowded). Check every changed page
-  in the browser at **375 px and 1440 px** (no sideways scroll) before calling it done.
-- **Ponytail mode (full):** smallest complete change, reuse existing helpers, a test for new logic; end each reply
-  with one or two lines on what was not checked and any risk.
+  (`components/ui/flag.tsx`), except in PDFs, which write the country (`printCountry`). Keep secondary lines under names short (they get crowded). Check every changed page
+  in the browser at **375 px and about 1360 px** (no sideways scroll) before calling it done.
+- **Ponytail mode:** off since 2026-12-26. The owner switches it with `/ponytail:ponytail lite|full|off`.
 - **Privacy and safety:** never type real passwords; the owner signs in himself in the browser pane when needed.
   Do not read the scratchpad file with dev passwords, and do not set or reset passwords with SQL (both were refused
   before). Use fictional names in tests and demo data.
