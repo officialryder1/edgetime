@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterRetired, attemptText, failuresInARow, heightResult, readAttempt, readCell, readHeights, seriesResult, type Attempt } from '@/lib/field'
+import { afterRetired, attemptText, failuresInARow, heightResult, mergeAttempts, readAttempt, readCell, readHeights, seriesResult, type Attempt } from '@/lib/field'
 import { placeResults, qualify } from '@/lib/results'
 
 const m = (cm: number, wind: number | null = null): Attempt => ({ outcome: 'mark', mark: cm, wind })
@@ -100,5 +100,35 @@ describe('qualification with tie-breaks', () => {
       { entryId: 'b', status: 'ok' as const, mark: 700, tiebreak: [650] },
     ]
     expect([...qualify([heat], 'distance', null, 1).marks.keys()]).toEqual(['a'])
+  })
+})
+
+describe('changed boxes put into the saved attempts', () => {
+  const jump = (n: number, mark: number, wind: number | null = null) => ({ attempt_no: n, height: null, outcome: 'mark', mark, wind })
+  const bar = (height: number, outcome: string) => ({ attempt_no: null, height, outcome, mark: null, wind: null })
+
+  it('keeps an attempt someone else saved meanwhile', () => {
+    const merged = mergeAttempts('distance', [jump(1, 600), jump(2, 650, 1.2)], { a3: '6.10' }, true)
+    expect(merged.ok && merged.value.attempts.map((a) => a.mark)).toEqual([600, 650, 610])
+    expect(merged.ok && merged.value.result).toEqual({ status: 'ok', mark: 650, wind: 1.2, tiebreak: [610, 600] })
+  })
+
+  it('corrects and takes back the boxes named', () => {
+    const merged = mergeAttempts('distance', [jump(1, 600), jump(2, 650)], { a1: 'x', a2: '' }, false)
+    expect(merged.ok && merged.value).toEqual({ attempts: [{ attempt_no: 1, height: null, outcome: 'foul', mark: null, wind: null }], result: { status: 'nm', mark: null, wind: null, tiebreak: null } })
+    expect(mergeAttempts('distance', [jump(1, 600)], { a1: '' }, false)).toEqual({ ok: true, value: { attempts: [], result: null } })
+  })
+
+  it('checks the rules against all attempts, not only the changed ones', () => {
+    expect(mergeAttempts('distance', [jump(3, 600)], { a2: 'r' }, false).ok).toBe(false)
+    expect(mergeAttempts('height', [bar(150, 'xxx')], { 'h:155': 'o' }, false).ok).toBe(false)
+    expect(mergeAttempts('height', [bar(155, 'xo')], { 'h:150': 'xxx' }, false).ok).toBe(false)
+    const merged = mergeAttempts('height', [bar(155, 'xo')], { 'h:150': 'o' }, false)
+    expect(merged.ok && merged.value.result).toEqual({ status: 'ok', mark: 155, wind: null, tiebreak: [1, 1] })
+  })
+
+  it('refuses boxes of another kind of event', () => {
+    expect(mergeAttempts('distance', [], { 'h:150': 'o' }, false).ok).toBe(false)
+    expect(mergeAttempts('distance', [], { a11: '6.00' }, false).ok).toBe(false)
   })
 })

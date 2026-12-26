@@ -7,13 +7,12 @@
 import { saveErrorMessage } from '@/lib/auth/form-state'
 import { UUID } from '@/lib/auth/validation'
 import { listName } from '@/lib/athletes'
-import { MAX_ATTEMPTS, afterRetired, attemptText, failuresInARow, heightResult, readAttempt, readCell, readHeights, seriesResult, type Attempt, type FieldResult } from '@/lib/field'
+import { mergeAttempts, readHeights } from '@/lib/field'
 import { isResultStatus, parseMark, parseReaction, parseWind, statusesFor, type ResultKind } from '@/lib/results'
 import { createClient } from '@/lib/supabase/server'
 
 export type Saved = { message?: string; reset?: boolean }
 
-const RETIRED = 'They retired (r) before this one. Change that r first.'
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition’s results.'
 const LOCKED = 'This one is finished, so it is locked. Switch Finished off to correct it.'
 export type ResultChange = { mark: string } | { status: string } | { note: string }
@@ -28,7 +27,7 @@ async function findHeat(competitionId: string, heatId: string) {
   const supabase = await createClient()
   const { data: heat } = await supabase
     .from('heats')
-    .select('id, wind, event_round_id, event_rounds(part_definition:event_definitions(result_type, category, wind_measured), competition_events(competition_id, event_definitions(result_type, category, wind_measured)))')
+    .select('id, wind, bar_heights, event_round_id, event_rounds(part_definition:event_definitions(result_type, category, wind_measured), competition_events(competition_id, event_definitions(result_type, category, wind_measured)))')
     .eq('id', heatId)
     .maybeSingle()
   const event = heat?.event_rounds?.competition_events
@@ -40,6 +39,11 @@ async function findHeat(competitionId: string, heatId: string) {
 }
 
 type Found = NonNullable<Awaited<ReturnType<typeof findHeat>>>
+
+async function savedAttempts({ supabase, heat }: Found, entryId: string) {
+  const { data, error } = await supabase.from('field_attempts').select('attempt_no, height, outcome, mark, wind').eq('heat_id', heat.id).eq('entry_id', entryId)
+  return { data: data ?? [], error }
+}
 
 async function currentResult({ supabase, heat }: Found, entryId: string) {
   const { data } = await supabase.from('current_results').select('status, mark, wind, note, tiebreak').eq('heat_id', heat.id).eq('entry_id', entryId).maybeSingle()
@@ -82,14 +86,10 @@ export async function saveResult(competitionId: string, heatId: string, entryId:
 }
 
 /** The result the saved attempts give, for an athlete who goes back from DNS or DQ to competing. */
-async function fromAttempts({ supabase, heat, kind }: Found, entryId: string, note: string | null) {
-  const { data } = await supabase.from('field_attempts').select('attempt_no, height, outcome, mark, wind').eq('heat_id', heat.id).eq('entry_id', entryId)
-  const rows = data ?? []
-  const result =
-    kind === 'height'
-      ? heightResult(rows.map((r) => ({ height: r.height!, tries: r.outcome })))
-      : seriesResult(rows.map((r) => ({ outcome: r.outcome as Attempt['outcome'], mark: r.mark, wind: r.wind })))
-  return result ? { ...result, note } : { status: null }
+async function fromAttempts(found: Found, entryId: string, note: string | null) {
+  const { data } = await savedAttempts(found, entryId)
+  const merged = mergeAttempts(found.kind === 'height' ? 'height' : 'distance', data, {}, found.windMeasured)
+  return merged.ok && merged.value.result ? { ...merged.value.result, note } : { status: null }
 }
 
 export async function saveWind(competitionId: string, heatId: string, raw: string): Promise<Saved> {
@@ -101,51 +101,37 @@ export async function saveWind(competitionId: string, heatId: string, raw: strin
   return error ? refused(error) : {}
 }
 
-/** One athlete's attempts (a1 to a10) or bars (h:150); their best becomes the result, and none clears it. */
+/**
+ * One athlete's changed attempts (a1 to a10) or bars (h:150), put into the saved ones; the best of them all becomes the
+ * result, and none clears it. When someone else saves for this athlete at the same moment, it reads again and retries.
+ */
 export async function saveAttempts(competitionId: string, heatId: string, entryId: string, values: Record<string, string>): Promise<Saved> {
   const found = await findHeat(competitionId, heatId)
   if (!found?.byAttempts || !UUID.test(entryId)) return { message: NOT_ALLOWED }
-  const { supabase, heat, kind, windMeasured } = found
+  const { supabase, heat, windMeasured } = found
+  const kind = found.kind === 'height' ? 'height' : 'distance'
 
-  const attempts: Record<string, string | number | null>[] = []
-  let result: FieldResult | null
-  if (kind === 'distance') {
-    const series: (Attempt | null)[] = []
-    for (let n = 1; n <= MAX_ATTEMPTS; n++) {
-      const read = readAttempt(String(values[`a${n}`] ?? ''), windMeasured)
-      if (!read.ok) return { message: read.message }
-      if (read.value) attempts.push({ attempt_no: n, outcome: read.value.outcome, mark: read.value.mark, wind: read.value.wind })
-      series.push(read.value)
-    }
-    if (afterRetired(series.map((a) => attemptText(a)))) return { message: RETIRED }
-    result = seriesResult(series)
-  } else {
-    const heights = Object.keys(values)
-      .filter((k) => /^h:\d{1,3}$/.test(k))
-      .map((k) => Number(k.slice(2)))
-      .filter((h) => h > 0)
-      .sort((a, b) => a - b)
-    const cells: { height: number; tries: string | null }[] = []
-    for (const height of heights) {
-      const read = readCell(String(values[`h:${height}`]))
-      if (!read.ok) return { message: read.message }
-      if (read.value && failuresInARow(cells.map((c) => c.tries)) >= 3) return { message: 'Out after three failures in a row.' }
-      if (read.value) attempts.push({ height, outcome: read.value })
-      cells.push({ height, tries: read.value })
-    }
-    if (afterRetired(cells.map((c) => c.tries))) return { message: RETIRED }
-    result = heightResult(cells)
+  for (let tries = 0; tries < 5; tries++) {
+    const [saved, now] = await Promise.all([savedAttempts(found, entryId), currentResult(found, entryId)])
+    if (saved.error) return refused(saved.error)
+    // A bar someone has moved or taken away since this page was opened.
+    const bars = [...(heat.bar_heights ?? []), ...saved.data.map((a) => a.height)]
+    if (kind === 'height' && Object.entries(values).some(([box, v]) => v && !bars.includes(Number(box.slice(2))))) return { message: 'Someone has just changed that bar. Reload the page to see it.' }
+    const merged = mergeAttempts(kind, saved.data, values, windMeasured)
+    if (!merged.ok) return { message: merged.message }
+    const { attempts, result } = merged.value
+    const { error } = await supabase.rpc('save_field_attempts', {
+      p_heat: heat.id,
+      p_entry: entryId,
+      p_attempts: attempts,
+      p_result: result && { ...result, note: now?.note },
+      p_reason: '',
+      p_expected: saved.data,
+    })
+    if (!error) return {}
+    if (error.message !== 'attempts_changed') return refused(error)
   }
-
-  const note = result && (await currentResult(found, entryId))?.note
-  const { error } = await supabase.rpc('save_field_attempts', {
-    p_heat: heat.id,
-    p_entry: entryId,
-    p_attempts: attempts,
-    p_result: result && { ...result, note },
-    p_reason: '',
-  })
-  return error ? refused(error) : {}
+  return { message: 'Someone else is saving for this athlete. Try again in a moment.' }
 }
 
 /** Beside the result: who goes through, chosen by hand ('' lets the results decide), or the reaction time. */
@@ -175,7 +161,7 @@ export async function removeLast(competitionId: string, heatId: string, column: 
   const { supabase, kind } = found
   const last = Number(digits)
   const [{ data, error }, { data: heat }] = await Promise.all([
-    supabase.from('field_attempts').select('entry_id, attempt_no, height, outcome, mark, wind').eq('heat_id', heatId),
+    supabase.from('field_attempts').select('entry_id, attempt_no, height').eq('heat_id', heatId),
     supabase.from('heats').select('bar_heights').eq('id', heatId).maybeSingle(),
   ])
   if (error || (letter === 'a') !== (kind === 'distance')) return { message: NOT_ALLOWED }
@@ -183,22 +169,7 @@ export async function removeLast(competitionId: string, heatId: string, column: 
   if (data.some((r) => at(r) > last)) return { message: 'Someone has just gone past this one. Reload the page to see it.' }
 
   const answers = await Promise.all(
-    [...new Set(data.filter((r) => at(r) === last).map((r) => r.entry_id))].map((entryId) =>
-      saveAttempts(
-        competitionId,
-        heatId,
-        entryId,
-        Object.fromEntries(
-          data
-            .filter((r) => r.entry_id === entryId && at(r) < last)
-            .map((r) =>
-              kind === 'distance'
-                ? [`a${at(r)}`, attemptText({ outcome: r.outcome as Attempt['outcome'], mark: r.mark, wind: r.wind }, { ascii: true })]
-                : [`h:${at(r)}`, r.outcome],
-            ),
-        ),
-      ),
-    ),
+    [...new Set(data.filter((r) => at(r) === last).map((r) => r.entry_id))].map((entryId) => saveAttempts(competitionId, heatId, entryId, { [column]: '' })),
   )
   const failed = answers.find((a) => a.message)
   if (failed || kind === 'distance') return failed ?? {}

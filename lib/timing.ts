@@ -167,6 +167,22 @@ export function readLifLine(l: LifLine): { ok: true; status: ResultStatus; mark:
   return { ok: false, message: `Line ${l.line}: “${l.place || 'an empty place'}” is not a place or a status EdgeTime knows.` }
 }
 
+/** What is saved now for athletes the timing file cannot know about: a disqualification, or a note. */
+export type SavedJudgment = { heatId: string; entryId: string; status: ResultStatus; note: string | null }
+
+/**
+ * The file's results as they may be saved: a saved disqualification stands even if the file has a time (referees decide
+ * those after the race), and saved notes are kept. Only those of this heat count: an athlete can be in several races.
+ */
+export function keepJudgments(heatId: string, results: MatchedResult[], saved: SavedJudgment[]): { results: (MatchedResult & { note: string | null })[]; kept: string[] } {
+  const now = new Map(saved.filter((s) => s.heatId === heatId).map((s) => [s.entryId, s]))
+  const stands = (r: MatchedResult) => now.get(r.entryId)?.status === 'dq' && r.status !== 'dq'
+  return {
+    results: results.filter((r) => !stands(r)).map((r) => ({ ...r, note: now.get(r.entryId)?.note ?? null })),
+    kept: results.filter(stands).map((r) => r.name),
+  }
+}
+
 export type StartListPlace = { entryId: string; bib: number | null; position: number; name: string }
 export type MatchedResult = { entryId: string; name: string; status: ResultStatus; mark: number | null; line: number }
 

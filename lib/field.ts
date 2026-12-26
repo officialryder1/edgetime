@@ -108,6 +108,41 @@ export function heightResult(cells: { height: number; tries: string | null }[]):
   return { status: 'ok', mark: best.height, wind: null, tiebreak: [fails(best.tries!), total] }
 }
 
+export type SavedAttempt = { attempt_no: number | null; height: number | null; outcome: string; mark: number | null; wind: number | null }
+
+/**
+ * The changed boxes (a1 to a10, or bars as h:150; empty takes one back) put into the attempts already saved, and the
+ * result they give together. Boxes that are not named stay as saved, so a page that is behind cannot erase them.
+ */
+export function mergeAttempts(kind: 'distance' | 'height', saved: SavedAttempt[], values: Record<string, string>, windMeasured: boolean): Read<{ attempts: SavedAttempt[]; result: FieldResult | null }> {
+  const at = new Map(saved.map((a) => [a.attempt_no ?? a.height!, a]))
+  for (const [box, raw] of Object.entries(values)) {
+    const [, letter, digits] = /^(a|h:)(\d{1,3})$/.exec(box) ?? []
+    const n = Number(digits)
+    if (!n || (letter === 'a') !== (kind === 'distance') || (letter === 'a' && n > MAX_ATTEMPTS)) return { ok: false, message: 'That box is not part of this event. Reload the page.' }
+    if (kind === 'distance') {
+      const read = readAttempt(String(raw), windMeasured)
+      if (!read.ok) return read
+      if (read.value) at.set(n, { attempt_no: n, height: null, ...read.value })
+      else at.delete(n)
+    } else {
+      const read = readCell(String(raw))
+      if (!read.ok) return read
+      if (read.value) at.set(n, { attempt_no: null, height: n, outcome: read.value, mark: null, wind: null })
+      else at.delete(n)
+    }
+  }
+  const attempts = [...at].sort(([a], [b]) => a - b).map(([, a]) => a)
+  const outcomes = attempts.map((a) => (kind === 'distance' && a.outcome === 'retired' ? 'r' : a.outcome))
+  if (kind === 'height' && outcomes.some((_, i) => i > 0 && failuresInARow(outcomes.slice(0, i)) >= 3)) return { ok: false, message: 'Out after three failures in a row.' }
+  if (afterRetired(outcomes)) return { ok: false, message: 'They retired (r) before this one. Change that r first.' }
+  const result =
+    kind === 'height'
+      ? heightResult(attempts.map((a) => ({ height: a.height!, tries: a.outcome })))
+      : seriesResult(attempts.map((a) => ({ outcome: a.outcome as Attempt['outcome'], mark: a.mark, wind: a.wind })))
+  return { ok: true, value: { attempts, result } }
+}
+
 /** Bar heights as typed, "1.50 1.55 1.60" or one per line, in cm; they must go up. */
 export function readHeights(raw: string): Read<number[]> {
   const parts = raw.split(/[\s,;]+/).filter(Boolean)

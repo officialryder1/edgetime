@@ -6,7 +6,8 @@ import { revalidatePath } from 'next/cache'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatMark, formatWind, STATUS_LABEL, type ResultStatus } from '@/lib/results'
 import { parseArgusTxt } from '@/lib/argus'
-import { matchLif, parseLif } from '@/lib/timing'
+import { allRows } from '@/lib/all-rows'
+import { keepJudgments, matchLif, parseLif, type SavedJudgment } from '@/lib/timing'
 import { loadTimingRaces, raceKey, type CompetitionRace } from '@/lib/timing-races'
 import { UUID } from '@/lib/auth/validation'
 
@@ -34,9 +35,24 @@ export type TimingImportState =
 
 const raceTitle = (r: CompetitionRace) => (r.heatWord ? `${r.label}, ${r.heatWord}` : r.label)
 
-type Checked = { fileName: string; text: string; race: CompetitionRace | null; preview: LifPreview; results: ReturnType<typeof matchLif>['results']; wind: number | null }
+type Checked = { fileName: string; text: string; race: CompetitionRace | null; preview: LifPreview; results: ReturnType<typeof keepJudgments>['results']; wind: number | null }
 
-function check(files: { name: string; text: string }[], races: CompetitionRace[]): Checked[] {
+/** The disqualifications and notes saved in these races. */
+async function loadJudgments(supabase: Awaited<ReturnType<typeof loadCompetition>>['supabase'], races: CompetitionRace[]): Promise<SavedJudgment[]> {
+  const rows = await allRows((from, to) =>
+    supabase
+      .from('current_results')
+      .select('heat_id, entry_id, status, note')
+      .in('event_round_id', [...new Set(races.map((r) => r.roundId))])
+      .or('status.eq.dq,note.not.is.null')
+      .order('heat_id')
+      .order('entry_id')
+      .range(from, to),
+  )
+  return rows.flatMap((r) => (r.heat_id && r.entry_id && r.status ? [{ heatId: r.heat_id, entryId: r.entry_id, status: r.status, note: r.note }] : []))
+}
+
+function check(files: { name: string; text: string }[], races: CompetitionRace[], judgments: SavedJudgment[]): Checked[] {
   const byKey = new Map(races.map((r) => [r.key, r]))
   return files.map(({ name, text }) => {
     const empty = { fileName: name, race: null, wind: null, rows: [], warnings: [], missing: [], canSave: false }
@@ -58,25 +74,27 @@ function check(files: { name: string; text: string }[], races: CompetitionRace[]
       }
     }
     const m = matchLif(f, race.startList, race.usesLanes)
+    const { results, kept } = keepJudgments(race.heatId, m.results, judgments)
     const wind = race.windMeasured ? f.wind : null
     const show = (status: ResultStatus, mark: number | null) => (status === 'ok' && mark !== null ? formatMark(mark, 'time', { exact: true }) : STATUS_LABEL[status])
     const warnings = [...m.warnings]
+    if (kept.length) warnings.push(`Stays disqualified (DQ), whatever the file says: ${kept.join('; ')}. To undo a DQ, change it on the Results page first.`)
     if (race.windMeasured && f.wind === null) warnings.push('No wind reading found in the file. The heat keeps its current wind; enter it on the Results page if needed.')
     return {
       fileName: name,
       text,
       race,
-      results: m.results,
+      results,
       wind,
       preview: {
         fileName: name,
         race: { title: raceTitle(race), official: race.official },
         wind: wind === null ? null : formatWind(wind),
-        rows: m.results.map((r) => ({ name: r.name, result: show(r.status, r.mark) })),
+        rows: results.map((r) => ({ name: r.name, result: show(r.status, r.mark) })),
         problems: m.problems,
         warnings,
         missing: m.missing,
-        canSave: m.problems.length === 0 && m.results.length > 0,
+        canSave: m.problems.length === 0 && results.length > 0,
       },
     }
   })
@@ -101,7 +119,7 @@ export async function checkLifFiles(_prev: TimingImportState, form: FormData): P
   const read = await readUploads(form)
   if ('error' in read) return { step: 'idle', message: read.error }
   const { races } = await loadTimingRaces(supabase, competitionId)
-  const checked = check(read.files, races)
+  const checked = check(read.files, races, await loadJudgments(supabase, races))
   return {
     step: 'preview',
     previews: checked.map((c) => c.preview),
@@ -119,7 +137,7 @@ export async function saveLifFiles(prev: TimingImportState, form: FormData): Pro
 
   const reason = String(form.get('reason') ?? '').trim().slice(0, 300)
   const { races } = await loadTimingRaces(supabase, competitionId)
-  const checked = check(prev.files, races)
+  const checked = check(prev.files, races, await loadJudgments(supabase, races))
   if (checked.some((c) => c.preview.canSave && c.race?.official) && !reason) {
     return { ...prev, previews: checked.map((c) => c.preview), message: 'Some of these heats are already official. Say why their results change.' }
   }
@@ -133,7 +151,7 @@ export async function saveLifFiles(prev: TimingImportState, form: FormData): Pro
     const { data: changed, error } = await supabase.rpc('save_heat_results', {
       p_heat: c.race.heatId,
       p_wind: c.wind ?? c.race.currentWind,
-      p_results: c.results.map((r) => ({ entry: r.entryId, status: r.status, mark: r.mark, wind: null, note: null })),
+      p_results: c.results.map((r) => ({ entry: r.entryId, status: r.status, mark: r.mark, wind: null, note: r.note })),
       p_reason: c.race.official ? reason : null,
     })
     const where = raceTitle(c.race)

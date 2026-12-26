@@ -199,7 +199,7 @@ export function HeatTable({
     run(() => saveResult(competitionId, heatId, r.entryId, { note: typed }), { [key]: typed }, key)
   }
 
-  // One athlete's attempts are saved together, so the best is worked out from all of them.
+  // Only the boxes changed here are sent: the others may have been filled in by someone else since this page was opened.
   const leaveBox = (r: HeatRow, name: string, e: FocusEvent<HTMLInputElement>) => {
     // On to this jump's wind: save the two together.
     if (e.relatedTarget instanceof HTMLElement && e.relatedTarget.dataset.col === `${name}:wind` && e.relatedTarget.closest('li') === e.target.closest('li')) return
@@ -208,7 +208,6 @@ export function HeatTable({
     if (mine.length === 0) return
     const sent: Record<string, string> = {}
     const values: Record<string, string> = {}
-    let changed = false
     for (const b of r.boxes) {
       const key = at(b.name, 'mark')
       const mark = kind === 'distance' ? quickMark(drafts[key] ?? b.mark, 'distance') : (drafts[key] ?? b.mark).trim()
@@ -216,12 +215,12 @@ export function HeatTable({
       if (drafts[key] !== undefined) sent[key] = mark
       if (drafts[at(b.name, 'wind')] !== undefined) sent[at(b.name, 'wind')] = gust
       const measured = /^\d/.test(mark)
-      values[b.name] = measured && gust ? `${mark} ${gust}` : mark
-      const read = kind === 'distance' ? readAttempt(values[b.name]!, attemptWind) : readCell(mark)
+      const value = measured && gust ? `${mark} ${gust}` : mark
+      const read = kind === 'distance' ? readAttempt(value, attemptWind) : readCell(mark)
       if (!read.ok) return b.name === name || errors[key] ? fail(key, read.message) : undefined
-      if (mark !== b.mark || (measured && gust !== b.wind)) changed = true
+      if (mark !== b.mark || (measured && gust !== b.wind)) values[b.name] = value
     }
-    if (!changed) {
+    if (Object.keys(values).length === 0) {
       // A wind waits for its jump; anything else went back to what is saved.
       setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k, v]) => sent[k] === undefined || (k.endsWith(':wind') && v !== ''))))
       return

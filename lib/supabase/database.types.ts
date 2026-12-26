@@ -1810,7 +1810,7 @@ export type Database = {
         Returns: undefined
       }
       save_field_attempts: {
-        Args: { p_attempts: Json; p_entry: string; p_heat: string; p_reason: string; p_result: Json | null }
+        Args: { p_attempts: Json; p_entry: string; p_expected?: Json; p_heat: string; p_reason: string; p_result: Json | null }
         Returns: number
       }
       save_heat_results: {

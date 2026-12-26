@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lynxEvt, lynxPpl, lynxSch, matchLif, parseCsv, parseLif, raceName, readLifLine, type LifLine } from '@/lib/timing'
+import { keepJudgments, lynxEvt, lynxPpl, lynxSch, matchLif, parseCsv, parseLif, raceName, readLifLine, type LifLine } from '@/lib/timing'
 
 const race = {
   event: 3,
@@ -106,5 +106,20 @@ describe('matching .lif results to the start list', () => {
     expect(m.problems).toEqual([])
     expect(m.warnings).toHaveLength(1)
     expect(m.results[0]?.entryId).toBe('e1')
+  })
+})
+
+describe('bringing a file in again', () => {
+  it('keeps a DQ given by hand, and notes', () => {
+    const line = (entryId: string, mark: number | null, status: 'ok' | 'dq' = 'ok') => ({ entryId, name: entryId, status, mark, line: 2 })
+    const saved = [
+      { heatId: 'h1', entryId: 'dq', status: 'dq' as const, note: 'Lane infringement' },
+      { heatId: 'h1', entryId: 'both', status: 'dq' as const, note: 'False start' },
+      { heatId: 'h1', entryId: 'noted', status: 'ok' as const, note: 'Yellow card' },
+      { heatId: 'h2', entryId: 'new', status: 'dq' as const, note: 'Another race' },
+    ]
+    const { results, kept } = keepJudgments('h1', [line('dq', 11000), line('both', null, 'dq'), line('noted', 11100), line('new', 11200)], saved)
+    expect(kept).toEqual(['dq'])
+    expect(results.map((r) => [r.entryId, r.status, r.note])).toEqual([['both', 'dq', 'False start'], ['noted', 'ok', 'Yellow card'], ['new', 'ok', null]])
   })
 })
