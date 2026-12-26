@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { NUM, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
-import { Flag } from '@/components/ui/flag'
+import { NUM, printCountry, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
 import { nameColor } from '@/lib/athletes'
 import { byPerson, sortEvents } from '@/lib/check-in'
 import { checkInRows } from '@/lib/check-in-rows'
@@ -62,6 +61,7 @@ export default async function CheckInPrintPage({ params, searchParams }: PagePro
                   <tr>
                     <th className={TH}>No.</th>
                     {!e.relay && <th className={TH}>Bib</th>}
+                    {!e.relay && <th className={TH}>Country</th>}
                     <th className={TH}>{e.relay ? 'Team' : 'Name'}</th>
                     <th className={TH}>{e.relay ? 'Runners' : 'Club'}</th>
                   </tr>
@@ -71,11 +71,9 @@ export default async function CheckInPrintPage({ params, searchParams }: PagePro
                     <tr key={p.id} className="break-inside-avoid">
                       <td className={`${TD} ${NUM}`}>{n + 1}</td>
                       {!e.relay && <td className={`${TD} ${NUM} font-bold`}>{p.bib ?? '—'}</td>}
+                      {!e.relay && <td className={TD}>{printCountry(p.countryCode)}</td>}
                       <td className={`${TD} font-semibold`}>
-                        <span className="inline-flex items-center gap-2">
-                          <Flag code={p.countryCode} />
-                          <span className={nameColor(p.sex)}>{p.name}</span>
-                        </span>
+                        <span className={nameColor(p.sex)}>{p.name}</span>
                       </td>
                       <td className={TD}>{p.detail ?? 'No club'}</td>
                     </tr>

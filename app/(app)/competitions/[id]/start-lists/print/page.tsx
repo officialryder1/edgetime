@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { EventFacts } from '@/components/competitions/event-facts'
-import { NUM, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
-import { Flag } from '@/components/ui/flag'
+import { NUM, printCountry, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { entrant } from '@/lib/entrants'
@@ -138,6 +137,7 @@ async function RoundStartList({ supabase, rounds, selected, tz, bibOf }: { supab
                 <tr>
                   <th className={TH}>{placeWord}</th>
                   {!relay && <th className={TH}>Bib</th>}
+                  {!relay && <th className={TH}>Country</th>}
                   <th className={TH}>{relay ? 'Team' : 'Name'}</th>
                   <th className={TH}>{relay ? 'Runners' : 'Club'}</th>
                   {prevLabel && <th className={`${TH} text-right`}>In {prevLabel.toLowerCase()}</th>}
@@ -153,9 +153,9 @@ async function RoundStartList({ supabase, rounds, selected, tz, bibOf }: { supab
                     <tr key={r.id} className={r.status === 'scratched' ? 'text-black/60 line-through' : undefined}>
                       <td className={`${TD} ${NUM} font-bold`}>{r.position}</td>
                       {!relay && <td className={`${TD} ${NUM} font-bold`}>{bib ?? '—'}</td>}
+                      {!relay && <td className={TD}>{printCountry(r.who.countryCode)}</td>}
                       <td className={`${TD} font-semibold`}>
                         <span className="inline-flex items-center gap-2">
-                          <Flag code={r.who.countryCode} />
                           <span className={nameColor(r.who.sex)}>{r.who.name}</span>
                           {r.absent && r.status !== 'scratched' && <span className="font-normal">(DNS)</span>}
                         </span>

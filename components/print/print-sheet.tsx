@@ -1,11 +1,15 @@
 import Link from 'next/link'
 import { PrintButton } from '@/components/print/print-button'
 import { formatCompetitionDay } from '@/lib/competitions'
+import { COUNTRY_CODE_SET, countryName } from '@/lib/orgs'
 
 // Table cell classes shared by the print pages: thin rules, black on white.
 export const TH = 'border-b border-black px-2 py-1 text-left text-[12px] font-semibold uppercase tracking-wide'
 export const TD = 'border-b border-black/20 px-2 py-1.5 align-top'
 export const NUM = 'font-display tabular-nums'
+
+/** On paper the country is written out instead of its flag. */
+export const printCountry = (code: string | null | undefined) => (code && COUNTRY_CODE_SET.has(code) ? countryName(code) : '—')
 
 type Competition = { name: string; venue_name: string | null; city: string | null; starts_at: string; ends_at: string | null; timezone: string }
 

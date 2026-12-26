@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { NUM, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
-import { Flag } from '@/components/ui/flag'
+import { NUM, printCountry, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { overallRows, type CombinedRow } from '@/lib/combined'
@@ -47,6 +46,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
               <tr>
                 <th className={TH}>Place</th>
                 <th className={TH}>Bib</th>
+                <th className={TH}>Country</th>
                 <th className={TH}>Name and events</th>
                 <th className={`${TH} text-right`}>Points</th>
               </tr>
@@ -56,11 +56,9 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
                 <tr key={a.entryId} className="break-inside-avoid">
                   <td className={`${TD} ${NUM} font-bold`}>{a.place ?? ''}</td>
                   <td className={`${TD} ${NUM}`}>{a.bib ?? '—'}</td>
+                  <td className={TD}>{printCountry(a.countryCode)}</td>
                   <td className={TD}>
-                    <span className="inline-flex items-center gap-2 font-semibold">
-                      <Flag code={a.countryCode} />
-                      <span className={nameColor(a.sex)}>{a.name}</span>
-                    </span>
+                    <span className={`font-semibold ${nameColor(a.sex)}`}>{a.name}</span>
                     , {a.club ?? 'No club'}
                     <span className={`mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[12px] ${NUM}`}>
                       {parts.map((p) => {
@@ -162,13 +160,14 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
   const subtitle = `${selected.name}${
     selected.startsAt ? `, ${formatCompetitionDay(selected.startsAt, c.timezone)}, ${formatCompetitionTime(selected.startsAt, c.timezone)}` : ''
   }`
+  // The country, for athletes, and the name.
   const nameCell = (a: BoardAthlete) => (
-    <td className={`${TD} font-semibold`}>
-      <span className="inline-flex items-center gap-2">
-        <Flag code={a.countryCode} />
+    <>
+      {!relay && <td className={TD}>{printCountry(a.countryCode)}</td>}
+      <td className={`${TD} font-semibold`}>
         <span className={nameColor(a.sex)}>{a.name}</span>
-      </span>
-    </td>
+      </td>
+    </>
   )
   const markCell = (a: BoardAthlete) => (
     <td className={`${TD} ${NUM} text-right font-bold`}>
@@ -208,6 +207,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
                 <tr>
                   <th className={TH}>Place</th>
                   {!relay && <th className={TH}>Bib</th>}
+                  {!relay && <th className={TH}>Country</th>}
                   <th className={TH}>{relay ? 'Team' : 'Name'}</th>
                   <th className={TH}>{relay ? 'Runners' : 'Club'}</th>
                   {athleteWind && <th className={`${TH} text-right`}>Wind</th>}
@@ -242,6 +242,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
               <tr>
                 <th className={TH}>Rank</th>
                 {!relay && <th className={TH}>Bib</th>}
+                {!relay && <th className={TH}>Country</th>}
                 <th className={TH}>{relay ? 'Team' : 'Name'}</th>
                 <th className={TH}>{unitWord}</th>
                 <th className={`${TH} text-right`}>Mark</th>

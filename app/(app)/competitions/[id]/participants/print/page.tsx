@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { NUM, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
-import { Flag } from '@/components/ui/flag'
+import { NUM, printCountry, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
 import { loadBibList } from '@/lib/bib-list'
 import { loadCompetition } from '@/lib/competition-access'
 import { nameColor } from '@/lib/athletes'
@@ -31,6 +30,7 @@ export default async function BibSheetPage({ params }: PageProps<'/competitions/
             <thead>
               <tr>
                 <th className={TH}>Bib</th>
+                <th className={TH}>Country</th>
                 <th className={TH}>Name</th>
                 <th className={TH}>Club</th>
                 <th className={TH}>Events</th>
@@ -40,11 +40,9 @@ export default async function BibSheetPage({ params }: PageProps<'/competitions/
               {people.map((p) => (
                 <tr key={p.id} className="break-inside-avoid">
                   <td className={`${TD} ${NUM} font-bold`}>{p.bib ?? '—'}</td>
+                  <td className={TD}>{printCountry(p.countryCode)}</td>
                   <td className={`${TD} font-semibold`}>
-                    <span className="inline-flex items-center gap-2">
-                      <Flag code={p.countryCode} />
-                      <span className={nameColor(p.sex)}>{p.name}</span>
-                    </span>
+                    <span className={nameColor(p.sex)}>{p.name}</span>
                   </td>
                   <td className={TD}>{p.club ?? 'No club'}</td>
                   <td className={TD}>

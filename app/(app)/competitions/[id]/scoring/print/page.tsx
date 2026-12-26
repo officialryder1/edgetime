@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { NUM, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
-import { Flag } from '@/components/ui/flag'
+import { NUM, printCountry, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatPoints, type MedallistStanding, type PointsStanding } from '@/lib/scoring'
 import { loadStandings } from '@/lib/standings'
@@ -80,6 +79,7 @@ function Medallists({ title, sex, list }: { title: string; sex: 'female' | 'male
         <thead>
           <tr>
             <th className={`${TH} w-[3.5rem]`}>Rank</th>
+            <th className={TH}>Country</th>
             <th className={TH}>Name</th>
             <th className={TH}>Club</th>
             {MEDAL_HEADS.map((h) => (
@@ -93,11 +93,9 @@ function Medallists({ title, sex, list }: { title: string; sex: 'female' | 'male
           {list.map((s) => (
             <tr key={s.athleteId} className="break-inside-avoid">
               <td className={`${TD} ${NUM} font-bold`}>{s.rank}</td>
+              <td className={TD}>{printCountry(s.countryCode)}</td>
               <td className={`${TD} font-semibold`}>
-                <span className="inline-flex items-center gap-2">
-                  <Flag code={s.countryCode} />
-                  <span className={nameColor(sex)}>{s.name}</span>
-                </span>
+                <span className={nameColor(sex)}>{s.name}</span>
               </td>
               <td className={TD}>{s.club ?? 'No club'}</td>
               {s.medals.map((n, i) => (
@@ -122,6 +120,7 @@ function Points({ title, sex, list }: { title: string; sex: 'female' | 'male'; l
         <thead>
           <tr>
             <th className={`${TH} w-[3.5rem]`}>Rank</th>
+            <th className={TH}>Country</th>
             <th className={TH}>Name</th>
             <th className={TH}>Club</th>
             <th className={TH}>Points in each final</th>
@@ -132,11 +131,9 @@ function Points({ title, sex, list }: { title: string; sex: 'female' | 'male'; l
           {list.map((s) => (
             <tr key={s.athleteId} className="break-inside-avoid">
               <td className={`${TD} ${NUM} font-bold`}>{s.rank}</td>
+              <td className={TD}>{printCountry(s.countryCode)}</td>
               <td className={`${TD} font-semibold`}>
-                <span className="inline-flex items-center gap-2">
-                  <Flag code={s.countryCode} />
-                  <span className={nameColor(sex)}>{s.name}</span>
-                </span>
+                <span className={nameColor(sex)}>{s.name}</span>
               </td>
               <td className={TD}>{s.club ?? 'No club'}</td>
               <td className={TD}>{s.events.map((e) => `${e.name}: ${formatPoints(e.points)}`).join(', ')}</td>
