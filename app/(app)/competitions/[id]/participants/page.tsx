@@ -142,7 +142,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
                 />
               )}
             </div>
-            <BibAllocationForm competitionId={c.id} nextStart={maxBib + 1} ageGroups={ageGroups} />
+            <BibAllocationForm competitionId={c.id} numbered={withBib} highest={maxBib} ageGroups={ageGroups} />
           </section>
           )}
 
@@ -158,6 +158,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
                 Bib list (CSV)
               </a>
             </p>
+            {canManage && <p className="mt-3 text-[15px] text-muted-foreground">A bib number saves when you leave its box, and Enter takes you to the next athlete.</p>}
             <form className="mt-5 flex flex-wrap items-end gap-3" action={`/competitions/${c.id}/participants`}>
               {clubOptions.length > 0 && (
                 <div className="grid min-w-0 basis-52 gap-1.5">
@@ -209,7 +210,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
             {list.length === 0 ? (
               <p className="mt-4 text-muted-foreground">Nobody matches.</p>
             ) : (
-              <ul className="mt-5 divide-y divide-border border-y border-border">
+              <ol className="mt-5 divide-y divide-border border-y border-border">
                 {list.map((p) => (
                   <li key={p.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-1 py-3 sm:grid-cols-[9.5rem_minmax(0,16rem)_minmax(0,1fr)]">
                     {canManage ? (
@@ -240,7 +241,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
                     </span>
                   </li>
                 ))}
-              </ul>
+              </ol>
             )}
           </section>
         </>

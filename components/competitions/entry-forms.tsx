@@ -1,17 +1,20 @@
 'use client'
 
-import { ChevronDown, UserPlus } from 'lucide-react'
+import { Check, ChevronDown, LoaderCircle, UserPlus } from 'lucide-react'
 import { useActionState, useEffect, useRef, useState } from 'react'
-import { addEntries, addRelayTeam, allocateBibs, createEntrant, saveRelayTeam, searchAthletes, setBib, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
+import { addEntries, addRelayTeam, allocateBibs, createEntrant, saveRelayTeam, searchAthletes, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
+import { saveBib } from '@/app/(app)/competitions/start-list-actions'
 import { ClubPicker } from '@/components/athlete/club-picker'
+import { useBoxes } from '@/components/competitions/use-boxes'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Flag } from '@/components/ui/flag'
 import { Field, FormMessage } from '@/components/ui/field'
 import { GenderText } from '@/components/ui/gender-text'
 import { Input } from '@/components/ui/input'
+import { Ask, Modal } from '@/components/ui/modal'
 import { Select } from '@/components/ui/select'
-import { ATHLETE_SEX_LABEL, NAME_MAX, nameColor, RELAY_LEGS, TEAM_NAME_MAX, type AthleteSex } from '@/lib/athletes'
+import { ATHLETE_SEX_LABEL, BIB_MAX, NAME_MAX, nameColor, RELAY_LEGS, TEAM_NAME_MAX, type AthleteSex } from '@/lib/athletes'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
 import type { PickerAthlete, PickerGroup } from '@/lib/entry-picker'
 import { cn } from '@/lib/utils'
@@ -462,24 +465,41 @@ export function EntryMarkEditor({ id, competitionId, mark, label }: { id: string
   )
 }
 
+const START_CHOICE = 'flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 py-1.5 text-[16px] hover:bg-ice/60 has-[:checked]:bg-ice has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-sprint-deep'
+
+/** Numbers everyone without a bib, after asking where to start. `numbered` and `highest`: the bibs given so far. */
 export function BibAllocationForm({
   competitionId,
-  nextStart,
+  numbered,
+  highest,
   ageGroups,
 }: {
   competitionId: string
-  nextStart: number
+  numbered: number
+  highest: number
   ageGroups: { id: string; name: string }[]
 }) {
-  const [state, action, pending] = useActionState(allocateBibs, IDLE)
+  const [asking, setAsking] = useState(false)
+  const [from, setFrom] = useState<'one' | 'after' | 'other'>('one')
+  const [other, setOther] = useState('')
+  const [state, action, pending] = useActionState(async (prev: FormState, form: FormData) => {
+    const next = await allocateBibs(prev, form)
+    if (next.status === 'success') setAsking(false)
+    return next
+  }, IDLE)
   const values = state.values ?? {}
-  const errors = state.fieldErrors ?? {}
+  const error = state.fieldErrors?.start
+  const choices = [
+    { value: 'one' as const, label: 'From 1' },
+    ...(numbered > 0 && highest < BIB_MAX ? [{ value: 'after' as const, label: `From ${highest + 1}, after the highest number given` }] : []),
+    { value: 'other' as const, label: 'From another number' },
+  ]
   return (
     <form key={JSON.stringify(state)} action={action} className="grid gap-4" noValidate>
       <input type="hidden" name="competition_id" value={competitionId} />
+      <input type="hidden" name="start" value={from === 'one' ? '1' : from === 'after' ? String(highest + 1) : other.trim()} />
       <Message state={state} />
-      <div className="grid gap-4 sm:grid-cols-[9rem_14rem_14rem] lg:grid-cols-[9rem_14rem_14rem_auto] sm:items-end">
-        <Field name="start" label="Start at" inputMode="numeric" defaultValue={values.start ?? String(nextStart)} error={errors.start} />
+      <div className="grid gap-4 sm:grid-cols-[14rem_14rem] lg:grid-cols-[14rem_14rem_auto] sm:items-end">
         <div className="grid gap-1.5">
           <label htmlFor="order" className="text-[15px] font-semibold text-night">
             In the order of
@@ -504,17 +524,53 @@ export function BibAllocationForm({
             </Select>
           </div>
         )}
-        <Button type="submit" disabled={pending} className="sm:justify-self-start">
-          {pending ? 'Numbering…' : 'Number athletes without a bib'}
+        <Button type="button" onClick={() => setAsking(true)} className="sm:justify-self-start">
+          Number athletes without a bib
         </Button>
       </div>
       <p className="text-sm text-muted-foreground">
-        Numbers already given stay as they are; taken numbers are skipped. For ranges, number one age group at a time with its own start, for example 100 for U17 and 200 for seniors.
+        You choose the first number next. For ranges, number one age group at a time with its own start, for example 100 for U17 and 200 for seniors.
       </p>
+      {asking && (
+        <Modal onClose={() => setAsking(false)}>
+          {(close) => (
+            <>
+              <h2 id="ask-title" className="text-[24px] font-extrabold italic leading-tight">
+                Where should the numbers start?
+              </h2>
+              <p className="mt-3 text-[16px]">
+                {numbered === 0
+                  ? 'Nobody has a number yet.'
+                  : `${numbered === 1 ? `1 athlete already has a number (${highest}) and keeps it.` : `${numbered} athletes already have a number and keep it.`} Only athletes without one get a new number, and numbers already given are skipped.`}
+              </p>
+              <fieldset className="mt-4 grid gap-1">
+                <legend className="sr-only">First number</legend>
+                {choices.map((c) => (
+                  <label key={c.value} className={START_CHOICE}>
+                    <input type="radio" name="from" value={c.value} checked={from === c.value} onChange={() => setFrom(c.value)} className="size-4 shrink-0 accent-sprint-deep" />
+                    {c.label}
+                  </label>
+                ))}
+              </fieldset>
+              {from === 'other' && (
+                <div className="mt-3 max-w-40">
+                  <Field name="other" label="First number" inputMode="numeric" value={other} onChange={(e) => setOther(e.target.value)} error={error} />
+                </div>
+              )}
+              <Ask onClose={close}>
+                <Button type="submit" disabled={pending}>
+                  {pending ? 'Numbering…' : 'Give numbers'}
+                </Button>
+              </Ask>
+            </>
+          )}
+        </Modal>
+      )}
     </form>
   )
 }
 
+/** One athlete's bib. It saves when you leave the box; Enter goes to the next athlete. */
 export function BibEditor({
   competitionId,
   athleteId,
@@ -526,30 +582,37 @@ export function BibEditor({
   number: number | null
   label: string
 }) {
-  const [state, action, pending] = useActionState(setBib, IDLE)
-  const value = state.values?.number ?? (number === null ? '' : String(number))
-  const error = state.fieldErrors?.number ?? (state.status === 'error' ? state.message : undefined)
+  const { drafts, errors, note, saving, run, type, forget, box } = useBoxes(false)
+  const saved = number === null ? '' : String(number)
+  const leave = () => {
+    const value = drafts.bib?.trim()
+    if (value === undefined) return
+    if (value === saved) return forget('bib')
+    type('bib', value)
+    run(() => saveBib(competitionId, athleteId, value), { bib: value }, 'bib')
+  }
   return (
-    <form key={JSON.stringify(state)} action={action} className="flex w-36 flex-wrap items-center gap-1.5" noValidate>
-      <input type="hidden" name="competition_id" value={competitionId} />
-      <input type="hidden" name="athlete_id" value={athleteId} />
+    <div className="flex w-36 flex-wrap items-center gap-2">
       <input
-        name="number"
-        defaultValue={value}
+        {...box('bib', saved, 'bib', leave)}
         inputMode="numeric"
+        maxLength={5}
         placeholder="—"
         aria-label={`Bib number for ${label}`}
-        aria-invalid={error ? true : undefined}
-        className={`${SMALL_INPUT} w-20 text-center font-display text-[17px] font-bold`}
+        className={`${SMALL_INPUT} h-11 w-20 text-center font-display text-[17px] font-bold`}
       />
-      <Button type="submit" size="sm" variant="ghost" disabled={pending} className="h-10 px-2.5">
-        {pending ? '…' : 'Set'}
-      </Button>
-      {error && (
+      <span role="status">
+        {saving ? (
+          <LoaderCircle aria-label="Saving" className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none" />
+        ) : note?.tone === 'saved' ? (
+          <Check aria-label="Saved" className="size-4 text-sprint-deep" />
+        ) : null}
+      </span>
+      {errors.bib && (
         <span role="alert" className="basis-full text-sm font-medium text-destructive">
-          {error}
+          {errors.bib}
         </span>
       )}
-    </form>
+    </div>
   )
 }

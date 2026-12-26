@@ -48,7 +48,7 @@ const LESSONS = [
     where: '[aria-labelledby="bibs"]',
     missing: 'Bib numbers appear here once athletes are entered.',
     title: 'Hand out bib numbers',
-    todo: ['Choose the first number, for example 100.', 'Press Number athletes without a bib. EdgeTime numbers everyone for you.', 'Print the bib list for the day.'],
+    todo: ['Press Number athletes without a bib.', 'Choose the first number, for example 1 or 100. EdgeTime numbers everyone for you.', 'Print the bib list for the day.'],
   },
   {
     key: 'check-in',
