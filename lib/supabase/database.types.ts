@@ -1742,7 +1742,7 @@ export type Database = {
         Returns: number
       }
       search_athletes: {
-        Args: { p_event: string; p_search: string }
+        Args: { p_club?: string; p_country?: string; p_event: string; p_search: string }
         Returns: {
           birth_year: number
           club: string | null

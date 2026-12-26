@@ -148,6 +148,9 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-26 (133)** — Client video: on Entries, the athlete search has two lists beside it, club and country (with its flag). They narrow the name search alone or together. A club without a name lists that club's athletes who fit the event (up to 100); a country without a name only narrows the lists already on the page. "Create" fills in the chosen club and country.
+  - DB tests `067_search_club_country.sql` 8/8 and `038_search_athletes.sql` 13/13. Browser-tested on dev at 1360 and 375 px.
+  - **On dev only: the live database needs migration `20270218000000_search_athletes_club_country` before the push.**
 - **2026-12-26 (132)** — Client's two videos. (1) The pentathlon opens into its five events on Schedule (each with its own time, start list, results) and adds up points by itself, men and women, also the short track one. (2) "Points add up from the events, so no time is needed" read as if a decathlon needs no time: now "Each event has its own time. Its points are added here when its result is in." (3) "Take requests" on Details opens or closes every event's box; opening one event while it is off switches requests on for that one only; an event added while it is off starts closed.
   - Constants from the official IAAF Scoring Tables for Combined Events. The men's list is the client's, ending with 800m. World Athletics' men's pentathlon is 60mH, long jump, shot, high jump, 1000m, and has no men's 800m table, so the men's 800m scores with the women's until the client confirms. To change it: the men's rows of `private.combined_parts` (1000m: 0.08713, 305.5, 1.85) and `PENTATHLON` in `lib/hurdles.ts`.
   - DB test `066_pentathlon_and_requests_switch.sql` 11/11. Browser-tested on dev at 1360 and 375 px, quick clicks included.

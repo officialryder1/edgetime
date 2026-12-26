@@ -12,6 +12,8 @@ export type PickerAthlete = {
   sortName: string
   sex: AthleteSex
   club: string | null
+  /** The club's full name, when `club` is a short one. */
+  clubName?: string | null
   born: number | null
   countryCode: string | null
   group: PickerGroup
@@ -29,6 +31,7 @@ export type ListedAthlete = Details & {
   id: string
   user_id: string | null
   managed_athlete_id: string | null
+  clubName?: string | null
   photo?: string
   addedBy?: string
 }
@@ -71,6 +74,7 @@ export function pickerAthletes({
       sortName: `${a.last_name} ${a.first_name}`,
       sex: a.sex,
       club: a.club || person?.details?.club || null,
+      clubName: a.clubName,
       born: birthYear(a.date_of_birth),
       countryCode: a.country_code,
       group: person?.askedEvent ? 'event' : person || enteredInMeet.has(a.id) ? 'meet' : 'others',

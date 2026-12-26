@@ -28,11 +28,11 @@ function entriesPath(competitionId: string, eventId: string) {
 
 // ---------------------------------------------------------------- entries
 
-/** Everyone registered on EdgeTime whose name or club matches and who can enter this event; null when it failed. */
-export async function searchAthletes(eventId: string, search: string): Promise<PickerAthlete[] | null> {
-  if (!UUID.test(eventId) || typeof search !== 'string') return null
+/** Everyone registered on EdgeTime whose name or club matches, in the chosen club and country if any, and who can enter this event; null when it failed. */
+export async function searchAthletes(eventId: string, search: string, club: string, country: string): Promise<PickerAthlete[] | null> {
+  if (!UUID.test(eventId) || typeof search !== 'string' || typeof club !== 'string' || typeof country !== 'string') return null
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc('search_athletes', { p_event: eventId, p_search: search.slice(0, 80) })
+  const { data, error } = await supabase.rpc('search_athletes', { p_event: eventId, p_search: search.slice(0, 80), p_club: club.slice(0, 200), p_country: country.slice(0, 2) })
   if (error) return null
   return data.map((a) => ({
     value: a.value,

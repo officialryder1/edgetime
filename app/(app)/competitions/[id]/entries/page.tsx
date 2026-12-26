@@ -234,7 +234,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     ),
   ]
   const candidates = pickerAthletes({
-    listed: (athletes ?? []).map((a) => ({ ...a, club: a.clubs?.short_name ?? a.clubs?.name ?? null, photo: facePhotos.get(a.id), addedBy: addedBy[a.id] })),
+    listed: (athletes ?? []).map((a) => ({ ...a, club: a.clubs?.short_name ?? a.clubs?.name ?? null, clubName: a.clubs?.name, photo: facePhotos.get(a.id), addedBy: addedBy[a.id] })),
     registered,
     enteredHere: enteredIds,
     enteredInMeet: new Set(events.flatMap((e) => e.entries.flatMap((x) => x.athlete_id ?? []))),

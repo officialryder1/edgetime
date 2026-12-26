@@ -40,11 +40,13 @@ const GROUP_LABEL: Record<PickerGroup, string> = {
  */
 export function AddEntriesForm({ competitionId, eventId, candidates, searchAll, create }: { competitionId: string; eventId: string; candidates: PickerAthlete[]; searchAll: boolean; create: CreateOptions }) {
   const [filter, setFilter] = useState('')
+  const [club, setClub] = useState('')
+  const [country, setCountry] = useState('')
   const [open, setOpen] = useState(false)
   const [ticks, setTicks] = useState<string[]>([])
   // Everyone the searches brought in so far, so a tick survives the next search.
   const [found, setFound] = useState<PickerAthlete[]>([])
-  const [finished, setFinished] = useState<{ term: string; ok: boolean }>({ term: '', ok: true })
+  const [finished, setFinished] = useState<{ asked: string; ok: boolean }>({ asked: '', ok: true })
   // The new athlete being created: what was typed, and the server's answer to it.
   const [creating, setCreating] = useState<FormState | null>(null)
   const [state, action, pending] = useActionState(async (prev: FormState, form: FormData) => {
@@ -61,41 +63,45 @@ export function AddEntriesForm({ competitionId, eventId, candidates, searchAll, 
       setOpen(false)
       setTicks([])
       setFound([])
-      setFinished({ term: '', ok: true })
+      setFinished({ asked: '', ok: true })
     }
     return next
   }, IDLE)
   const search = useRef<HTMLInputElement>(null)
   const term = filter.trim()
-  const searching = searchAll && term.length >= 2 && finished.term !== term
+  // A club is enough to look for; a country alone would be everyone.
+  const asked = JSON.stringify([term, club, country])
+  const searching = searchAll && (term.length >= 2 || club !== '') && finished.asked !== asked
   useEffect(() => {
     if (!searching) return
     let current = true
     const wait = setTimeout(async () => {
-      const people = await searchAthletes(eventId, term).catch(() => null)
+      const people = await searchAthletes(eventId, term, club, country).catch(() => null)
       if (!current) return
       if (people) setFound((old) => [...old, ...people.filter((p) => !old.some((o) => o.value === p.value))])
-      setFinished({ term, ok: people !== null })
+      setFinished({ asked, ok: people !== null })
     }, 300)
     return () => {
       current = false
       clearTimeout(wait)
     }
-  }, [searching, term, eventId])
+  }, [searching, asked, term, club, country, eventId])
 
   const everyone = [...candidates, ...found.filter((f) => !candidates.some((c) => c.value === f.value))]
   const ticked = everyone.filter((c) => ticks.includes(c.value))
   const words = term.toLocaleLowerCase('en').split(/\s+/)
   const shown = everyone.filter((c) => {
-    const text = `${c.name} ${c.club ?? ''}`.toLocaleLowerCase('en')
-    return words.every((w) => text.includes(w))
+    const text = `${c.name} ${c.club ?? ''} ${c.clubName ?? ''}`.toLocaleLowerCase('en')
+    const sameClub = !club || (c.clubName ?? c.club ?? '').trim().toLocaleLowerCase('en') === club.toLocaleLowerCase('en')
+    return sameClub && (!country || c.countryCode === country) && words.every((w) => text.includes(w))
   })
   function startCreating() {
     // "ada grace obi": the last word is the last name.
     const at = term.lastIndexOf(' ')
-    setCreating({ status: 'idle', values: { firstName: at < 0 ? term : term.slice(0, at), lastName: at < 0 ? '' : term.slice(at + 1) } })
+    setCreating({ status: 'idle', values: { firstName: at < 0 ? term : term.slice(0, at), lastName: at < 0 ? '' : term.slice(at + 1), ...(club && { club }), ...(country && { countryCode: country }) } })
     setOpen(false)
   }
+  const where = [club && `in ${club}`, country && `from ${create.countries.find((c) => c.code === country)?.name}`].filter(Boolean).join(' ')
   const groups = (['event', 'meet', 'others', 'edgetime'] as const).map((g) => ({ group: g, list: shown.filter((c) => c.group === g) })).filter((g) => g.list.length > 0)
 
   return (
@@ -112,38 +118,74 @@ export function AddEntriesForm({ competitionId, eventId, candidates, searchAll, 
         <label htmlFor="entry-filter" className="text-[15px] font-semibold text-night">
           Choose athletes
         </label>
-        <div className="relative">
-          <Input
-            ref={search}
-            id="entry-filter"
-            value={filter}
-            placeholder="Search by name, club or school"
-            autoComplete="off"
-            className="pr-14"
-            aria-expanded={open}
-            aria-controls="entry-list"
-            role="combobox"
-            aria-autocomplete="list"
-            aria-describedby={state.fieldErrors?.athlete ? 'athlete-error' : undefined}
-            onClick={() => setOpen(true)}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowDown') setOpen(true)
-            }}
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-[minmax(0,1fr)_12rem_12rem]">
+          <div className="relative col-span-2 lg:col-span-1">
+            <Input
+              ref={search}
+              id="entry-filter"
+              value={filter}
+              placeholder="Search by name"
+              autoComplete="off"
+              className="pr-14"
+              aria-expanded={open}
+              aria-controls="entry-list"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-describedby={state.fieldErrors?.athlete ? 'athlete-error' : undefined}
+              onClick={() => setOpen(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown') setOpen(true)
+              }}
+              onChange={(e) => {
+                setFilter(e.target.value)
+                setOpen(true)
+              }}
+            />
+            <button
+              type="button"
+              aria-label={open ? 'Close the list' : 'Open the list'}
+              aria-expanded={open}
+              aria-controls="entry-list"
+              onClick={() => setOpen(!open)}
+              className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-md text-night focus-visible:outline-2 focus-visible:outline-sprint-deep"
+            >
+              <ChevronDown aria-hidden="true" className={cn('size-5', open && 'rotate-180')} />
+            </button>
+          </div>
+          <Select
+            aria-label="Club or school"
+            value={club}
             onChange={(e) => {
-              setFilter(e.target.value)
+              setClub(e.target.value)
               setOpen(true)
             }}
-          />
-          <button
-            type="button"
-            aria-label={open ? 'Close the list' : 'Open the list'}
-            aria-expanded={open}
-            aria-controls="entry-list"
-            onClick={() => setOpen(!open)}
-            className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-md text-night focus-visible:outline-2 focus-visible:outline-sprint-deep"
           >
-            <ChevronDown aria-hidden="true" className={cn('size-5', open && 'rotate-180')} />
-          </button>
+            <option value="">All clubs</option>
+            {create.clubs.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </Select>
+          <div className="relative">
+            <Select
+              aria-label="Country"
+              value={country}
+              onChange={(e) => {
+                setCountry(e.target.value)
+                setOpen(true)
+              }}
+              className={cn(country && 'pl-11')}
+            >
+              <option value="">All countries</option>
+              {create.countries.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </Select>
+            <Flag code={country} className="pointer-events-none absolute left-3 top-1/2 h-4 -translate-y-1/2" />
+          </div>
         </div>
         <div id="entry-list" role="group" aria-label="Athletes who can enter" hidden={!open} className="max-h-[26rem] overflow-y-auto rounded-md border border-border bg-line">
           {groups.map(({ group, list }) => (
@@ -181,11 +223,11 @@ export function AddEntriesForm({ competitionId, eventId, candidates, searchAll, 
           <p role="status" className="px-3 py-3 text-[15px] text-muted-foreground empty:hidden">
             {searching
               ? 'Searching everyone on EdgeTime…'
-              : !finished.ok && finished.term === term
-                ? 'The search did not work. Check your connection and type the name again.'
-                : term && groups.length === 0
-                  ? `Nobody who can enter this event matches “${term}”.`
-                  : searchAll && !term
+              : !finished.ok && finished.asked === asked
+                ? 'The search did not work. Check your connection and search again.'
+                : (term || where) && groups.length === 0 && (term.length >= 2 || club || !searchAll)
+                  ? `Nobody ${[where, 'who can enter this event', term && `matches “${term}”`].filter(Boolean).join(' ')}${term ? '' : ' was found'}.`
+                  : searchAll && !term && !club
                     ? 'Type at least 2 letters to search everyone registered on EdgeTime.'
                     : !term && groups.length === 0
                       ? 'Nobody else on your athlete list can enter this event. Type a name to create a new athlete.'
