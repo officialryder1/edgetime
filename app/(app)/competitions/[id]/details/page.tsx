@@ -20,7 +20,7 @@ import {
   TextSetting,
 } from '@/components/competitions/details-fields'
 import { DetailsIndex, type IndexItem } from '@/components/competitions/details-index'
-import { AgeRow, CheckInRow, DatesRow, RegistrationRows, ScoreByRow } from '@/components/competitions/details-settings'
+import { AgeRow, AskedMarksRows, CheckInRow, DatesRow, RequestRows, ScoreByRow } from '@/components/competitions/details-settings'
 import { RegistrationBoard } from '@/components/competitions/registration-board'
 import { StatusControls } from '@/components/competitions/status-controls'
 import { PageHeading } from '@/components/site/page-heading'
@@ -86,7 +86,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
 
   const entries = () => supabase.from('entries').select('id', { count: 'exact', head: true }).eq('competition_id', c.id)
   const [{ data: d }, { data: events }, { count: entered }, { count: scratched }, { count: waiting }, { data: progress }, origin, registration] = await Promise.all([
-    supabase.from('competitions').select(`${COMPETITION_COLUMNS}, check_in, ask_pb, ask_sb, ask_seed, accept_automatically, score_by, sponsor_logo_path`).eq('id', c.id).maybeSingle(),
+    supabase.from('competitions').select(`${COMPETITION_COLUMNS}, check_in, ask_pb, ask_sb, ask_seed, accept_automatically, limit_by, score_by, sponsor_logo_path`).eq('id', c.id).maybeSingle(),
     supabase.from('competition_events').select('id, event_rounds(id)').eq('competition_id', c.id),
     entries().eq('status', 'entered'),
     entries().eq('status', 'scratched'),
@@ -98,7 +98,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
   ])
   if (!d) notFound()
 
-  const initial = { ...competitionInput(d), checkIn: d.check_in ? 'on' : '', askPb: d.ask_pb ? 'on' : '', askSb: d.ask_sb ? 'on' : '', askSeed: d.ask_seed ? 'on' : '', autoAccept: d.accept_automatically ? 'on' : '', scoreBy: d.score_by }
+  const initial = { ...competitionInput(d), checkIn: d.check_in ? 'on' : '', askPb: d.ask_pb ? 'on' : '', askSb: d.ask_sb ? 'on' : '', askSeed: d.ask_seed ? 'on' : '', autoAccept: d.accept_automatically ? 'on' : '', scoreBy: d.score_by, limitBy: d.limit_by }
   const { closesAt, open, closedText } = registrationWindow({ ...c, entries_close_at: d.entries_close_at })
   const rounds = (events ?? []).reduce((n, e) => n + e.event_rounds.length, 0)
   const withLists = (progress ?? []).filter((p) => p.heats > 0)
@@ -247,13 +247,13 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
                 </>
               }
             >
-              <RegistrationRows />
+              <RequestRows />
               {canManage && (
                 <div className="py-4">
                   <h4 className="text-[15px] font-semibold text-night">Each event</h4>
                   <p className="mt-1 max-w-[65ch] text-sm text-muted-foreground">
-                    Tick the events that take requests. While requests are off, ticking one turns them on for that event only. Set the number of entries each can have, and how good an athlete
-                    should be. A closed or full event takes no more requests, but you can still add athletes yourself. An athlete below the entry standard can still ask, and you see it marked. Events with a standard always ask for a best.
+                    Tick the events that take requests. While requests are off, ticking one turns them on for that event only. A closed or full event takes no more requests, but you can still add athletes yourself. An
+                    athlete below an entry standard can still ask, and waits for you to decide. Events with a standard always ask for a best.
                   </p>
                   {registration.length === 0 ? (
                     <p className="mt-3 text-[15px]">
@@ -267,6 +267,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
                   )}
                 </div>
               )}
+              <AskedMarksRows />
             </DetailsSection>
 
             <DetailsSection id="image" title="About and image">

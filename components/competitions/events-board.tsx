@@ -461,11 +461,6 @@ export function EventsBoard({
             </div>
           ))}
         </div>
-        {view === 'all' && canManage && (
-          <p className="mt-5 max-w-[65ch] text-[15px] text-muted-foreground">
-            Each event starts with a final. Age groups, heats and times are on the Schedule page. Events with entries or requests are locked, so nobody is removed by a stray tap; to remove one anyway, choose In this meet.
-          </p>
-        )}
         {view === 'meet' && canManage && events.length > 0 && (
           <p className="mt-5 max-w-[65ch] text-[15px] text-muted-foreground">
             Hidden events stay in the console but don&apos;t appear anywhere on the public site, and athletes can&apos;t ask to enter them.

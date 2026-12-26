@@ -8,7 +8,7 @@ import { requireViewer } from '@/lib/auth/session'
 import { UUID } from '@/lib/auth/validation'
 import { formatCompetitionDay, formatCompetitionTime, registrationWindow, zoneName } from '@/lib/competitions'
 import { ageDate, compareEvents } from '@/lib/events'
-import { marksAsked, standardText } from '@/lib/registration-marks'
+import { marksAsked, standardText, usedStandard } from '@/lib/registration-marks'
 import { SquadForm } from './squad-form'
 
 export const metadata: Metadata = { title: 'Enter your team — EdgeTime' }
@@ -19,7 +19,7 @@ export default async function SquadPage({ params }: PageProps<'/register/[id]/sq
   if (!UUID.test(id)) notFound()
   const { supabase, user } = await requireViewer(`/register/${id}/squad`)
   const [{ data: c }, { data: eventRows }, { data: mine }, { data: requests }, { data: meetTeams }, { data: fullEvents }] = await Promise.all([
-    supabase.from('competitions').select('id, name, status, starts_at, entries_close_at, registration_open, ask_pb, ask_sb, ask_seed, timezone, age_counted, age_date').eq('id', id).maybeSingle(),
+    supabase.from('competitions').select('id, name, status, starts_at, entries_close_at, registration_open, ask_pb, ask_sb, ask_seed, limit_by, timezone, age_counted, age_date').eq('id', id).maybeSingle(),
     supabase
       .from('competition_events')
       .select('id, sex, entries_open, entry_standard, age_group_id, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, result_type, road_race_profile)')
@@ -39,7 +39,7 @@ export default async function SquadPage({ params }: PageProps<'/register/[id]/sq
 
   const { closesAt, open, closedText } = registrationWindow(c)
   const ageOnDate = ageDate(c)
-  const events = (eventRows ?? []).flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : [])).sort(compareEvents)
+  const events = (eventRows ?? []).flatMap((e) => (e.event_definitions ? [{ ...e, entry_standard: usedStandard(c.limit_by, e.entry_standard), def: e.event_definitions }] : [])).sort(compareEvents)
   const statusOf = new Map((requests ?? []).map((r) => [`${r.managed_athlete_id}:${r.competition_event_id}`, r.status]))
   const full = new Set(fullEvents ?? [])
   const athletes = (mine ?? []).map((a) => ({

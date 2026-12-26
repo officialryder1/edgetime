@@ -7,6 +7,7 @@ reference (where they disagree with this section, this section wins). Do not cha
 the owner saying so.
 
 ## 1. State right now
+- **What limits entries, 2026-12-26 (TODO.md 134), on dev, not pushed:** `competitions.limit_by` (`entries`, `standard`, `both`; saved meets are `both`), read by `private.event_full` and `private.meets_standard`, and by `usedStandard` in the app. Migration `20270219000000` must be on prod **before** the push.
 - **Club and country in the athlete search, 2026-12-26 (TODO.md 133), on dev, not pushed:** `search_athletes` has two optional arguments, `p_club` and `p_country`. Migration `20270218000000` must be on prod **before** the push.
 - **Pentathlon events and the requests switch, 2026-12-26 (TODO.md 132), on dev, not pushed:** `Pen` and `Pensh` are in `private.combined_parts` like the decathlon. `competitions.registration_open` and `competition_events.entries_open` move each other by triggers; Details shows it at once through `requests` in `DetailsProvider`. Migrations `20270217000000` and `20270217000100` must be on prod **before** the push.
 - **Marathon label, 2026-12-25 (TODO.md 131), live:** `competition_events.race_label` (only for `Mar`), chosen on Events through `saveRaceLabel`, names in `RACE_LABELS` in `lib/hurdles.ts`, shown by `EventFacts`. Migration `20270216000000` is on dev and prod (identical).

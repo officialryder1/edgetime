@@ -4,12 +4,13 @@
 import { revalidatePath } from 'next/cache'
 import { UUID } from '@/lib/auth/validation'
 import { changedColumns, COMPETITION_COLUMNS, type CompetitionInput, competitionInput, validateCompetition } from '@/lib/competitions'
+import { LIMITS } from '@/lib/registration-marks'
 import { createClient } from '@/lib/supabase/server'
 
 /** On and off settings of their own column, outside the competition form. */
 const SWITCHES = { checkIn: 'check_in', askPb: 'ask_pb', askSb: 'ask_sb', askSeed: 'ask_seed', autoAccept: 'accept_automatically' } as const
 
-export type DetailName = keyof CompetitionInput | keyof typeof SWITCHES | 'scoreBy'
+export type DetailName = keyof CompetitionInput | keyof typeof SWITCHES | 'scoreBy' | 'limitBy'
 export type DetailResult = { ok: true } | { ok: false; message?: string; fieldErrors?: Partial<Record<DetailName, string>> }
 
 /**
@@ -24,7 +25,7 @@ export async function saveDetails(id: string, patch: Partial<Record<DetailName, 
   const { data: userData } = await supabase.auth.getUser()
   if (!userData.user) return { ok: false, message: 'Your session has ended. Sign in again.' }
 
-  const { data: saved } = await supabase.from('competitions').select(`${COMPETITION_COLUMNS}, check_in, ask_pb, ask_sb, ask_seed, accept_automatically, score_by`).eq('id', id).maybeSingle()
+  const { data: saved } = await supabase.from('competitions').select(`${COMPETITION_COLUMNS}, check_in, ask_pb, ask_sb, ask_seed, accept_automatically, score_by, limit_by`).eq('id', id).maybeSingle()
   if (!saved) return { ok: false, message: 'This competition could not be found.' }
 
   const before = competitionInput(saved)
@@ -46,6 +47,7 @@ export async function saveDetails(id: string, patch: Partial<Record<DetailName, 
     ...changedColumns(saved, checked.row),
     ...switches,
     ...((patch.scoreBy === 'clubs' || patch.scoreBy === 'teams') && patch.scoreBy !== saved.score_by && { score_by: patch.scoreBy }),
+    ...(LIMITS.some((l) => l.value === patch.limitBy) && patch.limitBy !== saved.limit_by && { limit_by: patch.limitBy }),
   }
   if (Object.keys(change).length === 0) return { ok: true }
 

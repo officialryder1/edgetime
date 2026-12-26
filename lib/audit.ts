@@ -83,6 +83,7 @@ const FIELD_LABELS: Record<string, string> = {
   ask_sb: 'Ask for season best',
   ask_seed: 'Ask for seed mark',
   accept_automatically: 'Accept by itself',
+  limit_by: 'Limit entries by',
   sex: 'For',
   age_group_id: 'Age group',
   timing: 'Timing',

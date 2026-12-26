@@ -80,7 +80,7 @@ export async function createCompetition(_prev: FormState, form: FormData): Promi
     const slug = attempt === 0 ? base : `${base}-${Math.random().toString(36).slice(2, 6)}`
     const { data, error } = await supabase
       .from('competitions')
-      .insert({ ...checked.row, organization_id: organizationId, slug })
+      .insert({ ...checked.row, accept_automatically: checked.row.registration_open, organization_id: organizationId, slug })
       .select('id')
       .single()
     if (data) created = data

@@ -18,7 +18,7 @@ import { requireViewer } from '@/lib/auth/session'
 import { formatCompetitionDay, formatCompetitionTime, registrationWindow, zoneName } from '@/lib/competitions'
 import { ageDate, ageDayLabel, ageOn, bornIn, compareEvents, eventFor } from '@/lib/events'
 import { refusalMessage } from '@/lib/registration'
-import { marksAsked, standardText } from '@/lib/registration-marks'
+import { marksAsked, standardText, usedStandard } from '@/lib/registration-marks'
 import { cn } from '@/lib/utils'
 import { changeTeam, requestEntries, requestTeam, withdrawRequest } from './actions'
 import { UUID } from '@/lib/auth/validation'
@@ -51,7 +51,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
   const [{ data: c }, { data: me }, { data: eventRows }, { data: requests }, { data: mine }, { data: teamRequests }, { data: meetTeams }, photos, { data: fullEvents }] = await Promise.all([
     supabase
       .from('competitions')
-      .select('id, name, status, starts_at, ends_at, entries_close_at, registration_open, ask_pb, ask_sb, ask_seed, accept_automatically, timezone, venue_name, city, banner_path, age_counted, age_date, organizations(name)')
+      .select('id, name, status, starts_at, ends_at, entries_close_at, registration_open, ask_pb, ask_sb, ask_seed, limit_by, accept_automatically, timezone, venue_name, city, banner_path, age_counted, age_date, organizations(name)')
       .eq('id', id)
       .maybeSingle(),
     supabase.from('athlete_profiles').select('first_name, last_name, sex, date_of_birth, country_code').eq('user_id', user.id).maybeSingle(),
@@ -84,7 +84,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
   const requestOf = new Map((requests ?? []).map((r) => [r.competition_event_id, r]))
 
   const events = (eventRows ?? [])
-    .flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : []))
+    .flatMap((e) => (e.event_definitions ? [{ ...e, entry_standard: usedStandard(c.limit_by, e.entry_standard), def: e.event_definitions }] : []))
     .filter(
       (e) =>
         requestOf.has(e.id) ||

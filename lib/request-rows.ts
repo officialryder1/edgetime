@@ -3,7 +3,7 @@ import { allRows } from '@/lib/all-rows'
 import { listName } from '@/lib/athletes'
 import { compareEvents, eventFor } from '@/lib/events'
 import { photoUrls } from '@/lib/photos'
-import { standardMet, standardText } from '@/lib/registration-marks'
+import { standardMet, standardText, usedStandard } from '@/lib/registration-marks'
 import type { RequestRow } from '@/lib/requests'
 import { formatMark } from '@/lib/results'
 import type { createClient } from '@/lib/supabase/server'
@@ -33,14 +33,14 @@ export async function requestRows(supabase: Awaited<ReturnType<typeof createClie
   const [{ data: eventRows }, selves, runners, { data: teams }, photos] = await Promise.all([
     supabase
       .from('competition_events')
-      .select('id, sex, entry_standard, age_groups(name, sort_order), event_definitions(name, category, sort_order, result_type, road_race_profile)')
+      .select('id, sex, entry_standard, competitions(limit_by), age_groups(name, sort_order), event_definitions(name, category, sort_order, result_type, road_race_profile)')
       .eq('competition_id', c.id),
     inChunks(selfIds, (ids) => supabase.from('athlete_profiles').select('user_id, first_name, last_name, sex, date_of_birth, club, country_code').in('user_id', ids)),
     inChunks(runnerIds, (ids) => supabase.from('managed_athletes').select('id, first_name, last_name, sex, club').in('id', ids)),
     supabase.from('competition_teams').select('id, name').eq('competition_id', c.id),
     photoUrls(supabase, selfIds),
   ])
-  const events = [...(eventRows ?? [])].sort(compareEvents)
+  const events = (eventRows ?? []).map((e) => ({ ...e, entry_standard: usedStandard(e.competitions?.limit_by ?? 'both', e.entry_standard) })).sort(compareEvents)
   const order = new Map(events.map((e, i) => [e.id, i]))
   const selfOf = new Map(selves.map((p) => [p.user_id, p]))
   const runnerOf = new Map(runners.map((p) => [p.id, p]))

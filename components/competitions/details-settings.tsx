@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { ChoiceSetting, DateTimeSetting, SelectSetting, SettingRow, SwitchSetting, TextSetting } from '@/components/competitions/details-fields'
+import { ChoiceSetting, DateTimeSetting, SelectSetting, SettingRow, SwitchSetting, TextSetting, useDetails } from '@/components/competitions/details-fields'
 import { AGE_RULES } from '@/lib/events'
+import { LIMITS } from '@/lib/registration-marks'
 
 /** The days belong together: a new first day is only right with its last day, so they save as one. */
 export function DatesRow() {
@@ -30,8 +31,9 @@ export function AgeRow({ initial }: { initial: string }) {
   )
 }
 
-/** How athletes and coaches sign up: until when, what the meet asks them, and whether requests are accepted by themselves. */
-export function RegistrationRows() {
+/** Who may sign up: open or not, what limits each event, accepting, and until when. */
+export function RequestRows() {
+  const { requests } = useDetails()
   return (
     <>
       <SettingRow
@@ -41,9 +43,29 @@ export function RegistrationRows() {
       >
         <SwitchSetting name="registrationOpen" on="On, until it closes" off="Off" />
       </SettingRow>
+      {requests.on && (
+        <SettingRow label="Limit entries by" htmlFor="limitBy" hint="Then fill it in for each event below, by gender and age group. An empty box means no limit.">
+          <SelectSetting name="limitBy" options={LIMITS} />
+        </SettingRow>
+      )}
+      <SettingRow
+        label="Accept requests"
+        htmlFor="autoAccept"
+        hint="Turns on with Take requests. By itself: whoever fits the event and its limits is entered at once, and you can remove anyone on the Entries page. The others wait for you there."
+      >
+        <SwitchSetting name="autoAccept" on="By itself" off="You accept or decline each one" />
+      </SettingRow>
       <SettingRow label="Closing time" hint="Leave the day empty to keep it open until the meet starts.">
         <DateTimeSetting label="Registration closes" dateName="closeDate" timeName="closeTime" />
       </SettingRow>
+    </>
+  )
+}
+
+/** What the meet asks athletes when they sign up. */
+export function AskedMarksRows() {
+  return (
+    <>
       <SettingRow label="Personal best" htmlFor="askPb" hint="The athlete’s best ever. They may leave it empty. Once accepted, it goes to the start lists.">
         <SwitchSetting name="askPb" on="Asked" off="Not asked" />
       </SettingRow>
@@ -52,13 +74,6 @@ export function RegistrationRows() {
       </SettingRow>
       <SettingRow label="Seed mark" htmlFor="askSeed" hint="What they expect to do. It decides heats and lanes before their bests do.">
         <SwitchSetting name="askSeed" on="Asked" off="Not asked" />
-      </SettingRow>
-      <SettingRow
-        label="Accept requests"
-        htmlFor="autoAccept"
-        hint="By itself: whoever fits the event and meets its entry standard is entered at once. The others still wait for you on the Entries page. Requests already waiting stay there."
-      >
-        <SwitchSetting name="autoAccept" on="By itself" off="You accept or decline each one" />
       </SettingRow>
     </>
   )

@@ -148,6 +148,9 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-26 (134)** — Client video and photo. The note under the Events list ("Each event starts with a final…") is gone. On Details, switching "Take requests" on now shows "Limit entries by": number of entries, personal best (each event's entry standard, by gender and age group) or both; only the chosen columns show in the event table and only they count. The other numbers are kept. Switching requests on also switches "Accept requests" to by itself; it can be switched off after. New meets start that way.
+  - DB tests `068_limit_requests_by.sql` 9/9, `060` 22/22 and the switch part of `066`. Browser-tested on dev at 1360 and 375 px.
+  - **On dev only: the live database needs migration `20270219000000_limit_requests_by` before the push.**
 - **2026-12-26 (133)** — Client video: on Entries, the athlete search has two lists beside it, club and country (with its flag). They narrow the name search alone or together. A club without a name lists that club's athletes who fit the event (up to 100); a country without a name only narrows the lists already on the page. "Create" fills in the chosen club and country.
   - DB tests `067_search_club_country.sql` 8/8 and `038_search_athletes.sql` 13/13. Browser-tested on dev at 1360 and 375 px.
   - **On dev only: the live database needs migration `20270218000000_search_athletes_club_country` before the push.**

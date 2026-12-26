@@ -17,7 +17,7 @@ type Errors = Values
  * `events`: what the switch just did to every event, or null.
  */
 type Requests = { on: boolean; events: boolean | null }
-type Shared = { save: (patch: Values) => ReturnType<typeof saveDetails>; saved: (name: DetailName) => string; requests: Requests; openOne: (work: () => Promise<Saved>) => Promise<Saved>; markUnsaved: (row: string, unsaved: boolean) => void; canEdit: boolean }
+type Shared = { save: (patch: Values) => ReturnType<typeof saveDetails>; saved: (name: DetailName) => string; requests: Requests; limitBy: string; openOne: (work: () => Promise<Saved>) => Promise<Saved>; markUnsaved: (row: string, unsaved: boolean) => void; canEdit: boolean }
 
 const DetailsContext = createContext<Shared | null>(null)
 const RowContext = createContext<{ errors: Errors; hintId?: string }>({ errors: {} })
@@ -39,8 +39,12 @@ export function DetailsProvider({ id, initial, canEdit, children }: { id: string
   const moving = useRef(0)
   const on = moved?.on ?? initial.registrationOpen === 'on'
   const events = moved?.events ?? null
+  const [limitBy, setLimitBy] = useState(initial.limitBy ?? 'both')
+  const was = useRef(on)
   useEffect(() => {
-    saved.current = { ...saved.current, registrationOpen: on ? 'on' : '' }
+    // Switching requests on switches accepting by itself on, in the database.
+    saved.current = { ...saved.current, registrationOpen: on ? 'on' : '', ...(on && !was.current && { autoAccept: 'on' }) }
+    was.current = on
   }, [on])
   const shared = useMemo<Shared>(() => {
     // Let go in the same transition as the refresh, so nothing old shows in between.
@@ -67,16 +71,18 @@ export function DetailsProvider({ id, initial, canEdit, children }: { id: string
         if (result.ok) {
           // The switch keeps itself up to date above: an event may have moved it again since this was sent.
           if (all === undefined) saved.current = { ...saved.current, ...patch }
+          if (patch.limitBy) setLimitBy(patch.limitBy)
           clearTimeout(refresh.current)
           if (all === undefined) refresh.current = setTimeout(() => router.refresh(), 2000)
         }
         return result
       },
       requests: { on, events },
+      limitBy,
       openOne: (work) => move((now) => ({ on: true, events: now?.events ?? null }), work),
       markUnsaved: (row, yes) => void (yes ? unsaved.current.add(row) : unsaved.current.delete(row)),
     }
-  }, [id, canEdit, router, on, events])
+  }, [id, canEdit, router, on, events, limitBy])
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (unsaved.current.size > 0) e.preventDefault()
@@ -346,12 +352,12 @@ export function SwitchSetting({ name, on, off }: { name: DetailName; on: string;
   const { props } = useControl(name)
   const { defaultValue, ...rest } = props
   const [checked, setChecked] = useState(defaultValue === 'on')
-  // Opening an event moves this one too.
+  // Opening an event moves "Take requests" too, and that one switches "Accept requests" on.
   const { requests } = useDetails()
   const [seen, setSeen] = useState(requests.on)
-  if (name === 'registrationOpen' && requests.on !== seen) {
+  if (requests.on !== seen) {
     setSeen(requests.on)
-    setChecked(requests.on)
+    if (name === 'registrationOpen' || (name === 'autoAccept' && requests.on)) setChecked(requests.on)
   }
   return (
     <label className={cn('flex min-h-11 items-center gap-3', rest.disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer')}>

@@ -693,6 +693,7 @@ export type Database = {
           ask_sb: boolean
           ask_seed: boolean
           accept_automatically: boolean
+          limit_by: string
           hide_scratched: boolean
           postal_code: string | null
           registration_open: boolean
@@ -745,6 +746,7 @@ export type Database = {
           ask_sb?: boolean
           ask_seed?: boolean
           accept_automatically?: boolean
+          limit_by?: string
           hide_scratched?: boolean
           postal_code?: string | null
           registration_open?: boolean
@@ -796,6 +798,7 @@ export type Database = {
           ask_sb?: boolean
           ask_seed?: boolean
           accept_automatically?: boolean
+          limit_by?: string
           hide_scratched?: boolean
           postal_code?: string | null
           registration_open?: boolean

@@ -9,6 +9,16 @@ export type MarkEvent = { result_type: ResultKind; road_race_profile: boolean }
 
 export const MARK_LABEL: Record<MarkBox, string> = { pb: 'Personal best', sb: 'Season best', seed: 'Seed mark' }
 
+/** What decides who gets in, chosen on Details. The database applies it the same way (private.event_full, private.meets_standard). */
+export const LIMITS = [
+  { value: 'entries', label: 'Number of entries' },
+  { value: 'standard', label: 'Personal best (entry standard)' },
+  { value: 'both', label: 'Both' },
+]
+
+/** An event's entry standard, or null when the meet only counts entries. */
+export const usedStandard = (limitBy: string, standard: number | null) => (limitBy === 'entries' ? null : standard)
+
 /** Which boxes one event shows. A standard needs a best to compare with, so it asks for one even when the meet does not. */
 export function marksAsked(c: { ask_pb: boolean; ask_sb: boolean; ask_seed: boolean }, standard: number | null): MarkBox[] {
   return [...(c.ask_pb || (standard !== null && !c.ask_sb) ? ['pb' as const] : []), ...(c.ask_sb ? ['sb' as const] : []), ...(c.ask_seed ? ['seed' as const] : [])]
