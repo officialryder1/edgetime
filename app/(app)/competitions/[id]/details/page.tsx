@@ -215,7 +215,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
               <SettingRow label="Other names for search" htmlFor="searchNames" hint="Short names or old names people may type, such as BOC 2027. One per line. They help people find the meet and are never shown.">
                 <LongTextSetting name="searchNames" maxLength={SEARCH_NAMES_MAX} rows={2} />
               </SettingRow>
-              <SettingRow label="Kind" htmlFor="profile">
+              <SettingRow label="Event type" htmlFor="profile">
                 <SelectSetting name="profile" options={PROFILES} />
               </SettingRow>
               <SettingRow label="Level" htmlFor="level">

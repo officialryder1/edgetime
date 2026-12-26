@@ -148,6 +148,7 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-26 (136)** — On Details, the label "Kind" is now "Event type" (owner). No migration. Checked on dev at 1360 and 375 px.
 - **2026-12-26 (135)** — The client chose the official men's pentathlon: 60m hurdles, long jump, shot put, high jump, 1000m, with the official 1000m points. The women's stays (60m hurdles, high jump, shot put, long jump, 800m), which is the official one. Replaces the men's list of 132.
   - DB test `066` 13/13. Browser-tested on dev at 1360 and 375 px.
   - **Live 2026-12-26 (owner approved); migration on dev and prod, identical.**
