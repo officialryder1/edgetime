@@ -4,8 +4,6 @@ import { NUM, printCountry, PrintSheet, PrintTable, TD, TH } from '@/components/
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { overallRows, type CombinedRow } from '@/lib/combined'
-import { isField, loadEventSummary, summaryRounds } from '@/lib/event-summary'
-import { roundBoardData } from '@/lib/public-cache'
 import { entrant } from '@/lib/entrants'
 import { buildBoard, roundSummary, type BoardAthlete, type BoardRow } from '@/lib/results-board'
 import { loadRoundResults } from '@/lib/round-results'
@@ -14,6 +12,7 @@ import { isRecordKind, type RecordMark } from '@/lib/records'
 import { STATUS_LABEL, formatMark, formatWind, type ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
 import { nameColor } from '@/lib/athletes'
+import { ordinal } from '@/lib/format'
 
 export const metadata: Metadata = { title: 'Results — EdgeTime' }
 
@@ -29,49 +28,6 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
     return (
       <PrintSheet competition={c} back={back} title="Results">
         <p className="mt-4">There are no events yet.</p>
-      </PrintSheet>
-    )
-  }
-
-  const whole = summaryRounds(rounds, query.event)
-  if (whole.length > 0) {
-    const { athletes, official } = await loadEventSummary(whole, (r) => roundBoardData(supabase, r.id, r.eventId, isField(r), false))
-    const { eventId, label, def } = whole[0]!
-    const team = def.category === 'relay'
-    return (
-      <PrintSheet competition={c} back={{ href: `/competitions/${id}/results?event=${eventId}&view=summary`, label: 'Back to results' }} title={`${label}: summary`} subtitle={official ? 'Official' : 'Provisional (not yet official)'}>
-        {athletes.length === 0 ? (
-          <p className="mt-4">There are no results yet.</p>
-        ) : (
-          <PrintTable>
-            <thead>
-              <tr>
-                <th className={TH}>Place</th>
-                {!team && <th className={TH}>Bib</th>}
-                {!team && <th className={TH}>Country</th>}
-                <th className={TH}>{team ? 'Team' : 'Name'}</th>
-                <th className={TH}>{team ? 'Runners' : 'Club'}</th>
-                <th className={TH}>Round</th>
-                <th className={`${TH} text-right`}>{def.result_type === 'time' ? 'Time' : 'Mark'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {athletes.map((a) => (
-                <tr key={a.entryId} className="break-inside-avoid">
-                  <td className={`${TD} ${NUM} font-bold`}>{a.rank ?? ''}</td>
-                  {!team && <td className={`${TD} ${NUM}`}>{a.bib ?? '—'}</td>}
-                  {!team && <td className={TD}>{printCountry(a.countryCode)}</td>}
-                  <td className={`${TD} font-semibold`}>
-                    <span className={nameColor(a.sex)}>{a.name}</span>
-                  </td>
-                  <td className={TD}>{a.club ?? 'No club'}</td>
-                  <td className={TD}>{a.from}</td>
-                  <td className={`${TD} ${NUM} text-right font-bold`}>{a.status === 'ok' && a.mark !== null ? formatMark(a.mark, def.result_type as ResultKind, { road: def.road_race_profile }) : STATUS_LABEL[a.status]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </PrintTable>
-        )}
       </PrintSheet>
     )
   }
@@ -145,6 +101,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
   const heatWind = selected.def.wind_measured && !isJump
   const athleteWind = selected.def.wind_measured && isJump
   const unitWord = unitOf(selected) === 'heat' ? 'Heat' : 'Group'
+  const placeWord = selected.def.uses_lanes ? 'Lane' : 'Order'
   const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
   const entryOf = new Map((entries ?? []).map((e) => [e.id, { e, who: entrant(e) }]))
 
@@ -225,6 +182,49 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
 
   return (
     <PrintSheet competition={c} back={back} title={`${selected.label}: results`} subtitle={subtitle}>
+      {summary.length > 0 && (
+        <section className="mt-6">
+          <h2 className="mb-1.5 text-[18px] font-bold italic">{selected.name} summary</h2>
+          <PrintTable>
+            <thead>
+              <tr>
+                <th className={TH}>Place</th>
+                {!relay && <th className={TH}>Bib</th>}
+                {!relay && <th className={TH}>Country</th>}
+                <th className={TH}>{relay ? 'Team' : 'Name'}</th>
+                {!relay && <th className={TH}>Club</th>}
+                <th className={TH}>{unitWord}</th>
+                <th className={TH}>{placeWord}</th>
+                {(heatWind || athleteWind) && <th className={`${TH} text-right`}>Wind</th>}
+                <th className={`${TH} text-right`}>SB</th>
+                <th className={`${TH} text-right`}>Mark</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summary.map((a) => (
+                <tr key={a.entryId} className={a.scratched ? 'text-black/60 line-through' : undefined}>
+                  <td className={`${TD} ${NUM} font-bold`}>{a.rank ?? ''}</td>
+                  {!relay && <td className={`${TD} ${NUM}`}>{a.bib ?? '—'}</td>}
+                  {nameCell(a)}
+                  {!relay && <td className={TD}>{a.club ?? 'No club'}</td>}
+                  <td className={`${TD} ${NUM}`}>
+                    {a.heat}
+                    {a.place !== null && ` (${ordinal(a.place)})`}
+                  </td>
+                  <td className={`${TD} ${NUM}`}>{a.position}</td>
+                  {(heatWind || athleteWind) && <td className={`${TD} ${NUM} text-right`}>{(a.wind ?? a.heatWind) !== null && a.mark !== null ? formatWind((a.wind ?? a.heatWind)!) : ''}</td>}
+                  <td className={`${TD} ${NUM} text-right`}>{a.sb !== null ? formatMark(a.sb, kind, { road }) : ''}</td>
+                  {markCell(a)}
+                </tr>
+              ))}
+            </tbody>
+          </PrintTable>
+          {board.some((h) => h.state !== 'official' && h.state !== 'corrected') && (
+            <p className="mt-2 text-[13px]">Provisional until every {unitWord.toLowerCase()} is official.</p>
+          )}
+        </section>
+      )}
+
       {board.length === 0 ? (
         <p className="mt-4">There is no start list for this round yet, so there are no results.</p>
       ) : (
@@ -277,38 +277,6 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
             </PrintTable>
           </section>
         ))
-      )}
-
-      {summary.length > 0 && (
-        <section className="mt-8">
-          <h2 className="mb-1.5 text-[18px] font-bold italic">All {unitWord.toLowerCase()}s ranked</h2>
-          <PrintTable>
-            <thead>
-              <tr>
-                <th className={TH}>Rank</th>
-                {!relay && <th className={TH}>Bib</th>}
-                {!relay && <th className={TH}>Country</th>}
-                <th className={TH}>{relay ? 'Team' : 'Name'}</th>
-                <th className={TH}>{unitWord}</th>
-                <th className={`${TH} text-right`}>Mark</th>
-              </tr>
-            </thead>
-            <tbody>
-              {summary.map((a) => (
-                <tr key={a.entryId} className={a.scratched ? 'text-black/60 line-through' : undefined}>
-                  <td className={`${TD} ${NUM} font-bold`}>{a.rank ?? ''}</td>
-                  {!relay && <td className={`${TD} ${NUM}`}>{a.bib ?? '—'}</td>}
-                  {nameCell(a)}
-                  <td className={`${TD} ${NUM}`}>{a.heat}</td>
-                  {markCell(a)}
-                </tr>
-              ))}
-            </tbody>
-          </PrintTable>
-          {board.some((h) => h.state !== 'official' && h.state !== 'corrected') && (
-            <p className="mt-2 text-[13px]">Provisional until every {unitWord.toLowerCase()} is official.</p>
-          )}
-        </section>
       )}
     </PrintSheet>
   )

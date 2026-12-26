@@ -81,7 +81,7 @@ const TABS = [
     path: '/results',
     staffOnly: true,
     step: 7,
-    help: 'Pick a race in the list and type each time or mark; every box saves by itself. The summary at the top of each event lists everyone in it, over all its rounds, with their place and time. The public sees them straight away as provisional. When everyone has a result, it needs approval: managers switch Finished on, officials press Approve. Then the results are official and lock.',
+    help: 'Pick a race in the list and type each time or mark; every box saves by itself. A round with more than one heat has a summary at the top: everyone from all its heats, ranked by time or mark. The public sees them straight away as provisional. When everyone has a result, it needs approval: managers switch Finished on, officials press Approve. Then the results are official and lock.',
   },
   {
     key: 'records',

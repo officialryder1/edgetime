@@ -11,8 +11,8 @@ export function heatName({ kind, name }: Pick<Round, 'kind' | 'name'>, unitWord:
   return kind === 'heat' || kind === 'quarterfinal' || kind === 'semifinal' ? `${name.slice(0, -1)} ${number}` : `${name}, ${unitWord.toLowerCase()} ${number}`
 }
 
-/** Events in programme order, each with its rounds in running order, and the days they are on. `summaries`: first a summary of each whole event. */
-export function raceEvents(rounds: Round[], heats: Heat[], finished: Set<string>, path: string, tz: string, summaries = false) {
+/** Events in programme order, each with its rounds in running order, and the days they are on. */
+export function raceEvents(rounds: Round[], heats: Heat[], finished: Set<string>, path: string, tz: string) {
   const events = new Map<string, RaceEvent & { order: number[] }>()
   /** The overall points are final once every event they come from is. */
   const added = (eventId: string) =>
@@ -42,7 +42,7 @@ export function raceEvents(rounds: Round[], heats: Heat[], finished: Set<string>
       items:
         mine.length > 1
           ? [
-              item('summary', `${r.name}, summary`, undefined, mine.every((x) => finished.has(x.id))),
+              item('summary', `${r.name} summary`, undefined, mine.every((x) => finished.has(x.id))),
               ...mine.map((x) => item(String(x.number), heatName(r, word, x.number), x, finished.has(x.id))),
             ]
           : [item(mine[0] ? String(mine[0].number) : '', r.name, mine[0], r.overall ? added(r.eventId) : mine[0] ? finished.has(mine[0].id) : false)],
@@ -53,17 +53,7 @@ export function raceEvents(rounds: Round[], heats: Heat[], finished: Set<string>
   return {
     events: [...events.values()]
       .sort((a, b) => compareKeys(a.order, b.order))
-      .map(({ id, sex, name, rounds: own }): RaceEvent => {
-        own.sort((a, b) => roundAt.get(a.id)! - roundAt.get(b.id)!)
-        const first = rounds.find((r) => r.eventId === id)!
-        const items = own.flatMap((r) => r.items)
-        // The overall points of a decathlon are its summary already.
-        const summary =
-          summaries && !rounds.some((r) => r.eventId === id && r.part !== null)
-            ? [{ id, day: own.at(-1)!.day, items: [{ key: `${id}:summary`, href: `${path}?event=${id}&view=summary`, label: `${first.eventName} summary`, heatId: null, time: '', done: items.every((i) => i.done), empty: items.every((i) => i.empty) }] }]
-            : []
-        return { id, sex, name, rounds: [...summary, ...own] }
-      }),
+      .map(({ id, sex, name, rounds: own }): RaceEvent => ({ id, sex, name, rounds: own.sort((a, b) => roundAt.get(a.id)! - roundAt.get(b.id)!) })),
     days: [...new Set(rounds.flatMap((r) => (r.startsAt ? [formatCompetitionDay(r.startsAt, tz)] : [])))].map((d) => ({ value: d, label: d })),
   }
 }

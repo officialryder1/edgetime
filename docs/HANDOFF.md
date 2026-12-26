@@ -6,10 +6,10 @@ Read this section first. It is the current state and the plan; everything below 
 reference (where they disagree with this section, this section wins). Do not change the plan or its order without
 the owner saying so.
 
-**In one minute:** everything up to TODO.md 145 is live on edgetime.ng. Dev and prod have the
-same schema (compared in full on 2026-12-26); the last migration is `20270228000000`. Dev's migration list is 6 longer
-because small follow-up fixes there were merged into one file before prod. The next free numbers are TODO 146, a migration after `20270228000000`,
-and DB test `074`. How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
+**In one minute:** everything up to TODO.md 145 is live on edgetime.ng; 146 is committed and waits for the owner's yes. Dev and prod had the
+same schema (compared in full on 2026-12-26) up to `20270228000000`; `20270301000000` (146) is on dev only and goes to prod before the push. Dev's migration list is 6 longer
+because small follow-up fixes there were merged into one file before prod. The next free numbers are TODO 147, a migration after `20270301000000`,
+and DB test `075`. How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
 
 **Done on 2026-12-26 (138 to 142), all from client feedback on officials:**
 - 138: officials for chosen events, the call room's Save and DNS, and two approvals of a result.
@@ -19,7 +19,8 @@ and DB test `074`. How to work, test and go live is in the `edgetime` skill (on 
 - 142: PDFs write the country in a Country column where the flag was. Screens keep the flag.
 
 ## 1. State right now
-- **Event summary and two standings switches, 2026-12-26 (TODO.md 145), live:** `eventSummary` in `lib/results-board.ts` ranks, `lib/event-summary.ts` loads (Results `?event=&view=summary`, public `?round=summary-<event id>`, print `?event=`). `competitions.medal_table` and `athlete_points` are the on/off switches; `scoring_points` is now only the points per place (not "empty = off" any more, as TODO.md 104 below says). Migration `20270228000000` on dev and prod (identical).
+- **Round summaries, 2026-12-26 (TODO.md 146), waits for the owner's yes to go live:** `RoundSummary` in `heat-board.tsx`, from `roundSummary`; `lib/round-board.ts` builds the heats for the public page and the console summary. Public addresses: `?round=<round id>:summary` or `:<heat number>`; a plain round id still works. Heat times and states come from `public_heats`. Migration `20270301000000` on dev only.
+- **Two standings switches, 2026-12-26 (TODO.md 145), live:** `competitions.medal_table` and `athlete_points` are the on/off switches; `scoring_points` is now only the points per place (not "empty = off" any more, as TODO.md 104 below says). Migration `20270228000000` on dev and prod (identical). The event summary of 145 was replaced by 146.
 - **Bib numbers, 2026-12-26 (TODO.md 144), live:** `BibEditor` in `entry-forms.tsx` saves through `saveBib` and `useBoxes`; `BibAllocationForm` asks for the first number in a pop-up. No migration.
 - **Call room officials for chosen events, 2026-12-26 (TODO.md 143), live:** `takesEvents` in `lib/competition-roles.ts` and `set_role_events` now include `check_in_official`. Migration `20270227000000` on dev and prod (identical).
 - **Officials correct check-in marks, 2026-12-26 (TODO.md 141), live:** `mark_check_in` no longer refuses with `locked`. Migration `20270226000000` on dev and prod. A DNS already written into the results stays when the mark changes; it is corrected on Results.

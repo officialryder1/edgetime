@@ -1720,6 +1720,10 @@ export type Database = {
           wind: number | null
         }[]
       }
+      public_heats: {
+        Args: { p_competition: string }
+        Returns: { event_round_id: string; number: number; starts_at: string | null; started: boolean; official: boolean }[]
+      }
       public_round_progress: {
         Args: { p_competition: string }
         Returns: { event_round_id: string; heats: number; started: number; official: number }[]

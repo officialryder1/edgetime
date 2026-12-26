@@ -6,7 +6,8 @@ import { RoundPicker } from '@/components/competitions/round-picker'
 import { HeatBoard, RoundSummary } from '@/components/results/heat-board'
 import { OverallTable } from '@/components/results/overall-table'
 import { ResultsKey } from '@/components/results/results-key'
-import { isField, loadEventSummary, roundBoard, summaryRounds } from '@/lib/event-summary'
+import { heatName } from '@/lib/race-events'
+import { isField, roundBoard } from '@/lib/round-board'
 import { LiveRefresh } from '@/components/ui/live-refresh'
 import { GenderText } from '@/components/ui/gender-text'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
@@ -28,6 +29,9 @@ export async function generateMetadata({ params }: PageProps<'/results/[id]'>): 
   }
 }
 
+/** One line in the list: a round, its summary, or one of its heats. */
+type Item = { id: string; round: Round; heat: number | null; name: string; startsAt: string | null; state: ReturnType<typeof roundState> }
+
 const STATE_ASIDE = { none: '', 'start-list': '', live: 'Live', official: 'Official' } as const
 
 export default async function PublicResultsPage({ params, searchParams }: PageProps<'/results/[id]'>) {
@@ -38,62 +42,56 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
   const tz = c.timezone
 
   // Published meets: data shared between visitors for a few seconds (lib/public-cache.ts). Drafts: the owner's session.
-  const { rounds, progress: progressRows } = loaded.shared ? await sharedRounds(c.id) : await roundsData(supabase, c.id)
+  const { rounds, progress: progressRows, heats: heatRows } = loaded.shared ? await sharedRounds(c.id) : await roundsData(supabase, c.id)
   const progress = new Map(progressRows.map((p) => [p.event_round_id, p]))
   // Rounds with a start list; until then a round has nothing to show.
   const shown = rounds.filter((r) => roundState(progress.get(r.id)) !== 'none')
-  const live = shown.find((r) => roundState(progress.get(r.id)) === 'live')
-  const load = (r: Round) => (loaded.shared ? sharedRoundBoard(r.id, r.eventId, isField(r), r.overall) : roundBoardData(supabase, r.id, r.eventId, isField(r), r.overall))
-  // An event with results also has a summary of all its rounds, listed before the first of them.
-  const summaryId = (eventId: string) => `summary-${eventId}`
-  const summaryState = (eventId: string) => {
-    const states = summaryRounds(rounds, eventId).map((r) => roundState(progress.get(r.id)))
-    return states.length > 0 && states.every((s) => s === 'official') ? 'official' : states.some((s) => s === 'live' || s === 'official') ? 'live' : 'none'
-  }
-  const whole = summaryRounds(shown, shown.find((r) => summaryId(r.eventId) === query.round)?.eventId)
-  const selected = shown.find((r) => r.id === query.round) ?? whole[0] ?? live ?? shown[0]
+  // A round with one heat is one item. With more, each heat has its own, after a summary of them all once there are results.
+  const items = shown.flatMap((round): Item[] => {
+    const state = roundState(progress.get(round.id))
+    const own = heatRows.filter((h) => h.event_round_id === round.id)
+    if (own.length < 2) return [{ id: round.id, round, heat: null, name: round.name, startsAt: round.startsAt, state }]
+    const word = unitOf(round) === 'heat' ? 'Heat' : 'Group'
+    const each = own.map((h) => ({
+      id: `${round.id}:${h.number}`,
+      round,
+      heat: h.number,
+      name: heatName(round, word, h.number),
+      startsAt: h.starts_at ?? round.startsAt,
+      state: roundState({ heats: 1, started: Number(h.started), official: Number(h.official) }),
+    }))
+    return state === 'start-list' ? each : [{ id: `${round.id}:summary`, round, heat: null, name: `${round.name} summary`, startsAt: round.startsAt, state }, ...each]
+  })
+  // A link to a round opens its summary, or its first heat before there are results.
+  const item = items.find((i) => i.id === query.round) ?? items.find((i) => i.round.id === query.round) ?? items.find((i) => i.state === 'live') ?? items[0]
+  const selected = item?.round
 
   const renderedAt = new Date().toISOString()
   // Refresh while results may still arrive: from the morning of the first day to the evening of the last.
   const now = new Date(renderedAt).getTime()
   const during = now >= new Date(c.starts_at).getTime() - 12 * 3600_000 && now <= new Date(c.ends_at).getTime() + 12 * 3600_000
   let board = null
-  if (whole.length > 0) {
-    const { eventId, eventName, label, sex, def, facts } = whole[0]!
-    const { athletes } = await loadEventSummary(whole, load)
-    const official = summaryState(eventId) === 'official'
-    board = (
-      <div className="min-w-0">
-        <div className="mb-6 border-b-2 border-sprint pb-3">
-          <h2 className="text-[28px] font-extrabold italic leading-tight text-night sm:text-[32px]"><GenderText>{label}</GenderText></h2>
-          <EventFacts {...facts} className="mt-1 text-[15px]" />
-        </div>
-        {!official && during && <div className="mb-4"><LiveRefresh renderedAt={renderedAt} timeZone={tz} /></div>}
-        {athletes.length > 0 ? (
-          <RoundSummary title={`${eventName} summary`} sex={sex} athletes={athletes} unitWord="" kind={def.result_type as ResultKind} road={def.road_race_profile} official={official} relay={def.category === 'relay'} />
-        ) : (
-          <p className="text-[17px] text-muted-foreground">No results yet.</p>
-        )}
-      </div>
-    )
-  } else if (selected) {
+  if (item && selected) {
     const kind = selected.def.result_type as ResultKind
     const isJump = selected.def.category === 'jump'
-    const data = await load(selected)
+    const field = isField(selected)
+    const data = loaded.shared
+      ? await sharedRoundBoard(selected.id, selected.eventId, field, selected.overall)
+      : await roundBoardData(supabase, selected.id, selected.eventId, field, selected.overall)
     const { combined } = data
     const { heats, series } = roundBoard(selected, data)
     const unitWord = unitOf(selected) === 'heat' ? 'Heat' : 'Group'
-    const summary = heats.length > 1 ? roundSummary(heats, kind) : []
+    const placeWord = selected.def.uses_lanes ? 'Lane' : 'Order'
+    const summary = item.heat === null && heats.length > 1 ? roundSummary(heats, kind) : []
     const relay = selected.def.category === 'relay'
-    const state = roundState(progress.get(selected.id))
     const rule = roundAdvances(selected.kind) ? advanceRule(selected.advanceByPlace, selected.advanceByTime) : null
     board = (
       <div className="min-w-0">
         <div className="border-b-2 border-sprint pb-3">
           <h2 className="text-[28px] font-extrabold italic leading-tight text-night sm:text-[32px]"><GenderText>{selected.label}</GenderText></h2>
           <p className="mt-1 text-[16px] font-semibold text-night/80">
-            {selected.name}
-            {selected.startsAt && `, ${formatCompetitionDay(selected.startsAt, tz)}, ${formatCompetitionTime(selected.startsAt, tz)}`}
+            {item.name}
+            {item.startsAt && `, ${formatCompetitionDay(item.startsAt, tz)}, ${formatCompetitionTime(item.startsAt, tz)}`}
           </p>
           <EventFacts {...selected.facts} className="mt-1 text-[15px]" />
         </div>
@@ -105,17 +103,17 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
           ) : (
             <span />
           )}
-          {state !== 'official' && during && <LiveRefresh renderedAt={renderedAt} timeZone={tz} />}
+          {item.state !== 'official' && during && <LiveRefresh renderedAt={renderedAt} timeZone={tz} />}
         </div>
         <div className="mt-6 grid gap-6">
           {selected.overall && <OverallTable rows={combined} parts={rounds.filter((r) => r.eventId === selected.eventId && r.part !== null).sort((a, b) => a.part! - b.part!)} />}
-          {!selected.overall && heats.map((h) => (
+          {!selected.overall && summary.length === 0 && heats.filter((h) => item.heat === null || h.number === item.heat).map((h) => (
             <HeatBoard
               sex={selected.sex}
               key={h.id}
               heat={h}
               unitWord={unitWord}
-              placeWord={selected.def.uses_lanes ? 'Lane' : 'Order'}
+              placeWord={placeWord}
               kind={kind}
               road={selected.def.road_race_profile}
               athleteWind={selected.def.wind_measured && isJump}
@@ -126,12 +124,14 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
           ))}
           {summary.length > 0 && (
             <RoundSummary
+              title={item.name}
+              placeWord={placeWord}
               sex={selected.sex}
               athletes={summary}
               unitWord={unitWord}
               kind={kind}
               road={selected.def.road_race_profile}
-              official={state === 'official'}
+              official={item.state === 'official'}
               relay={relay}
             />
           )}
@@ -143,17 +143,13 @@ export default async function PublicResultsPage({ params, searchParams }: PagePr
 
   return (
     <>
-      {selected ? (
+      {item ? (
         <div className="mt-8 grid gap-8 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-10">
           <RoundPicker
-            rounds={shown.flatMap((r, i) => {
-              const round = { id: r.id, name: r.name, label: r.label, time: r.startsAt ? formatCompetitionTime(r.startsAt, tz) : '' }
-              const first = shown.findIndex((x) => x.eventId === r.eventId) === i
-              return first && summaryState(r.eventId) !== 'none' ? [{ id: summaryId(r.eventId), name: `${r.eventName} summary`, label: r.label, time: '' }, round] : [round]
-            })}
-            selectedId={whole[0] ? summaryId(whole[0].eventId) : selected.id}
+            rounds={items.map((i) => ({ id: i.id, name: i.name, label: i.round.label, time: i.startsAt ? formatCompetitionTime(i.startsAt, tz) : '' }))}
+            selectedId={item.id}
             path={`/results/${c.id}`}
-            aside={(rid) => STATE_ASIDE[rid.startsWith('summary-') ? summaryState(rid.slice('summary-'.length)) : roundState(progress.get(rid))]}
+            aside={(id) => STATE_ASIDE[items.find((i) => i.id === id)!.state]}
           />
           {board}
         </div>

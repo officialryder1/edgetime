@@ -28,16 +28,17 @@ export const sharedCompetition = unstable_cache((id: string) => competitionWithP
   revalidate: SHARED_SECONDS,
 })
 
-/** Every round of a competition and how far each has got (start list, live, official). */
+/** Every round of a competition and its heats, and how far each has got (start list, live, official). */
 export async function roundsData(supabase: ReturnType<typeof createPublicClient>, competitionId: string) {
-  const [rounds, { data: progress }] = await Promise.all([
+  const [rounds, { data: progress }, { data: heats }] = await Promise.all([
     loadRounds(supabase, competitionId),
     supabase.rpc('public_round_progress', { p_competition: competitionId }),
+    supabase.rpc('public_heats', { p_competition: competitionId }),
   ])
-  return { rounds, progress: progress ?? [] }
+  return { rounds, progress: progress ?? [], heats: heats ?? [] }
 }
 
-export const sharedRounds = unstable_cache((competitionId: string) => roundsData(createPublicClient(), competitionId), ['public-rounds-6'], {
+export const sharedRounds = unstable_cache((competitionId: string) => roundsData(createPublicClient(), competitionId), ['public-rounds-7'], {
   revalidate: SHARED_SECONDS,
 })
 

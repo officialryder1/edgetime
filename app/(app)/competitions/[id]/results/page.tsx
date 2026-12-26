@@ -18,9 +18,9 @@ import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { advanceRule, roundAdvances } from '@/lib/events'
 import { attemptText, failuresInARow, FINALISTS, MAX_ATTEMPTS, type Attempt } from '@/lib/field'
-import { isField, loadEventSummary, summaryRounds } from '@/lib/event-summary'
 import { roundBoardData } from '@/lib/public-cache'
 import { heatName, raceEvents } from '@/lib/race-events'
+import { isField, roundBoard } from '@/lib/round-board'
 import { isRecordKind, roundRecordFlags, type RecordMark } from '@/lib/records'
 import { roundSummary } from '@/lib/results-board'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
@@ -87,42 +87,6 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
             </>
           )}
         </p>
-      </main>
-    )
-  }
-
-  const path = `/competitions/${c.id}/results`
-  const { events, days } = raceEvents(rounds, heatRows ?? [], finishedHeats, path, c.timezone, true)
-
-  // "100m summary": everyone in the event, over all its rounds.
-  const whole = query.view === 'summary' ? summaryRounds(rounds, query.event) : []
-  if (whole.length > 0) {
-    const { athletes, official } = await loadEventSummary(whole, (r) => roundBoardData(supabase, r.id, r.eventId, isField(r), false))
-    const { eventId, eventName, label, def, sex } = whole[0]!
-    const title = `${eventName} summary`
-    return (
-      <main className="mx-auto w-full max-w-7xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
-        {header}
-        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-8">
-          <RaceList competitionId={c.id} events={events} days={days} current={`${eventId}:summary`} currentLabel={`${label}, summary`} />
-          <div className="min-w-0">
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-              <h2 className="text-[24px] font-bold italic leading-tight">
-                <GenderText>{label}</GenderText>
-              </h2>
-              {athletes.length > 0 && (
-                <Button asChild variant="outline">
-                  <Link href={`${path}/print?event=${eventId}`}>Print or save as PDF</Link>
-                </Button>
-              )}
-            </div>
-            {athletes.length > 0 ? (
-              <RoundSummary title={title} sex={sex} athletes={athletes} unitWord="" kind={def.result_type as ResultKind} road={def.road_race_profile} official={official} relay={def.category === 'relay'} />
-            ) : (
-              <p className="text-muted-foreground">No results yet. Once they are in, everyone in this event is listed here with their place and {def.result_type === 'time' ? 'time' : 'mark'}.</p>
-            )}
-          </div>
-        </div>
       </main>
     )
   }
@@ -209,54 +173,18 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   const allOfficial = heats.length > 0 && heats.every((h) => h.official)
   const rule = advanceRule(selected.advanceByPlace, selected.advanceByTime)
   const nextRound = selected.next ? rounds.find((r) => r.id === selected.next!.id) : undefined
-  // Every heat in one ranking, as on the public board; only worth showing when there is more than one heat.
-  const summary =
-    heats.length > 1
-      ? roundSummary(
-          heats.map((h) => {
-            const resultOf = new Map(h.results.map((r) => [r.entryId, r]))
-            return {
-              id: h.id,
-              number: h.number,
-              lanes: null,
-              wind: null,
-              state: 'provisional' as const,
-              officialAt: null,
-              startsAt: null,
-              athletes: h.assigned.map((a) => {
-                const e = entryOf.get(a.entry_id)
-                const r = resultOf.get(a.entry_id)
-                return {
-                  entryId: a.entry_id,
-                  position: a.position,
-                  bib: null,
-                  name: athleteName(a.entry_id),
-                  club: e?.who.detail ?? null,
-                  countryCode: e?.who.countryCode ?? null,
-                  sex: e?.who.sex ?? null,
-                  scratched: e?.status === 'scratched',
-                  status: r?.status ?? null,
-                  mark: r?.mark ?? null,
-                  tiebreak: r?.tiebreak ?? null,
-                  wind: null,
-                  place: null,
-                  qualifier: qualification.marks.get(a.entry_id) ?? null,
-                  pb: bestsOf.get(a.entry_id)?.pb ?? null,
-                  sb: bestsOf.get(a.entry_id)?.sb ?? null,
-                  best: newBest(a.entry_id, r, h.wind),
-                }
-              }),
-            }
-          }),
-          kind,
-        )
-      : []
 
   // One heat at a time: the one asked for, or the first that is not finished, or the summary of them all.
   const asked = heats.find((h) => String(h.number) === query.heat)
   const showSummary = heats.length > 1 && !asked && (query.heat === 'summary' || allOfficial)
+  // Every heat in one ranking, exactly as the public sees it.
+  const summary = showSummary ? roundSummary(roundBoard(selected, await roundBoardData(supabase, selected.id, selected.eventId, isField(selected), false)).heats, kind) : []
   const h = showSummary ? undefined : (asked ?? heats.find((x) => !x.official) ?? heats[0])
-  const part = h && heats.length > 1 ? heatName(selected, unitWord, h.number) : showSummary ? `${selected.name}, summary` : selected.name
+  const path = `/competitions/${c.id}/results`
+
+  const { events, days } = raceEvents(rounds, heatRows ?? [], finishedHeats, path, c.timezone)
+
+  const part = h && heats.length > 1 ? heatName(selected, unitWord, h.number) : showSummary ? `${selected.name} summary` : selected.name
   const startsAt = (h && heatRows?.find((x) => x.id === h.id)?.starts_at) || selected.startsAt
   const heading = (
     <div className="min-w-0">
@@ -450,7 +378,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
               </div>
               <div className="mt-4">
                 {summary.length > 0 ? (
-                  <RoundSummary sex={selected.sex} athletes={summary} unitWord={unitWord} kind={kind} road={road} official={allOfficial} relay={selected.def.category === 'relay'} />
+                  <RoundSummary title={`${selected.name} summary`} placeWord={placeWord} sex={selected.sex} athletes={summary} unitWord={unitWord} kind={kind} road={road} official={allOfficial} relay={selected.def.category === 'relay'} />
                 ) : (
                   <p className="text-muted-foreground">No results yet. Open a {unitWord.toLowerCase()} in the list to enter them, and everyone is ranked together here.</p>
                 )}
