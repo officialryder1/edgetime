@@ -1,4 +1,4 @@
-# EdgeTime handoff (last updated 2026-12-26, end of session)
+# EdgeTime handoff (last updated 2026-12-28, end of session)
 
 # START HERE (new session)
 
@@ -12,6 +12,15 @@ What's new. Their places are already in the settings (`app/(app)/account/setting
 Dev's migration list is 6 longer, because small follow-up fixes there were merged into one file before prod. The next free
 numbers are TODO 164, a migration after `20270311000000`, and DB test `085`. Audit findings not fixed yet are listed under section 1.
 How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
+
+**Where we stopped (break, 2026-12-28):** nothing is half-built. The owner is sending the client a message: the core
+platform feedback is live, and may we start the timing system? Until the client answers:
+- Timing system: do not start. After the yes, agree the design first; ask Mr Bola (the owner's contact for timing) which
+  equipment and software will be used, and for sample files.
+- Daily email about new registrations: on hold by the owner. Ask before starting it.
+- Compared with Roster (from our notes of 25 Dec, not a new look): the big gaps are automatic timing and payments (on
+  hold). Small ones: hide only an event's time, hide a meet from search, out-of-competition athletes, more bib sorting,
+  name and birthday display, notify followers of news, own registration questions.
 
 **Done on 2026-12-26 (138 to 142), all from client feedback on officials:**
 - 138: officials for chosen events, the call room's Save and DNS, and two approvals of a result.
@@ -163,10 +172,10 @@ How to work, test and go live is in the `edgetime` skill (on the owner's compute
   cleanup still waits for the owner's decision. Its 100m final (`8c2bb9e3-…`) must keep `starts_at` null (it was set
   temporarily for checks and reset each time).
 
-## 4. Next (as of 2026-12-26, end of session)
+## 4. Next (as of 2026-12-28, end of session)
 New client feedback comes first. Otherwise in this order, asking the owner before starting each one:
 1. Email the registered athletes: live, TODO.md 160. The Resend plan's 100 emails a day limit it to 70; the owner decides on an upgrade.
-2. Rest of the registration settings: who gets an email when someone registers (the information PDF is TODO.md 163).
+2. Rest of the registration settings: who gets an email when someone registers. On hold by the owner, 28 Dec (the information PDF is live, TODO.md 163).
 3. Timing system: agree the design first, once the client approves stage one. It is not finished, so never present it as
    built. Payments stay on hold.
 
