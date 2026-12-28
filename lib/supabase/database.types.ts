@@ -1670,6 +1670,18 @@ export type Database = {
         }
         Returns: string
       }
+      register_athlete: {
+        Args: {
+          p_born: string
+          p_club?: string
+          p_country?: string
+          p_competition: string
+          p_first: string
+          p_last: string
+          p_sex: Database["public"]["Enums"]["athlete_sex"]
+        }
+        Returns: string
+      }
       enter_athletes: {
         Args: {
           p_accounts?: string[]

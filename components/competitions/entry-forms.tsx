@@ -1,7 +1,7 @@
 'use client'
 
 import { Check, ChevronDown, LoaderCircle, UserPlus } from 'lucide-react'
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { startTransition, useActionState, useEffect, useRef, useState } from 'react'
 import { addEntries, addRelayTeam, allocateBibs, createClub, createEntrant, saveRelayTeam, searchAthletes, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
 import { saveBib } from '@/app/(app)/competitions/start-list-actions'
 import { ClubPicker } from '@/components/athlete/club-picker'
@@ -286,30 +286,30 @@ export function AddEntriesForm({ competitionId, eventId, candidates, searchAll, 
 /** `sex` is null for a mixed event: the form asks. */
 type CreateOptions = { sex: AthleteSex | null; country: string; countries: { code: string; name: string }[]; clubs: string[] }
 
-/** Creates someone the search did not find, on the organization's athlete list, and enters them. The event decides their sex, unless it is mixed. */
-function CreateAthleteForm({ competitionId, eventId, create, state, action, pending, onCancel }: { competitionId: string; eventId: string; create: CreateOptions; state: FormState; action: (form: FormData) => void; pending: boolean; onCancel: () => void }) {
+/** Creates someone on the organization's athlete list and enters them in the event, which decides their sex unless it is mixed. No event: registers them only. */
+function CreateAthleteForm({ competitionId, eventId, create, state, action, pending, onCancel }: { competitionId: string; eventId: string | null; create: CreateOptions; state: FormState; action: (form: FormData) => void; pending: boolean; onCancel: () => void }) {
   const v = state.values ?? {}
   const errors = state.fieldErrors ?? {}
   const [newClub, setNewClub] = useState<{ typed: string; choose: (club: string) => void } | null>(null)
   return (
     <>
-    <form action={action} aria-labelledby="create-athlete" className="grid gap-5 rounded-md border border-sprint/40 bg-ice/40 p-4 sm:p-5" noValidate>
+    <form action={action} aria-labelledby="create-athlete" className={cn('grid gap-5', eventId && 'rounded-md border border-sprint/40 bg-ice/40 p-4 sm:p-5')} noValidate>
       <div>
         <h4 id="create-athlete" className="text-[18px] font-bold italic text-night">
           Create a new athlete
         </h4>
         <p className="mt-1 text-[15px] text-muted-foreground">
-          {create.sex ? <>Added as <span className={cn('font-semibold', nameColor(create.sex))}>{ATHLETE_SEX_LABEL[create.sex].toLowerCase()}</span>, entered</> : 'Entered'} in this event and saved to your athlete list. Check the details: afterwards only EdgeTime support can change them.
+          {!eventId ? 'Saved' : create.sex ? <>Added as <span className={cn('font-semibold', nameColor(create.sex))}>{ATHLETE_SEX_LABEL[create.sex].toLowerCase()}</span>, entered in this event and saved</> : 'Entered in this event and saved'} to your athlete list. Check the details: afterwards only EdgeTime support can change them.
         </p>
       </div>
       <Message state={state} />
       <input type="hidden" name="competition_id" value={competitionId} />
-      <input type="hidden" name="competition_event_id" value={eventId} />
+      <input type="hidden" name="competition_event_id" value={eventId ?? ''} />
       {create.sex ? (
         <input type="hidden" name="sex" value={create.sex} />
       ) : (
         <fieldset>
-          <legend className="text-[15px] font-semibold text-night">Runs as</legend>
+          <legend className="text-[15px] font-semibold text-night">{eventId ? 'Runs as' : 'Sex'}</legend>
           <div className="mt-1 flex gap-6">
             {(['female', 'male'] as const).map((s) => (
               <label key={s} className={cn('flex min-h-11 items-center gap-2.5 font-semibold', nameColor(s))}>
@@ -342,10 +342,10 @@ function CreateAthleteForm({ competitionId, eventId, create, state, action, pend
       <ClubPicker name="club" label="Club or school" hint="Pick their club, create it if it is missing, or choose Unattached." clubs={create.clubs} defaultValue={v.club} error={errors.club} onCreate={(typed, choose) => setNewClub({ typed, choose })} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-          {pending ? 'Creating…' : 'Create and enter'}
+          {eventId ? (pending ? 'Creating…' : 'Create and enter') : pending ? 'Registering…' : 'Register athlete'}
         </Button>
         <Button type="button" variant="ghost" onClick={onCancel} className="w-full sm:w-auto">
-          Cancel
+          {eventId ? 'Cancel' : 'Close'}
         </Button>
       </div>
     </form>
@@ -356,6 +356,7 @@ function CreateAthleteForm({ competitionId, eventId, create, state, action, pend
             competitionId={competitionId}
             create={create}
             typed={newClub.typed}
+            note="It joins the list of clubs on EdgeTime and is chosen for this athlete."
             onClose={close}
             onMade={(club) => {
               newClub.choose(club)
@@ -369,8 +370,8 @@ function CreateAthleteForm({ competitionId, eventId, create, state, action, pend
   )
 }
 
-/** Creates a club that is not on the list; `onMade` gets its name to choose it for the athlete. */
-function NewClubForm({ competitionId, create, typed, onClose, onMade }: { competitionId: string; create: CreateOptions; typed: string; onClose: () => void; onMade: (club: string) => void }) {
+/** Creates a club that is not on the list; `onMade` gets its name. */
+function NewClubForm({ competitionId, create, typed, note, onClose, onMade }: { competitionId: string; create: CreateOptions; typed: string; note: string; onClose: () => void; onMade: (club: string) => void }) {
   const [state, action, pending] = useActionState(async (prev: FormState, form: FormData) => {
     const next = await createClub(prev, form)
     if (next.status === 'success' && next.values?.name) onMade(next.values.name)
@@ -384,7 +385,7 @@ function NewClubForm({ competitionId, create, typed, onClose, onMade }: { compet
         <h4 id="ask-title" className="text-[20px] font-bold italic text-night">
           Create a new club
         </h4>
-        <p className="mt-1 text-[15px] text-muted-foreground">It joins the list of clubs on EdgeTime and is chosen for this athlete.</p>
+        <p className="mt-1 text-[15px] text-muted-foreground">{note}</p>
       </div>
       <Message state={state} />
       <input type="hidden" name="competition_id" value={competitionId} />
@@ -417,6 +418,84 @@ function NewClubForm({ competitionId, create, typed, onClose, onMade }: { compet
         </Button>
       </Ask>
     </form>
+  )
+}
+
+/** The button on top of the entries page: registers an athlete or a club, without entering anyone in an event. */
+export function RegisterButton({ competitionId, create, className }: { competitionId: string; create: CreateOptions; className?: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button type="button" onClick={() => setOpen(true)} className={className}>
+        <UserPlus aria-hidden="true" />
+        Register an athlete or club
+      </Button>
+      {open && (
+        <Modal labelledBy="register-title" onClose={() => setOpen(false)}>
+          {(close) => <RegisterPanel competitionId={competitionId} create={create} onClose={close} />}
+        </Modal>
+      )}
+    </>
+  )
+}
+
+function RegisterPanel({ competitionId, create, onClose }: { competitionId: string; create: CreateOptions; onClose: () => void }) {
+  const [what, setWhat] = useState<'athlete' | 'club'>('athlete')
+  const [done, setDone] = useState<string>()
+  const [state, action, pending] = useActionState(async (prev: FormState, form: FormData) => {
+    const next = await createEntrant(prev, form)
+    // Together with the new state, so the fresh form appears once and nothing typed in it is lost.
+    startTransition(() => setDone(next.status === 'success' ? next.message : undefined))
+    return next.status === 'success' ? { ...next, message: undefined } : next
+  }, IDLE)
+  const top = useRef<HTMLDivElement>(null)
+  // The next empty form takes the focus, which would leave the message out of sight on a phone.
+  useEffect(() => {
+    if (done) top.current?.scrollIntoView({ block: 'end' })
+  }, [done])
+  return (
+    <div className="grid gap-5">
+      <div ref={top} className="grid gap-4">
+        <h2 id="register-title" className="text-[22px] font-bold italic leading-tight">
+          Register an athlete or club
+        </h2>
+        <fieldset className="grid grid-cols-2 gap-2">
+          <legend className="sr-only">What do you want to register?</legend>
+          {(['athlete', 'club'] as const).map((w) => (
+            <label
+              key={w}
+              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-input bg-line px-3 font-semibold text-night has-[:checked]:border-sprint-deep has-[:checked]:bg-ice"
+            >
+              <input
+                type="radio"
+                name="what"
+                checked={what === w}
+                onChange={() => {
+                  setWhat(w)
+                  setDone(undefined)
+                }}
+                className="size-5 accent-sprint-deep"
+              />
+              {w === 'athlete' ? 'Athlete' : 'Club'}
+            </label>
+          ))}
+        </fieldset>
+        {done && <FormMessage tone="success">{done}</FormMessage>}
+      </div>
+      {what === 'athlete' ? (
+        <CreateAthleteForm key={JSON.stringify([state, done])} competitionId={competitionId} eventId={null} create={create} state={state} action={action} pending={pending} onCancel={onClose} />
+      ) : (
+        <NewClubForm
+          key={done}
+          competitionId={competitionId}
+          create={create}
+          typed=""
+          note="It joins the list of clubs on EdgeTime, so you can choose it for athletes."
+          onClose={onClose}
+          onMade={(club) => setDone(`${club} is on your list of clubs.`)}
+        />
+      )}
+    </div>
   )
 }
 

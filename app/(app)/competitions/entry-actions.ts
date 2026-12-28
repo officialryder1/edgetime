@@ -66,7 +66,7 @@ export async function addEntries(_prev: FormState, form: FormData): Promise<Form
   return { status: 'success', message: `Entered ${added} ${added === 1 ? 'athlete' : 'athletes'}.` }
 }
 
-/** Creates an athlete on the organization's list and enters them, when the search did not find them. */
+/** Creates an athlete on the organization's list and enters them in the event. Without an event it only registers them. */
 export async function createEntrant(_prev: FormState, form: FormData): Promise<FormState> {
   const competitionId = text(form, 'competition_id')
   const eventId = text(form, 'competition_event_id')
@@ -74,7 +74,7 @@ export async function createEntrant(_prev: FormState, form: FormData): Promise<F
     'firstName' | 'lastName' | 'sex' | 'dateOfBirth' | 'countryCode' | 'club',
     string
   >
-  if (!UUID.test(competitionId) || !UUID.test(eventId)) return { status: 'error', message: NOT_ALLOWED, values }
+  if (!UUID.test(competitionId) || (eventId && !UUID.test(eventId))) return { status: 'error', message: NOT_ALLOWED, values }
   const club = tidy(values.club)
   const unattached = clubKey(club) === clubKey(UNATTACHED)
   const supabase = await createClient()
@@ -90,19 +90,29 @@ export async function createEntrant(_prev: FormState, form: FormData): Promise<F
   }
 
   const { row } = checked
-  const { error } = await supabase.rpc('create_entrant', {
-    p_event: eventId,
+  const person = {
     p_first: row.first_name,
     p_last: row.last_name,
     p_sex: row.sex,
     p_born: values.dateOfBirth,
     p_country: row.country_code ?? undefined,
     p_club: unattached ? undefined : club,
-  })
+  }
+  const { error } = eventId
+    ? await supabase.rpc('create_entrant', { p_event: eventId, ...person })
+    : await supabase.rpc('register_athlete', { p_competition: competitionId, ...person })
   if (error?.message === 'outside_age_group') return { status: 'error', fieldErrors: { dateOfBirth: ENTRY_ERRORS.outside_age_group }, values }
   if (error) return { status: 'error', message: `${entryError(error.message)} Nobody was added.`, values }
 
   refresh(competitionId)
+  if (!eventId) {
+    // The country and club stay for the next athlete: organizers usually register a club's squad in one go.
+    return {
+      status: 'success',
+      message: `${listName(row.first_name, row.last_name)} is registered. To enter them, open their event and tick their name.`,
+      values: { countryCode: values.countryCode, club: values.club },
+    }
+  }
   return { status: 'success', message: `${listName(row.first_name, row.last_name)} is created, entered in this event and saved to your athlete list.` }
 }
 

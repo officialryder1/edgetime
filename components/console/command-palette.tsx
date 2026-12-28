@@ -35,7 +35,7 @@ export function CommandPalette({ data, currentId, open, onClose }: { data: Conso
     { key: 'browse', label: 'Browse competitions', detail: 'Competitions', href: '/competitions' },
     { key: 'create', label: 'Create a competition', detail: 'Competitions', href: '/competitions/new' },
     ...data.organizations.map((o) => ({ key: `o${o.id}`, label: o.name, detail: 'Organization', href: `/organizations/${o.id}` })),
-    ...data.organizations.map((o) => ({ key: `a${o.id}`, label: 'Athletes and clubs', detail: o.name, href: `/organizations/${o.id}/athletes` })),
+    ...data.organizations.filter((o) => o.isAdmin || data.isPlatformAdmin).map((o) => ({ key: `a${o.id}`, label: 'Athletes and clubs', detail: o.name, href: `/organizations/${o.id}/athletes` })),
     ...data.organizations.filter((o) => o.clubWaiting !== null).map((o) => ({ key: `m${o.id}`, label: 'Club members', detail: o.name, href: `/organizations/${o.id}/members` })),
     { key: 'help', label: 'Help', detail: 'Beginner guide', href: '/help' },
     { key: 'account', label: 'Profile and settings', detail: 'Account', href: '/account' },

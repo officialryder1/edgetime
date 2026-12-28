@@ -10,8 +10,17 @@ the owner saying so.
 (owner, 28 Dec 2026):** language, date and time format, two-factor sign-in, linked Google/Apple/Facebook accounts and
 What's new. Their places are already in the settings (`app/(app)/account/settings.tsx`), marked "Coming later". Prod's last migration is `20270312000000`.
 Dev's migration list is 6 longer, because small follow-up fixes there were merged into one file before prod. The next free
-numbers are TODO 165, a migration after `20270312000000`, and DB test `086`. Audit findings not fixed yet are listed under section 1.
+numbers are TODO 166, a migration after `20270313000000`, and DB test `087`. Audit findings not fixed yet are listed under section 1.
 How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
+
+**On dev, waiting for the owner's yes:** 165, registering athletes and clubs from Entries, with migration `20270313000000`.
+
+**Client voice note, 28 Dec 2026 (nothing built yet):**
+- An organizer is someone who paid to use EdgeTime. They create events and register athletes and missing clubs. They must
+  not create organizations; only EdgeTime does. An organization itself does not host events.
+- Nobody should just sign up and start hosting: they contact EdgeTime first.
+- Payment is still being thought out by the client: maybe a percentage per event, with a wallet to withdraw the rest from.
+  Do not build it until the client has decided.
 
 **Live since 28 Dec:** 164, the required club and the "Create a new club" form on the entries page (client video). Ask the client
 whether athletes, coaches and the organizer's "Add athlete" form should require a club too.

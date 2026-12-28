@@ -7,7 +7,6 @@ import {
   CalendarPlus,
   CircleHelp,
   ClipboardList,
-  Contact,
   ExternalLink,
   Flame,
   Gauge,
@@ -81,7 +80,6 @@ export function ConsoleNav({
   const here = competitionInPath(pathname)
   const currentId = here?.id ?? data.rememberedId
   const current = data.competitions.find((c) => c.id === currentId) ?? null
-  const orgId = current?.organizationId ?? (data.organizations.length === 1 ? data.organizations[0]!.id : null)
   const clubs = data.organizations.filter((o) => o.clubWaiting !== null)
   const is = (href: string) => pathname === href
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
@@ -129,30 +127,30 @@ export function ConsoleNav({
           <Item href="/competitions/new" icon={CalendarPlus} label="Create" active={is('/competitions/new')} collapsed={c} />
         </Group>
 
-        <Group title="Overview" collapsed={c}>
-          {orgId && <Item href={`/organizations/${orgId}/athletes`} icon={Contact} label="Athletes and clubs" active={under(`/organizations/${orgId}/athletes`)} collapsed={c} />}
-          {clubs.map((o) => (
-            <Item
-              key={`members-${o.id}`}
-              href={`/organizations/${o.id}/members`}
-              icon={UsersRound}
-              label={clubs.length > 1 ? `Members of ${o.name}` : 'Club members'}
-              active={is(`/organizations/${o.id}/members`)}
-              count={o.clubWaiting ?? 0}
-              countLabel="waiting"
-              collapsed={c}
-            />
-          ))}
-          {data.organizations.slice(0, ORG_LIMIT).map((o) => (
-            <Item key={o.id} href={`/organizations/${o.id}`} icon={Building2} label={o.name} active={is(`/organizations/${o.id}`)} collapsed={c} />
-          ))}
-          {!c && data.organizations.length > ORG_LIMIT && (
-            <li className="px-3 py-1.5 text-[14px] text-white/60">
-              and {data.organizations.length - ORG_LIMIT} more on your account
-            </li>
-          )}
-          <Item href="/organizations/new" icon={Building2} label="Register an organization" active={is('/organizations/new')} quiet collapsed={c} />
-        </Group>
+        {data.organizations.length > 0 && (
+          <Group title="Overview" collapsed={c}>
+            {clubs.map((o) => (
+              <Item
+                key={`members-${o.id}`}
+                href={`/organizations/${o.id}/members`}
+                icon={UsersRound}
+                label={clubs.length > 1 ? `Members of ${o.name}` : 'Club members'}
+                active={is(`/organizations/${o.id}/members`)}
+                count={o.clubWaiting ?? 0}
+                countLabel="waiting"
+                collapsed={c}
+              />
+            ))}
+            {data.organizations.slice(0, ORG_LIMIT).map((o) => (
+              <Item key={o.id} href={`/organizations/${o.id}`} icon={Building2} label={o.name} active={is(`/organizations/${o.id}`)} collapsed={c} />
+            ))}
+            {!c && data.organizations.length > ORG_LIMIT && (
+              <li className="px-3 py-1.5 text-[14px] text-white/60">
+                and {data.organizations.length - ORG_LIMIT} more on your account
+              </li>
+            )}
+          </Group>
+        )}
 
         {data.isPlatformAdmin && (
           <Group title="Administration" collapsed={c}>
@@ -223,7 +221,6 @@ function Item({
   icon: Icon,
   label,
   active,
-  quiet = false,
   external = false,
   count,
   countLabel,
@@ -233,7 +230,6 @@ function Item({
   icon: LucideIcon
   label: string
   active: boolean
-  quiet?: boolean
   external?: boolean
   count?: number
   countLabel?: string
@@ -242,7 +238,7 @@ function Item({
   const className = cn(
     'relative flex items-center rounded-md text-[15px] transition-colors',
     collapsed ? 'h-11 justify-center' : 'min-h-9 gap-3 px-3 py-1.5',
-    active ? 'bg-white/[0.09] font-semibold text-white' : quiet ? 'font-medium text-sprint hover:bg-white/[0.06]' : 'font-medium text-white/75 hover:bg-white/[0.06] hover:text-white',
+    active ? 'bg-white/[0.09] font-semibold text-white' : 'font-medium text-white/75 hover:bg-white/[0.06] hover:text-white',
   )
   const body = (
     <>

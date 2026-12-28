@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { removeEntry, setEntryStatus } from '@/app/(app)/competitions/entry-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
-import { AddedBy, AddEntriesForm, AddRelayTeamForm, EntryMarkEditor, RelayTeamEditor } from '@/components/competitions/entry-forms'
+import { AddedBy, AddEntriesForm, AddRelayTeamForm, EntryMarkEditor, RegisterButton, RelayTeamEditor } from '@/components/competitions/entry-forms'
 import { RequestsTable } from '@/components/competitions/requests-table'
 import { PageHeading } from '@/components/site/page-heading'
 import { Avatar } from '@/components/ui/avatar'
@@ -43,9 +43,13 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
 
   const base = `/competitions/${c.id}/entries`
   const asking = canManage && query.view === 'requests'
-  const { count: waitingCount } = canManage
-    ? await supabase.from('registrations').select('id', { count: 'exact', head: true }).eq('competition_id', c.id).eq('status', 'pending')
-    : { count: 0 }
+  const [{ count: waitingCount }, allClubs] = canManage
+    ? await Promise.all([
+        supabase.from('registrations').select('id', { count: 'exact', head: true }).eq('competition_id', c.id).eq('status', 'pending'),
+        clubNames(supabase),
+      ])
+    : [{ count: 0 }, []]
+  const create = { country: c.country_code ?? '', countries: countryOptions(), clubs: allClubs }
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
 
   const header = (
@@ -63,7 +67,8 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
       <PageHeading title={c.name} />
       <CompetitionTabs id={c.id} current="entries" staff={isStaff} manage={canManage} />
       {canManage && (
-        <nav aria-label="Entries and requests" className="mt-6 flex flex-wrap gap-2">
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <nav aria-label="Entries and requests" className="flex flex-wrap gap-2">
           {[
             { href: base, label: 'Entered', active: !asking },
             { href: `${base}?view=requests`, label: 'Requests', active: asking },
@@ -82,6 +87,11 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
             </Link>
           ))}
         </nav>
+        <RegisterButton competitionId={c.id} create={{ ...create, sex: null }} className="w-full sm:ml-auto sm:w-auto" />
+        <Link href={`/organizations/${org.id}/athletes`} className="inline-flex min-h-11 items-center font-medium text-sprint-deep underline-offset-4 hover:underline">
+          All athletes and clubs
+        </Link>
+        </div>
       )}
     </>
   )
@@ -177,7 +187,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   }
 
   const isRelay = selected.def.category === 'relay'
-  const [entries, bibOf, athletes, { data: clubs }, { data: adders }, allClubs] = await Promise.all([
+  const [entries, bibOf, athletes, { data: clubs }, { data: adders }] = await Promise.all([
     allRows((from, to) =>
       supabase
         .from('entries')
@@ -201,7 +211,6 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
     ),
     isRelay ? supabase.from('clubs').select('name').eq('organization_id', org.id).order('name') : Promise.resolve({ data: [] }),
     isRelay ? Promise.resolve({ data: null }) : supabase.rpc('athlete_adders', { p_competition: c.id }),
-    canManage && !isRelay ? clubNames(supabase) : [],
   ])
   const addedBy = (adders ?? {}) as Record<string, string>
 
@@ -341,11 +350,8 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                     Only those who fit this event are listed
                     {listedBy && `, ${listedBy}`}.{' '}
                     {missingBirthDate > 0 && `${missingBirthDate} more have no date of birth, which only EdgeTime support can add. `}
-                    <Link href={`/organizations/${org.id}/athletes`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-                      See your athletes
-                    </Link>
                   </p>
-                  <AddEntriesForm key={selected.id} competitionId={c.id} eventId={selected.id} candidates={candidates} searchAll={Boolean(org.verified_at)} create={{ sex: eventAthleteSex(selected.sex), country: c.country_code ?? '', countries: countryOptions(), clubs: allClubs }} />
+                  <AddEntriesForm key={selected.id} competitionId={c.id} eventId={selected.id} candidates={candidates} searchAll={Boolean(org.verified_at)} create={{ ...create, sex: eventAthleteSex(selected.sex) }} />
                 </>
               )}
             </section>
