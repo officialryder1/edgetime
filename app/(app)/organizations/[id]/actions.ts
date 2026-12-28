@@ -41,11 +41,12 @@ export async function createInvitation(_prev: FormState, form: FormData): Promis
   }
   if (error) return { status: 'error', message: error.message === 'too_many_invitations' ? TOO_MANY_INVITES : 'The invitation could not be created. Try again.', values }
 
-  // A fresh invite replaces any open one for the same person, so only the newest link works.
+  // A fresh invite replaces any open one to the club for the same person, so only the newest link works. Those to its meets stay.
   await supabase
     .from('invitations')
     .update({ revoked_at: new Date().toISOString() })
     .eq('organization_id', organizationId)
+    .is('competition_id', null)
     .eq('email', email)
     .neq('token_hash', hash)
     .is('accepted_at', null)
