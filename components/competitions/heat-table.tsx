@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { DropdownMenu } from 'radix-ui'
 import { flushSync } from 'react-dom'
 import { useState, useTransition, type CSSProperties, type FocusEvent, type ReactNode } from 'react'
-import { finishHeat, firstApproveHeat, markDns, moveBar, removeLast, reopenHeat, saveAttempts, saveBarHeights, saveExtra, saveResult, saveWind, setEventHidden, setTwoPeople, type Saved } from '@/app/(app)/competitions/result-actions'
+import { approveHeat, markDns, moveBar, removeLast, reopenHeat, saveAttempts, saveBarHeights, saveExtra, saveResult, saveWind, setEventHidden, setTwoPeople, type Saved } from '@/app/(app)/competitions/result-actions'
 import { AttemptBox, Unit } from '@/components/competitions/attempt-box'
 import { CONTROL, MENU, MENU_ITEM, SaveNote, useBoxes } from '@/components/competitions/use-boxes'
 import { Avatar } from '@/components/ui/avatar'
@@ -40,6 +40,8 @@ export type HeatRow = {
   /** Marked absent at check-in and nothing typed yet: DNS, which the database saves with the first result or on approval. */
   absent: boolean
   status: ResultStatus | null
+  /** Which version of the result this is; null without one. */
+  revision: number | null
   /** Written so it reads back unchanged, and as shown to people. */
   mark: string
   shown: string
@@ -142,6 +144,12 @@ export function HeatTable({
   const missing = rows.filter((r) => !r.status && !r.absent).length
   // The approval this official can give now. With two people asked for, the final one comes from someone else than the first.
   const step = finished || !canEnter || missing > 0 ? null : twoPeople && !pending ? 'first' : canFinish && !pending?.mine ? 'final' : null
+
+  // Sent along, so nobody approves a result that is not on their screen.
+  const approve = (first: boolean) => {
+    const seen = { results: Object.fromEntries(rows.flatMap((r) => (r.revision === null ? [] : [[r.entryId, r.revision]]))), wind: wind === null ? null : (drafts.wind ?? wind) }
+    run(() => approveHeat(competitionId, heatId, seen, first), {}, undefined, first ? undefined : () => setSort(null))
+  }
 
   const leaveMark = (r: HeatRow) => {
     const key = `${r.entryId}:mark`
@@ -299,12 +307,12 @@ export function HeatTable({
                 </Button>
               )}
               {step === 'first' && (
-                <Button type="button" onClick={() => run(() => firstApproveHeat(competitionId, heatId))}>
+                <Button type="button" onClick={() => approve(true)}>
                   Approve results
                 </Button>
               )}
               {step === 'final' && (
-                <Button type="button" onClick={() => run(() => finishHeat(competitionId, heatId), {}, undefined, () => setSort(null))}>
+                <Button type="button" onClick={() => approve(false)}>
                   {twoPeople ? 'Give final approval' : 'Approve results'}
                 </Button>
               )}
@@ -314,7 +322,7 @@ export function HeatTable({
               type="button"
               role="switch"
               aria-checked={finished}
-              onClick={() => (finished ? setAsking('reopen') : run(() => finishHeat(competitionId, heatId), {}, undefined, () => setSort(null)))}
+              onClick={() => (finished ? setAsking('reopen') : approve(false))}
               className="flex min-h-11 items-center gap-2.5 rounded-md px-2 text-[16px] font-semibold text-night focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
             >
               <span aria-hidden className={cn('flex h-6 w-11 items-center rounded-full p-0.5 transition-colors motion-reduce:transition-none', finished ? 'bg-sprint-deep' : 'bg-night/30')}>

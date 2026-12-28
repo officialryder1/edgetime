@@ -249,6 +249,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
         scratched: e?.status === 'scratched',
         absent: !r && selected.isFirst && Boolean(e?.absent_at) && !history?.some((x) => x.heat_id === h.id && x.entry_id === a.entry_id),
         status: r?.status ?? null,
+        revision: r?.revisionNo ?? null,
         mark: r && r.mark !== null ? formatMark(r.mark, kind, { exact: true }) : '',
         shown: r ? showMark(r.status, r.mark) : '',
         note: r?.note ?? '',

@@ -1813,6 +1813,10 @@ export type Database = {
         Args: { p_attempts: Json; p_entry: string; p_expected?: Json; p_heat: string; p_reason: string; p_result: Json | null }
         Returns: number
       }
+      approve_heat: {
+        Args: { p_first: boolean; p_heat: string; p_seen: Json }
+        Returns: undefined
+      }
       save_heat_marks: {
         Args: { p_heat: string; p_reason: string | null; p_results: Json }
         Returns: number

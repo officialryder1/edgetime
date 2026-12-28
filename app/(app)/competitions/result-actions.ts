@@ -224,27 +224,27 @@ export async function markDns(competitionId: string, heatId: string): Promise<Sa
   return error ? refused(error) : {}
 }
 
+/** What was on the approver's screen: each result's revision number by entry, and the wind as shown, or null without one. */
+export type Seen = { results: Record<string, number>; wind: string | null }
+
 const FINISH_ERRORS: Record<string, string> = {
+  results_changed: 'Not approved: someone changed these results or the wind after you opened them. They are updated now. Check them, then approve again.',
   same_person: 'You entered results here, so someone else must approve them: this meet asks for two people. A manager can change that in the Results menu (three dots).',
   first_approval_needed: 'These results need a first approval from another official before the final one.',
   same_approver: 'You gave the first approval, so another head official must give the final one.',
   results_incomplete: 'Not finished yet: someone has no result. Enter it, or choose DNS, DNF or DQ. "Mark DNS" in the menu does it for everyone left.',
 }
 
-/** The first of two approvals: the results stay pending until a head official gives the final one. */
-export async function firstApproveHeat(competitionId: string, heatId: string): Promise<Saved> {
+/**
+ * Finished: the results become official for everyone, and the boxes lock. The `first` of two approvals leaves them pending
+ * until a head official gives the final one. Refused when someone changed what the approver saw.
+ */
+export async function approveHeat(competitionId: string, heatId: string, seen: Seen, first: boolean): Promise<Saved> {
   const found = await findHeat(competitionId, heatId)
   if (!found) return { message: NOT_ALLOWED }
-  const { error } = await found.supabase.rpc('first_approve_heat', { p_heat: heatId })
-  if (error && error.message !== 'already_official') return { message: FINISH_ERRORS[error.message] ?? saveErrorMessage(error, NOT_ALLOWED) }
-  return {}
-}
-
-/** Finished: the results become official for everyone, and the boxes lock. */
-export async function finishHeat(competitionId: string, heatId: string): Promise<Saved> {
-  const found = await findHeat(competitionId, heatId)
-  if (!found) return { message: NOT_ALLOWED }
-  const { error } = await found.supabase.from('heat_approvals').insert({ event_round_id: found.heat.event_round_id, heat_id: heatId })
+  const wind = seen.wind === null ? null : parseWind(String(seen.wind))
+  if (wind && !wind.ok) return { message: wind.message }
+  const { error } = await found.supabase.rpc('approve_heat', { p_heat: heatId, p_seen: { results: seen.results, ...(wind && { wind: wind.value }) }, p_first: first === true })
   // Someone finished it a moment ago: that is what was asked for.
   if (error && error.message !== 'already_official') return { message: FINISH_ERRORS[error.message] ?? saveErrorMessage(error, NOT_ALLOWED) }
   return {}
