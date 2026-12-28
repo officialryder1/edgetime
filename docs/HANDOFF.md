@@ -6,8 +6,7 @@ Read this section first. It is the current state and the plan; everything below 
 reference (where they disagree with this section, this section wins). Do not change the plan or its order without
 the owner saying so.
 
-**In one minute:** everything up to TODO.md 157 is live on edgetime.ng. TODO.md 158 ("try again" instead of "nothing here") and
-159 (Profile and settings) are committed, no migration, waiting for the owner's yes to push. **Planned after the basics
+**In one minute:** everything up to TODO.md 159 is live on edgetime.ng. **Planned after the basics
 (owner, 28 Dec 2026):** language, date and time format, two-factor sign-in, linked Google/Apple/Facebook accounts and
 What's new. Their places are already in the settings (`app/(app)/account/settings.tsx`), marked "Coming later". Prod's last migration is `20270308000000`.
 Dev's migration list is 6 longer, because small follow-up fixes there were merged into one file before prod. The next free
