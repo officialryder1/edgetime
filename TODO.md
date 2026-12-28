@@ -148,7 +148,7 @@
 
 ## Handoff log (append newest at top)
 
-- **2026-12-28 (153)** — Heats with their own start time move with their round (audit finding); on dev, not live yet, migration `20270305000000_heats_follow_round`. Same amount, so 5 minutes after the round stays 5 minutes after, on another day too. Clearing the round's time clears its heats' times. Done in the database, so ticking several rounds and copying a setup do it as well. DB test 078 7/7; browser: moved by time and by day on the schedule, then cleared.
+- **2026-12-28 (153)** — Heats with their own start time move with their round (audit finding); live, migration `20270305000000_heats_follow_round`. Same amount, so 5 minutes after the round stays 5 minutes after, on another day too. Clearing the round's time clears its heats' times. Done in the database, so ticking several rounds and copying a setup do it as well. DB test 078 7/7; browser: moved by time and by day on the schedule, then cleared.
 
 - **2026-12-28 (152)** — Inviting someone to a club no longer cancels their open invitation to one of its meets; live, no migration. A club invitation replaces only earlier club invitations to the same address. Browser: a meet invitation stayed open through two club invitations, the second of which replaced the first.
 
