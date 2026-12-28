@@ -148,6 +148,8 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-28 (153)** — Heats with their own start time move with their round (audit finding); on dev, not live yet, migration `20270305000000_heats_follow_round`. Same amount, so 5 minutes after the round stays 5 minutes after, on another day too. Clearing the round's time clears its heats' times. Done in the database, so ticking several rounds and copying a setup do it as well. DB test 078 7/7; browser: moved by time and by day on the schedule, then cleared.
+
 - **2026-12-28 (152)** — Inviting someone to a club no longer cancels their open invitation to one of its meets; live, no migration. A club invitation replaces only earlier club invitations to the same address. Browser: a meet invitation stayed open through two club invitations, the second of which replaced the first.
 
 - **2026-12-28 (151)** — A limit on invitation emails (audit finding 5); live, migration `20270304000000_invitation_limit`. In 24 hours: 50 invitations by one person, 10 to one address, for clubs and competitions together. The database refuses the rest (`too_many_invitations`), so going around the page does not help, and deleting a draft meet does not reset the count (it is counted in the audit log). The new invitation is now made before the old link is cancelled, so a refused one leaves the earlier link working. DB test 077 8/8; browser: both forms refuse with the reason, and a second invitation still replaces the first.
