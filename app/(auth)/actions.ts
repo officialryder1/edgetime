@@ -3,7 +3,8 @@
 import { redirect } from 'next/navigation'
 import { publicHref, publicSiteUrl } from '@/lib/hosts'
 import { landingPath, onConsoleHost, siteOrigin } from '@/lib/site-origin'
-import type { AuthError } from '@supabase/supabase-js'
+import { createClient as createPlainClient, type AuthError } from '@supabase/supabase-js'
+import { publicEnv } from '@/lib/env'
 import type { FormState } from '@/lib/auth/form-state'
 import {
   safeNextPath,
@@ -11,6 +12,7 @@ import {
   validateEmail,
   validateFullName,
   validateNewPassword,
+  validatePasswordChange,
 } from '@/lib/auth/validation'
 import { hasOrganizerRole } from '@/lib/auth/session'
 import { createClient } from '@/lib/supabase/server'
@@ -28,6 +30,8 @@ function friendly(error: AuthError): string {
     case 'over_email_send_rate_limit':
     case 'over_request_rate_limit':
       return 'Too many attempts. Wait a few minutes and try again.'
+    case 'reauthentication_needed':
+      return 'You signed in a while ago. Sign out, sign in again, then change your password.'
     case 'signup_disabled':
       return 'New accounts are not open yet.'
     default:
@@ -148,6 +152,31 @@ export async function updatePassword(_prev: FormState, form: FormData): Promise<
 
   const home = await landingPath(await hasOrganizerRole(supabase, userData.user.id))
   redirect(home === '/competitions' ? '/account?notice=password-updated' : '/profile?notice=password-updated')
+}
+
+/** From the settings page. The current password is asked for, so an unlocked phone is not enough to take the account. */
+export async function changePassword(_prev: FormState, form: FormData): Promise<FormState> {
+  const [current, password, repeat] = ['current', 'password', 'repeat'].map((name) => {
+    const value = form.get(name)
+    return typeof value === 'string' ? value : ''
+  }) as [string, string, string]
+  const fieldErrors = validatePasswordChange(current, password, repeat)
+  if (Object.values(fieldErrors).some(Boolean)) return { status: 'error', fieldErrors }
+
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getUser()
+  if (!data.user?.email) return { status: 'error', message: 'Your session has ended. Sign in again.' }
+
+  // Checked on a client of its own, so the session in this browser is left alone.
+  const check = createPlainClient(publicEnv.supabaseUrl(), publicEnv.supabasePublishableKey(), { auth: { persistSession: false, autoRefreshToken: false } })
+  const { error: wrong } = await check.auth.signInWithPassword({ email: data.user.email, password: current })
+  if (wrong?.code === 'invalid_credentials') return { status: 'error', fieldErrors: { current: 'This is not your current password.' } }
+  if (wrong) return { status: 'error', message: friendly(wrong) }
+  await check.auth.signOut({ scope: 'local' })
+
+  const { error } = await supabase.auth.updateUser({ password, current_password: current })
+  if (error) return { status: 'error', message: friendly(error) }
+  return { status: 'success', message: 'Your password has been changed. Your other devices have been signed out.' }
 }
 
 export async function signOut(): Promise<void> {

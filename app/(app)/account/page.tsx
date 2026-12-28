@@ -1,13 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { PageHeading } from '@/components/site/page-heading'
 import { buttonVariants } from '@/components/ui/button'
-import { FormMessage } from '@/components/ui/field'
 import { requireViewer } from '@/lib/auth/session'
 import { ROLE_LABELS } from '@/lib/orgs'
-import { YourDetails } from './your-details'
+import { Settings } from './settings'
 
-export const metadata: Metadata = { title: 'Your account — EdgeTime' }
+export const metadata: Metadata = { title: 'Profile and settings — EdgeTime' }
 
 export default async function AccountPage({ searchParams }: PageProps<'/account'>) {
   const { supabase, user } = await requireViewer('/account')
@@ -22,20 +20,10 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
   ])
 
   return (
-      <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-20 pt-6 sm:px-8 sm:pt-10">
-        <PageHeading title="Your account">Signed in as {user.email}</PageHeading>
-
-        {params.notice === 'password-updated' && (
-          <div className="mt-6">
-            <FormMessage tone="success">Your password has been changed.</FormMessage>
-          </div>
-        )}
-
-        <YourDetails supabase={supabase} userId={user.id} />
-
+      <Settings supabase={supabase} user={user} base="/account" params={params}>
         <section aria-labelledby="roles" className="mt-12">
           <h2 id="roles" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
-            Your roles
+            Organizations and roles
           </h2>
           {roles && roles.length > 0 ? (
             <ul className="divide-y divide-border border-b border-border">
@@ -65,6 +53,6 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
             Register an organization
           </Link>
         </section>
-      </main>
+      </Settings>
   )
 }

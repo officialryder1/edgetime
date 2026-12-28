@@ -28,6 +28,16 @@ export function validateNewPassword(password: string): string | undefined {
   if (new TextEncoder().encode(password).length > PASSWORD_MAX) return `Use at most ${PASSWORD_MAX} characters.`
 }
 
+/** Changing a password while signed in: the current one, then the new one typed twice. */
+export function validatePasswordChange(current: string, next: string, repeat: string): FieldErrors {
+  const password = validateNewPassword(next) ?? (next === current ? 'Your new password must be different from the current one.' : undefined)
+  return {
+    current: current ? undefined : 'Enter your current password.',
+    password,
+    repeat: !password && repeat !== next ? 'The two new passwords are not the same.' : undefined,
+  }
+}
+
 export function validateFullName(name: string): string | undefined {
   if (name.length < 2) return 'Enter your full name.'
   if (name.length > NAME_MAX) return `Use at most ${NAME_MAX} characters.`

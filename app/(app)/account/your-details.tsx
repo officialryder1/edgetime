@@ -11,7 +11,7 @@ import { PhotoPicker } from './photo-picker'
 import { ProfileForm } from './profile-form'
 
 /** Picture, name and phone. An athlete's are read-only once given; an organizer with no athlete profile edits theirs. */
-export async function YourDetails({ supabase, userId }: { supabase: SupabaseClient<Database>; userId: string }) {
+export async function YourDetails({ supabase, userId, email }: { supabase: SupabaseClient<Database>; userId: string; email: string }) {
   const [{ data: profile }, { data: athlete }, photos, { data: standings }] = await Promise.all([
     supabase.from('profiles').select('full_name, phone').eq('id', userId).single(),
     supabase.from('athlete_profiles').select('first_name, last_name, date_of_birth, sex, club, country_code').eq('user_id', userId).maybeSingle(),
@@ -20,12 +20,19 @@ export async function YourDetails({ supabase, userId }: { supabase: SupabaseClie
   ])
   const standing = standings?.find((s) => s.managed_athlete_id === null)
   return (
-    <section aria-labelledby="details" className="mt-10">
+    <section aria-labelledby="details">
       <h2 id="details" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
         Your details
       </h2>
       <div className="mt-6 grid max-w-lg gap-7">
         <PhotoPicker name={athlete ? listName(athlete.first_name, athlete.last_name) : (profile?.full_name ?? '')} src={photos.get(userId) ?? null} locks={athlete !== null} />
+        <div>
+          <p className="text-[15px] font-semibold text-night">Email</p>
+          <p className="mt-1 break-words text-night">{email}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            You sign in with this address. Need a different one? <SupportLink subject="Change my EdgeTime email address" />.
+          </p>
+        </div>
         {athlete ? (
           <>
             <div>

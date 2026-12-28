@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { safeNextPath, validateEmail, validateNewPassword, validatePhone } from '@/lib/auth/validation'
+import { safeNextPath, validateEmail, validateNewPassword, validatePasswordChange, validatePhone } from '@/lib/auth/validation'
 
 describe('safeNextPath', () => {
   it('keeps same-site paths', () => {
@@ -30,6 +30,14 @@ describe('validators', () => {
     expect(validateNewPassword('short')).toBeDefined()
     expect(validateNewPassword('long enough pass')).toBeUndefined()
     expect(validateNewPassword('x'.repeat(73))).toBeDefined()
+  })
+  it('checks a password change', () => {
+    const errors = (...a: [string, string, string]) => Object.entries(validatePasswordChange(...a)).filter(([, v]) => v).map(([k]) => k)
+    expect(errors('old password 1', 'new password 1', 'new password 1')).toEqual([])
+    expect(errors('', 'new password 1', 'new password 1')).toEqual(['current'])
+    expect(errors('old password 1', 'short', 'other')).toEqual(['password'])
+    expect(errors('old password 1', 'old password 1', 'old password 1')).toEqual(['password'])
+    expect(errors('old password 1', 'new password 1', 'new password 2')).toEqual(['repeat'])
   })
   it('checks phone like the database does', () => {
     expect(validatePhone('')).toBeUndefined()

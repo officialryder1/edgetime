@@ -12,6 +12,7 @@ import {
   Flame,
   Gauge,
   KeyRound,
+  Languages,
   LayoutList,
   ListChecks,
   LogOut,
@@ -166,6 +167,7 @@ export function ConsoleNav({
       <div className={cn('border-t border-white/10 py-3', pad)}>
         <ul className="mb-0.5" onClick={onNavigate}>
           <Item href="/help" icon={CircleHelp} label="Help" active={is('/help')} collapsed={c} />
+          <Item href="/account?section=display" icon={Languages} label="Language" active={false} collapsed={c} />
         </ul>
         <Link
           href="/account"
@@ -181,7 +183,7 @@ export function ConsoleNav({
           <UserRound aria-hidden="true" className="size-5 shrink-0 text-white/70" strokeWidth={1.75} />
           <span className={c ? 'sr-only' : 'min-w-0'}>
             <span className="block truncate text-[15px] font-semibold text-white">{data.name || 'Your account'}</span>
-            <span className="block truncate text-[13px] text-white/60">{data.email}</span>
+            <span className="block truncate text-[13px] text-white/60">Profile and settings</span>
           </span>
         </Link>
         <form action={signOut}>
