@@ -96,6 +96,11 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
             <FormMessage tone="success">The draft competition was deleted.</FormMessage>
           </div>
         )}
+        {query.notice === 'last-admin' && (
+          <div className="mb-8">
+            <FormMessage tone="error">Not removed: an organization always keeps at least one admin.</FormMessage>
+          </div>
+        )}
         {query.notice === 'registered' && (
           <div className="mb-8">
             <FormMessage tone="success">

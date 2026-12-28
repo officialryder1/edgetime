@@ -94,17 +94,18 @@ export async function removeMember(form: FormData) {
     .maybeSingle()
   if (!row) return
 
-  // An organization always keeps at least one admin.
+  // An organization always keeps at least one admin. The database makes sure of it when two are removed at the same moment.
   if (row.role === 'org_admin') {
     const { count } = await supabase
       .from('role_assignments')
       .select('id', { count: 'exact', head: true })
       .eq('organization_id', organizationId)
       .eq('role', 'org_admin')
-    if ((count ?? 0) <= 1) return
+    if ((count ?? 0) <= 1) redirect(`${path}?notice=last-admin`)
   }
 
   const { error } = await supabase.from('role_assignments').delete().eq('id', id)
+  if (error?.message === 'last_admin') redirect(`${path}?notice=last-admin`)
   if (error) return
 
   revalidatePath('/', 'layout')
