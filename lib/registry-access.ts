@@ -15,8 +15,8 @@ export async function loadRegistry(orgId: string, returnPath: string) {
   const { supabase, user, isPlatformAdmin } = await requireViewer(returnPath)
 
   const [{ data: org }, { data: roles }] = await Promise.all([
-    supabase.from('organizations').select('id, name, country_code').eq('id', orgId).maybeSingle(),
-    supabase.from('role_assignments').select('role, organization_id, competition_id').eq('user_id', user.id),
+    supabase.from('organizations').select('id, name, country_code').eq('id', orgId).maybeSingle().throwOnError(),
+    supabase.from('role_assignments').select('role, organization_id, competition_id').eq('user_id', user.id).throwOnError(),
   ])
   if (!org) notFound()
 
@@ -29,6 +29,7 @@ export async function loadRegistry(orgId: string, returnPath: string) {
         .select('id', { count: 'exact', head: true })
         .eq('organization_id', orgId)
         .in('id', managed)
+        .throwOnError()
       allowed = (count ?? 0) > 0
     }
   }

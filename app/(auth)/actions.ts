@@ -92,8 +92,8 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   if (error) return { status: 'error', message: friendly(error), values }
 
   const isOrganizer = await hasOrganizerRole(supabase, data.user.id)
-  // The console is for organizers only. Anyone else is signed straight out again and pointed to the public site.
-  if (!isOrganizer && (await onConsoleHost())) {
+  // The console is for organizers only; when the check got no answer, its own pages check again. Anyone else is signed straight out again and pointed to the public site.
+  if (isOrganizer === false && (await onConsoleHost())) {
     await supabase.auth.signOut()
     const site = publicSiteUrl()?.host ?? 'the public site'
     return {
@@ -102,7 +102,7 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
       values,
     }
   }
-  redirect(next || (await landingPath(isOrganizer)))
+  redirect(next || (await landingPath(isOrganizer !== false)))
 }
 
 /** Sends the person to Google; they come back through /auth/callback. */
@@ -150,7 +150,7 @@ export async function updatePassword(_prev: FormState, form: FormData): Promise<
   const { error } = await supabase.auth.updateUser({ password })
   if (error) return { status: 'error', message: friendly(error) }
 
-  const home = await landingPath(await hasOrganizerRole(supabase, userData.user.id))
+  const home = await landingPath((await hasOrganizerRole(supabase, userData.user.id)) !== false)
   redirect(home === '/competitions' ? '/account?notice=password-updated' : '/profile?notice=password-updated')
 }
 

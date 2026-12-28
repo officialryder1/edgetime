@@ -1,12 +1,15 @@
 import Link from 'next/link'
 import { PageHeading } from '@/components/site/page-heading'
+import { FormMessage } from '@/components/ui/field'
+import { ForgetNotice } from '@/components/ui/forget-notice'
 import { requirePlatformAdmin } from '@/lib/auth/session'
 import { formatDate } from '@/lib/format'
 import { ROLE_LABELS } from '@/lib/orgs'
 import { GrantForm } from './grant-form'
 import { RevokeButton } from './revoke-button'
 
-export default async function AdminRolesPage() {
+export default async function AdminRolesPage({ searchParams }: PageProps<'/admin/roles'>) {
+  const { notice } = await searchParams
   const { supabase, user } = await requirePlatformAdmin('/admin/roles')
 
   const [{ data: roles }, { data: orgs }] = await Promise.all([
@@ -25,6 +28,12 @@ export default async function AdminRolesPage() {
   return (
     <div className="grid gap-12 lg:grid-cols-[20rem_1fr] lg:gap-16">
       <div>
+        {notice === 'not-removed' && (
+          <div className="mb-6">
+            <FormMessage tone="error">Not removed: that person still has the role. Check the list and try again.</FormMessage>
+            <ForgetNotice />
+          </div>
+        )}
         <PageHeading title="Roles">Give someone access by the email they signed up with.</PageHeading>
         <div className="mt-8">
           <GrantForm organizations={orgs ?? []} />

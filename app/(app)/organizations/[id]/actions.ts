@@ -74,8 +74,9 @@ export async function cancelInvitation(form: FormData) {
 
   const path = `/organizations/${organizationId}`
   const { supabase } = await requireViewer(path)
-  await supabase.from('invitations').update({ revoked_at: new Date().toISOString() }).eq('id', id)
+  const { data, error } = await supabase.from('invitations').update({ revoked_at: new Date().toISOString() }).eq('id', id).select('id')
   revalidatePath(path)
+  if (error || !data.length) redirect(`${path}?notice=not-cancelled`)
 }
 
 export async function removeMember(form: FormData) {
@@ -86,27 +87,29 @@ export async function removeMember(form: FormData) {
   const path = `/organizations/${organizationId}`
   const { supabase, user } = await requireViewer(path)
 
-  const { data: row } = await supabase
+  const { data: row, error: unread } = await supabase
     .from('role_assignments')
     .select('user_id, role, organization_id')
     .eq('id', id)
     .eq('organization_id', organizationId)
     .maybeSingle()
-  if (!row) return
+  if (unread) redirect(`${path}?notice=not-removed`)
+  if (!row) return revalidatePath(path) // someone else removed them first
 
   // An organization always keeps at least one admin. The database makes sure of it when two are removed at the same moment.
   if (row.role === 'org_admin') {
-    const { count } = await supabase
+    const { count, error } = await supabase
       .from('role_assignments')
       .select('id', { count: 'exact', head: true })
       .eq('organization_id', organizationId)
       .eq('role', 'org_admin')
+    if (error) redirect(`${path}?notice=not-removed`)
     if ((count ?? 0) <= 1) redirect(`${path}?notice=last-admin`)
   }
 
-  const { error } = await supabase.from('role_assignments').delete().eq('id', id)
+  const { data: gone, error } = await supabase.from('role_assignments').delete().eq('id', id).select('id')
   if (error?.message === 'last_admin') redirect(`${path}?notice=last-admin`)
-  if (error) return
+  if (error || !gone.length) redirect(`${path}?notice=not-removed`)
 
   revalidatePath('/', 'layout')
   // Removing your own admin role means you can no longer manage this page.

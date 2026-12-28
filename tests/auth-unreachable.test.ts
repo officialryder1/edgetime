@@ -2,7 +2,7 @@ import { AuthApiError, AuthRetryableFetchError, AuthSessionMissingError } from '
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getUser = vi.fn()
-const maybeSingle = vi.fn(async () => ({ data: null }))
+const throwOnError = vi.fn(async () => ({ data: null }))
 vi.mock('server-only', () => ({}))
 vi.mock('next/navigation', () => ({
   notFound: vi.fn(),
@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({
   },
 }))
 vi.mock('@/lib/supabase/server', () => {
-  const query = { select: () => query, eq: () => query, maybeSingle }
+  const query = { select: () => query, eq: () => query, maybeSingle: () => query, throwOnError }
   return { createClient: async () => ({ auth: { getUser }, from: () => query }) }
 })
 const { getViewer, requireViewer } = await import('@/lib/auth/session')
@@ -26,6 +26,11 @@ describe('who is signed in', () => {
   it('tries once more when the sign-in service does not answer', async () => {
     getUser.mockResolvedValueOnce(noAnswer).mockResolvedValueOnce(signedIn)
     expect((await getViewer()).user?.id).toBe('u1')
+  })
+  it('never reads a database that does not answer as "not EdgeTime staff"', async () => {
+    getUser.mockResolvedValue(signedIn)
+    throwOnError.mockRejectedValueOnce(new Error('no answer'))
+    await expect(getViewer()).rejects.toThrow('no answer')
   })
   it('never calls no answer "signed out"', async () => {
     for (const error of [new AuthRetryableFetchError('bad gateway', 502), new AuthApiError('slow down', 429, 'over_request_rate_limit')]) {

@@ -8,10 +8,15 @@ import { useEffect } from 'react'
  */
 export function ForgetNotice() {
   useEffect(() => {
-    const url = new URL(window.location.href)
-    if (!url.searchParams.has('notice')) return
-    url.searchParams.delete('notice')
-    window.history.replaceState(window.history.state, '', url)
+    // A null state makes Next.js take the new address too; passing its own state back changes only the address bar.
+    // The timer waits for Next.js to start listening, which on a full page load happens after this effect.
+    const timer = setTimeout(() => {
+      const url = new URL(window.location.href)
+      if (!url.searchParams.has('notice')) return
+      url.searchParams.delete('notice')
+      window.history.replaceState(null, '', url)
+    })
+    return () => clearTimeout(timer)
   }, [])
   return null
 }

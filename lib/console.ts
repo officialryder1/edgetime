@@ -39,11 +39,12 @@ export const loadConsole = cache(async () => {
   if (!user) return { competitions: [] as ConsoleCompetition[], organizations: [] as ConsoleOrganization[], isPlatformAdmin, isOrganizer: false, deskOnly: false }
 
   const [{ data: roles }, { data: clubs }] = await Promise.all([
-    supabase.from('role_assignments').select('role, organization_id, competition_id, event_ids, event_groups, organizations(id, name)').eq('user_id', user.id),
+    supabase.from('role_assignments').select('role, organization_id, competition_id, event_ids, event_groups, organizations(id, name)').eq('user_id', user.id).throwOnError(),
     supabase.rpc('my_club_accounts'),
   ])
   const clubWaiting = new Map((clubs ?? []).map((c) => [c.organization_id, c.waiting]))
 
+  // A database that does not answer throws above, so it never reads as having no role.
   // The console is for people with a part in running competitions: any role, or EdgeTime staff. Everyone else
   // (athletes, coaches, people who have just signed up) gets the welcome page instead.
   const isOrganizer = isPlatformAdmin || (roles ?? []).length > 0
@@ -68,7 +69,7 @@ export const loadConsole = cache(async () => {
     if (parts.length === 0) return { competitions: [], organizations: sortByName([...orgs.values()]), isPlatformAdmin, isOrganizer, deskOnly: false }
     query = query.or(parts.join(','))
   }
-  const { data } = await query
+  const { data } = await query.throwOnError()
 
   const competitions: ConsoleCompetition[] = (data ?? []).map((c) => {
     const { canManage, desk } = competitionAccess(roles ?? [], { id: c.id, organizationId: c.organization_id, isPlatformAdmin })

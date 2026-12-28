@@ -34,9 +34,9 @@ export async function GET(request: NextRequest) {
   const { data } = await supabase.auth.getUser()
   const isOrganizer = data.user ? await hasOrganizerRole(supabase, data.user.id) : false
   // As with a password, the console is for organizers only; someone accepting an invitation is about to become one.
-  if (viaGoogle && !isOrganizer && !next.startsWith('/invite/') && (await onConsoleHost())) {
+  if (viaGoogle && isOrganizer === false && !next.startsWith('/invite/') && (await onConsoleHost())) {
     await supabase.auth.signOut()
     redirect('/sign-in?notice=not-organizer')
   }
-  redirect(next || (await landingPath(isOrganizer)))
+  redirect(next || (await landingPath(isOrganizer !== false)))
 }

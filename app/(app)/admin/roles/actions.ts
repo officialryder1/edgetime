@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { requirePlatformAdmin } from '@/lib/auth/session'
 import { text, UUID, validateEmail } from '@/lib/auth/validation'
@@ -56,9 +57,12 @@ export async function revokeRole(form: FormData) {
   const { supabase, user } = await requirePlatformAdmin('/admin/roles')
 
   // Never let an admin lock themselves out by removing their own platform admin role.
-  const { data: row } = await supabase.from('role_assignments').select('user_id, role').eq('id', id).maybeSingle()
-  if (!row || (row.user_id === user.id && row.role === 'platform_admin')) return
+  const { data: row, error: unread } = await supabase.from('role_assignments').select('user_id, role').eq('id', id).maybeSingle()
+  if (unread) redirect('/admin/roles?notice=not-removed')
+  if (!row) return revalidatePath('/admin/roles')
+  if (row.user_id === user.id && row.role === 'platform_admin') return
 
-  await supabase.from('role_assignments').delete().eq('id', id)
+  const { data, error } = await supabase.from('role_assignments').delete().eq('id', id).select('id')
   revalidatePath('/admin/roles')
+  if (error || !data.length) redirect('/admin/roles?notice=not-removed')
 }

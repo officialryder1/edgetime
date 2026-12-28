@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { PageHeading } from '@/components/site/page-heading'
 import { ConfirmAction } from '@/components/ui/confirm-action'
+import { FormMessage } from '@/components/ui/field'
+import { ForgetNotice } from '@/components/ui/forget-notice'
 import { requireViewer } from '@/lib/auth/session'
 import { loadCompetition } from '@/lib/competition-access'
 import { COMPETITION_ROLE_INFO, EVENT_KINDS, eventKind, isCompetitionRole, officialLabel, takesEvents } from '@/lib/competition-roles'
@@ -22,11 +24,16 @@ function hasExpired(iso: string) {
   return new Date(iso).getTime() < Date.now()
 }
 
+const NOT_DONE: Record<string, string> = {
+  'not-removed': 'Not removed: that person still has access. Check the list and try again.',
+  'not-cancelled': 'Not cancelled. The invitation may have been used already, so check the lists and try again.',
+}
+
 const H2 = 'border-b-2 border-sprint pb-2 text-[22px] font-bold italic'
 const ROW = 'grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[1fr_12rem_auto]'
 
-export default async function AccessPage({ params }: PageProps<'/competitions/[id]/access'>) {
-  const { id } = await params
+export default async function AccessPage({ params, searchParams }: PageProps<'/competitions/[id]/access'>) {
+  const [{ id }, query] = await Promise.all([params, searchParams])
   const { supabase, competition: c, org, canManage, isStaff, grantable } = await loadCompetition(id, `/competitions/${id}/access`)
   if (!canManage) notFound()
   const { user } = await requireViewer(`/competitions/${id}/access`)
@@ -70,6 +77,12 @@ export default async function AccessPage({ params }: PageProps<'/competitions/[i
       </p>
       <PageHeading title={c.name} />
       <CompetitionTabs id={c.id} current="access" staff={isStaff} manage={canManage} />
+      {typeof query.notice === 'string' && query.notice in NOT_DONE && (
+        <div className="mt-8">
+          <FormMessage tone="error">{NOT_DONE[query.notice]}</FormMessage>
+          <ForgetNotice />
+        </div>
+      )}
 
       <section aria-labelledby="people" className="mt-10">
         <h2 id="people" className={H2}>

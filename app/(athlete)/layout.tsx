@@ -13,7 +13,7 @@ export default async function AthleteLayout({ children }: { children: ReactNode 
   const { supabase, user } = await requireViewer('/feed')
   const [{ data: profile }, { data: athlete }, dashboard, photos] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
-    supabase.from('athlete_profiles').select('terms_version').eq('user_id', user.id).maybeSingle(),
+    supabase.from('athlete_profiles').select('terms_version').eq('user_id', user.id).maybeSingle().throwOnError(),
     dashboardHref(supabase),
     photoUrls(supabase, [user.id]),
   ])

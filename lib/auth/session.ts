@@ -6,7 +6,7 @@ import { cache } from 'react'
 import { authUnreachable } from '@/lib/auth/unreachable'
 import { createClient } from '@/lib/supabase/server'
 
-/** Cached per request, so the app layout and the page share one lookup. Throws (app/error.tsx) when Auth does not answer. */
+/** Cached per request, so the app layout and the page share one lookup. Throws (app/error.tsx) when Auth or the database does not answer. */
 export const getViewer = cache(async () => {
   const supabase = await createClient()
   let { data, error } = await supabase.auth.getUser()
@@ -21,6 +21,7 @@ export const getViewer = cache(async () => {
     .eq('user_id', user.id)
     .eq('role', 'platform_admin')
     .maybeSingle()
+    .throwOnError()
 
   return { supabase, user, isPlatformAdmin: Boolean(adminRow) } as const
 })
@@ -39,8 +40,8 @@ export async function requirePlatformAdmin(path: string) {
   return viewer
 }
 
-/** Any role at all (organization admin, competition manager, official, EdgeTime staff) makes an organizer. */
+/** Any role at all (organization admin, competition manager, official, EdgeTime staff) makes an organizer. Null when the database did not answer: that says nothing about them. */
 export async function hasOrganizerRole(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
-  const { count } = await supabase.from('role_assignments').select('id', { count: 'exact', head: true }).eq('user_id', userId)
-  return (count ?? 0) > 0
+  const { count, error } = await supabase.from('role_assignments').select('id', { count: 'exact', head: true }).eq('user_id', userId)
+  return error || count === null ? null : count > 0
 }

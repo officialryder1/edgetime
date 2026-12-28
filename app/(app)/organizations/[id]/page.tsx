@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { VerificationStatus } from '@/components/site/verification-status'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
+import { ForgetNotice } from '@/components/ui/forget-notice'
 import { requireViewer } from '@/lib/auth/session'
 import { loadConsole } from '@/lib/console'
 import { emailConfigured } from '@/lib/email'
@@ -21,6 +22,12 @@ export const metadata: Metadata = { title: 'Organization — EdgeTime' }
 /** Server render time is the reference; the database enforces expiry on accept regardless. */
 function hasExpired(iso: string) {
   return new Date(iso).getTime() < Date.now()
+}
+
+const NOT_DONE: Record<string, string> = {
+  'last-admin': 'Not removed: an organization always keeps at least one admin.',
+  'not-removed': 'Not removed: that person still has their role. Check the list and try again.',
+  'not-cancelled': 'Not cancelled. The invitation may have been used already, so check the lists and try again.',
 }
 
 /** Upcoming (not yet finished) soonest first; past ones most recent first. */
@@ -96,9 +103,10 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
             <FormMessage tone="success">The draft competition was deleted.</FormMessage>
           </div>
         )}
-        {query.notice === 'last-admin' && (
+        {typeof query.notice === 'string' && query.notice in NOT_DONE && (
           <div className="mb-8">
-            <FormMessage tone="error">Not removed: an organization always keeps at least one admin.</FormMessage>
+            <FormMessage tone="error">{NOT_DONE[query.notice]}</FormMessage>
+            <ForgetNotice />
           </div>
         )}
         {query.notice === 'registered' && (

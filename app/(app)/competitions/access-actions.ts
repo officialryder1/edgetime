@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { requireViewer } from '@/lib/auth/session'
 import { text, UUID, validateEmail } from '@/lib/auth/validation'
@@ -134,12 +135,14 @@ export async function cancelCompetitionInvitation(form: FormData) {
   const f = ids(form)
   if (!f) return
   const { supabase } = await requireViewer(f.path)
-  await supabase
+  const { data, error } = await supabase
     .from('invitations')
     .update({ revoked_at: new Date().toISOString() })
     .eq('id', f.id)
     .eq('competition_id', f.competitionId)
+    .select('id')
   revalidatePath(f.path)
+  if (error || !data.length) redirect(`${f.path}?notice=not-cancelled`)
 }
 
 export async function removeCompetitionAccess(form: FormData) {
@@ -147,7 +150,7 @@ export async function removeCompetitionAccess(form: FormData) {
   if (!f) return
   const { supabase } = await requireViewer(f.path)
   // RLS only lets people delete roles they may grant; anything else deletes nothing.
-  await supabase.from('role_assignments').delete().eq('id', f.id).eq('competition_id', f.competitionId)
-  revalidatePath(f.path)
+  const { data, error } = await supabase.from('role_assignments').delete().eq('id', f.id).eq('competition_id', f.competitionId).select('id')
   revalidatePath('/', 'layout')
+  if (error || !data.length) redirect(`${f.path}?notice=not-removed`)
 }
