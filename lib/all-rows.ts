@@ -2,8 +2,6 @@
 const PAGE = 1000
 
 /** Every row of a query that can be longer than that. `load` asks for rows `from` to `to`, in an order that never changes. */
-// shortcut: the database checks access row by row, also for the rows it skips, so a list of many thousands gets slow and
-// may time out; make the access rules cheaper (docs/HANDOFF.md) before a meet has 5,000 entries.
 export async function allRows<T>(load: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const rows: T[] = []
   for (;;) {
