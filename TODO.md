@@ -148,6 +148,8 @@
 
 ## Handoff log (append newest at top)
 
+- **2026-12-28 (155)** — Saving a time no longer puts an old wind back (audit finding); on dev, not live yet, migration `20270306000000_save_marks_keep_wind`. Times, statuses, notes, Mark DNS and timing files without a reading go through the new `save_heat_marks`, which leaves the wind alone; before, the app sent back the wind it had read a moment earlier. A timing file with another wind than the heat's now says so before saving; saving still takes the file's. DB test 079 7/7; browser: two tabs typing times and winds at the same moment, 8 of 8 winds stayed.
+
 - **2026-12-28 (154)** — The first visitor after a quiet spell no longer gets an old copy of a public page; live, no migration. Next's `unstable_cache` always hands out the last copy first, however old; `shareFor` (`lib/share.ts`, in memory) makes them wait for a new one, shared by everyone who arrives meanwhile. Meet data stays 15 s, the front page 60 s (it is no longer a prebuilt page). Tests: `tests/share.test.ts`; on a production build: 20 visitors at once share one load, and a changed start time shows on the very first visit.
 
 - **2026-12-28 (153)** — Heats with their own start time move with their round (audit finding); live, migration `20270305000000_heats_follow_round`. Same amount, so 5 minutes after the round stays 5 minutes after, on another day too. Clearing the round's time clears its heats' times. Done in the database, so ticking several rounds and copying a setup do it as well. DB test 078 7/7; browser: moved by time and by day on the schedule, then cleared.

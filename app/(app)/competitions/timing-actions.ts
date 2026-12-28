@@ -80,6 +80,7 @@ function check(files: { name: string; text: string }[], races: CompetitionRace[]
     const warnings = [...m.warnings]
     if (kept.length) warnings.push(`Stays disqualified (DQ), whatever the file says: ${kept.join('; ')}. To undo a DQ, change it on the Results page first.`)
     if (race.windMeasured && f.wind === null) warnings.push('No wind reading found in the file. The heat keeps its current wind; enter it on the Results page if needed.')
+    if (wind !== null && race.currentWind !== null && wind !== race.currentWind) warnings.push(`This heat's wind is ${formatWind(race.currentWind)} now. Saving changes it to the file's ${formatWind(wind)}.`)
     return {
       fileName: name,
       text,
@@ -148,12 +149,13 @@ export async function saveLifFiles(prev: TimingImportState, form: FormData): Pro
       lines.push({ fileName: c.fileName, text: 'Not saved: it has problems to fix first.', ok: false })
       continue
     }
-    const { data: changed, error } = await supabase.rpc('save_heat_results', {
+    const results = {
       p_heat: c.race.heatId,
-      p_wind: c.wind ?? c.race.currentWind,
       p_results: c.results.map((r) => ({ entry: r.entryId, status: r.status, mark: r.mark, wind: null, note: r.note })),
       p_reason: c.race.official ? reason : null,
-    })
+    }
+    // Without a reading in the file, the heat's own wind is left alone.
+    const { data: changed, error } = c.wind === null ? await supabase.rpc('save_heat_marks', results) : await supabase.rpc('save_heat_results', { ...results, p_wind: c.wind })
     const where = raceTitle(c.race)
     if (error) lines.push({ fileName: c.fileName, text: `${where}: not saved. You may not have permission, or the heat changed meanwhile.`, ok: false })
     else {

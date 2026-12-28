@@ -27,7 +27,7 @@ async function findHeat(competitionId: string, heatId: string) {
   const supabase = await createClient()
   const { data: heat } = await supabase
     .from('heats')
-    .select('id, wind, bar_heights, event_round_id, event_rounds(part_definition:event_definitions(result_type, category, wind_measured), competition_events(competition_id, event_definitions(result_type, category, wind_measured)))')
+    .select('id, bar_heights, event_round_id, event_rounds(part_definition:event_definitions(result_type, category, wind_measured), competition_events(competition_id, event_definitions(result_type, category, wind_measured)))')
     .eq('id', heatId)
     .maybeSingle()
   const event = heat?.event_rounds?.competition_events
@@ -81,7 +81,7 @@ export async function saveResult(competitionId: string, heatId: string, entryId:
     else row = byAttempts ? await fromAttempts(found, entryId, now.note) : { status: null }
   }
 
-  const { error } = await supabase.rpc('save_heat_results', { p_heat: heat.id, p_wind: heat.wind!, p_results: [{ ...row, entry: entryId }], p_reason: '' })
+  const { error } = await supabase.rpc('save_heat_marks', { p_heat: heat.id, p_results: [{ ...row, entry: entryId }], p_reason: '' })
   return error ? refused(error) : {}
 }
 
@@ -212,7 +212,7 @@ export async function moveBar(competitionId: string, heatId: string, from: numbe
 export async function markDns(competitionId: string, heatId: string): Promise<Saved> {
   const found = await findHeat(competitionId, heatId)
   if (!found) return { message: NOT_ALLOWED }
-  const { supabase, heat } = found
+  const { supabase } = found
   const [{ data: assigned }, { data: results }] = await Promise.all([
     supabase.from('heat_assignments').select('entry_id').eq('heat_id', heatId),
     supabase.from('current_results').select('entry_id').eq('heat_id', heatId),
@@ -220,7 +220,7 @@ export async function markDns(competitionId: string, heatId: string): Promise<Sa
   const have = new Set((results ?? []).map((r) => r.entry_id))
   const rows = (assigned ?? []).filter((a) => !have.has(a.entry_id)).map((a) => ({ entry: a.entry_id, status: 'dns' }))
   if (rows.length === 0) return {}
-  const { error } = await supabase.rpc('save_heat_results', { p_heat: heatId, p_wind: heat.wind!, p_results: rows, p_reason: '' })
+  const { error } = await supabase.rpc('save_heat_marks', { p_heat: heatId, p_results: rows, p_reason: '' })
   return error ? refused(error) : {}
 }
 
