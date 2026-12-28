@@ -6,8 +6,9 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { text, UUID } from '@/lib/auth/validation'
-import { listName, BIB_MAX, ENTRY_ERRORS, RELAY_LEGS, TEAM_NAME_MAX, parseEntryMark, tidy, validateAthlete } from '@/lib/athletes'
-import { clubError } from '@/lib/clubs'
+import { listName, BIB_MAX, ENTRY_ERRORS, RELAY_LEGS, TEAM_NAME_MAX, parseEntryMark, tidy, validateAthlete, validateClub } from '@/lib/athletes'
+import { clubKey, UNATTACHED } from '@/lib/clubs'
+import { CITY_MAX } from '@/lib/competitions'
 import type { PickerAthlete } from '@/lib/entry-picker'
 import { createClient } from '@/lib/supabase/server'
 
@@ -75,14 +76,20 @@ export async function createEntrant(_prev: FormState, form: FormData): Promise<F
   >
   if (!UUID.test(competitionId) || !UUID.test(eventId)) return { status: 'error', message: NOT_ALLOWED, values }
   const club = tidy(values.club)
-  const clubProblem = club ? clubError(club) : undefined
+  const unattached = clubKey(club) === clubKey(UNATTACHED)
+  const supabase = await createClient()
+  let clubProblem = club ? undefined : 'Pick their club, or choose Unattached.'
+  if (club && !unattached) {
+    const { data, error } = await supabase.from('club_directory').select('id').eq('name', club).maybeSingle()
+    if (error) return { status: 'error', message: 'The club could not be checked. Nobody was added. Try again.', values }
+    if (!data) clubProblem = 'This club is not on the list. Pick one from the list, or create it there.'
+  }
   const checked = validateAthlete({ ...values, clubId: '' }, new Date().toISOString().slice(0, 10))
   if (!checked.ok || clubProblem) {
     return { status: 'error', fieldErrors: { ...(checked.ok ? {} : checked.fieldErrors), club: clubProblem }, values }
   }
 
   const { row } = checked
-  const supabase = await createClient()
   const { error } = await supabase.rpc('create_entrant', {
     p_event: eventId,
     p_first: row.first_name,
@@ -90,13 +97,40 @@ export async function createEntrant(_prev: FormState, form: FormData): Promise<F
     p_sex: row.sex,
     p_born: values.dateOfBirth,
     p_country: row.country_code ?? undefined,
-    p_club: club || undefined,
+    p_club: unattached ? undefined : club,
   })
   if (error?.message === 'outside_age_group') return { status: 'error', fieldErrors: { dateOfBirth: ENTRY_ERRORS.outside_age_group }, values }
   if (error) return { status: 'error', message: `${entryError(error.message)} Nobody was added.`, values }
 
   refresh(competitionId)
   return { status: 'success', message: `${listName(row.first_name, row.last_name)} is created, entered in this event and saved to your athlete list.` }
+}
+
+/** Creates a club from the create-athlete form. `values.name` is its name on the shared list, also when it was there already. */
+export async function createClub(_prev: FormState, form: FormData): Promise<FormState> {
+  const competitionId = text(form, 'competition_id')
+  const values = { name: text(form, 'name'), shortName: text(form, 'shortName'), country: text(form, 'country'), city: tidy(text(form, 'city')) }
+  if (!UUID.test(competitionId)) return { status: 'error', message: NOT_ALLOWED, values }
+  const checked = validateClub(values.name, values.shortName)
+  const fieldErrors = {
+    ...(checked.ok ? {} : checked.fieldErrors),
+    ...(!/^[A-Z]{2}$/.test(values.country) && { country: 'Choose the country.' }),
+    ...(values.city.length > CITY_MAX && { city: `Use at most ${CITY_MAX} characters.` }),
+  }
+  if (!checked.ok || Object.keys(fieldErrors).length) return { status: 'error', fieldErrors, values }
+
+  const supabase = await createClient()
+  const { data: name, error } = await supabase.rpc('create_club', {
+    p_competition: competitionId,
+    p_name: checked.name,
+    p_country: values.country,
+    p_short: checked.shortName ?? undefined,
+    p_city: values.city || undefined,
+  })
+  if (error?.message === 'unattached_is_no_club') return { status: 'error', fieldErrors: { name: 'Unattached means no club. Choose it from the list instead.' }, values }
+  if (error) return { status: 'error', message: NOT_ALLOWED, values }
+  refresh(competitionId)
+  return { status: 'success', values: { name } }
 }
 
 /** Enters a relay team by name; its runners are added next (saveRelayTeam). */

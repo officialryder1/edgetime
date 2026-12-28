@@ -3,6 +3,8 @@
 import type { createClient } from '@/lib/supabase/server'
 
 export const CLUB_NAME_MAX = 80
+/** Chosen instead of a club: saved as no club. */
+export const UNATTACHED = 'Unattached'
 
 /** Same as private.club_key in the database: "King's College" and "KINGS COLLEGE" are one club. */
 export const clubKey = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')

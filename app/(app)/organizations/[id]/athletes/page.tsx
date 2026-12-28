@@ -14,7 +14,7 @@ import { GenderText } from '@/components/ui/gender-text'
 import { athletePhotos } from '@/lib/photos'
 import { ATHLETE_SEX_LABEL, listName, nameColor } from '@/lib/athletes'
 import { clubKey, clubNames } from '@/lib/clubs'
-import { countryOptions } from '@/lib/orgs'
+import { countryName, countryOptions } from '@/lib/orgs'
 import { loadRegistry } from '@/lib/registry-access'
 import { cn } from '@/lib/utils'
 import { importAthletes, removeClub } from './actions'
@@ -60,7 +60,7 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
 
   const [{ data: athletes, count }, { data: clubs }, { count: total }, photos, directory] = await Promise.all([
     athleteQuery,
-    supabase.from('clubs').select('id, name, short_name, athletes(count)').eq('organization_id', org.id).order('name'),
+    supabase.from('clubs').select('id, name, short_name, city, country_code, athletes(count)').eq('organization_id', org.id).order('name'),
     supabase.from('athletes').select('id', { count: 'exact', head: true }).eq('organization_id', org.id),
     athletePhotos(supabase, org.id),
     clubNames(supabase),
@@ -200,6 +200,7 @@ export default async function AthletesPage({ params, searchParams }: PageProps<'
                   <span className="ml-3 text-[15px] tabular-nums text-muted-foreground">
                     {c.athletes[0]?.count ?? 0} {c.athletes[0]?.count === 1 ? 'athlete' : 'athletes'}
                   </span>
+                  {c.city && <span className="block text-[15px] text-muted-foreground">{[c.city, c.country_code && countryName(c.country_code)].filter(Boolean).join(', ')}</span>}
                 </span>
                 {/* Removing a club takes it off its athletes, so organizers can only remove an empty one. */}
                 {(isPlatformAdmin || !c.athletes[0]?.count) && (

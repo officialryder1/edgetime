@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown, LoaderCircle, UserPlus } from 'lucide-react'
 import { useActionState, useEffect, useRef, useState } from 'react'
-import { addEntries, addRelayTeam, allocateBibs, createEntrant, saveRelayTeam, searchAthletes, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
+import { addEntries, addRelayTeam, allocateBibs, createClub, createEntrant, saveRelayTeam, searchAthletes, updateEntryMark } from '@/app/(app)/competitions/entry-actions'
 import { saveBib } from '@/app/(app)/competitions/start-list-actions'
 import { ClubPicker } from '@/components/athlete/club-picker'
 import { useBoxes } from '@/components/competitions/use-boxes'
@@ -14,9 +14,11 @@ import { GenderText } from '@/components/ui/gender-text'
 import { Input } from '@/components/ui/input'
 import { Ask, Modal } from '@/components/ui/modal'
 import { Select } from '@/components/ui/select'
-import { ATHLETE_SEX_LABEL, BIB_MAX, NAME_MAX, nameColor, RELAY_LEGS, TEAM_NAME_MAX, type AthleteSex } from '@/lib/athletes'
+import { ATHLETE_SEX_LABEL, BIB_MAX, CLUB_SHORT_MAX, NAME_MAX, nameColor, RELAY_LEGS, TEAM_NAME_MAX, type AthleteSex } from '@/lib/athletes'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
 import type { PickerAthlete, PickerGroup } from '@/lib/entry-picker'
+import { CLUB_NAME_MAX } from '@/lib/clubs'
+import { CITY_MAX } from '@/lib/competitions'
 import { cn } from '@/lib/utils'
 
 function Message({ state }: { state: FormState }) {
@@ -288,7 +290,9 @@ type CreateOptions = { sex: AthleteSex | null; country: string; countries: { cod
 function CreateAthleteForm({ competitionId, eventId, create, state, action, pending, onCancel }: { competitionId: string; eventId: string; create: CreateOptions; state: FormState; action: (form: FormData) => void; pending: boolean; onCancel: () => void }) {
   const v = state.values ?? {}
   const errors = state.fieldErrors ?? {}
+  const [newClub, setNewClub] = useState<{ typed: string; choose: (club: string) => void } | null>(null)
   return (
+    <>
     <form action={action} aria-labelledby="create-athlete" className="grid gap-5 rounded-md border border-sprint/40 bg-ice/40 p-4 sm:p-5" noValidate>
       <div>
         <h4 id="create-athlete" className="text-[18px] font-bold italic text-night">
@@ -335,7 +339,7 @@ function CreateAthleteForm({ competitionId, eventId, create, state, action, pend
           </Select>
         </div>
       </div>
-      <ClubPicker name="club" label="Club or school (optional)" clubs={create.clubs} defaultValue={v.club} error={errors.club} />
+      <ClubPicker name="club" label="Club or school" hint="Pick their club, create it if it is missing, or choose Unattached." clubs={create.clubs} defaultValue={v.club} error={errors.club} onCreate={(typed, choose) => setNewClub({ typed, choose })} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={pending} className="w-full sm:w-auto">
           {pending ? 'Creating…' : 'Create and enter'}
@@ -344,6 +348,74 @@ function CreateAthleteForm({ competitionId, eventId, create, state, action, pend
           Cancel
         </Button>
       </div>
+    </form>
+    {newClub && (
+      <Modal onClose={() => setNewClub(null)}>
+        {(close) => (
+          <NewClubForm
+            competitionId={competitionId}
+            create={create}
+            typed={newClub.typed}
+            onClose={close}
+            onMade={(club) => {
+              newClub.choose(club)
+              close()
+            }}
+          />
+        )}
+      </Modal>
+    )}
+    </>
+  )
+}
+
+/** Creates a club that is not on the list; `onMade` gets its name to choose it for the athlete. */
+function NewClubForm({ competitionId, create, typed, onClose, onMade }: { competitionId: string; create: CreateOptions; typed: string; onClose: () => void; onMade: (club: string) => void }) {
+  const [state, action, pending] = useActionState(async (prev: FormState, form: FormData) => {
+    const next = await createClub(prev, form)
+    if (next.status === 'success' && next.values?.name) onMade(next.values.name)
+    return next
+  }, IDLE)
+  const v = state.values ?? { name: typed, country: create.country }
+  const errors = state.fieldErrors ?? {}
+  return (
+    <form key={JSON.stringify(state)} action={action} className="grid gap-5" noValidate>
+      <div>
+        <h4 id="ask-title" className="text-[20px] font-bold italic text-night">
+          Create a new club
+        </h4>
+        <p className="mt-1 text-[15px] text-muted-foreground">It joins the list of clubs on EdgeTime and is chosen for this athlete.</p>
+      </div>
+      <Message state={state} />
+      <input type="hidden" name="competition_id" value={competitionId} />
+      <Field name="name" id="club-name" label="Full name of the club, school or organization" autoComplete="off" autoFocus required maxLength={CLUB_NAME_MAX} defaultValue={v.name} error={errors.name} />
+      <Field name="shortName" id="club-short" label="Short name (optional)" hint="Shown where space is tight, for example LAGSP." autoComplete="off" maxLength={CLUB_SHORT_MAX} defaultValue={v.shortName} error={errors.shortName} />
+      <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+        <div className="grid gap-1.5">
+          <label htmlFor="club-country" className="text-[15px] font-semibold text-night">
+            Country
+          </label>
+          <Select id="club-country" name="country" required defaultValue={v.country} aria-invalid={errors.country ? true : undefined} aria-describedby={errors.country ? 'club-country-error' : undefined}>
+            <option value="">Choose a country</option>
+            {create.countries.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+          {errors.country && (
+            <p id="club-country-error" className="text-sm font-medium text-destructive">
+              {errors.country}
+            </p>
+          )}
+        </div>
+        <Field name="city" id="club-city" label="Town or city (optional)" autoComplete="off" maxLength={CITY_MAX} defaultValue={v.city} error={errors.city} />
+      </div>
+      <Ask onClose={onClose}>
+        <Button type="submit" disabled={pending}>
+          {pending ? 'Creating…' : 'Create club'}
+        </Button>
+      </Ask>
     </form>
   )
 }

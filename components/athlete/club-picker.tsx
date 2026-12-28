@@ -3,23 +3,35 @@
 import { ChevronDown } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { Field } from '@/components/ui/field'
-import { CLUB_NAME_MAX, findClubs } from '@/lib/clubs'
+import { CLUB_NAME_MAX, findClubs, UNATTACHED } from '@/lib/clubs'
 import { cn } from '@/lib/utils'
 
-type Props = { name: string; label: string; hint?: string; clubs: string[]; defaultValue?: string; error?: string }
+type Props = {
+  name: string
+  label: string
+  hint?: string
+  clubs: string[]
+  defaultValue?: string
+  error?: string
+  /** Given: the list also offers "Unattached", and a missing club is created in the caller's own form, which calls `choose`. */
+  onCreate?: (typed: string, choose: (club: string) => void) => void
+}
 
 /** Pick a club or school from the shared list, or type one that is missing: saving the form adds it. */
-export function ClubPicker({ name, label, hint, clubs, defaultValue = '', error }: Props) {
+export function ClubPicker({ name, label, hint, clubs, defaultValue = '', error, onCreate }: Props) {
   const [value, setValue] = useState(defaultValue)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const box = useRef<HTMLDivElement>(null)
   const listId = useId()
   const typed = value.trim().replace(/\s+/g, ' ')
-  const { shown, exact } = findClubs(clubs, value)
+  const listed = onCreate ? [UNATTACHED, ...clubs.filter((c) => c !== UNATTACHED)] : clubs
+  const { shown, exact } = findClubs(listed, value)
   // Once a club is chosen, opening the list again shows every club, not only that one.
-  const names = exact === typed && typed ? clubs : shown
-  const options = [...names.map((n) => ({ value: n, text: n })), ...(typed && !exact ? [{ value: typed, text: `Add “${typed}”` }] : [])]
+  const names = exact === typed && typed ? listed : shown
+  const options: { value: string; text: string; create?: boolean }[] = names.map((n) => ({ value: n, text: onCreate && n === UNATTACHED ? 'Unattached (no club)' : n }))
+  if (typed && !exact) options.push({ value: typed, text: `${onCreate ? 'Create' : 'Add'} “${typed}”`, create: true })
+  else if (onCreate) options.splice(1, 0, { value: '', text: 'Create a new club', create: true })
 
   function toggle(next: boolean) {
     setOpen(next)
@@ -29,6 +41,11 @@ export function ClubPicker({ name, label, hint, clubs, defaultValue = '', error 
     setValue(club)
     toggle(false)
   }
+  function pick(option: (typeof options)[number]) {
+    if (!option.create || !onCreate) return choose(option.value)
+    toggle(false)
+    onCreate(option.value, choose)
+  }
   function move(step: number) {
     if (!open) return toggle(true)
     const next = (active + step + options.length) % options.length
@@ -37,14 +54,22 @@ export function ClubPicker({ name, label, hint, clubs, defaultValue = '', error 
   }
 
   return (
-    <div ref={box} className="relative" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && toggle(false)}>
+    <div
+      ref={box}
+      className="relative"
+      onBlur={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget)) return
+        toggle(false)
+        if (onCreate && exact) setValue(exact)
+      }}
+    >
       <Field
         name={name}
         label={label}
         hint={hint}
         error={error}
         maxLength={CLUB_NAME_MAX}
-        placeholder="Search the list or type a name"
+        placeholder={onCreate ? 'Search the list' : 'Search the list or type a name'}
         autoComplete="off"
         value={value}
         role="combobox"
@@ -64,7 +89,10 @@ export function ClubPicker({ name, label, hint, clubs, defaultValue = '', error 
           } else if (e.key === 'Escape' && open) toggle(false)
           else if (e.key === 'Enter' && open && options[active]) {
             e.preventDefault()
-            choose(options[active].value)
+            pick(options[active])
+          } else if (e.key === 'Enter' && onCreate && exact && exact !== value) {
+            e.preventDefault()
+            choose(exact)
           }
         }}
         trailing={
@@ -93,12 +121,12 @@ export function ClubPicker({ name, label, hint, clubs, defaultValue = '', error 
             key={o.text}
             id={`${listId}-${i}`}
             role="option"
-            aria-selected={o.value === typed}
-            onClick={() => choose(o.value)}
+            aria-selected={!o.create && o.value === typed}
+            onClick={() => pick(o)}
             className={cn(
               'flex min-h-11 cursor-pointer items-center border-b border-border px-3 py-2 text-[16px] text-night last:border-b-0 hover:bg-ice',
-              (i === active || o.value === exact) && 'bg-ice',
-              o.text !== o.value && 'font-semibold text-sprint-deep',
+              (i === active || (!o.create && o.value === exact)) && 'bg-ice',
+              o.create && 'font-semibold text-sprint-deep',
             )}
           >
             <span className="min-w-0 break-words">{o.text}</span>

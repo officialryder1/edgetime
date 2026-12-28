@@ -477,6 +477,7 @@ export type Database = {
       }
       clubs: {
         Row: {
+          city: string | null
           country_code: string | null
           created_at: string
           directory_id: string
@@ -488,6 +489,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          city?: string | null
           country_code?: string | null
           created_at?: string
           directory_id?: string
@@ -498,6 +500,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          city?: string | null
           country_code?: string | null
           created_at?: string
           directory_id?: string
@@ -1651,6 +1654,10 @@ export type Database = {
         Returns: string
       }
       athlete_adders: { Args: { p_competition: string }; Returns: Json }
+      create_club: {
+        Args: { p_city?: string; p_competition: string; p_country: string; p_name: string; p_short?: string }
+        Returns: string
+      }
       create_entrant: {
         Args: {
           p_born: string
