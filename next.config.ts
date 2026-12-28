@@ -24,8 +24,8 @@ const nextConfig: NextConfig = {
       ? [new URL(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/competition-banners/**`)]
       : [],
   },
-  // Banner uploads go through a server action: up to 2 MB of image plus the rest of the form.
-  experimental: { serverActions: { bodySizeLimit: '3mb' } },
+  // Uploads go through a server action: up to 5 MB of information PDF plus the rest of the form.
+  experimental: { serverActions: { bodySizeLimit: '6mb' } },
   // Registration moved into Details and Requests into Entries (TODO.md 126).
   async redirects() {
     return [

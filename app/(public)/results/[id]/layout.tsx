@@ -1,3 +1,4 @@
+import { FileText } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -63,14 +64,25 @@ export default async function PublicCompetitionLayout({ params, children }: Layo
             </p>
             {(c.sponsor_name || c.sponsor_logo_path) && <Sponsor c={c} />}
           </div>
-          {open && (
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              <p className="text-[15px] text-line/75">
-                Registration closes {formatCompetitionDay(closesAt, tz)} at {formatCompetitionTime(closesAt, tz)} ({zoneName(tz)}).
-              </p>
-              <Link href={`/register/${c.id}`} className={buttonVariants({ size: 'lg', variant: 'inverse' })}>
-                Register
-              </Link>
+          {(open || c.info_pdf_path) && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              {open && (
+                <p className="text-[15px] text-line/75">
+                  Registration closes {formatCompetitionDay(closesAt, tz)} at {formatCompetitionTime(closesAt, tz)} ({zoneName(tz)}).
+                </p>
+              )}
+              {c.info_pdf_path && (
+                <a href={bannerUrl(c.info_pdf_path)} target="_blank" rel="noopener" className={cn(buttonVariants({ size: 'lg', variant: 'outline' }), 'border-line/45 text-line hover:bg-line/10 hover:text-line')}>
+                  <FileText aria-hidden="true" className="size-5" />
+                  Information PDF
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              )}
+              {open && (
+                <Link href={`/register/${c.id}`} className={buttonVariants({ size: 'lg', variant: 'inverse' })}>
+                  Register
+                </Link>
+              )}
             </div>
           )}
         </div>

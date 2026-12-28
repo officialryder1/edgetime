@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
-import { cn } from '@/lib/utils'
+import { centerCurrent, cn } from '@/lib/utils'
 
 const TABS = [
   { label: 'Results', path: '' },
@@ -22,7 +22,7 @@ export function PublicTabs({ id, scoring, news, sponsor }: { id: string; scoring
   const base = `/results/${id}`
   const row = useRef<HTMLUListElement>(null)
   useEffect(() => {
-    row.current?.querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+    centerCurrent(row.current)
   }, [pathname])
   return (
     <nav aria-label="Competition sections" className="mt-6 border-b border-border">

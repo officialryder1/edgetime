@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { BeginnerGuide, useLesson } from '@/components/competitions/beginner-guide'
-import { cn } from '@/lib/utils'
+import { centerCurrent, cn } from '@/lib/utils'
 
 /**
  * The sections of one competition. `step` orders the ones a meet goes through (for the Next link); the rest, and any
@@ -139,7 +139,7 @@ export function CompetitionTabs({ id, current, staff, manage }: { id: string; cu
   // Entries hold athletes' personal details, so only the meet's staff (managers, officials, viewers) see those tabs.
   const row = useRef<HTMLUListElement>(null)
   useEffect(() => {
-    row.current?.querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+    centerCurrent(row.current)
   }, [current])
   const lesson = useLesson(current) && manage
   const tabs = TABS.filter((tab) => ('managersOnly' in tab ? manage : 'staffOnly' in tab ? staff : true))

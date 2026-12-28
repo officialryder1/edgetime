@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BANNER_MAX_BYTES, checkBanner } from '@/lib/banners'
+import { BANNER_MAX_BYTES, checkBanner, checkPdf, PDF_MAX_BYTES } from '@/lib/banners'
 
 const bytes = (...head: number[]) => new Uint8Array([...head, 0, 0, 0, 0, 0, 0, 0, 0])
 const text = (s: string) => [...s].map((c) => c.charCodeAt(0))
@@ -17,5 +17,20 @@ describe('banner files', () => {
     const big = new Uint8Array(BANNER_MAX_BYTES + 1)
     big.set([0xff, 0xd8, 0xff])
     expect(checkBanner(big)).toEqual({ ok: false, error: 'size' })
+  })
+})
+
+describe('information PDFs', () => {
+  it('knows a PDF by its start, whatever its name says', () => {
+    expect(checkPdf(bytes(...text('%PDF-1.7')))).toMatchObject({ ok: true, ext: 'pdf', type: 'application/pdf' })
+    expect(checkPdf(bytes(0xef, 0xbb, 0xbf, ...text('%PDF-1.4')))).toMatchObject({ ok: true })
+  })
+
+  it('refuses anything else, empty files and big files', () => {
+    expect(checkPdf(bytes(...text('PK')))).toEqual({ ok: false, error: 'type' })
+    expect(checkPdf(new Uint8Array())).toEqual({ ok: false, error: 'empty' })
+    const big = new Uint8Array(PDF_MAX_BYTES + 1)
+    big.set(text('%PDF-'))
+    expect(checkPdf(big)).toEqual({ ok: false, error: 'size' })
   })
 })

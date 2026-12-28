@@ -6,11 +6,11 @@ Read this section first. It is the current state and the plan; everything below 
 reference (where they disagree with this section, this section wins). Do not change the plan or its order without
 the owner saying so.
 
-**In one minute:** everything up to TODO.md 162 is live on edgetime.ng. **Planned after the basics
+**In one minute:** everything up to TODO.md 162 is live on edgetime.ng. TODO.md 163 (information PDF) is on dev and committed locally; it waits for the owner's yes (migration `20270311000000` on prod first, then push). **Planned after the basics
 (owner, 28 Dec 2026):** language, date and time format, two-factor sign-in, linked Google/Apple/Facebook accounts and
 What's new. Their places are already in the settings (`app/(app)/account/settings.tsx`), marked "Coming later". Prod's last migration is `20270310000000`.
 Dev's migration list is 6 longer, because small follow-up fixes there were merged into one file before prod. The next free
-numbers are TODO 163, a migration after `20270310000000`, and DB test `084`. Audit findings not fixed yet are listed under section 1.
+numbers are TODO 164, a migration after `20270311000000`, and DB test `085`. Audit findings not fixed yet are listed under section 1.
 How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
 
 **Done on 2026-12-26 (138 to 142), all from client feedback on officials:**
@@ -166,7 +166,7 @@ How to work, test and go live is in the `edgetime` skill (on the owner's compute
 ## 4. Next (as of 2026-12-26, end of session)
 New client feedback comes first. Otherwise in this order, asking the owner before starting each one:
 1. Email the registered athletes: live, TODO.md 160. The Resend plan's 100 emails a day limit it to 70; the owner decides on an upgrade.
-2. Rest of the registration settings: who gets an email when someone registers, and an information PDF.
+2. Rest of the registration settings: who gets an email when someone registers (the information PDF is TODO.md 163).
 3. Timing system: agree the design first, once the client approves stage one. It is not finished, so never present it as
    built. Payments stay on hold.
 

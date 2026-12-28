@@ -1,17 +1,17 @@
-import { ChevronDown, CopyPlus, FileDown, Printer, UsersRound } from 'lucide-react'
+import { ChevronDown, CopyPlus, FileDown, FileText, Printer, UsersRound } from 'lucide-react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { deleteCompetition } from '@/app/(app)/competitions/actions'
-import { removeBanner, removeSponsorLogo, uploadBanner, uploadSponsorLogo } from '@/app/(app)/competitions/banner-actions'
+import { removeBanner, removeInfoPdf, removeSponsorLogo, uploadBanner, uploadInfoPdf, uploadSponsorLogo } from '@/app/(app)/competitions/banner-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import {
   CopyLink,
   DetailsProvider,
   DetailsSection,
-  ImageSetting,
+  FileSetting,
   LongTextSetting,
   PlainRow,
   SelectSetting,
@@ -27,7 +27,7 @@ import { PageHeading } from '@/components/site/page-heading'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { ForgetNotice } from '@/components/ui/forget-notice'
-import { BANNER_ERRORS, bannerUrl } from '@/lib/banners'
+import { BANNER_ERRORS, bannerUrl, PDF_ERRORS } from '@/lib/banners'
 import { loadCompetition } from '@/lib/competition-access'
 import {
   ABOUT_MAX,
@@ -66,14 +66,14 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   'not-allowed': { tone: 'error', text: 'That change was not made. You may not have permission, or the competition has changed.' },
 }
 
-/** What happened to an image, from ?banner= or ?logo= after an upload. */
-function imageNotice(code: unknown, what: string) {
+/** What happened to a file, from ?banner=, ?logo= or ?pdf= after an upload. */
+function fileNotice(code: unknown, what: string, errors: Record<string, string> = BANNER_ERRORS) {
   if (typeof code !== 'string') return null
   const text =
-    code === 'saved' ? `${what} saved.` : code === 'removed' ? `${what} removed.` : code in BANNER_ERRORS ? BANNER_ERRORS[code as keyof typeof BANNER_ERRORS].replace('banner', what.toLowerCase()) : null
+    code === 'saved' ? `${what} saved.` : code === 'removed' ? `${what} removed.` : errors[code]?.replace('banner', what.toLowerCase())
   return text ? (
     <div className="mb-3">
-      <FormMessage tone={code in BANNER_ERRORS ? 'error' : 'success'}>{text}</FormMessage>
+      <FormMessage tone={code in errors ? 'error' : 'success'}>{text}</FormMessage>
     </div>
   ) : null
 }
@@ -86,7 +86,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
 
   const entries = () => supabase.from('entries').select('id', { count: 'exact', head: true }).eq('competition_id', c.id)
   const [{ data: d }, { data: events }, { count: entered }, { count: scratched }, { count: waiting }, { data: progress }, origin, registration] = await Promise.all([
-    supabase.from('competitions').select(`${COMPETITION_COLUMNS}, check_in, ask_pb, ask_sb, ask_seed, accept_automatically, limit_by, score_by, sponsor_logo_path`).eq('id', c.id).maybeSingle(),
+    supabase.from('competitions').select(`${COMPETITION_COLUMNS}, check_in, ask_pb, ask_sb, ask_seed, accept_automatically, limit_by, score_by, sponsor_logo_path, info_pdf_path`).eq('id', c.id).maybeSingle(),
     supabase.from('competition_events').select('id, event_rounds(id)').eq('competition_id', c.id),
     entries().eq('status', 'entered'),
     entries().eq('status', 'scratched'),
@@ -268,6 +268,30 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
                 </div>
               )}
               <AskedMarksRows />
+              <PlainRow label="Information PDF" id="information">
+                {fileNotice(query.pdf, 'Information PDF', PDF_ERRORS)}
+                <FileSetting
+                  id="pdf-file"
+                  name="pdf"
+                  competitionId={c.id}
+                  upload={uploadInfoPdf}
+                  remove={removeInfoPdf}
+                  has={Boolean(d.info_pdf_path)}
+                  what="PDF"
+                  hint="One PDF, at most 5 MB: the technical manual, prices or directions. Everyone can open it from the top of the public page."
+                  pdf
+                >
+                  {d.info_pdf_path ? (
+                    <a href={bannerUrl(d.info_pdf_path)} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-2 text-[16px] font-semibold text-sprint-deep underline-offset-4 hover:underline">
+                      <FileText aria-hidden="true" className="size-5" />
+                      Open the PDF
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  ) : (
+                    <p className="text-[16px] text-muted-foreground md:pt-2">No PDF yet</p>
+                  )}
+                </FileSetting>
+              </PlainRow>
             </DetailsSection>
 
             <DetailsSection id="image" title="About and image">
@@ -275,8 +299,8 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
                 <LongTextSetting name="about" maxLength={ABOUT_MAX} rows={6} />
               </SettingRow>
               <PlainRow label="Banner image">
-                {imageNotice(query.banner, 'Banner')}
-                <ImageSetting
+                {fileNotice(query.banner, 'Banner')}
+                <FileSetting
                   id="banner-file"
                   name="banner"
                   competitionId={c.id}
@@ -293,7 +317,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
                       <p className="px-6 text-center text-[15px] text-line/80">No banner yet</p>
                     )}
                   </div>
-                </ImageSetting>
+                </FileSetting>
               </PlainRow>
             </DetailsSection>
 
@@ -376,8 +400,8 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
 
             <DetailsSection id="sponsor" title="Sponsor" description="Who supports your meet. With a name or logo, the public page gets a Sponsor tab. Leave it empty if there is none.">
               <PlainRow label="Logo">
-                {imageNotice(query.logo, 'Sponsor logo')}
-                <ImageSetting
+                {fileNotice(query.logo, 'Sponsor logo')}
+                <FileSetting
                   id="logo-file"
                   name="logo"
                   competitionId={c.id}
@@ -394,7 +418,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
                       <p className="text-sm text-muted-foreground">No logo yet</p>
                     )}
                   </div>
-                </ImageSetting>
+                </FileSetting>
               </PlainRow>
               <SettingRow label="Sponsor’s name" htmlFor="sponsorName">
                 <TextSetting name="sponsorName" maxLength={SPONSOR_NAME_MAX} />

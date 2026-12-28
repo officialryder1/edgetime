@@ -712,6 +712,7 @@ export type Database = {
           age_counted: string
           age_date: string | null
           banner_path: string | null
+          info_pdf_path: string | null
           city: string | null
           contact_email: string | null
           contact_phone: string | null
@@ -767,6 +768,7 @@ export type Database = {
           age_counted?: string
           age_date?: string | null
           banner_path?: string | null
+          info_pdf_path?: string | null
           city?: string | null
           contact_email?: string | null
           contact_phone?: string | null
@@ -821,6 +823,7 @@ export type Database = {
           age_counted?: string
           age_date?: string | null
           banner_path?: string | null
+          info_pdf_path?: string | null
           city?: string | null
           contact_email?: string | null
           contact_phone?: string | null

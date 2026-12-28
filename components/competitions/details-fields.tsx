@@ -110,9 +110,9 @@ export function DetailsSection({ id, title, description, aside, children }: { id
 }
 
 /** A label on the left and its content on the right; stacked on phones. */
-export function PlainRow({ label, children }: { label: string; children: ReactNode }) {
+export function PlainRow({ label, id, children }: { label: string; id?: string; children: ReactNode }) {
   return (
-    <div className="grid gap-x-8 gap-y-2 py-4 md:grid-cols-[11rem_minmax(0,1fr)]">
+    <div id={id} className="grid scroll-mt-36 gap-x-8 gap-y-2 py-4 md:grid-cols-[11rem_minmax(0,1fr)] lg:scroll-mt-20 xl:scroll-mt-8">
       <p className="text-[15px] font-semibold text-night md:pt-2.5">{label}</p>
       <div className="min-w-0 max-w-2xl">{children}</div>
     </div>
@@ -432,18 +432,18 @@ export function CopyLink({ url }: { url: string }) {
   )
 }
 
-const MAX_BYTES = 2 * 1024 * 1024
-
-/** Picking an image uploads it straight away, like every other setting on the page. */
-export function ImageSetting({ id, name, competitionId, upload, remove, has, what, hint, children }: { id: string; name: string; competitionId: string; upload: (form: FormData) => Promise<void>; remove: (form: FormData) => Promise<void>; has: boolean; what: string; hint: string; children: ReactNode }) {
+/** Picking a file uploads it straight away, like every other setting on the page. */
+export function FileSetting({ id, name, competitionId, upload, remove, has, what, hint, pdf = false, children }: { id: string; name: string; competitionId: string; upload: (form: FormData) => Promise<void>; remove: (form: FormData) => Promise<void>; has: boolean; what: string; hint: string; /** A PDF of at most 5 MB instead of an image of at most 2. */ pdf?: boolean; children: ReactNode }) {
   const { canEdit } = useDetails()
+  const maxMb = pdf ? 5 : 2
   const [tooBig, setTooBig] = useState(false)
   const [sending, setSending] = useState(false)
   function pick(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    setTooBig(file.size > MAX_BYTES)
-    if (file.size > MAX_BYTES) {
+    const over = file.size > maxMb * 1024 * 1024
+    setTooBig(over)
+    if (over) {
       e.target.value = ''
       return
     }
@@ -465,7 +465,7 @@ export function ImageSetting({ id, name, competitionId, upload, remove, has, wha
             }}
           >
             <input type="hidden" name="competition_id" value={competitionId} />
-            <input id={id} name={name} type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} disabled={sending} aria-describedby={`${id}-hint`} className="peer sr-only" />
+            <input id={id} name={name} type="file" accept={pdf ? 'application/pdf,.pdf' : 'image/jpeg,image/png,image/webp'} onChange={pick} disabled={sending} aria-describedby={`${id}-hint`} className="peer sr-only" />
             <label
               htmlFor={id}
               className="inline-flex h-11 cursor-pointer items-center rounded-md border border-input px-4 text-[15px] font-medium text-night transition-colors hover:bg-ice hover:text-sprint-deep peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ring peer-disabled:pointer-events-none peer-disabled:opacity-60"
@@ -490,7 +490,7 @@ export function ImageSetting({ id, name, competitionId, upload, remove, has, wha
       )}
       {tooBig && (
         <p role="alert" className="mt-1.5 text-sm font-medium text-destructive">
-          That image is over 2 MB. Choose a smaller one.
+          That {pdf ? 'PDF' : 'image'} is over {maxMb} MB. Choose a smaller one.
         </p>
       )}
     </div>

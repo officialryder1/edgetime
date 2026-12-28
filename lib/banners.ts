@@ -1,11 +1,12 @@
-// Competition banners and sponsor logos: image files in the public Storage bucket competition-banners, one folder per
-// competition.
+// Competition banners, sponsor logos and information PDFs: files in the public Storage bucket competition-banners, one
+// folder per competition.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { publicEnv } from '@/lib/env'
 import type { Database } from '@/lib/supabase/database.types'
 
 export const BANNER_BUCKET = 'competition-banners'
 export const BANNER_MAX_BYTES = 2 * 1024 * 1024
+export const PDF_MAX_BYTES = 5 * 1024 * 1024
 
 const KINDS = [
   { ext: 'jpg', type: 'image/jpeg', starts: [0xff, 0xd8, 0xff] },
@@ -22,6 +23,14 @@ export const BANNER_ERRORS = {
 } as const
 export type BannerError = keyof typeof BANNER_ERRORS
 
+export const PDF_ERRORS: Record<BannerError, string> = {
+  empty: 'Choose a PDF file.',
+  size: 'Use a PDF of at most 5 MB.',
+  type: 'That file is not a PDF. In Word, use Save as and choose PDF.',
+  upload: 'The PDF could not be uploaded. Try again.',
+  denied: 'Only the organization’s admins and this competition’s managers can change the PDF.',
+}
+
 /** What the file really is, from its first bytes (the browser's stated type is not trusted), or why it is refused. */
 export function checkBanner(bytes: Uint8Array): { ok: true; ext: string; type: string } | { ok: false; error: BannerError } {
   if (bytes.length === 0) return { ok: false, error: 'empty' }
@@ -33,8 +42,15 @@ export function checkBanner(bytes: Uint8Array): { ok: true; ext: string; type: s
   return { ok: false, error: 'type' }
 }
 
+/** The same for a PDF, which starts with "%PDF-"; some programs write a few bytes before it. */
+export function checkPdf(bytes: Uint8Array): { ok: true; ext: string; type: string } | { ok: false; error: BannerError } {
+  if (bytes.length === 0) return { ok: false, error: 'empty' }
+  if (bytes.length > PDF_MAX_BYTES) return { ok: false, error: 'size' }
+  return String.fromCharCode(...bytes.slice(0, 1024)).includes('%PDF-') ? { ok: true, ext: 'pdf', type: 'application/pdf' } : { ok: false, error: 'type' }
+}
+
 /**
- * Uploads a checked image and points the competition at it (its banner, or its sponsor's logo); the old file is
+ * Uploads a checked file and points the competition at it (its banner, its sponsor's logo or its information PDF); the old file is
  * removed. Returns why it failed, or null.
  */
 export async function storeBanner(
@@ -43,12 +59,12 @@ export async function storeBanner(
   bytes: Uint8Array,
   kind: { ext: string; type: string },
   oldPath: string | null,
-  column: 'banner_path' | 'sponsor_logo_path' = 'banner_path',
+  column: 'banner_path' | 'sponsor_logo_path' | 'info_pdf_path' = 'banner_path',
 ): Promise<'upload' | 'denied' | null> {
   const path = `${competitionId}/${crypto.randomUUID()}.${kind.ext}`
   const { error } = await supabase.storage.from(BANNER_BUCKET).upload(path, bytes, { contentType: kind.type, cacheControl: '31536000' })
   if (error) return 'upload'
-  const { data: saved } = await supabase.from('competitions').update(column === 'banner_path' ? { banner_path: path } : { sponsor_logo_path: path }).eq('id', competitionId).select('id')
+  const { data: saved } = await supabase.from('competitions').update({ [column]: path } as { banner_path: string }).eq('id', competitionId).select('id')
   if (!saved?.length) {
     await supabase.storage.from(BANNER_BUCKET).remove([path])
     return 'denied'
