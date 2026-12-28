@@ -1,9 +1,8 @@
 import Link from 'next/link'
 import { PageHeading } from '@/components/site/page-heading'
+import { HostLink } from '@/components/site/support-link'
 import { buttonVariants } from '@/components/ui/button'
 import { ATHLETE_HOME, publicHref } from '@/lib/hosts'
-
-const linkClass = 'font-semibold text-sprint-deep underline-offset-4 hover:underline'
 
 /** What an account without any role sees on the console: it is for organizers, and where to go instead. */
 export function NotOrganizer({ email }: { email: string }) {
@@ -24,10 +23,7 @@ export function NotOrganizer({ email }: { email: string }) {
         <div className="grid gap-1 py-5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-8">
           <dt className="text-[17px] font-bold italic text-night">Running a meet?</dt>
           <dd className="text-muted-foreground">
-            <Link href="/organizations/new" className={linkClass}>
-              Register your club, school or federation
-            </Link>
-            . Once EdgeTime has checked it, you can create competitions here.
+            <HostLink />. We set up your organization, then you can create competitions here.
           </dd>
         </div>
         <div className="grid gap-1 py-5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-8">

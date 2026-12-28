@@ -6,7 +6,7 @@ import { Wordmark } from '@/components/site/wordmark'
 
 /**
  * Console pages for someone with no part in running competitions yet: the public site's light header instead of the
- * organizer sidebar. Used for registering an organization and for the "not linked to an organizer" page. With `desk` it is
+ * organizer sidebar. Used for the "not linked to an organizer" page. With `desk` it is
  * a call room or event official's whole console.
  */
 export function GuestShell({ name, desk, children }: { name: string; desk?: { meets: number }; children: ReactNode }) {

@@ -33,16 +33,19 @@ export default async function AdminOrganizationsPage() {
   return (
     <div className="grid gap-14">
       <PageHeading title="Organizations">
-        Check each new organization is real before it can host public meets. Verifying lists it publicly. A club, school or university
-        also sees the athletes who chose that name, many of them under 18, so check the person really runs it. You can undo it.
+        Only EdgeTime creates organizations. Create one for each organizer who may host meets, then invite them as its admin. A club,
+        school or university also sees the athletes who chose that name, many of them under 18, so check the person really runs it.
       </PageHeading>
+      <Button asChild size="lg" className="-mt-6 w-full sm:w-auto sm:justify-self-start">
+        <Link href="/organizations/new">Create an organization</Link>
+      </Button>
 
       <section aria-labelledby="waiting">
         <SectionTitle id="waiting" count={waiting.length}>
           Waiting for verification
         </SectionTitle>
         {waiting.length === 0 ? (
-          <p className="py-6 text-muted-foreground">Nothing waiting. New registrations appear here, oldest first.</p>
+          <p className="py-6 text-muted-foreground">Nothing waiting. New organizations are verified when you create them.</p>
         ) : (
           <ul className="divide-y divide-border border-b border-border">
             {waiting.map((org) => (
@@ -110,11 +113,11 @@ function OrgListRow({ org, email, date, children }: { org: OrgRow; email?: strin
         <p className="truncate text-[15px] text-muted-foreground">
           {org.created_by ? (
             <>
-              Registered by {who}
+              Created by {who}
               {email && <> ({email})</>}
             </>
           ) : (
-            'The account that registered it no longer exists'
+            'The account that created it no longer exists'
           )}
         </p>
       </div>

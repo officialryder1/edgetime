@@ -2,11 +2,9 @@ import Link from 'next/link'
 import { SignInMenu } from '@/components/site/sign-in-menu'
 import { Wordmark } from '@/components/site/wordmark'
 
-export const REGISTER_HREF = '/sign-up?next=/organizations/new'
-
 /**
  * Header for public pages: every competition, and the way in. Cached pages leave `dashboard` out and it is looked up
- * in the browser. Registering an organization is on /for-organizers.
+ * in the browser. Hosting a meet is on /for-organizers.
  */
 export function PublicHeader({ dashboard }: { dashboard?: string | null }) {
   return (

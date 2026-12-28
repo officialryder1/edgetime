@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { buttonVariants } from '@/components/ui/button'
+import { HostLink } from '@/components/site/support-link'
 import { requireViewer } from '@/lib/auth/session'
 import { ROLE_LABELS } from '@/lib/orgs'
 import { Settings } from './settings'
@@ -45,13 +45,12 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
             </ul>
           ) : (
             <p className="mt-3 max-w-[60ch] text-muted-foreground">
-              You don’t have any roles yet. An organization admin can add you to their club, school or federation, or
-              you can register your own.
+              You don’t have any roles yet. An organization admin can add you to their club, school or federation.
             </p>
           )}
-          <Link href="/organizations/new" className={buttonVariants({ variant: 'outline', className: 'mt-6' })}>
-            Register an organization
-          </Link>
+          <p className="mt-6 max-w-[60ch] text-muted-foreground">
+            Want to run meets for another organization? <HostLink />.
+          </p>
         </section>
       </Settings>
   )

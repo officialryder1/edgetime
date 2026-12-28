@@ -1,10 +1,8 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import Link from 'next/link'
-import { REGISTER_HREF } from '@/components/site/public-header'
 import { SiteFooter } from '@/components/site/site-footer'
 import { Button } from '@/components/ui/button'
-import { supportHref } from '@/lib/support'
+import { HOST_SUBJECT, SUPPORT_EMAIL, supportHref } from '@/lib/support'
 
 export const metadata: Metadata = {
   title: 'For organizers — EdgeTime',
@@ -24,8 +22,8 @@ const QUESTIONS = [
     a: 'No. Officials can enter times and marks by hand. Taking results straight from a camera timing system is being built.',
   },
   {
-    q: 'Who can register an organization?',
-    a: 'Federations, state sports councils, schools, universities, clubs and meet organizers. Our team verifies each one before it can host public meets.',
+    q: 'Who can host a meet on EdgeTime?',
+    a: 'Federations, state sports councils, schools, universities, clubs and meet organizers. Contact us first: we set up your organization and give you access to create your meets.',
   },
   {
     q: 'Is EdgeTime only for Nigeria?',
@@ -51,11 +49,9 @@ export default function ForOrganizersPage() {
             <p className="mt-4 max-w-[46ch] text-lg text-line/85">Entries, start lists, results and live public pages for athletics meets, in one place.</p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Button asChild size="lg" variant="inverse">
-                <Link href={REGISTER_HREF}>Register your organization</Link>
+                <a href={supportHref(HOST_SUBJECT)}>Contact us to host a meet</a>
               </Button>
-              <a href={supportHref('EdgeTime for our meet')} className="py-2 font-medium text-line underline-offset-4 hover:underline">
-                Email us
-              </a>
+              <p className="break-all py-2 font-medium text-line">{SUPPORT_EMAIL}</p>
             </div>
           </div>
         </section>

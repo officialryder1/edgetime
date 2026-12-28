@@ -112,8 +112,8 @@ export default async function OrganizationPage({ params, searchParams }: PagePro
         {query.notice === 'registered' && (
           <div className="mb-8">
             <FormMessage tone="success">
-              {org.name} is registered and you are its admin. We’ll verify it shortly; until then it is visible only to
-              you and EdgeTime admins.
+              {org.name} is created and verified. Now invite the organizer below as an organization admin, so they can
+              create meets.
             </FormMessage>
           </div>
         )}

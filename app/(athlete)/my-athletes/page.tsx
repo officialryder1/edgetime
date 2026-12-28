@@ -8,7 +8,6 @@ import { Flag } from '@/components/ui/flag'
 import { requireViewer } from '@/lib/auth/session'
 import { safeNextPath } from '@/lib/auth/validation'
 import { clubNames } from '@/lib/clubs'
-import { consoleUrl } from '@/lib/hosts'
 import { countryOptions } from '@/lib/orgs'
 import { ClubStatus } from '@/components/athlete/club-status'
 import { CsvImportForm } from '@/components/athletes/csv-import-form'
@@ -70,11 +69,8 @@ export default async function MyAthletesPage({ searchParams }: PageProps<'/my-at
       </PageHeading>
       {runs === 0 && (
         <p className="mt-4 max-w-[60ch]">
-          Run a club or school?{' '}
-          <Link href={`${consoleUrl()?.origin ?? ''}/organizations/new`} className="font-semibold text-sprint-deep underline-offset-4 hover:underline">
-            Register it to confirm your athletes
-          </Link>
-          . You don’t need to run meets.
+          Run a club or school? <SupportLink subject="Set up my club or school on EdgeTime" /> to have it set up, so you can
+          confirm your athletes. You don’t need to run meets.
         </p>
       )}
 

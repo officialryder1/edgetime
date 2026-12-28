@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { PageHeading } from '@/components/site/page-heading'
+import { HostLink } from '@/components/site/support-link'
 import { requireViewer } from '@/lib/auth/session'
 import { loadConsole } from '@/lib/console'
 
@@ -24,11 +25,8 @@ export default async function NewCompetitionPickerPage() {
       <PageHeading title="Create a competition" />
       {choices.length === 0 ? (
         <p className="mt-6 max-w-[60ch] text-muted-foreground">
-          Competitions are created by an admin of an organization.{' '}
-          <Link href="/organizations/new" className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-            Register your organization
-          </Link>
-          , or ask its admin to create the competition and make you its manager.
+          Competitions are created by an admin of an organization. Ask its admin to create the competition and make you its
+          manager, or <HostLink />.
         </p>
       ) : (
         <>

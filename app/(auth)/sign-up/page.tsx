@@ -14,9 +14,7 @@ export default async function SignUpPage({ searchParams }: PageProps<'/sign-up'>
   return (
     <>
       <AuthHeading title="Create your account">
-        {next === '/organizations/new'
-          ? 'First your account, then your club, school or federation.'
-          : 'For athletes and coaches: follow competitions and enter them online.'}
+        For athletes and coaches: follow competitions and enter them online.
       </AuthHeading>
       <GoogleButton next={next} />
       <SignUpForm next={next} />

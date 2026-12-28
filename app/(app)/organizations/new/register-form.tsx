@@ -123,11 +123,11 @@ function RegisterFields({
 
       <div className="grid gap-4 border-t border-border pt-6">
         <p className="max-w-[60ch] text-[15px] text-muted-foreground">
-          You become this organization’s admin. An EdgeTime admin checks every new organization before it is
-          listed publicly; you can set it up while you wait.
+          It counts as verified at once, so check first that it is real. Next, invite the organizer as its admin; they
+          can then create meets.
         </p>
         <Button type="submit" size="lg" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
-          {pending ? 'Registering…' : 'Register organization'}
+          {pending ? 'Creating…' : 'Create organization'}
         </Button>
       </div>
     </form>

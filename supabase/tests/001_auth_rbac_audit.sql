@@ -62,11 +62,26 @@ begin
   perform pg_temp.ok('profile full_name copied from sign-up metadata',
     (select full_name from public.profiles where id = (select v from t_ids where k = 'u1')) = 'Test U1');
 
-  -- 2. creating an organization makes the creator org_admin; it starts unverified
-  perform pg_temp.act_as('oa');
-  insert into public.organizations (name, slug, kind) values ('Lagos Athletics Club', 'lagos-athletics-club', 'club')
+  -- 2. only platform admins create organizations, verified at once if they like; the creator becomes org_admin
+  perform pg_temp.act_as('pa');
+  insert into public.organizations (name, slug, kind, verified_at) values ('Zz Made By Us', 'zz-made-by-us', 'club', now())
     returning id into org;
-  perform pg_temp.ok('signed-in user can create an organization (insert ... returning works)', org is not null);
+  perform pg_temp.ok('platform admin can create a verified organization (insert ... returning works)',
+    (select o.verified_at is not null from public.organizations o where o.id = org));
+
+  perform pg_temp.act_as('oa');
+  failed := false;
+  begin
+    insert into public.organizations (name, slug, kind) values ('Zz Own', 'zz-own', 'club');
+  exception when others then failed := true; err := sqlerrm;
+  end;
+  perform pg_temp.ok('ordinary user cannot create an organization', failed, err); err := null;
+
+  -- An organization from before that rule: unverified, with its own admin.
+  perform pg_temp.as_admin();
+  insert into public.organizations (name, slug, kind, created_by)
+    values ('Lagos Athletics Club', 'lagos-athletics-club', 'club', (select v from t_ids where k = 'oa')) returning id into org;
+  perform pg_temp.act_as('oa');
   perform pg_temp.ok('creator automatically becomes org_admin',
     exists (select 1 from public.role_assignments where user_id = (select v from t_ids where k = 'oa')
             and organization_id = org and role = 'org_admin'));

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { CompetitionList } from '@/components/competitions/competition-list'
 import { PageHeading } from '@/components/site/page-heading'
+import { HostLink } from '@/components/site/support-link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -115,10 +116,7 @@ export default async function CompetitionsPage({ searchParams }: PageProps<'/com
                   'Ask an admin of your organization to create one, or to make you its manager.'
                 ) : (
                   <>
-                    <Link href="/organizations/new" className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-                      Register your organization
-                    </Link>{' '}
-                    to create competitions, or accept an invitation from one.
+                    <HostLink />, or accept an invitation from an organization.
                   </>
                 )}
               </p>

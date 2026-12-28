@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { text } from '@/lib/auth/validation'
 import { COUNTRY_CODE_SET, isOrgKind, REGION_MAX, slugify, validateOrgName } from '@/lib/orgs'
-import { createClient } from '@/lib/supabase/server'
+import { requirePlatformAdmin } from '@/lib/auth/session'
 
 const UNIQUE_VIOLATION = '23505'
 
@@ -24,9 +24,8 @@ export async function registerOrganization(_prev: FormState, form: FormData): Pr
   }
   if (Object.values(fieldErrors).some(Boolean) || !isOrgKind(kind)) return { status: 'error', fieldErrors, values }
 
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  if (!userData.user) return { status: 'error', message: 'Your session has ended. Sign in again.', values }
+  // The database also refuses this for anyone but a platform admin.
+  const { supabase } = await requirePlatformAdmin('/organizations/new')
 
   // The web-address name must be unique; if it is taken, add a short random suffix and retry.
   const base = slugify(name)
@@ -35,15 +34,15 @@ export async function registerOrganization(_prev: FormState, form: FormData): Pr
     const slug = attempt === 0 ? base : `${base}-${Math.random().toString(36).slice(2, 6)}`
     const { data, error } = await supabase
       .from('organizations')
-      .insert({ name, slug, kind, country_code: country, region: region || null })
+      .insert({ name, slug, kind, country_code: country, region: region || null, verified_at: new Date().toISOString() })
       .select('id')
       .single()
     if (data) created = data
     else if (error?.code !== UNIQUE_VIOLATION) {
-      return { status: 'error', message: 'The organization could not be registered. Try again.', values }
+      return { status: 'error', message: 'The organization could not be created. Try again.', values }
     }
   }
-  if (!created) return { status: 'error', message: 'The organization could not be registered. Try again.', values }
+  if (!created) return { status: 'error', message: 'The organization could not be created. Try again.', values }
 
   revalidatePath('/', 'layout')
   redirect(`/organizations/${created.id}?notice=registered`)

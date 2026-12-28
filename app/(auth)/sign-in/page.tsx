@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AuthHeading } from '@/components/site/auth-heading'
 import { GoogleButton } from '@/components/site/google-button'
+import { HostLink } from '@/components/site/support-link'
 import { FormMessage } from '@/components/ui/field'
 import { safeNextPath } from '@/lib/auth/validation'
 import { publicHref, publicSiteUrl } from '@/lib/hosts'
@@ -57,10 +58,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
       {organizers ? (
         <div className="mt-8 grid gap-2 text-[15px] text-muted-foreground">
           <p>
-            New organization?{' '}
-            <Link href={publicHref('/sign-up?next=/organizations/new')} className={linkClass}>
-              Register it
-            </Link>
+            New here? <HostLink />
           </p>
           <p>
             Athlete or coach?{' '}
