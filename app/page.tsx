@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { connection } from 'next/server'
 import { MeetFilters } from '@/components/competitions/meet-filters'
 import { HomeMeets } from '@/components/competitions/home-meets'
 import { PublicHeader } from '@/components/site/public-header'
@@ -7,14 +8,16 @@ import { dateSpan } from '@/lib/fixture-dates'
 import { loadHomeMeets } from '@/lib/fixtures'
 import { readFilters } from '@/lib/meet-filters'
 import { countryOptions } from '@/lib/orgs'
+import { shareFor } from '@/lib/share'
 
 // Meets are refreshed at most once a minute and shared by every visitor. Filtering opens /results.
-export const revalidate = 60
+const sharedHomeMeets = shareFor(60, () => loadHomeMeets(new Date()))
 
 /** The front page is the list of meets. What EdgeTime does for organizers is on /for-organizers. */
 export default async function Home() {
+  await connection()
   const now = new Date()
-  const meets = (await loadHomeMeets(now)).map((f) => ({ ...f, dates: dateSpan(f, true) }))
+  const meets = (await sharedHomeMeets()).map((f) => ({ ...f, dates: dateSpan(f, true) }))
   return (
     <div className="flex min-h-dvh flex-col">
       <PublicHeader />

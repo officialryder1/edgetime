@@ -2,10 +2,10 @@
 // the stadium; without this, each refresh ran its own ten or so queries. Only what a signed-out visitor may see is
 // cached (the public client sends no cookies), and keys are ids from the database, never raw values from the address.
 import 'server-only'
-import { unstable_cache } from 'next/cache'
 import { overallRows, type CombinedRow } from '@/lib/combined'
 import { loadRounds } from '@/lib/rounds'
 import { buildStandings, type ScoringRow } from '@/lib/scoring'
+import { shareFor } from '@/lib/share'
 import { createPublicClient } from '@/lib/supabase/public'
 import { allRows } from '@/lib/all-rows'
 
@@ -25,9 +25,7 @@ export async function competitionWithPosts(supabase: ReturnType<typeof createPub
 }
 
 /** A published competition as the public sees it, or null (a draft, or not there). */
-export const sharedCompetition = unstable_cache((id: string) => competitionWithPosts(createPublicClient(), id), ['public-competition-3'], {
-  revalidate: SHARED_SECONDS,
-})
+export const sharedCompetition = shareFor(SHARED_SECONDS, (id: string) => competitionWithPosts(createPublicClient(), id))
 
 /** Every round of a competition and its heats, and how far each has got (start list, live, official). */
 export async function roundsData(supabase: ReturnType<typeof createPublicClient>, competitionId: string) {
@@ -39,9 +37,7 @@ export async function roundsData(supabase: ReturnType<typeof createPublicClient>
   return { rounds, progress: progress ?? [], heats }
 }
 
-export const sharedRounds = unstable_cache((competitionId: string) => roundsData(createPublicClient(), competitionId), ['public-rounds-7'], {
-  revalidate: SHARED_SECONDS,
-})
+export const sharedRounds = shareFor(SHARED_SECONDS, (competitionId: string) => roundsData(createPublicClient(), competitionId))
 
 /** One round's heats, PB/SB, field attempts and records, as the public results page shows them. `overall` (lib/rounds.ts): the added-up points instead. */
 export async function roundBoardData(supabase: ReturnType<typeof createPublicClient>, roundId: string, eventId: string, field: boolean, overall: boolean) {
@@ -61,20 +57,14 @@ export async function roundBoardData(supabase: ReturnType<typeof createPublicCli
   return { rows, combined: [] as CombinedRow[], bests, attempts, records: records ?? [] }
 }
 
-export const sharedRoundBoard = unstable_cache(
-  (roundId: string, eventId: string, field: boolean, overall: boolean) => roundBoardData(createPublicClient(), roundId, eventId, field, overall),
-  ['public-round-board-5'],
-  { revalidate: SHARED_SECONDS },
+export const sharedRoundBoard = shareFor(SHARED_SECONDS, (roundId: string, eventId: string, field: boolean, overall: boolean) =>
+  roundBoardData(createPublicClient(), roundId, eventId, field, overall),
 )
 
 /** The medal table and athlete points of a published competition. */
-export const sharedStandings = unstable_cache(
-  async (competitionId: string, points: number[]) => {
-    const rows = await allRows((from, to) =>
-      createPublicClient().rpc('competition_scoring', { p_competition: competitionId }).order('round_id').order('entry_id').range(from, to),
-    )
-    return buildStandings(rows as ScoringRow[], points)
-  },
-  ['public-standings'],
-  { revalidate: SHARED_SECONDS },
-)
+export const sharedStandings = shareFor(SHARED_SECONDS, async (competitionId: string, points: number[]) => {
+  const rows = await allRows((from, to) =>
+    createPublicClient().rpc('competition_scoring', { p_competition: competitionId }).order('round_id').order('entry_id').range(from, to),
+  )
+  return buildStandings(rows as ScoringRow[], points)
+})
