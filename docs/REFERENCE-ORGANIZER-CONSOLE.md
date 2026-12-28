@@ -119,7 +119,7 @@ Details, Events, Schedule and Results already follow Roster (TODO.md 108 to 115)
 3. **Registrations in one table** (Management - events): every request with club, qualification mark, order, approval, message; search, filter,
    tick many, CSV. **Built (TODO.md 124)** without order and message; on Entries since TODO.md 126.
 4. **Check-in extras.** Opening time and deadline per event, view by event or by athlete, sort by start time or deadline, filter by club and day. **Built (TODO.md 125).**
-5. **Email the registered athletes** (all, or approved only). Roster forwards mail from the organizer; service messages only.
+5. **Email the registered athletes** (all, or approved only). Roster forwards mail from the organizer; service messages only. **Built (TODO.md 160).**
 6. **Smaller:** hide only the time of an event; bibs by a second and third sort; participants list with PB / SB and multi-sort;
    questions on the registration form.
 7. **World Athletics combined-event points** (decathlon, heptathlon): needs results inside a combined event first.

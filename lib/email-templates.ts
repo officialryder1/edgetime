@@ -36,6 +36,22 @@ EdgeTime, athletics meet management. <a href="${escapeHtml(origin)}" style="colo
 </html>`
 }
 
+/** A message a meet's manager wrote to those who registered. Their words are shown as plain text, never as markup. */
+export function meetEmail({ competitionName, subject, body, link, replyTo, origin }: { competitionName: string; subject: string; body: string; link: string; replyTo: string | null; origin: string }): EmailContent {
+  const why = `You get this email because you registered for ${competitionName} on EdgeTime. The organizer wrote it.`
+  const reply = replyTo ? 'Reply to this email to reach the organizer.' : 'Nobody reads replies to this email.'
+  const html = layout({
+    origin,
+    preheader: body.slice(0, 120),
+    body: `<p style="margin:0 0 4px 0;font-size:14px;color:${MUTED};">${escapeHtml(competitionName)}</p>
+<h1 style="margin:0 0 16px 0;font-size:22px;line-height:1.25;font-style:italic;color:${NIGHT};">${escapeHtml(subject)}</h1>
+<p style="margin:0 0 20px 0;">${escapeHtml(body).replace(/\r?\n/g, '<br>')}</p>
+<p style="margin:0 0 20px 0;"><a href="${escapeHtml(link)}" style="font-weight:bold;color:${BLUE};">See the competition</a></p>
+<p style="margin:0;font-size:14px;color:${MUTED};">${escapeHtml(why)} ${reply}</p>`,
+  })
+  return { subject: `${subject} (${competitionName})`, html, text: `${body}\n\nThe competition: ${link}\n\n${why} ${reply}` }
+}
+
 /** An organization admin invites someone to join their organization. */
 export function invitationEmail({
   organizationName,

@@ -1,3 +1,4 @@
+import { Mail } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -7,7 +8,7 @@ import { AddedBy, AddEntriesForm, AddRelayTeamForm, EntryMarkEditor, RelayTeamEd
 import { RequestsTable } from '@/components/competitions/requests-table'
 import { PageHeading } from '@/components/site/page-heading'
 import { Avatar } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { ConfirmAction } from '@/components/ui/confirm-action'
 import { FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
@@ -99,7 +100,13 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
             .
           </p>
         ) : (
-          <RequestsTable competitionId={c.id} rows={rows} hasStandard={hasStandard} fileName={`${slugify(c.name)}-requests.csv`} />
+          <>
+            <Link href={`${base}/email`} className={buttonVariants({ variant: 'outline', className: 'mt-6 gap-2' })}>
+              <Mail aria-hidden="true" className="size-4" />
+              Email the athletes
+            </Link>
+            <RequestsTable competitionId={c.id} rows={rows} hasStandard={hasStandard} fileName={`${slugify(c.name)}-requests.csv`} />
+          </>
         )}
       </main>
     )

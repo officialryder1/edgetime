@@ -610,6 +610,23 @@ export type Database = {
           },
         ]
       }
+      competition_emails: {
+        Row: {
+          audience: string
+          body: string
+          competition_id: string
+          created_at: string
+          id: string
+          recipients: number
+          sent: number | null
+          sent_by: string | null
+          subject: string
+        }
+        ComputedFields: never
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       competition_posts: {
         Row: {
           body: string
@@ -1608,6 +1625,15 @@ export type Database = {
       allocate_bibs: {
         Args: { p_age_group?: string; p_competition: string; p_order: string; p_start: number }
         Returns: number
+      }
+      competition_email_counts: {
+        Args: { p_competition: string }
+        Returns: { accepted: number; everyone: number }[]
+      }
+      finish_competition_email: { Args: { p_id: string; p_sent: number }; Returns: undefined }
+      start_competition_email: {
+        Args: { p_audience: string; p_body: string; p_competition: string; p_id: string; p_subject: string }
+        Returns: string[]
       }
       copy_competition_setup: {
         Args: { p_from: string; p_to: string }

@@ -41,3 +41,26 @@ export async function sendEmail(to: string, content: EmailContent): Promise<Send
     return { ok: false, reason: 'failed' }
   }
 }
+
+const BATCH = 100 // the most Resend takes in one call
+
+/** The same email to each address on its own, so nobody sees the others. `key` stops a repeated call from sending twice. Returns how many were taken. */
+export async function sendToEach(to: string[], content: EmailContent, { key, replyTo }: { key: string; replyTo: string | null }): Promise<number> {
+  let sent = 0
+  for (let i = 0; i < to.length; i += BATCH) {
+    const batch = to.slice(i, i + BATCH)
+    try {
+      const res = await fetch('https://api.resend.com/emails/batch', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `${key}-${i}` },
+        body: JSON.stringify(batch.map((address) => ({ from: process.env.EMAIL_FROM || DEFAULT_FROM, to: [address], ...(replyTo && { reply_to: replyTo }), ...content }))),
+        signal: AbortSignal.timeout(20_000),
+      })
+      if (res.ok) sent += batch.length
+      else console.error(`Resend refused a batch: HTTP ${res.status}`)
+    } catch {
+      console.error('Resend could not be reached')
+    }
+  }
+  return sent
+}
