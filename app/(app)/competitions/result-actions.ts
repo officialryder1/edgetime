@@ -224,11 +224,14 @@ export async function markDns(competitionId: string, heatId: string): Promise<Sa
   return error ? refused(error) : {}
 }
 
-/** What was on the approver's screen: each result's revision number by entry, and the wind as shown, or null without one. */
-export type Seen = { results: Record<string, number>; wind: string | null }
+/**
+ * What was on the approver's screen: each result's revision number by entry; the wind as shown; Q, q or '-' set by hand and
+ * reaction times by entry, as shown. Null for what this page has no box for.
+ */
+export type Seen = { results: Record<string, number>; wind: string | null; advance: Record<string, string> | null; reaction: Record<string, string> | null }
 
 const FINISH_ERRORS: Record<string, string> = {
-  results_changed: 'Not approved: someone changed these results or the wind after you opened them. They are updated now. Check them, then approve again.',
+  results_changed: 'Not approved: someone changed something here after you opened the page. It is updated now. Check it, then approve again.',
   same_person: 'You entered results here, so someone else must approve them: this meet asks for two people. A manager can change that in the Results menu (three dots).',
   first_approval_needed: 'These results need a first approval from another official before the final one.',
   same_approver: 'You gave the first approval, so another head official must give the final one.',
@@ -244,7 +247,17 @@ export async function approveHeat(competitionId: string, heatId: string, seen: S
   if (!found) return { message: NOT_ALLOWED }
   const wind = seen.wind === null ? null : parseWind(String(seen.wind))
   if (wind && !wind.ok) return { message: wind.message }
-  const { error } = await found.supabase.rpc('approve_heat', { p_heat: heatId, p_seen: { results: seen.results, ...(wind && { wind: wind.value }) }, p_first: first === true })
+  const reaction: Record<string, number | null> = {}
+  for (const [entryId, typed] of Object.entries(seen.reaction ?? {})) {
+    const read = parseReaction(String(typed))
+    if (!read.ok) return { message: read.message }
+    reaction[entryId] = read.value
+  }
+  const { error } = await found.supabase.rpc('approve_heat', {
+    p_heat: heatId,
+    p_seen: { results: seen.results, ...(wind && { wind: wind.value }), ...(seen.advance && { advance: seen.advance }), ...(seen.reaction && { reaction }) },
+    p_first: first === true,
+  })
   // Someone finished it a moment ago: that is what was asked for.
   if (error && error.message !== 'already_official') return { message: FINISH_ERRORS[error.message] ?? saveErrorMessage(error, NOT_ALLOWED) }
   return {}

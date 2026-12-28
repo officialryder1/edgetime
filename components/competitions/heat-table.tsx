@@ -147,7 +147,13 @@ export function HeatTable({
 
   // Sent along, so nobody approves a result that is not on their screen.
   const approve = (first: boolean) => {
-    const seen = { results: Object.fromEntries(rows.flatMap((r) => (r.revision === null ? [] : [[r.entryId, r.revision]]))), wind: wind === null ? null : (drafts.wind ?? wind) }
+    const shown = (box: 'advance' | 'reaction') => Object.fromEntries(rows.map((r) => [r.entryId, drafts[`${r.entryId}:${box}`] ?? r[box]]).filter(([, value]) => value))
+    const seen = {
+      results: Object.fromEntries(rows.flatMap((r) => (r.revision === null ? [] : [[r.entryId, r.revision]]))),
+      wind: wind === null ? null : (drafts.wind ?? wind),
+      advance: advances ? shown('advance') : null,
+      reaction: reactions ? shown('reaction') : null,
+    }
     run(() => approveHeat(competitionId, heatId, seen, first), {}, undefined, first ? undefined : () => setSort(null))
   }
 
