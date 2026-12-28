@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { EventFacts } from '@/components/competitions/event-facts'
 import { NUM, printCountry, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
+import { allRows } from '@/lib/all-rows'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { entrant } from '@/lib/entrants'
@@ -9,6 +10,7 @@ import { formatMark, type ResultKind } from '@/lib/results'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { loadRounds, unitOf } from '@/lib/rounds'
 import { nameColor } from '@/lib/athletes'
+import { loadBibs } from '@/lib/bibs'
 
 export const metadata: Metadata = { title: 'Start list — EdgeTime' }
 
@@ -26,16 +28,14 @@ export default async function StartListPrintPage({ params, searchParams }: PageP
   const { supabase, competition: c, isStaff } = await loadCompetition(id, `/competitions/${id}/start-lists`)
   if (!isStaff) notFound()
 
-  const [allRounds, { data: bibs }] = await Promise.all([loadRounds(supabase, c.id), supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id)])
+  const [allRounds, bibOf] = await Promise.all([loadRounds(supabase, c.id), loadBibs(supabase, c.id)])
   const rounds = allRounds.filter((r) => !r.overall)
-  const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
 
   if (all) {
-    const { data: withHeats } = await supabase
-      .from('heats')
-      .select('event_round_id')
-      .in('event_round_id', rounds.map((r) => r.id))
-    const listed = new Set((withHeats ?? []).map((h) => h.event_round_id))
+    const withHeats = await allRows((from, to) =>
+      supabase.from('heats').select('event_round_id').in('event_round_id', rounds.map((r) => r.id)).order('id').range(from, to),
+    )
+    const listed = new Set(withHeats.map((h) => h.event_round_id))
     const shown = rounds.filter((r) => listed.has(r.id))
     return (
       <PrintSheet competition={c} back={back} title="Start lists" subtitle={`${shown.length} ${shown.length === 1 ? 'round' : 'rounds'}, in schedule order`}>
@@ -77,20 +77,24 @@ const when = (r: Round, tz: string) =>
 /** The heats of one round with lanes or order, bibs, clubs, PB and SB, and for later rounds how each athlete got through. */
 async function RoundStartList({ supabase, rounds, selected, tz, bibOf }: { supabase: Client; rounds: Round[]; selected: Round; tz: string; bibOf: Map<string, number> }) {
   const previous = selected.previous ? rounds.find((r) => r.id === selected.previous!.id) : undefined
-  const [{ data: heatRows }, { data: entries }, { data: bestRows }, prevRound] = await Promise.all([
+  const [{ data: heatRows }, entries, bestRows, prevRound] = await Promise.all([
     supabase.from('heats').select('id, number, lanes, starts_at, heat_assignments(id, position, entry_id)').eq('event_round_id', selected.id).order('number'),
-    supabase
-      .from('entries')
-      .select('id, status, absent_at, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
-      .eq('competition_event_id', selected.eventId),
-    supabase.rpc('round_bests', { p_round: selected.id }),
+    allRows((from, to) =>
+      supabase
+        .from('entries')
+        .select('id, status, absent_at, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
+        .eq('competition_event_id', selected.eventId)
+        .order('id')
+        .range(from, to),
+    ),
+    allRows((from, to) => supabase.rpc('round_bests', { p_round: selected.id }).order('entry_id').range(from, to)),
     previous ? loadRoundResults(supabase, previous.id) : Promise.resolve([]),
   ])
   const kind = selected.def.result_type as ResultKind
   const relay = selected.def.category === 'relay'
   const unitWord = unitOf(selected) === 'heat' ? 'Heat' : 'Group'
   const placeWord = selected.def.uses_lanes ? 'Lane' : 'Order'
-  const bestsOf = new Map((bestRows ?? []).map((b) => [b.entry_id, b]))
+  const bestsOf = new Map(bestRows.map((b) => [b.entry_id, b]))
   // Later rounds: how each athlete got here, their mark in the round before and Q (on place) or q (on time).
   const prevResult = new Map(prevRound.flatMap((h) => h.results).map((r) => [r.entryId, r]))
   const prevQ =
@@ -104,7 +108,7 @@ async function RoundStartList({ supabase, rounds, selected, tz, bibOf }: { supab
     return [r?.mark != null ? formatMark(r.mark, kind, { road: selected.def.road_race_profile }) : null, q].filter(Boolean).join(' ')
   }
   const mark = (m: number | null | undefined) => (m == null ? '' : formatMark(m, kind, { road: selected.def.road_race_profile }))
-  const entryOf = new Map((entries ?? []).flatMap((e) => {
+  const entryOf = new Map(entries.flatMap((e) => {
     const who = entrant(e)
     return who ? [[e.id, { status: e.status, absent: e.absent_at !== null, who }] as const] : []
   }))

@@ -1,4 +1,6 @@
 import 'server-only'
+import { allRows } from '@/lib/all-rows'
+import { loadBibs } from '@/lib/bibs'
 import { entrant } from '@/lib/entrants'
 import { SEX_LABEL, type EventSex } from '@/lib/events'
 import { loadRounds } from '@/lib/rounds'
@@ -32,27 +34,34 @@ export async function loadTimingRaces(supabase: Client, competitionId: string) {
   const roundIds = rounds.map((r) => r.id)
   if (roundIds.length === 0) return { races: [] as CompetitionRace[], athletes: [] as TimingAthlete[], withoutBib: 0 }
 
-  const [{ data: events }, { data: heats }, { data: entries }, { data: bibs }, { data: approvals }] = await Promise.all([
+  const [{ data: events }, heats, entries, bibOf, approvals] = await Promise.all([
     supabase.from('competition_events').select('id, timing_number, sex, age_groups(name)').eq('competition_id', competitionId),
-    supabase
-      .from('heats')
-      .select('id, number, wind, event_round_id, heat_assignments(position, entry_id)')
-      .in('event_round_id', roundIds)
-      .order('number'),
-    supabase
-      .from('entries')
-      .select('id, status, absent_at, athlete_id, team_name, athletes(first_name, last_name, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
-      .eq('competition_id', competitionId),
-    supabase.from('bibs').select('athlete_id, number').eq('competition_id', competitionId),
-    supabase.from('heat_approvals').select('heat_id').in('event_round_id', roundIds).is('revoked_at', null),
+    allRows((from, to) =>
+      supabase
+        .from('heats')
+        .select('id, number, wind, event_round_id, heat_assignments(position, entry_id)')
+        .in('event_round_id', roundIds)
+        .order('number')
+        .order('id')
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase
+        .from('entries')
+        .select('id, status, absent_at, athlete_id, team_name, athletes(first_name, last_name, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
+        .eq('competition_id', competitionId)
+        .order('id')
+        .range(from, to),
+    ),
+    loadBibs(supabase, competitionId),
+    allRows((from, to) => supabase.from('heat_approvals').select('heat_id').in('event_round_id', roundIds).is('revoked_at', null).order('id').range(from, to)),
   ])
 
   const eventOf = new Map((events ?? []).map((e) => [e.id, e]))
-  const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
-  const official = new Set((approvals ?? []).map((a) => a.heat_id))
+  const official = new Set(approvals.map((a) => a.heat_id))
   // A relay team goes to the timing system under its name, without a bib; its result is matched by lane.
   const entryOf = new Map(
-    (entries ?? []).flatMap((e) => {
+    entries.flatMap((e) => {
       const who = entrant(e)
       if (!who) return []
       return [
@@ -77,7 +86,7 @@ export async function loadTimingRaces(supabase: Client, competitionId: string) {
     const event = eventOf.get(round.eventId)
     if (!event) continue
     const roundNo = ROUND_NUMBER[round.kind] + (round.part ?? 0)
-    const roundHeats = (heats ?? []).filter((h) => h.event_round_id === round.id)
+    const roundHeats = heats.filter((h) => h.event_round_id === round.id)
     for (const heat of roundHeats) {
       const placed = [...heat.heat_assignments]
         .sort((a, b) => a.position - b.position)

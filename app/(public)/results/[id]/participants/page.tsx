@@ -6,6 +6,7 @@ import { Flag } from '@/components/ui/flag'
 import { Input } from '@/components/ui/input'
 import { GenderText } from '@/components/ui/gender-text'
 import { Avatar } from '@/components/ui/avatar'
+import { allRows } from '@/lib/all-rows'
 import { eventFor } from '@/lib/events'
 import { participantList, type Entered } from '@/lib/participants'
 import { eventAthleteSex, nameColor } from '@/lib/athletes'
@@ -39,15 +40,15 @@ export default async function PublicParticipantsPage({ params, searchParams }: P
   const { supabase, competition: c } = loaded
   const q = typeof query.q === 'string' ? query.q.slice(0, 80) : ''
 
-  const [{ data: rows }, { data: eventRows }] = await Promise.all([
-    supabase.rpc('public_competition_participants', { p_competition: c.id }),
+  const [rows, { data: eventRows }] = await Promise.all([
+    allRows((from, to) => supabase.rpc('public_competition_participants', { p_competition: c.id }).order('entry_id').range(from, to)),
     supabase.from('competition_events').select('id, sex, age_groups(name), event_definitions(name)').eq('competition_id', c.id),
   ])
   const labels = new Map((eventRows ?? []).map((e) => [e.id, `${e.event_definitions?.name ?? 'Event'}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`]))
   const sexOf = new Map((eventRows ?? []).map((e) => [e.id, e.sex]))
   const colorOf = (eventId: string) => nameColor(eventAthleteSex(sexOf.get(eventId)))
   // A display choice only: the organizer hides withdrawals from this list.
-  const shown = c.hide_scratched ? (rows ?? []).filter((r) => !r.scratched) : (rows ?? [])
+  const shown = c.hide_scratched ? rows.filter((r) => !r.scratched) : rows
   // shortcut: one page, filtered here; add paging in the database once a meet has thousands of entries.
   const all = participantList(shown, (eventId) => labels.get(eventId) ?? 'Event')
   const { athletes, teams } = q ? participantList(shown, (eventId) => labels.get(eventId) ?? 'Event', q) : all

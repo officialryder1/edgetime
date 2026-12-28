@@ -8,6 +8,8 @@ import { SeedForm, type Unit } from '@/components/competitions/start-list-forms'
 import { StartTable, type StartRow, type Unplaced } from '@/components/competitions/start-table'
 import { PageHeading } from '@/components/site/page-heading'
 import { GenderText } from '@/components/ui/gender-text'
+import { allRows } from '@/lib/all-rows'
+import { loadBibs } from '@/lib/bibs'
 import { athletePhotos } from '@/lib/photos'
 import { entrant } from '@/lib/entrants'
 import { checkMark } from '@/lib/check-in'
@@ -30,12 +32,12 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const rounds = (await loadRounds(supabase, c.id)).filter((r) => !r.overall)
 
   const ids = rounds.map((r) => r.id)
-  const [{ data: allHeats }, { data: activeApprovals }] = ids.length
+  const [allHeats, activeApprovals] = ids.length
     ? await Promise.all([
-        supabase.from('heats').select('id, event_round_id, number, starts_at').in('event_round_id', ids).order('number'),
-        supabase.from('heat_approvals').select('heat_id').in('event_round_id', ids).is('revoked_at', null),
+        allRows((from, to) => supabase.from('heats').select('id, event_round_id, number, starts_at').in('event_round_id', ids).order('number').order('id').range(from, to)),
+        allRows((from, to) => supabase.from('heat_approvals').select('heat_id').in('event_round_id', ids).is('revoked_at', null).order('id').range(from, to)),
       ])
-    : [{ data: [] }, { data: [] }]
+    : [[], []]
 
   const selected = rounds.find((r) => r.id === query.round) ?? rounds[0]
 
@@ -75,20 +77,24 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const [one, many] = relay ? ['team', 'teams'] : ['athlete', 'athletes']
 
   const previousRound = selected.previous ? rounds.find((r) => r.id === selected.previous!.id) : undefined
-  const [{ data: heatRows }, { data: entries }, { data: bibs }, thisRound, prevRound, { data: bestRows }, photos, { data: eventRow }, { data: setting }, { data: standing }] = await Promise.all([
+  const [{ data: heatRows }, entries, bibOf, thisRound, prevRound, bestRows, photos, { data: eventRow }, { data: setting }, { data: standing }] = await Promise.all([
     supabase
       .from('heats')
       .select('id, number, lanes, starts_at, heat_assignments(id, position, entry_id)')
       .eq('event_round_id', selected.id)
       .order('number'),
-    supabase
-      .from('entries')
-      .select('id, status, entry_mark, start_note, checked_in_at, absent_at, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
-      .eq('competition_event_id', selected.eventId),
-    supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
+    allRows((from, to) =>
+      supabase
+        .from('entries')
+        .select('id, status, entry_mark, start_note, checked_in_at, absent_at, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athletes(first_name, last_name))')
+        .eq('competition_event_id', selected.eventId)
+        .order('id')
+        .range(from, to),
+    ),
+    loadBibs(supabase, c.id),
     loadRoundResults(supabase, selected.id),
     previousRound ? loadRoundResults(supabase, previousRound.id) : Promise.resolve([]),
-    supabase.rpc('round_bests', { p_round: selected.id }),
+    allRows((from, to) => supabase.rpc('round_bests', { p_round: selected.id }).order('entry_id').range(from, to)),
     athletePhotos(supabase, org.id),
     supabase.from('competition_events').select('hidden').eq('id', selected.eventId).maybeSingle(),
     supabase.from('competitions').select('check_in').eq('id', c.id).maybeSingle(),
@@ -118,12 +124,11 @@ export default async function StartListsPage({ params, searchParams }: PageProps
     const q = prevQualification?.marks.get(entryId)
     return `${formatMark(r.mark, kind, { road })}${q ? ` ${q}` : ''}`
   }
-  const bestsOf = new Map((bestRows ?? []).map((b) => [b.entry_id, b]))
+  const bestsOf = new Map(bestRows.map((b) => [b.entry_id, b]))
   const best = (mark: number | null | undefined) => (mark == null ? '' : formatMark(mark, kind, { exact: !road, road }))
   const prevLabel = previousRound ? previousRound.name.toLowerCase() : 'round before'
 
-  const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
-  const entryOf = new Map((entries ?? []).flatMap((e) => {
+  const entryOf = new Map(entries.flatMap((e) => {
     const who = entrant(e)
     return who ? [[e.id, { ...e, who }] as const] : []
   }))
@@ -137,7 +142,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
     sex: e.who.sex,
     checkIn: checkMark(e),
   })
-  const allRows: StartRow[] = heats.flatMap((h) =>
+  const startRows: StartRow[] = heats.flatMap((h) =>
     [...h.heat_assignments]
       .sort((a, b) => a.position - b.position)
       .flatMap((a) => {
@@ -165,9 +170,9 @@ export default async function StartListsPage({ params, searchParams }: PageProps
           : []
       }),
   )
-  const placed = new Set(allRows.map((r) => r.entryId))
-  const entered = (entries ?? []).filter((e) => e.status === 'entered')
-  const scratched = (entries ?? []).length - entered.length
+  const placed = new Set(startRows.map((r) => r.entryId))
+  const entered = entries.filter((e) => e.status === 'entered')
+  const scratched = entries.length - entered.length
   const absent = entered.filter((e) => e.absent_at).length
   const out = entered.filter((e) => isOut(e.id)).length
   // As seedFirstRound picks them.
@@ -184,10 +189,10 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   // Every heat together, or the one asked for.
   const asked = heats.find((h) => String(h.number) === query.heat)
   const oneHeat = asked ?? (heats.length === 1 ? heats[0] : undefined)
-  const rows = oneHeat ? allRows.filter((r) => r.heatId === oneHeat.id) : allRows
+  const rows = oneHeat ? startRows.filter((r) => r.heatId === oneHeat.id) : startRows
   const part = heats.length > 1 ? (asked ? heatName(selected, unitWord, asked.number) : `${selected.name}, summary`) : selected.name
   const path = `/competitions/${c.id}`
-  const { events, days } = raceEvents(rounds, allHeats ?? [], new Set((activeApprovals ?? []).map((a) => a.heat_id)), `${path}/start-lists`, c.timezone)
+  const { events, days } = raceEvents(rounds, allHeats, new Set(activeApprovals.map((a) => a.heat_id)), `${path}/start-lists`, c.timezone)
   const heading = (
     <div className="min-w-0">
       <h2 id="heat-title" className="text-[24px] font-bold italic leading-tight">

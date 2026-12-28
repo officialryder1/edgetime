@@ -13,7 +13,9 @@ import { FormMessage } from '@/components/ui/field'
 import { Flag } from '@/components/ui/flag'
 import { Select } from '@/components/ui/select'
 import { GenderText } from '@/components/ui/gender-text'
+import { allRows, inChunks } from '@/lib/all-rows'
 import { RELAY_LEGS, eligibility, eventAthleteSex, listName, nameColor } from '@/lib/athletes'
+import { loadBibs } from '@/lib/bibs'
 import { clubNames } from '@/lib/clubs'
 import { pickerAthletes } from '@/lib/entry-picker'
 import { loadCompetition } from '@/lib/competition-access'
@@ -121,34 +123,38 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   // Those who asked or were accepted come first in the picker below: an athlete for themselves, a coach for one of
   // their athletes (managed_athletes), or a coach's relay team (team_name, team_members).
   // Managers only: registrations hold athletes' personal data.
-  const [{ data: pending }, { data: accepted }] = canManage
+  const [pending, accepted] = canManage
     ? await Promise.all([
-        supabase
-          .from('registrations')
-          .select('user_id, managed_athlete_id, competition_event_id, team_name, team_members, managed_athletes(first_name, last_name, sex, date_of_birth, club, country_code)')
-          .eq('competition_id', c.id)
-          .eq('status', 'pending')
-          .order('created_at'),
-        supabase
-          .from('registrations')
-          .select('user_id, managed_athlete_id, team_members, managed_athletes(first_name, last_name, sex, date_of_birth, club, country_code)')
-          .eq('competition_id', c.id)
-          .eq('status', 'accepted'),
+        allRows((from, to) =>
+          supabase
+            .from('registrations')
+            .select('user_id, managed_athlete_id, competition_event_id, team_name, team_members, managed_athletes(first_name, last_name, sex, date_of_birth, club, country_code)')
+            .eq('competition_id', c.id)
+            .eq('status', 'pending')
+            .order('created_at')
+            .order('id')
+            .range(from, to),
+        ),
+        allRows((from, to) =>
+          supabase
+            .from('registrations')
+            .select('user_id, managed_athlete_id, team_members, managed_athletes(first_name, last_name, sex, date_of_birth, club, country_code)')
+            .eq('competition_id', c.id)
+            .eq('status', 'accepted')
+            .order('id')
+            .range(from, to),
+        ),
       ])
-    : [{ data: null }, { data: null }]
-  const waiting = (pending ?? []).filter((p) => !p.team_name)
-  const selfIds = [...new Set((pending ?? []).filter((p) => !p.managed_athletes && !p.team_name).map((p) => p.user_id))]
-  const runnerIds = [...new Set((pending ?? []).flatMap((p) => p.team_members ?? []))]
-  const [{ data: requesters }, { data: runners }, photos] = await Promise.all([
-    selfIds.length
-      ? supabase.from('athlete_profiles').select('user_id, first_name, last_name, sex, date_of_birth, club, country_code').in('user_id', selfIds)
-      : Promise.resolve({ data: [] }),
-    runnerIds.length
-      ? supabase.from('managed_athletes').select('id, first_name, last_name, sex, date_of_birth, club, country_code').in('id', runnerIds)
-      : Promise.resolve({ data: [] }),
+    : [[], []]
+  const waiting = pending.filter((p) => !p.team_name)
+  const selfIds = [...new Set(pending.filter((p) => !p.managed_athletes && !p.team_name).map((p) => p.user_id))]
+  const runnerIds = [...new Set(pending.flatMap((p) => p.team_members ?? []))]
+  const [requesters, runners, photos] = await Promise.all([
+    inChunks(selfIds, (ids) => supabase.from('athlete_profiles').select('user_id, first_name, last_name, sex, date_of_birth, club, country_code').in('user_id', ids)),
+    inChunks(runnerIds, (ids) => supabase.from('managed_athletes').select('id, first_name, last_name, sex, date_of_birth, club, country_code').in('id', ids)),
     photoUrls(supabase, selfIds),
   ])
-  const requesterOf = new Map((requesters ?? []).map((p) => [p.user_id, p]))
+  const requesterOf = new Map(requesters.map((p) => [p.user_id, p]))
   if (!selected) {
     return (
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
@@ -164,34 +170,40 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   }
 
   const isRelay = selected.def.category === 'relay'
-  const [{ data: entries }, { data: bibs }, { data: athletes }, { data: clubs }, { data: adders }, allClubs] = await Promise.all([
-    supabase
-      .from('entries')
-      .select(
-        'id, entry_mark, status, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athlete_id, athletes(first_name, last_name, sex))',
-      )
-      .eq('competition_event_id', selected.id),
-    supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
-    supabase
-      .from('athletes')
-      .select('id, user_id, managed_athlete_id, first_name, last_name, sex, date_of_birth, country_code, clubs(name, short_name)')
-      .eq('organization_id', org.id)
-      .order('last_name')
-      .order('first_name')
-      .limit(3000),
+  const [entries, bibOf, athletes, { data: clubs }, { data: adders }, allClubs] = await Promise.all([
+    allRows((from, to) =>
+      supabase
+        .from('entries')
+        .select(
+          'id, entry_mark, status, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name, short_name)), relay_members(leg, athlete_id, athletes(first_name, last_name, sex))',
+        )
+        .eq('competition_event_id', selected.id)
+        .order('id')
+        .range(from, to),
+    ),
+    loadBibs(supabase, c.id),
+    allRows((from, to) =>
+      supabase
+        .from('athletes')
+        .select('id, user_id, managed_athlete_id, first_name, last_name, sex, date_of_birth, country_code, clubs(name, short_name)')
+        .eq('organization_id', org.id)
+        .order('last_name')
+        .order('first_name')
+        .order('id')
+        .range(from, to),
+    ),
     isRelay ? supabase.from('clubs').select('name').eq('organization_id', org.id).order('name') : Promise.resolve({ data: [] }),
     isRelay ? Promise.resolve({ data: null }) : supabase.rpc('athlete_adders', { p_competition: c.id }),
     canManage && !isRelay ? clubNames(supabase) : [],
   ])
   const addedBy = (adders ?? {}) as Record<string, string>
 
-  const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
   const facePhotos = await athletePhotos(supabase, org.id)
-  const rows = (entries ?? [])
+  const rows = entries
     .flatMap((e) => (e.athletes && e.athlete_id ? [{ ...e, athlete: e.athletes, athleteId: e.athlete_id }] : []))
     .sort((a, b) => a.athlete.last_name.localeCompare(b.athlete.last_name) || a.athlete.first_name.localeCompare(b.athlete.first_name))
   const enteredIds = new Set(rows.map((r) => r.athleteId))
-  const teams = (entries ?? [])
+  const teams = entries
     .flatMap((e) => (e.team_name ? [{ ...e, name: e.team_name, members: [...e.relay_members].sort((a, b) => a.leg - b.leg) }] : []))
     .sort((a, b) => a.name.localeCompare(b.name))
 
@@ -205,7 +217,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
   }
   // Relay runners are checked one by one, like single entries (the database does the same).
   const memberRule = { ...rule, isRelay: false }
-  const fitsRelay = (athletes ?? []).filter((a) => isRelay && eligibility({ sex: a.sex, dateOfBirth: a.date_of_birth }, memberRule, ageOnDate).ok)
+  const fitsRelay = athletes.filter((a) => isRelay && eligibility({ sex: a.sex, dateOfBirth: a.date_of_birth }, memberRule, ageOnDate).ok)
   const teamOf = new Map(teams.flatMap((t) => t.members.map((m) => [m.athlete_id, t.id] as const)))
   // A team's choices: everyone who fits and is not running for another team in this relay.
   const runnersFor = (teamId: string) =>
@@ -217,7 +229,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
         sex: a.sex,
         club: [a.clubs?.short_name ?? a.clubs?.name, selected.sex === 'mixed' ? (a.sex === 'female' ? 'woman' : 'man') : null].filter(Boolean).join(', ') || null,
       }))
-  const notEntered = (athletes ?? []).filter((a) => !enteredIds.has(a.id))
+  const notEntered = athletes.filter((a) => !enteredIds.has(a.id))
   const registered = [
     ...waiting.map((r) => ({
       key: r.managed_athlete_id ? `managed:${r.managed_athlete_id}` : `account:${r.user_id}`,
@@ -225,16 +237,16 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
       details: r.managed_athletes ?? requesterOf.get(r.user_id) ?? null,
       photo: r.managed_athlete_id ? undefined : photos.get(r.user_id),
     })),
-    ...(runners ?? []).map((m) => ({ key: `managed:${m.id}`, askedEvent: false, details: m })),
+    ...runners.map((m) => ({ key: `managed:${m.id}`, askedEvent: false, details: m })),
     // Accepted ones are on the organization's list already; only the club their coach typed is still of use.
-    ...(accepted ?? []).flatMap((r) =>
+    ...accepted.flatMap((r) =>
       r.team_members
         ? r.team_members.map((m) => ({ key: `managed:${m}`, askedEvent: false, details: null }))
         : [{ key: r.managed_athlete_id ? `managed:${r.managed_athlete_id}` : `account:${r.user_id}`, askedEvent: false, details: r.managed_athletes }],
     ),
   ]
   const candidates = pickerAthletes({
-    listed: (athletes ?? []).map((a) => ({ ...a, club: a.clubs?.short_name ?? a.clubs?.name ?? null, clubName: a.clubs?.name, photo: facePhotos.get(a.id), addedBy: addedBy[a.id] })),
+    listed: athletes.map((a) => ({ ...a, club: a.clubs?.short_name ?? a.clubs?.name ?? null, clubName: a.clubs?.name, photo: facePhotos.get(a.id), addedBy: addedBy[a.id] })),
     registered,
     enteredHere: enteredIds,
     enteredInMeet: new Set(events.flatMap((e) => e.entries.flatMap((x) => x.athlete_id ?? []))),

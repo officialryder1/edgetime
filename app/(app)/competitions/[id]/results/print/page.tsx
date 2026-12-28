@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { NUM, printCountry, PrintSheet, PrintTable, TD, TH } from '@/components/print/print-sheet'
+import { allRows } from '@/lib/all-rows'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { overallRows, type CombinedRow } from '@/lib/combined'
@@ -12,6 +13,7 @@ import { isRecordKind, type RecordMark } from '@/lib/records'
 import { STATUS_LABEL, formatMark, formatWind, type ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
 import { nameColor } from '@/lib/athletes'
+import { loadBibs } from '@/lib/bibs'
 import { ordinal } from '@/lib/format'
 
 export const metadata: Metadata = { title: 'Results — EdgeTime' }
@@ -83,14 +85,18 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
     )
   }
 
-  const [heats, { data: entries }, { data: bibs }, { data: bestRows }] = await Promise.all([
+  const [heats, entries, bibOf, bestRows] = await Promise.all([
     loadRoundResults(supabase, selected.id),
-    supabase
-      .from('entries')
-      .select('id, status, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
-      .eq('competition_event_id', selected.eventId),
-    supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
-    supabase.rpc('round_bests', { p_round: selected.id }),
+    allRows((from, to) =>
+      supabase
+        .from('entries')
+        .select('id, status, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
+        .eq('competition_event_id', selected.eventId)
+        .order('id')
+        .range(from, to),
+    ),
+    loadBibs(supabase, c.id),
+    allRows((from, to) => supabase.rpc('round_bests', { p_round: selected.id }).order('entry_id').range(from, to)),
   ])
   const { data: recordRows } = selected.part !== null ? { data: [] } : await supabase.from('competition_records').select('kind, mark').eq('competition_event_id', selected.eventId)
 
@@ -102,8 +108,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
   const athleteWind = selected.def.wind_measured && isJump
   const unitWord = unitOf(selected) === 'heat' ? 'Heat' : 'Group'
   const placeWord = selected.def.uses_lanes ? 'Lane' : 'Order'
-  const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
-  const entryOf = new Map((entries ?? []).map((e) => [e.id, { e, who: entrant(e) }]))
+  const entryOf = new Map(entries.map((e) => [e.id, { e, who: entrant(e) }]))
 
   // The same board the public results page uses: finishing order, places, Q and q, PB and SB.
   const rows: BoardRow[] = heats.flatMap((h) => {
@@ -143,13 +148,15 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
     })
   })
   // Field events: each athlete's series under their club.
-  const { data: attemptRows } =
+  const attemptRows =
     (kind === 'distance' || kind === 'height') && !relay
-      ? await supabase.from('field_attempts').select('entry_id, attempt_no, height, outcome, mark, wind').eq('event_round_id', selected.id)
-      : { data: [] }
-  const attemptsOf = new Map<string, NonNullable<typeof attemptRows>>()
-  for (const x of attemptRows ?? []) attemptsOf.set(x.entry_id, [...(attemptsOf.get(x.entry_id) ?? []), x])
-  const bestsOf = new Map((bestRows ?? []).map((b) => [b.entry_id, { pb: b.pb, sb: b.sb }]))
+      ? await allRows((from, to) =>
+          supabase.from('field_attempts').select('entry_id, attempt_no, height, outcome, mark, wind').eq('event_round_id', selected.id).order('id').range(from, to),
+        )
+      : []
+  const attemptsOf = new Map<string, typeof attemptRows>()
+  for (const x of attemptRows) attemptsOf.set(x.entry_id, [...(attemptsOf.get(x.entry_id) ?? []), x])
+  const bestsOf = new Map(bestRows.map((b) => [b.entry_id, { pb: b.pb, sb: b.sb }]))
   const board = buildBoard(rows, kind, selected.advanceByPlace, selected.advanceByTime, {
     of: bestsOf,
     wind: heatWind ? 'heat' : athleteWind ? 'athlete' : null,

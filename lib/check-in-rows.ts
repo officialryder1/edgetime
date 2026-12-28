@@ -1,5 +1,6 @@
 import 'server-only'
 import { allRows } from '@/lib/all-rows'
+import { loadBibs } from '@/lib/bibs'
 import { checkMark, closesAt, opensAt, type CheckInEntry, type CheckInEvent } from '@/lib/check-in'
 import { entrant } from '@/lib/entrants'
 import { compareEvents, eventFor } from '@/lib/events'
@@ -8,7 +9,7 @@ import type { createClient } from '@/lib/supabase/server'
 
 /** The events with entries, in programme order, and every entry with its mark: for the Check-in page and its printed list. */
 export async function checkInRows(supabase: Awaited<ReturnType<typeof createClient>>, c: { id: string; timezone: string }) {
-  const [{ data: eventRows }, entryRows, bibs] = await Promise.all([
+  const [{ data: eventRows }, entryRows, bibOf] = await Promise.all([
     supabase
       .from('competition_events')
       .select('id, sex, check_in_opens, check_in_closes, check_in_saved_at, age_groups(name, sort_order), event_definitions(name, category, sort_order), event_rounds(starts_at)')
@@ -23,11 +24,10 @@ export async function checkInRows(supabase: Awaited<ReturnType<typeof createClie
         .order('id')
         .range(from, to),
     ),
-    allRows((from, to) => supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id).order('athlete_id').range(from, to)),
+    loadBibs(supabase, c.id),
   ])
   // Faces for the call room, where the athlete added one (managers only: the bucket's rules).
   const photos = await photoUrls(supabase, entryRows.flatMap((e) => e.athletes?.user_id ?? []))
-  const bibOf = new Map(bibs.map((b) => [b.athlete_id, b.number]))
 
   const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: c.timezone })
   const day = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: c.timezone })

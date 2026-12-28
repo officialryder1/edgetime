@@ -11,9 +11,11 @@ import { OverallTable } from '@/components/results/overall-table'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { GenderText } from '@/components/ui/gender-text'
+import { allRows } from '@/lib/all-rows'
 import { athletePhotos } from '@/lib/photos'
 import { entrant } from '@/lib/entrants'
 import { getViewer } from '@/lib/auth/session'
+import { loadBibs } from '@/lib/bibs'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
 import { advanceRule, roundAdvances } from '@/lib/events'
@@ -49,13 +51,13 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
 
   // Every heat of the meet, for the list; the ones with a standing approval are finished.
   const ids = rounds.map((r) => r.id)
-  const [{ data: heatRows }, { data: activeApprovals }] = ids.length
+  const [heatRows, activeApprovals] = ids.length
     ? await Promise.all([
-        supabase.from('heats').select('id, event_round_id, number, starts_at').in('event_round_id', ids).order('number'),
-        supabase.from('heat_approvals').select('heat_id').in('event_round_id', ids).is('revoked_at', null),
+        allRows((from, to) => supabase.from('heats').select('id, event_round_id, number, starts_at').in('event_round_id', ids).order('number').order('id').range(from, to)),
+        allRows((from, to) => supabase.from('heat_approvals').select('heat_id').in('event_round_id', ids).is('revoked_at', null).order('id').range(from, to)),
       ])
-    : [{ data: [] }, { data: [] }]
-  const finishedHeats = new Set((activeApprovals ?? []).map((a) => a.heat_id))
+    : [[], []]
+  const finishedHeats = new Set(activeApprovals.map((a) => a.heat_id))
 
   const header = desk ? (
     <DeskHeader competition={c} desk={desk} current="/results" />
@@ -103,19 +105,27 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   // Field events (not relays) are entered attempt by attempt; their best becomes the result.
   const fieldMode = (kind === 'distance' || kind === 'height') && selected.def.category !== 'relay' ? kind : null
 
-  const [heats, { data: entries }, { data: bibs }, { data: history }, { data: bestRows }, photos] = await Promise.all([
+  const [heats, entries, bibOf, history, bestRows, photos] = await Promise.all([
     loadRoundResults(supabase, selected.id),
-    supabase
-      .from('entries')
-      .select('id, status, absent_at, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
-      .eq('competition_event_id', selected.eventId),
-    supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
-    supabase
-      .from('result_revisions')
-      .select('heat_id, entry_id, revision_no, status, mark, reason, created_by, created_at')
-      .eq('event_round_id', selected.id)
-      .order('revision_no'),
-    supabase.rpc('round_bests', { p_round: selected.id }),
+    allRows((from, to) =>
+      supabase
+        .from('entries')
+        .select('id, status, absent_at, athlete_id, team_name, athletes(first_name, last_name, sex, country_code, clubs(name)), relay_members(leg, athletes(first_name, last_name))')
+        .eq('competition_event_id', selected.eventId)
+        .order('id')
+        .range(from, to),
+    ),
+    loadBibs(supabase, c.id),
+    allRows((from, to) =>
+      supabase
+        .from('result_revisions')
+        .select('heat_id, entry_id, revision_no, status, mark, reason, created_by, created_at')
+        .eq('event_round_id', selected.id)
+        .order('revision_no')
+        .order('id')
+        .range(from, to),
+    ),
+    allRows((from, to) => supabase.rpc('round_bests', { p_round: selected.id }).order('entry_id').range(from, to)),
     athletePhotos(supabase, org.id),
   ])
   const [{ data: recordRows }, { data: eventRow }, { data: combinedRows }] = await Promise.all([
@@ -134,21 +144,22 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
     kind,
     records,
   )
-  const { data: attemptRows } = fieldMode
-    ? await supabase.from('field_attempts').select('heat_id, entry_id, attempt_no, height, outcome, mark, wind').eq('event_round_id', selected.id)
-    : { data: [] }
+  const attemptRows = fieldMode
+    ? await allRows((from, to) =>
+        supabase.from('field_attempts').select('heat_id, entry_id, attempt_no, height, outcome, mark, wind').eq('event_round_id', selected.id).order('id').range(from, to),
+      )
+    : []
 
   // Names of whoever entered or approved results; people the viewer may not see are described instead.
   const people = new Set<string>()
   for (const h of heats) for (const a of h.approvals) [a.approved_by, a.revoked_by].forEach((p) => p && people.add(p))
   for (const h of heats) if (h.firstApproval?.approved_by) people.add(h.firstApproval.approved_by)
-  for (const r of history ?? []) if (r.created_by) people.add(r.created_by)
+  for (const r of history) if (r.created_by) people.add(r.created_by)
   const { data: profiles } = people.size ? await supabase.from('profiles').select('id, full_name').in('id', [...people]) : { data: [] }
   const nameOf = new Map((profiles ?? []).map((p) => [p.id, p.full_name]))
   const who = (pid: string | null) => (pid === user?.id ? 'you' : (pid && nameOf.get(pid)) || 'another official')
 
-  const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
-  const entryOf = new Map((entries ?? []).flatMap((e) => {
+  const entryOf = new Map(entries.flatMap((e) => {
     const who = entrant(e)
     return who ? [[e.id, { ...e, who }] as const] : []
   }))
@@ -156,7 +167,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
     const e = entryOf.get(entryId)
     return e ? e.who.name : 'An athlete'
   }
-  const bestsOf = new Map((bestRows ?? []).map((b) => [b.entry_id, b]))
+  const bestsOf = new Map(bestRows.map((b) => [b.entry_id, b]))
   const showBest = (mark: number | null) => (mark === null ? null : formatMark(mark, kind, { road }))
   // A new PB or SB for this heat's result; wind-aided marks do not count.
   const newBest = (entryId: string, r: { status: string; mark: number | null; wind: number | null } | undefined, heatWindValue: number | null) => {
@@ -182,7 +193,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   const h = showSummary ? undefined : (asked ?? heats.find((x) => !x.official) ?? heats[0])
   const path = `/competitions/${c.id}/results`
 
-  const { events, days } = raceEvents(rounds, heatRows ?? [], finishedHeats, path, c.timezone)
+  const { events, days } = raceEvents(rounds, heatRows, finishedHeats, path, c.timezone)
 
   const part = h && heats.length > 1 ? heatName(selected, unitWord, h.number) : showSummary ? `${selected.name} summary` : selected.name
   const startsAt = (h && heatRows?.find((x) => x.id === h.id)?.starts_at) || selected.startsAt
@@ -211,7 +222,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
     if (!h) return null
     const places = placeResults(h.results, kind)
     const resultOf = new Map(h.results.map((r) => [r.entryId, r]))
-    const attempts = (attemptRows ?? []).filter((x) => x.heat_id === h.id)
+    const attempts = attemptRows.filter((x) => x.heat_id === h.id)
     const extraOf = new Map(h.extras.map((x) => [x.entry_id, x]))
     const lastChange = h.results.map((r) => r.createdAt).sort().at(-1)
     const heights = [...new Set([...h.barHeights, ...attempts.flatMap((x) => (x.height ? [x.height] : []))])].sort((a, b) => a - b)
@@ -260,7 +271,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
               : [],
       }
     })
-    const changes = (history ?? []).filter((x) => x.heat_id === h.id && x.revision_no > 1)
+    const changes = history.filter((x) => x.heat_id === h.id && x.revision_no > 1)
     const withdrawn = h.approvals.filter((a) => a.revoked_at)
     return (
       <>

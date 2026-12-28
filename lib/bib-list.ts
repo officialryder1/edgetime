@@ -1,5 +1,7 @@
 import 'server-only'
+import { allRows } from '@/lib/all-rows'
 import { listName, type AthleteSex } from '@/lib/athletes'
+import { loadBibs } from '@/lib/bibs'
 import { categoryOrder, compareKeys } from '@/lib/events'
 import type { createClient } from '@/lib/supabase/server'
 
@@ -25,19 +27,22 @@ type Person = { first_name: string; last_name: string; sex: AthleteSex; country_
  * (legs and reserves), so a runner who only runs relays is listed and gets a bib, as allocate_bibs numbers them.
  */
 export async function loadBibList(supabase: Client, competitionId: string): Promise<BibEntry[]> {
-  const [{ data: entries }, { data: bibs }] = await Promise.all([
-    supabase
-      .from('entries')
-      .select(
-        'status, athlete_id, team_name, competition_event_id, athletes(first_name, last_name, sex, country_code, club_id, clubs(name)), relay_members(athlete_id, athletes(first_name, last_name, sex, country_code, club_id, clubs(name))), competition_events(age_groups(name, sort_order), event_definitions(name, category, sort_order))',
-      )
-      .eq('competition_id', competitionId),
-    supabase.from('bibs').select('athlete_id, number').eq('competition_id', competitionId),
+  const [entries, bibOf] = await Promise.all([
+    allRows((from, to) =>
+      supabase
+        .from('entries')
+        .select(
+          'status, athlete_id, team_name, competition_event_id, athletes(first_name, last_name, sex, country_code, club_id, clubs(name)), relay_members(athlete_id, athletes(first_name, last_name, sex, country_code, club_id, clubs(name))), competition_events(age_groups(name, sort_order), event_definitions(name, category, sort_order))',
+        )
+        .eq('competition_id', competitionId)
+        .order('id')
+        .range(from, to),
+    ),
+    loadBibs(supabase, competitionId),
   ])
 
-  const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
   const people = new Map<string, BibEntry & { order: number[][] }>()
-  for (const e of entries ?? []) {
+  for (const e of entries) {
     const def = e.competition_events?.event_definitions
     if (!def) continue
     const ageGroup = e.competition_events?.age_groups

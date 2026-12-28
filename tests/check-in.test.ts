@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allRows } from '@/lib/all-rows'
+import { allRows, inChunks } from '@/lib/all-rows'
 import { byPerson, checkInState, findEntries, sortEvents, type CheckInEntry, type CheckInEvent, type CheckInFilter } from '@/lib/check-in'
 
 const at = (minutes: number) => minutes * 60_000
@@ -55,5 +55,16 @@ describe('allRows', () => {
     const table = Array.from({ length: 2000 }, (_, i) => i)
     expect(await allRows(async (from, to) => ({ data: table.slice(from, to + 1), error: null }))).toEqual(table)
     await expect(allRows(async () => ({ data: null, error: 'x' }))).rejects.toThrow()
+  })
+})
+
+describe('inChunks', () => {
+  it('asks for a long list of ids in parts, and never passes a failed part off as empty', async () => {
+    const ids = Array.from({ length: 1201 }, (_, i) => String(i))
+    const asked: number[] = []
+    expect(await inChunks(ids, async (part) => (asked.push(part.length), { data: part }))).toEqual(ids)
+    expect(Math.max(...asked)).toBeLessThanOrEqual(150)
+    expect(await inChunks([], async () => ({ data: null }))).toEqual([])
+    await expect(inChunks(ids, async () => ({ data: null }))).rejects.toThrow()
   })
 })

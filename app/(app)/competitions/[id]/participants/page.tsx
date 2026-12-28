@@ -12,9 +12,11 @@ import { FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { Avatar } from '@/components/ui/avatar'
 import { GenderText } from '@/components/ui/gender-text'
+import { allRows } from '@/lib/all-rows'
 import { athletePhotos } from '@/lib/photos'
 import { ATHLETE_SEX_LABEL, nameColor } from '@/lib/athletes'
 import { loadBibList } from '@/lib/bib-list'
+import { loadBibs } from '@/lib/bibs'
 import { loadCompetition } from '@/lib/competition-access'
 import { compareKeys, eventFor, eventKey } from '@/lib/events'
 import { cn } from '@/lib/utils'
@@ -31,19 +33,23 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
   const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/participants`)
   if (!isStaff) notFound()
 
-  const [{ data: entries }, { data: bibs }] = await Promise.all([
-    supabase
-      .from('entries')
-      .select(
-        'competition_event_id, competition_events(sex, age_group_id, age_groups(name, sort_order), event_definitions(name, category, sort_order))',
-      )
-      .eq('competition_id', c.id),
-    supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
+  const [entries, bibOf] = await Promise.all([
+    allRows((from, to) =>
+      supabase
+        .from('entries')
+        .select(
+          'competition_event_id, competition_events(sex, age_group_id, age_groups(name, sort_order), event_definitions(name, category, sort_order))',
+        )
+        .eq('competition_id', c.id)
+        .order('id')
+        .range(from, to),
+    ),
+    loadBibs(supabase, c.id),
   ])
 
   // Age groups that have entries, for numbering one group at a time (relay-only groups are left out).
   const groupMap = new Map<string, { id: string; name: string; order: number }>()
-  for (const e of entries ?? []) {
+  for (const e of entries) {
     const ev = e.competition_events
     if (ev?.age_group_id && ev.age_groups) groupMap.set(ev.age_group_id, { id: ev.age_group_id, name: ev.age_groups.name, order: ev.age_groups.sort_order })
   }
@@ -56,7 +62,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
   )
   const eventOptions = [
     ...new Map(
-      (entries ?? []).flatMap((e) =>
+      entries.flatMap((e) =>
         e.competition_events?.event_definitions
           ? [[e.competition_event_id, { label: `${e.competition_events.event_definitions.name}, ${eventFor(e.competition_events.sex, e.competition_events.age_groups?.name ?? null)}`, order: eventKey(e.competition_events) }] as const]
           : [],
@@ -77,7 +83,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
     )
 
   const withBib = all.filter((p) => p.bib !== null).length
-  const maxBib = Math.max(0, ...(bibs ?? []).map((b) => b.number))
+  const maxBib = Math.max(0, ...bibOf.values())
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
   const filtered = Boolean(club || event)
 
@@ -112,7 +118,7 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
             </div>
             <div>
               <dt className="text-sm font-medium text-muted-foreground">Entries</dt>
-              <dd className="font-display text-[30px] font-bold tabular-nums leading-tight text-night">{(entries ?? []).length}</dd>
+              <dd className="font-display text-[30px] font-bold tabular-nums leading-tight text-night">{entries.length}</dd>
             </div>
             <div>
               <dt className="text-sm font-medium text-muted-foreground">With a bib</dt>

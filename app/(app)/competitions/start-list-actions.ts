@@ -5,6 +5,7 @@
 import { revalidatePath } from 'next/cache'
 import { setBib } from '@/app/(app)/competitions/entry-actions'
 import type { Saved } from '@/app/(app)/competitions/result-actions'
+import { allRows } from '@/lib/all-rows'
 import { parseEntryMark } from '@/lib/athletes'
 import { IDLE, saveErrorMessage, type FormState } from '@/lib/auth/form-state'
 import { text, UUID } from '@/lib/auth/validation'
@@ -54,14 +55,16 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
 
   const { data: setting } = await supabase.from('competitions').select('check_in').eq('id', competitionId).maybeSingle()
   const checkInOn = setting?.check_in ?? false
-  let entriesQuery = supabase.from('entries').select('id, entry_mark, initial_pb, initial_sb').eq('competition_event_id', round.competition_event_id).eq('status', 'entered').is('absent_at', null)
-  // Absent athletes are never seeded; with check-in on, only those marked here are (migration 20270213000000).
-  if (checkInOn) entriesQuery = entriesQuery.not('checked_in_at', 'is', null)
-  const [{ data: entered, error: entriesError }, { data: standing, error: standingError }] = await Promise.all([
-    entriesQuery,
+  const entriesQuery = () => {
+    const query = supabase.from('entries').select('id, entry_mark, initial_pb, initial_sb').eq('competition_event_id', round.competition_event_id).eq('status', 'entered').is('absent_at', null)
+    // Absent athletes are never seeded; with check-in on, only those marked here are (migration 20270213000000).
+    return checkInOn ? query.not('checked_in_at', 'is', null) : query
+  }
+  const [entered, { data: standing, error: standingError }] = await Promise.all([
+    allRows((from, to) => entriesQuery().order('id').range(from, to)).catch(() => null),
     part ? supabase.rpc('combined_results', { p_event: round.competition_event_id }) : { data: [], error: null },
   ])
-  if (entriesError || standingError) return { status: 'error', message: NOT_ALLOWED, values }
+  if (!entered || standingError) return { status: 'error', message: NOT_ALLOWED, values }
   // Whoever did not start an earlier event of the decathlon is out of the rest.
   const out = new Set((standing ?? []).filter((r) => r.overall === 'dns' || r.overall === 'dnf').map((r) => r.entry_id))
   const entries = entered.filter((e) => !out.has(e.id))
@@ -291,8 +294,8 @@ export async function saveEntryBox(roundId: string, entryId: string, box: EntryB
   const saved = await put(value)
   if (saved.message) return saved
   // The better of what is typed and what EdgeTime knows counts: say so when that is not what was typed.
-  const { data: bests } = await supabase.rpc('round_bests', { p_round: roundId })
-  const now = bests?.find((b) => b.entry_id === entryId)?.[box] ?? null
+  const { data: bests } = await supabase.rpc('round_bests', { p_round: roundId }).eq('entry_id', entryId)
+  const now = bests?.[0]?.[box] ?? null
   if (now === null || now === value) return {}
   if (value !== null) await put(null)
   const known = formatMark(now, kind, { road: def.road_race_profile })

@@ -1,5 +1,5 @@
 import 'server-only'
-import { allRows } from '@/lib/all-rows'
+import { allRows, inChunks } from '@/lib/all-rows'
 import { listName } from '@/lib/athletes'
 import { compareEvents, eventFor } from '@/lib/events'
 import { photoUrls } from '@/lib/photos'
@@ -7,14 +7,6 @@ import { standardMet, standardText, usedStandard } from '@/lib/registration-mark
 import type { RequestRow } from '@/lib/requests'
 import { formatMark } from '@/lib/results'
 import type { createClient } from '@/lib/supabase/server'
-
-/** Ids travel in the address, which has a length limit. */
-const IDS = 150
-
-async function inChunks<T>(ids: string[], load: (ids: string[]) => PromiseLike<{ data: T[] | null }>): Promise<T[]> {
-  const chunks = Array.from({ length: Math.ceil(ids.length / IDS) }, (_, i) => ids.slice(i * IDS, (i + 1) * IDS))
-  return (await Promise.all(chunks.map(load))).flatMap((r) => r.data ?? [])
-}
 
 /** Every request to enter, for all events together. For managers only: requests hold athletes' personal details. */
 export async function requestRows(supabase: Awaited<ReturnType<typeof createClient>>, c: { id: string; timezone: string }) {

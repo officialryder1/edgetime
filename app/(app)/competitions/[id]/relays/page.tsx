@@ -6,8 +6,10 @@ import { PageHeading } from '@/components/site/page-heading'
 import { Flag } from '@/components/ui/flag'
 import { Avatar } from '@/components/ui/avatar'
 import { GenderText } from '@/components/ui/gender-text'
+import { allRows } from '@/lib/all-rows'
 import { athletePhotos } from '@/lib/photos'
 import { RELAY_LEGS, listName, nameColor } from '@/lib/athletes'
+import { loadBibs } from '@/lib/bibs'
 import { loadCompetition } from '@/lib/competition-access'
 import { compareEvents, eventFor } from '@/lib/events'
 import { cn } from '@/lib/utils'
@@ -24,7 +26,7 @@ export default async function RelaysPage({ params }: PageProps<'/competitions/[i
   const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/relays`)
   if (!isStaff) notFound()
 
-  const [{ data: eventRows }, { data: bibs }, { data: members }, { data: meetTeams }, { count: waiting }, photos] = await Promise.all([
+  const [{ data: eventRows }, bibOf, members, { data: meetTeams }, { count: waiting }, photos] = await Promise.all([
     supabase
       .from('competition_events')
       .select(
@@ -32,8 +34,8 @@ export default async function RelaysPage({ params }: PageProps<'/competitions/[i
       )
       .eq('competition_id', c.id)
       .eq('event_definitions.category', 'relay'),
-    supabase.from('bibs').select('athlete_id, number').eq('competition_id', c.id),
-    supabase.from('team_members').select('athlete_id, team_id').eq('competition_id', c.id),
+    loadBibs(supabase, c.id),
+    allRows((from, to) => supabase.from('team_members').select('athlete_id, team_id').eq('competition_id', c.id).order('athlete_id').range(from, to)),
     supabase.from('competition_teams').select('id, name').eq('competition_id', c.id),
     supabase
       .from('registrations')
@@ -43,8 +45,7 @@ export default async function RelaysPage({ params }: PageProps<'/competitions/[i
       .not('team_name', 'is', null),
     athletePhotos(supabase, org.id),
   ])
-  const bibOf = new Map((bibs ?? []).map((b) => [b.athlete_id, b.number]))
-  const teamOf = new Map((members ?? []).map((m) => [m.athlete_id, m.team_id]))
+  const teamOf = new Map(members.map((m) => [m.athlete_id, m.team_id]))
   const teamName = new Map((meetTeams ?? []).map((t) => [t.id, t.name]))
 
   const relays = (eventRows ?? [])

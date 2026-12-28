@@ -10,6 +10,7 @@ import { listName, validateAthlete, validateClub } from '@/lib/athletes'
 import { athleteKey, readUpload, type ImportState } from '@/lib/athlete-import'
 import { clubKey } from '@/lib/clubs'
 import { createClient } from '@/lib/supabase/server'
+import { allRows } from '@/lib/all-rows'
 
 const NOT_ALLOWED = 'That change was not made. You may not have permission to manage this organization’s athletes.'
 
@@ -121,12 +122,12 @@ export async function importAthletes(_prev: ImportState, form: FormData): Promis
   if (read.problems.length) return { status: 'error', message: 'Nothing was added. Fix these rows and choose the file again.', problems: read.problems }
 
   const supabase = await createClient()
-  const [{ data: existing, error: readError }, { data: clubs }] = await Promise.all([
-    supabase.from('athletes').select('first_name, last_name, date_of_birth').eq('organization_id', orgId),
+  const [existing, { data: clubs }] = await Promise.all([
+    allRows((from, to) => supabase.from('athletes').select('first_name, last_name, date_of_birth').eq('organization_id', orgId).order('id').range(from, to)).catch(() => null),
     supabase.from('clubs').select('id, name, short_name').eq('organization_id', orgId),
   ])
-  if (readError) return { status: 'error', message: NOT_ALLOWED }
-  const known = new Set((existing ?? []).map(athleteKey))
+  if (!existing) return { status: 'error', message: NOT_ALLOWED }
+  const known = new Set(existing.map(athleteKey))
   const fresh = read.athletes.filter((a) => !known.has(athleteKey(a)))
 
   const clubId = new Map<string, string>()

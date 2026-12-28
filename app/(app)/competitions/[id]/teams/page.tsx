@@ -12,6 +12,7 @@ import { ForgetNotice } from '@/components/ui/forget-notice'
 import { Select } from '@/components/ui/select'
 import { Avatar } from '@/components/ui/avatar'
 import { GenderText } from '@/components/ui/gender-text'
+import { allRows } from '@/lib/all-rows'
 import { athletePhotos } from '@/lib/photos'
 import { loadBibList, type BibEntry } from '@/lib/bib-list'
 import { loadCompetition } from '@/lib/competition-access'
@@ -42,14 +43,14 @@ export default async function TeamsPage({ params, searchParams }: PageProps<'/co
   const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/teams`)
   if (!isStaff) notFound()
 
-  const [{ data: teams }, { data: members }, { data: setting }, people, photos] = await Promise.all([
+  const [{ data: teams }, members, { data: setting }, people, photos] = await Promise.all([
     supabase.from('competition_teams').select('id, name, sex').eq('competition_id', c.id).order('name'),
-    supabase.from('team_members').select('team_id, athlete_id').eq('competition_id', c.id),
+    allRows((from, to) => supabase.from('team_members').select('team_id, athlete_id').eq('competition_id', c.id).order('athlete_id').range(from, to)),
     supabase.from('competitions').select('score_by').eq('id', c.id).maybeSingle(),
     loadBibList(supabase, c.id),
     athletePhotos(supabase, org.id),
   ])
-  const teamOf = new Map((members ?? []).map((m) => [m.athlete_id, m.team_id]))
+  const teamOf = new Map(members.map((m) => [m.athlete_id, m.team_id]))
   const teamName = new Map((teams ?? []).map((t) => [t.id, t.name]))
   const byTeam = Map.groupBy(people.filter((p) => teamOf.has(p.id)), (p) => teamOf.get(p.id)!)
   const loose = people.filter((p) => !teamOf.has(p.id))

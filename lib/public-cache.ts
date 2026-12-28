@@ -7,6 +7,7 @@ import { overallRows, type CombinedRow } from '@/lib/combined'
 import { loadRounds } from '@/lib/rounds'
 import { buildStandings, type ScoringRow } from '@/lib/scoring'
 import { createPublicClient } from '@/lib/supabase/public'
+import { allRows } from '@/lib/all-rows'
 
 /** Seconds a visitor may see old data. Live pages refresh every 30, so results show up within 45 at worst. */
 export const SHARED_SECONDS = 15
@@ -30,12 +31,12 @@ export const sharedCompetition = unstable_cache((id: string) => competitionWithP
 
 /** Every round of a competition and its heats, and how far each has got (start list, live, official). */
 export async function roundsData(supabase: ReturnType<typeof createPublicClient>, competitionId: string) {
-  const [rounds, { data: progress }, { data: heats }] = await Promise.all([
+  const [rounds, { data: progress }, heats] = await Promise.all([
     loadRounds(supabase, competitionId),
     supabase.rpc('public_round_progress', { p_competition: competitionId }),
-    supabase.rpc('public_heats', { p_competition: competitionId }),
+    allRows((from, to) => supabase.rpc('public_heats', { p_competition: competitionId }).order('event_round_id').order('number').range(from, to)),
   ])
-  return { rounds, progress: progress ?? [], heats: heats ?? [] }
+  return { rounds, progress: progress ?? [], heats }
 }
 
 export const sharedRounds = unstable_cache((competitionId: string) => roundsData(createPublicClient(), competitionId), ['public-rounds-7'], {
@@ -49,13 +50,15 @@ export async function roundBoardData(supabase: ReturnType<typeof createPublicCli
     const combined: CombinedRow[] = data ?? []
     return { rows: overallRows(combined), combined, bests: [], attempts: [], records: [] }
   }
-  const [{ data: rows }, { data: bests }, { data: attempts }, { data: records }] = await Promise.all([
-    supabase.rpc('public_round_heats', { p_round: roundId }),
-    supabase.rpc('round_bests', { p_round: roundId }),
-    field ? supabase.rpc('public_field_attempts', { p_round: roundId }) : Promise.resolve({ data: [] }),
+  const [rows, bests, attempts, { data: records }] = await Promise.all([
+    allRows((from, to) => supabase.rpc('public_round_heats', { p_round: roundId }).order('heat_number').order('position').range(from, to)),
+    allRows((from, to) => supabase.rpc('round_bests', { p_round: roundId }).order('entry_id').range(from, to)),
+    field
+      ? allRows((from, to) => supabase.rpc('public_field_attempts', { p_round: roundId }).order('heat_id').order('entry_id').order('attempt_no').order('height').range(from, to))
+      : [],
     supabase.from('competition_records').select('kind, mark').eq('competition_event_id', eventId),
   ])
-  return { rows: rows ?? [], combined: [] as CombinedRow[], bests: bests ?? [], attempts: attempts ?? [], records: records ?? [] }
+  return { rows, combined: [] as CombinedRow[], bests, attempts, records: records ?? [] }
 }
 
 export const sharedRoundBoard = unstable_cache(
@@ -67,8 +70,10 @@ export const sharedRoundBoard = unstable_cache(
 /** The medal table and athlete points of a published competition. */
 export const sharedStandings = unstable_cache(
   async (competitionId: string, points: number[]) => {
-    const { data } = await createPublicClient().rpc('competition_scoring', { p_competition: competitionId })
-    return buildStandings((data ?? []) as ScoringRow[], points)
+    const rows = await allRows((from, to) =>
+      createPublicClient().rpc('competition_scoring', { p_competition: competitionId }).order('round_id').order('entry_id').range(from, to),
+    )
+    return buildStandings(rows as ScoringRow[], points)
   },
   ['public-standings'],
   { revalidate: SHARED_SECONDS },
