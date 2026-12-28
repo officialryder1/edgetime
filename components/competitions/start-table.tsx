@@ -1,13 +1,13 @@
 'use client'
 
-// One heat, or every heat of the round together: lane, heat, bib, bests and seed mark of each athlete, each box saved
-// on leaving it. Ticked athletes are moved, scratched or taken off together. Lanes lock once results are entered.
+// One heat, or every heat of the round together: lane, heat, bests and seed mark of each athlete, each box saved
+// on leaving it. Bibs only show here; they are changed on Participants and bibs. Ticked athletes are moved, scratched or taken off together. Lanes lock once results are entered.
 import { Check, Ellipsis, EllipsisVertical, Eye, EyeOff, ListX, Monitor, NotebookPen, Printer, Trophy, UserMinus, UserPlus, UserX, X } from 'lucide-react'
 import Link from 'next/link'
 import { DropdownMenu } from 'radix-ui'
 import { useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import { setEventHidden } from '@/app/(app)/competitions/result-actions'
-import { addAthletes, clearStartList, moveToHeat, saveBib, saveEntryBox, savePlace, setScratched, takeOff, type EntryBox } from '@/app/(app)/competitions/start-list-actions'
+import { addAthletes, clearStartList, moveToHeat, saveEntryBox, savePlace, setScratched, takeOff, type EntryBox } from '@/app/(app)/competitions/start-list-actions'
 import { SeedForm } from '@/components/competitions/start-list-forms'
 import { CONTROL, MENU, MENU_ITEM, SaveNote, useBoxes } from '@/components/competitions/use-boxes'
 import { Avatar } from '@/components/ui/avatar'
@@ -108,7 +108,7 @@ export function StartTable({
   }
   const shown = still([...rows].sort((a, b) => compare[sort](a, b) || a.heatNumber - b.heatNumber || a.position - b.position))
 
-  const leave = (r: StartRow, column: 'lane' | 'bib' | EntryBox, saved: string, work: (value: string) => ReturnType<typeof savePlace>) => {
+  const leave = (r: StartRow, column: 'lane' | EntryBox, saved: string, work: (value: string) => ReturnType<typeof savePlace>) => {
     const key = `${r.entryId}:${column}`
     const typed = drafts[key]
     if (typed === undefined) return
@@ -120,7 +120,6 @@ export function StartTable({
       if (!read.ok) return fail(key, read.message)
     }
     if (column === 'lane' && !/^[1-9]\d?$/.test(value)) return fail(key, `${placeWord}: use a whole number from 1 to 99.`)
-    if (column === 'bib' && value && !/^\d{1,5}$/.test(value)) return fail(key, 'Bib: use a whole number.')
     type(key, value)
     run(() => work(value), { [key]: value }, key)
   }
@@ -144,7 +143,7 @@ export function StartTable({
       </DropdownMenu.ItemIndicator>
     </span>
   )
-  const field = (r: StartRow, column: 'lane' | 'bib' | EntryBox, label: string, saved: string, open: boolean, input: ReactNode) => (
+  const field = (r: StartRow, column: 'lane' | EntryBox, label: string, saved: string, open: boolean, input: ReactNode) => (
     <label key={column} className={cn('grid gap-0.5 text-[13px] font-medium text-muted-foreground', !open && !saved && '@max-[44rem]:hidden')}>
       <span className="@[44rem]:hidden">{label}</span>
       {input}
@@ -274,8 +273,8 @@ export function StartTable({
           <ol className="divide-y divide-border">
             {shown.map((r) => {
               const problem = [...new Set(Object.entries(errors).flatMap(([k, v]) => (k.startsWith(r.entryId) ? [v] : [])))].join(' ')
-              const input = (column: 'lane' | 'bib' | EntryBox, saved: string, open: boolean, label: string, work: (value: string) => ReturnType<typeof savePlace>, className?: string) => (
-                <input {...box(`${r.entryId}:${column}`, saved, column, () => leave(r, column, saved, work))} disabled={!open} inputMode={column === 'lane' || column === 'bib' ? 'numeric' : 'decimal'} maxLength={column === 'lane' ? 2 : 10} aria-label={`${label} of ${r.name}`} className={cn(CONTROL, className)} />
+              const input = (column: 'lane' | EntryBox, saved: string, open: boolean, label: string, work: (value: string) => ReturnType<typeof savePlace>, className?: string) => (
+                <input {...box(`${r.entryId}:${column}`, saved, column, () => leave(r, column, saved, work))} disabled={!open} inputMode={column === 'lane' ? 'numeric' : 'decimal'} maxLength={column === 'lane' ? 2 : 10} aria-label={`${label} of ${r.name}`} className={cn(CONTROL, className)} />
               )
               const entryBox = (column: EntryBox) => (value: string) => saveEntryBox(roundId, r.entryId, column, value)
               return (
@@ -328,7 +327,10 @@ export function StartTable({
                       </label>
                     )}
                     {!relay && r.athleteId && (
-                      <div className="@[44rem]:order-5">{field(r, 'bib', 'Bib', r.bib ? String(r.bib) : '', canManage, input('bib', r.bib ? String(r.bib) : '', canManage, 'Bib', (v) => saveBib(competitionId, r.athleteId!, v), 'text-center'))}</div>
+                      <span className="grid content-start gap-0.5 text-[13px] text-muted-foreground @[44rem]:order-5">
+                        <span className="font-medium @[44rem]:sr-only">Bib</span>
+                        <span className="font-display text-[18px] font-bold tabular-nums text-night @max-[44rem]:leading-[2.75rem]">{r.bib ?? '–'}</span>
+                      </span>
                     )}
                     <div className="@[44rem]:order-6">{field(r, 'pb', 'Personal best', r.pb, canManage && !soFar, input('pb', r.pb, canManage && !soFar, 'Personal best', entryBox('pb'), 'text-right'))}</div>
                     <div className="@[44rem]:order-7">{field(r, 'sb', 'Season best', r.sb, canManage && !soFar, input('sb', r.sb, canManage && !soFar, 'Season best', entryBox('sb'), 'text-right'))}</div>
@@ -412,6 +414,16 @@ export function StartTable({
       {lanesOpen && (
         <p className="mt-3 max-w-[75ch] text-[15px] text-muted-foreground">
           Every box saves when you leave it, and Enter takes you to the next {one}. If a {placeWord === 'Lane' ? 'lane' : 'place'} is taken, the two swap. PB and SB are the bests from before this race; the public sees them too.
+          {!relay && (
+            <>
+              {' '}
+              Bib numbers are changed on{' '}
+              <Link href={`/competitions/${competitionId}/participants`} className="font-semibold text-sprint-deep underline-offset-4 hover:underline">
+                Participants and bibs
+              </Link>
+              .
+            </>
+          )}
           {!previous && !soFar && ' The seed mark decides the heats: without one, the season best or personal best is used.'}
         </p>
       )}
