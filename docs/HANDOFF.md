@@ -6,8 +6,7 @@ Read this section first. It is the current state and the plan; everything below 
 reference (where they disagree with this section, this section wins). Do not change the plan or its order without
 the owner saying so.
 
-**In one minute:** everything up to TODO.md 155 is live on edgetime.ng. TODO.md 156 (approve only what you saw) is on dev and
-committed, waiting for the owner's yes: migration `20270307000000` on prod, then push. Prod's last migration is `20270306000000`.
+**In one minute:** everything up to TODO.md 156 is live on edgetime.ng. Prod's last migration is `20270307000000`.
 Dev's migration list is 6 longer, because small follow-up fixes there were merged into one file before prod. The next free
 numbers are TODO 157, a migration after `20270307000000`, and DB test `081`. Audit findings not fixed yet are listed under section 1.
 How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
