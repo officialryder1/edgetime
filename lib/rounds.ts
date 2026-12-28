@@ -12,6 +12,7 @@ export async function loadRounds(supabase: Client, competitionId: string) {
       'id, event_code, sex, hurdle_cm, implement_g, race_label, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, uses_lanes, result_type, wind_measured, road_race_profile), event_rounds(id, kind, part, part_code, title, timing, starts_at, advance_by_place, advance_by_time, part_definition:event_definitions(name, category, sort_order, uses_lanes, result_type, wind_measured, road_race_profile))',
     )
     .eq('competition_id', competitionId)
+    .throwOnError()
 
   return (eventRows ?? [])
     .flatMap((e) => {

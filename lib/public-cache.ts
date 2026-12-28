@@ -1,6 +1,7 @@
 // Public meet data shared by every visitor for a few seconds. Live pages refresh every 30 seconds on every phone in
 // the stadium; without this, each refresh ran its own ten or so queries. Only what a signed-out visitor may see is
 // cached (the public client sends no cookies), and keys are ids from the database, never raw values from the address.
+// Every query throws when the database does not answer: "nothing here" must only be said when it is true.
 import 'server-only'
 import { overallRows, type CombinedRow } from '@/lib/combined'
 import { loadRounds } from '@/lib/rounds'
@@ -18,8 +19,8 @@ const COMPETITION_COLUMNS =
 /** Loads one competition and how many news posts it has, with whichever client the caller is allowed to use. */
 export async function competitionWithPosts(supabase: ReturnType<typeof createPublicClient>, id: string) {
   const [{ data }, { count }] = await Promise.all([
-    supabase.from('competitions').select(COMPETITION_COLUMNS).eq('id', id).maybeSingle(),
-    supabase.from('competition_posts').select('id', { count: 'exact', head: true }).eq('competition_id', id),
+    supabase.from('competitions').select(COMPETITION_COLUMNS).eq('id', id).maybeSingle().throwOnError(),
+    supabase.from('competition_posts').select('id', { count: 'exact', head: true }).eq('competition_id', id).throwOnError(),
   ])
   return data ? { competition: data, posts: count ?? 0 } : null
 }
@@ -31,7 +32,7 @@ export const sharedCompetition = shareFor(SHARED_SECONDS, (id: string) => compet
 export async function roundsData(supabase: ReturnType<typeof createPublicClient>, competitionId: string) {
   const [rounds, { data: progress }, heats] = await Promise.all([
     loadRounds(supabase, competitionId),
-    supabase.rpc('public_round_progress', { p_competition: competitionId }),
+    supabase.rpc('public_round_progress', { p_competition: competitionId }).throwOnError(),
     allRows((from, to) => supabase.rpc('public_heats', { p_competition: competitionId }).order('event_round_id').order('number').range(from, to)),
   ])
   return { rounds, progress: progress ?? [], heats }
@@ -42,7 +43,7 @@ export const sharedRounds = shareFor(SHARED_SECONDS, (competitionId: string) => 
 /** One round's heats, PB/SB, field attempts and records, as the public results page shows them. `overall` (lib/rounds.ts): the added-up points instead. */
 export async function roundBoardData(supabase: ReturnType<typeof createPublicClient>, roundId: string, eventId: string, field: boolean, overall: boolean) {
   if (overall) {
-    const { data } = await supabase.rpc('combined_results', { p_event: eventId })
+    const { data } = await supabase.rpc('combined_results', { p_event: eventId }).throwOnError()
     const combined: CombinedRow[] = data ?? []
     return { rows: overallRows(combined), combined, bests: [], attempts: [], records: [] }
   }
@@ -52,7 +53,7 @@ export async function roundBoardData(supabase: ReturnType<typeof createPublicCli
     field
       ? allRows((from, to) => supabase.rpc('public_field_attempts', { p_round: roundId }).order('heat_id').order('entry_id').order('attempt_no').order('height').range(from, to))
       : [],
-    supabase.from('competition_records').select('kind, mark').eq('competition_event_id', eventId),
+    supabase.from('competition_records').select('kind, mark').eq('competition_event_id', eventId).throwOnError(),
   ])
   return { rows, combined: [] as CombinedRow[], bests, attempts, records: records ?? [] }
 }

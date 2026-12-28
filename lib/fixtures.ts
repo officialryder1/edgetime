@@ -56,7 +56,7 @@ export function searchFilter(q: string): string | null {
 export async function loadFixtures(now: Date, { limit = 10, pastLimit = 5 }: { limit?: number; pastLimit?: number } = {}) {
   const supabase = createPublicClient()
   const at = now.toISOString()
-  const meets = () => supabase.from('competitions').select(COLUMNS).in('status', ['published', 'cancelled'])
+  const meets = () => supabase.from('competitions').select(COLUMNS).in('status', ['published', 'cancelled']).throwOnError()
   const [{ data: onNow }, { data: upcoming }, { data: past }] = await Promise.all([
     meets().lte('starts_at', at).gte('ends_at', at).order('starts_at').limit(limit),
     meets().gt('starts_at', at).order('starts_at').limit(limit),

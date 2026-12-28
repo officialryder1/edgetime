@@ -42,7 +42,7 @@ export default async function PublicParticipantsPage({ params, searchParams }: P
 
   const [rows, { data: eventRows }] = await Promise.all([
     allRows((from, to) => supabase.rpc('public_competition_participants', { p_competition: c.id }).order('entry_id').range(from, to)),
-    supabase.from('competition_events').select('id, sex, age_groups(name), event_definitions(name)').eq('competition_id', c.id),
+    supabase.from('competition_events').select('id, sex, age_groups(name), event_definitions(name)').eq('competition_id', c.id).throwOnError(),
   ])
   const labels = new Map((eventRows ?? []).map((e) => [e.id, `${e.event_definitions?.name ?? 'Event'}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`]))
   const sexOf = new Map((eventRows ?? []).map((e) => [e.id, e.sex]))

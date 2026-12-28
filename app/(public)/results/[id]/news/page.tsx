@@ -18,6 +18,7 @@ export default async function PublicNewsPage({ params }: PageProps<'/results/[id
     .select('id, title, body, created_at')
     .eq('competition_id', c.id)
     .order('created_at', { ascending: false })
+    .throwOnError()
 
   return (
     <section aria-labelledby="news" className="mt-8 max-w-3xl">

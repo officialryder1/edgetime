@@ -23,6 +23,7 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
     .from('competition_events')
     .select('id, event_code, sex, hurdle_cm, implement_g, race_label, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order), event_rounds(kind, part, starts_at)')
     .eq('competition_id', c.id)
+    .throwOnError()
   const events = (eventRows ?? [])
     .flatMap((e) => (e.event_definitions ? [{ ...e, def: e.event_definitions }] : []))
     .sort(compareEvents)
