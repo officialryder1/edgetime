@@ -7,7 +7,7 @@ import { text, UUID, validateEmail } from '@/lib/auth/validation'
 import { COMPETITION_ROLE_INFO, EVENT_KINDS, isCompetitionRole, officialLabel, takesEvents } from '@/lib/competition-roles'
 import { sendEmail } from '@/lib/email'
 import { invitationEmail } from '@/lib/email-templates'
-import { INVITE_DAYS, newInviteToken } from '@/lib/invitations'
+import { INVITE_DAYS, TOO_MANY_INVITES, newInviteToken } from '@/lib/invitations'
 import { siteOrigin } from '@/lib/site-origin'
 
 const NO_RIGHT = 'You are not allowed to give or take away this role in this competition.'
@@ -70,21 +70,22 @@ export async function inviteToCompetition(_prev: FormState, form: FormData): Pro
     .maybeSingle()
   if (!competition) return { status: 'error', message: 'This competition could not be found.', values }
 
+  const { token, hash } = newInviteToken()
+  const { error } = await supabase
+    .from('invitations')
+    .insert({ organization_id: competition.organization_id, competition_id: competitionId, email, role, event_ids: picked.events, event_groups: picked.groups, token_hash: hash })
+  if (error?.code === '42501') return { status: 'error', message: NO_RIGHT, values }
+  if (error) return { status: 'error', message: error.message === 'too_many_invitations' ? TOO_MANY_INVITES : 'The invitation could not be created. Try again.', values }
+
   // A fresh invite replaces any open one for the same person here, so only the newest link works.
   await supabase
     .from('invitations')
     .update({ revoked_at: new Date().toISOString() })
     .eq('competition_id', competitionId)
     .eq('email', email)
+    .neq('token_hash', hash)
     .is('accepted_at', null)
     .is('revoked_at', null)
-
-  const { token, hash } = newInviteToken()
-  const { error } = await supabase
-    .from('invitations')
-    .insert({ organization_id: competition.organization_id, competition_id: competitionId, email, role, event_ids: picked.events, event_groups: picked.groups, token_hash: hash })
-  if (error?.code === '42501') return { status: 'error', message: NO_RIGHT, values }
-  if (error) return { status: 'error', message: 'The invitation could not be created. Try again.', values }
 
   const label = isOfficial ? officialLabel([kind]) : COMPETITION_ROLE_INFO[role].label
   const origin = await siteOrigin()

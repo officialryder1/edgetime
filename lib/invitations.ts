@@ -1,6 +1,10 @@
 import 'server-only'
 import { createHash, randomBytes } from 'node:crypto'
 
+/** The database allows 50 invitations by one person and 10 to one address in 24 hours (private.limit_invitations). */
+export const TOO_MANY_INVITES =
+  'Not sent: too many invitations in the last 24 hours, from you or to this address. Earlier links still work. Try again tomorrow.'
+
 export const INVITE_DAYS = 14
 
 /**

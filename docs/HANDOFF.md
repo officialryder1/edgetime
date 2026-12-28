@@ -6,9 +6,10 @@ Read this section first. It is the current state and the plan; everything below 
 reference (where they disagree with this section, this section wins). Do not change the plan or its order without
 the owner saying so.
 
-**In one minute:** everything up to TODO.md 150 is live on edgetime.ng. Prod's last migration is `20270303000000`.
+**In one minute:** everything up to TODO.md 150 is live on edgetime.ng. TODO.md 151 (invitation limit) is on dev and
+committed, waiting for the owner's yes: migration `20270304000000` on prod, then push. Prod's last migration is `20270303000000`.
 Dev's migration list is 6 longer, because small follow-up fixes there were merged into one file before prod. The next free
-numbers are TODO 151, a migration after `20270303000000`, and DB test `077`. Audit findings not fixed yet are listed under section 1.
+numbers are TODO 152, a migration after `20270304000000`, and DB test `078`. Audit findings not fixed yet are listed under section 1.
 How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
 
 **Done on 2026-12-26 (138 to 142), all from client feedback on officials:**
@@ -21,7 +22,7 @@ How to work, test and go live is in the `edgetime` skill (on the owner's compute
 ## 1. State right now
 - **Long lists, 2026-12-28 (TODO.md 149), live:** any query that can pass 1,000 rows goes through `allRows`, with an order that never changes; bibs through `loadBibs`. The slow access rules it met are fixed in TODO.md 150.
 - **Attempts and timing files, 2026-12-26 (TODO.md 148), live:** a box of a field event is saved by sending only that box; `mergeAttempts` in `lib/field.ts` and `p_expected` of `save_field_attempts` keep what others saved. `MAX_ATTEMPTS` needs three limits to agree: `lib/field.ts`, the check on `field_attempts`, and the tie-break check on `result_revisions` (one less). Never raise error code 40001 in a function the app calls: the API may retry it.
-- **Audit of 2026-12-26, not fixed yet:** invitation emails have no limit; public pages keep a database error as "nothing here" for 15 seconds (`lib/public-cache.ts`); heats keep their old time when the round moves; withdrawing after an official final changes medals but not results; a result saved at the moment of approval; saving a time can put an old wind back; two admins can remove each other; a failed role check at sign-in reads as "not an organizer".
+- **Audit of 2026-12-26, not fixed yet:** public pages keep a database error as "nothing here" for 15 seconds (`lib/public-cache.ts`); heats keep their old time when the round moves; withdrawing after an official final changes medals but not results; a result saved at the moment of approval; saving a time can put an old wind back; two admins can remove each other; a failed role check at sign-in reads as "not an organizer".
 - **Tap list on the public results, 2026-12-26 (TODO.md 147), live:** `RoundList` (`components/competitions/round-list.tsx`, was `round-picker.tsx`). Without `?round=` phones show only the list, with it only the result; wide screens show both. Links end in `#result` so a tap far down the list lands on the result. `LinkPending` is the spinner. No migration. Speed on live, measured 2026-12-26 on the demo meet from the owner's connection: the server answers in about 0.03 s, a tap on a round takes 0.5 to 0.9 s. Time pages over one open connection (`x-hcdn-upstream-rt` is the server's own time); a new `curl` per page mostly measures connecting. On dev, if new styles do not show, the pane's offline worker may be stuck on an old stylesheet: unregister it on localhost and reload.
 - **Round summaries, 2026-12-26 (TODO.md 146), live:** `RoundSummary` in `heat-board.tsx`, from `roundSummary`; `lib/round-board.ts` builds the heats for the public page and the console summary. Public addresses: `?round=<round id>:summary` or `:<heat number>`; a plain round id still works. Heat times and states come from `public_heats`. Migration `20270301000000` on dev and prod (identical).
 - **Two standings switches, 2026-12-26 (TODO.md 145), live:** `competitions.medal_table` and `athlete_points` are the on/off switches; `scoring_points` is now only the points per place (not "empty = off" any more, as TODO.md 104 below says). Migration `20270228000000` on dev and prod (identical). The event summary of 145 was replaced by 146.

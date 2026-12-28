@@ -7,7 +7,7 @@ import { requireViewer } from '@/lib/auth/session'
 import { text, UUID, validateEmail } from '@/lib/auth/validation'
 import { sendEmail } from '@/lib/email'
 import { invitationEmail } from '@/lib/email-templates'
-import { INVITE_DAYS, newInviteToken } from '@/lib/invitations'
+import { INVITE_DAYS, TOO_MANY_INVITES, newInviteToken } from '@/lib/invitations'
 import { ORG_ROLES, ROLE_LABELS, type AppRole } from '@/lib/orgs'
 import { siteOrigin } from '@/lib/site-origin'
 
@@ -32,15 +32,6 @@ export async function createInvitation(_prev: FormState, form: FormData): Promis
   const path = `/organizations/${organizationId}`
   const { supabase } = await requireViewer(path)
 
-  // A fresh invite replaces any open one for the same person, so only the newest link works.
-  await supabase
-    .from('invitations')
-    .update({ revoked_at: new Date().toISOString() })
-    .eq('organization_id', organizationId)
-    .eq('email', email)
-    .is('accepted_at', null)
-    .is('revoked_at', null)
-
   const { token, hash } = newInviteToken()
   const { error } = await supabase
     .from('invitations')
@@ -48,7 +39,17 @@ export async function createInvitation(_prev: FormState, form: FormData): Promis
   if (error?.code === '42501') {
     return { status: 'error', message: 'Only this organization’s admins can invite people.', values }
   }
-  if (error) return { status: 'error', message: 'The invitation could not be created. Try again.', values }
+  if (error) return { status: 'error', message: error.message === 'too_many_invitations' ? TOO_MANY_INVITES : 'The invitation could not be created. Try again.', values }
+
+  // A fresh invite replaces any open one for the same person, so only the newest link works.
+  await supabase
+    .from('invitations')
+    .update({ revoked_at: new Date().toISOString() })
+    .eq('organization_id', organizationId)
+    .eq('email', email)
+    .neq('token_hash', hash)
+    .is('accepted_at', null)
+    .is('revoked_at', null)
 
   const origin = await siteOrigin()
   const link = `${origin}/invite/${token}`
