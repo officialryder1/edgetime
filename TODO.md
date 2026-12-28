@@ -148,7 +148,7 @@
 
 ## Handoff log (append newest at top)
 
-- **2026-12-28 (154)** — The first visitor after a quiet spell no longer gets an old copy of a public page; on dev, not live yet, no migration. Next's `unstable_cache` always hands out the last copy first, however old; `shareFor` (`lib/share.ts`, in memory) makes them wait for a new one, shared by everyone who arrives meanwhile. Meet data stays 15 s, the front page 60 s (it is no longer a prebuilt page). Tests: `tests/share.test.ts`; on a production build: 20 visitors at once share one load, and a changed start time shows on the very first visit.
+- **2026-12-28 (154)** — The first visitor after a quiet spell no longer gets an old copy of a public page; live, no migration. Next's `unstable_cache` always hands out the last copy first, however old; `shareFor` (`lib/share.ts`, in memory) makes them wait for a new one, shared by everyone who arrives meanwhile. Meet data stays 15 s, the front page 60 s (it is no longer a prebuilt page). Tests: `tests/share.test.ts`; on a production build: 20 visitors at once share one load, and a changed start time shows on the very first visit.
 
 - **2026-12-28 (153)** — Heats with their own start time move with their round (audit finding); live, migration `20270305000000_heats_follow_round`. Same amount, so 5 minutes after the round stays 5 minutes after, on another day too. Clearing the round's time clears its heats' times. Done in the database, so ticking several rounds and copying a setup do it as well. DB test 078 7/7; browser: moved by time and by day on the schedule, then cleared.
 
