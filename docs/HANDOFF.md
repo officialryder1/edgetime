@@ -1,4 +1,4 @@
-# EdgeTime handoff (last updated 2026-12-28, end of session)
+# EdgeTime handoff (last updated 2026-12-29, end of session)
 
 # START HERE (new session)
 
@@ -36,14 +36,19 @@ name behind their meets, set up by EdgeTime? That is how it works now):**
 **Live since 28 Dec:** 164, the required club and the "Create a new club" form on the entries page (client video). Ask the client
 whether athletes, coaches and the organizer's "Add athlete" form should require a club too.
 
-**Where we stopped (break, 2026-12-28):** nothing is half-built. The owner is sending the client a message: the core
-platform feedback is live, and may we start the timing system? Until the client answers:
+**Where we stopped (break, 2026-12-29):** nothing is half-built, 171 is the last change. The owner has two texts to send
+the client: what 168 to 171 changed, and the open questions (may the timing system start; how payment works; is the email
+address for hosting requests right; may a paying organizer have an organization name; must "Add athlete" and athletes who
+register themselves also choose a club; are results public before final approval; what happens to results and medals when
+someone withdraws after an official final; which languages). Start nothing new until the client answers:
 - Timing system: do not start. After the yes, agree the design first; ask Mr Bola (the owner's contact for timing) which
   equipment and software will be used, and for sample files.
 - Daily email about new registrations: on hold by the owner. Ask before starting it.
 - Compared with Roster (from our notes of 25 Dec, not a new look): the big gaps are automatic timing and payments (on
   hold). Small ones: hide only an event's time, hide a meet from search, out-of-competition athletes, more bib sorting,
   name and birthday display, notify followers of news, own registration questions.
+- To check on live when the owner is signed in as an EdgeTime admin: "Bib list (CSV)" still shows on Participants and bibs,
+  and an ordinary organizer does not see it (171).
 
 **Done on 2026-12-26 (138 to 142), all from client feedback on officials:**
 - 138: officials for chosen events, the call room's Save and DNS, and two approvals of a result.
@@ -195,7 +200,7 @@ platform feedback is live, and may we start the timing system? Until the client 
   cleanup still waits for the owner's decision. Its 100m final (`8c2bb9e3-…`) must keep `starts_at` null (it was set
   temporarily for checks and reset each time).
 
-## 4. Next (as of 2026-12-28, end of session)
+## 4. Next (as of 2026-12-29, end of session)
 New client feedback comes first. Otherwise in this order, asking the owner before starting each one:
 1. Email the registered athletes: live, TODO.md 160. The Resend plan's 100 emails a day limit it to 70; the owner decides on an upgrade.
 2. Rest of the registration settings: who gets an email when someone registers. On hold by the owner, 28 Dec (the information PDF is live, TODO.md 163).
