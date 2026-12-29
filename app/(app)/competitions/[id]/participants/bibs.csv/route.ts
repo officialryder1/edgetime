@@ -4,11 +4,11 @@ import { loadCompetition } from '@/lib/competition-access'
 import { csvFile } from '@/lib/csv-export'
 import { slugify } from '@/lib/orgs'
 
-/** The bib list as a spreadsheet file, for the meet's staff. Scratched events are left out. Made fresh on every download. */
+/** The bib list as a spreadsheet file, for EdgeTime admins only: organizers ask EdgeTime for data. Scratched events are left out. Made fresh on every download. */
 export async function GET(_request: Request, { params }: RouteContext<'/competitions/[id]/participants/bibs.csv'>) {
   const { id } = await params
-  const { supabase, competition: c, isStaff } = await loadCompetition(id, `/competitions/${id}/participants`)
-  if (!isStaff) notFound()
+  const { supabase, competition: c, isPlatformAdmin } = await loadCompetition(id, `/competitions/${id}/participants`)
+  if (!isPlatformAdmin) notFound()
 
   const people = await loadBibList(supabase, c.id)
   const body = csvFile([

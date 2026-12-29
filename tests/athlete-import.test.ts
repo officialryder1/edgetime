@@ -24,7 +24,7 @@ describe('readDate', () => {
 })
 
 describe('readAthletes', () => {
-  it('reads the template columns with loose headers and values', () => {
+  it('reads the columns with loose headers and values', () => {
     const r = read('First name,Surname,Gender,DOB,Country,School\nAda,Obi,F,25/03/2010,NG,Lagos Sprint\nTunde,Bello,male,2009-01-02,ghana,\n')
     expect(r.problems).toEqual([])
     expect(r.athletes).toEqual([
@@ -40,8 +40,8 @@ describe('readAthletes', () => {
   })
 
   it('needs the name, sex and date of birth columns', () => {
-    expect(read('name,sex\nAda,F').problems[0]?.message).toMatch(/first_name/)
-    expect(read('first_name,last_name,sex\nAda,Obi,F').problems[0]?.message).toMatch(/date_of_birth/)
+    expect(read('name,sex\nAda,F').problems[0]?.message).toMatch(/First name/)
+    expect(read('first_name,last_name,sex\nAda,Obi,F').problems[0]?.message).toMatch(/Date of birth/)
     expect(read('first_name,last_name,sex,date_of_birth\nAda,Obi,F,2010-01-01').athletes[0]).toMatchObject({ country_code: null, club: null })
   })
 })

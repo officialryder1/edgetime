@@ -1,4 +1,4 @@
-import { ChevronDown, CopyPlus, FileDown, FileText, Printer, UsersRound } from 'lucide-react'
+import { ChevronDown, CopyPlus, Files, FileText, Printer, UsersRound } from 'lucide-react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -81,7 +81,7 @@ function fileNotice(code: unknown, what: string, errors: Record<string, string> 
 /** Everything about the meet itself on one page. Each setting saves by itself (`saveDetails`). */
 export default async function DetailsPage({ params, searchParams }: PageProps<'/competitions/[id]/details'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage, canDelete, isStaff } = await loadCompetition(id, `/competitions/${id}/details`)
+  const { supabase, competition: c, org, canManage, canDelete, isStaff, isPlatformAdmin } = await loadCompetition(id, `/competitions/${id}/details`)
   const base = `/competitions/${c.id}`
 
   const entries = () => supabase.from('entries').select('id', { count: 'exact', head: true }).eq('competition_id', c.id)
@@ -138,7 +138,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
           People and access
         </ActionLink>
       )}
-      <ActionMenu label="Print or save as PDF" icon={<Printer />}>
+      <ActionMenu label="Print" icon={<Printer />}>
         <Link href={`${base}/schedule/print`}>Schedule</Link>
         <Link href={`${base}/check-in/print`}>Checked-in athletes</Link>
         <Link href={`${base}/start-lists/print?round=all`}>All start lists</Link>
@@ -146,13 +146,17 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
         <Link href={`${base}/scoring/print`}>Medal table</Link>
         <Link href={`${base}/participants/print`}>Bib list</Link>
       </ActionMenu>
-      <ActionMenu label="Import and export" icon={<FileDown />}>
-        {canDelete && <Link href={`/organizations/${org.id}/athletes`}>Add athletes from a file</Link>}
-        <a href={`${base}/participants/bibs.csv`} download>
-          Download bib numbers (CSV)
-        </a>
-        {canManage && <Link href={`${base}/timing`}>Timing files (being built)</Link>}
-      </ActionMenu>
+      {canManage && (
+        <ActionMenu label="Files" icon={<Files />}>
+          {canDelete && <Link href={`/organizations/${org.id}/athletes`}>Add athletes from a file</Link>}
+          {isPlatformAdmin && (
+            <a href={`${base}/participants/bibs.csv`} download>
+              Download bib numbers (CSV)
+            </a>
+          )}
+          <Link href={`${base}/timing`}>Timing files (being built)</Link>
+        </ActionMenu>
+      )}
     </div>
   ) : null
 

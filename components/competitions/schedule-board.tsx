@@ -192,7 +192,7 @@ export function ScheduleBoard({
         )}
         {isStaff && (
           <Button asChild variant="outline">
-            <Link href={`/competitions/${competitionId}/schedule/print`}>Print or save as PDF</Link>
+            <Link href={`/competitions/${competitionId}/schedule/print`}>Print</Link>
           </Button>
         )}
       </aside>

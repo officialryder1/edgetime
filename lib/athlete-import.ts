@@ -2,7 +2,7 @@ import { clubError } from '@/lib/clubs'
 import { NAME_MAX, type AthleteSex } from '@/lib/athletes'
 import { COUNTRY_CODE_SET, countryOptions } from '@/lib/orgs'
 
-/** A spreadsheet saved as CSV; the same columns as `public/templates/athletes.csv`. */
+/** A spreadsheet saved as CSV; the columns are explained in components/athletes/csv-import-form.tsx. */
 export const IMPORT_MAX_ROWS = 500
 export const IMPORT_MAX_BYTES = 512 * 1024
 
@@ -92,9 +92,9 @@ export function readAthletes(rows: string[][], today: string) {
   const problems: ImportProblem[] = []
   const athletes: ImportedAthlete[] = []
   const header = (rows[0] ?? []).map((h) => HEADERS[h.toLowerCase().replace(/[^a-z]/g, '')])
-  const needed: (keyof ImportedAthlete)[] = ['first_name', 'last_name', 'sex', 'date_of_birth']
-  for (const need of needed) {
-    if (!header.includes(need)) problems.push({ line: 1, message: `The first row needs a "${need}" column. Start from the template.` })
+  const needed: [keyof ImportedAthlete, string][] = [['first_name', 'First name'], ['last_name', 'Last name'], ['sex', 'Sex'], ['date_of_birth', 'Date of birth']]
+  for (const [need, name] of needed) {
+    if (!header.includes(need)) problems.push({ line: 1, message: `The first row needs a "${name}" column. See "What goes in each column?".` })
   }
   if (problems.length) return { athletes, problems }
 

@@ -38,7 +38,7 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
 
 export default async function EntriesPage({ params, searchParams }: PageProps<'/competitions/[id]/entries'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/entries`)
+  const { supabase, competition: c, org, canManage, isStaff, isPlatformAdmin } = await loadCompetition(id, `/competitions/${id}/entries`)
   if (!isStaff) notFound()
 
   const base = `/competitions/${c.id}/entries`
@@ -115,7 +115,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
               <Mail aria-hidden="true" className="size-4" />
               Email the athletes
             </Link>
-            <RequestsTable competitionId={c.id} rows={rows} hasStandard={hasStandard} fileName={`${slugify(c.name)}-requests.csv`} />
+            <RequestsTable competitionId={c.id} rows={rows} hasStandard={hasStandard} fileName={isPlatformAdmin ? `${slugify(c.name)}-requests.csv` : null} />
           </>
         )}
       </main>

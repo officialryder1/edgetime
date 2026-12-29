@@ -138,7 +138,7 @@ export function CheckInBoard({
         </div>
         <Link href={`/competitions/${competitionId}/check-in/print`} className="inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
           <Printer aria-hidden className="size-4" />
-          Print or save as PDF
+          Print
         </Link>
       </div>
 

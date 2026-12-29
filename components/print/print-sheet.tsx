@@ -14,7 +14,7 @@ export const printCountry = (code: string | null | undefined) => (code && COUNTR
 type Competition = { name: string; venue_name: string | null; city: string | null; starts_at: string; ends_at: string | null; timezone: string }
 
 /**
- * A white A4 sheet with the Download PDF button above it. On paper only the sheet prints: the console around it is
+ * A white A4 sheet with the Print button above it. On paper only the sheet prints: the console around it is
  * hidden (print:hidden) and the sheet loses its frame.
  */
 export function PrintSheet({

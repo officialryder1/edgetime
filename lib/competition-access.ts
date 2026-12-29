@@ -29,5 +29,5 @@ export async function loadCompetition(id: string, returnPath: string) {
 
   const access = competitionAccess(roles ?? [], { id, organizationId: competition.organization_id, isPlatformAdmin })
   if (access.desk && !access.desk.some((path) => returnPath.startsWith(`/competitions/${id}${path}`))) redirect(`/competitions/${id}/check-in`)
-  return { supabase, competition, org: competition.organizations, ...access }
+  return { supabase, competition, org: competition.organizations, isPlatformAdmin, ...access }
 }

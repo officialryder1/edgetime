@@ -374,7 +374,7 @@ export function HeatTable({
                 )}
                 <DropdownMenu.Item asChild className={MENU_ITEM}>
                   <Link href={links.print}>
-                    <Printer aria-hidden className="size-4" /> Print or save as PDF
+                    <Printer aria-hidden className="size-4" /> Print
                   </Link>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item asChild className={MENU_ITEM}>

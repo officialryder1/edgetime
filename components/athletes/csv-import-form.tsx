@@ -1,6 +1,6 @@
 'use client'
 
-import { CheckCircle2, Download, FileSpreadsheet, RotateCcw, Upload } from 'lucide-react'
+import { CheckCircle2, FileSpreadsheet, RotateCcw, Upload } from 'lucide-react'
 import { useActionState, useEffect, useRef, useState, type DragEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
@@ -119,12 +119,11 @@ export function CsvImportForm({
 
       {!checked && (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 pb-4 pt-3 text-[15px] sm:px-5">
-          <a href="/templates/athletes.csv" download className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-sprint-deep underline-offset-4 hover:underline">
-            <Download aria-hidden="true" className="size-4" />
-            Download the template
-          </a>
           <details className="group">
             <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-sprint-deep">What goes in each column?</summary>
+            <p className="mt-2 max-w-xl text-muted-foreground">
+              The first row names the columns: First name, Last name, Sex, Date of birth, Country, Club. Then one athlete per row.
+            </p>
             <dl className="mt-2 grid max-w-xl grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-muted-foreground">
               <dt className="font-semibold text-night">Names</dt>
               <dd>First name and last name, in two columns.</dd>

@@ -21,7 +21,8 @@ const COLUMNS = '@[56rem]:grid-cols-[2rem_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0
 const LABEL = 'grid min-w-0 gap-1.5 text-[15px] font-semibold text-night'
 const TICK = 'size-5 shrink-0 accent-sprint-deep'
 
-export function RequestsTable({ competitionId, rows, hasStandard, fileName }: { competitionId: string; rows: RequestRow[]; hasStandard: boolean; fileName: string }) {
+/** `fileName`: for the list as a spreadsheet, which only EdgeTime admins may take; null for everyone else. */
+export function RequestsTable({ competitionId, rows, hasStandard, fileName }: { competitionId: string; rows: RequestRow[]; hasStandard: boolean; fileName: string | null }) {
   const [filter, setFilter] = useState(START)
   const [ticks, setTicks] = useState<ReadonlySet<string>>(new Set())
   const [limit, setLimit] = useState(STEP)
@@ -76,11 +77,11 @@ export function RequestsTable({ competitionId, rows, hasStandard, fileName }: { 
         setTicks(new Set())
       })
     })
-  const download = () => {
+  const download = (name: string) => {
     const url = URL.createObjectURL(new Blob([requestsCsv(list)], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = fileName
+    a.download = name
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
@@ -178,10 +179,12 @@ export function RequestsTable({ competitionId, rows, hasStandard, fileName }: { 
               Clear filters
             </Button>
           )}
-          <Button type="button" variant="outline" disabled={list.length === 0} onClick={download}>
-            <Download aria-hidden />
-            Download list (CSV)
-          </Button>
+          {fileName && (
+            <Button type="button" variant="outline" disabled={list.length === 0} onClick={() => download(fileName)}>
+              <Download aria-hidden />
+              Download list (CSV)
+            </Button>
+          )}
         </span>
       </div>
 

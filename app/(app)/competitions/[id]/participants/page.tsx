@@ -30,7 +30,7 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
 
 export default async function ParticipantsPage({ params, searchParams }: PageProps<'/competitions/[id]/participants'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const { supabase, competition: c, org, canManage, isStaff } = await loadCompetition(id, `/competitions/${id}/participants`)
+  const { supabase, competition: c, org, canManage, isStaff, isPlatformAdmin } = await loadCompetition(id, `/competitions/${id}/participants`)
   if (!isStaff) notFound()
 
   const [entries, bibOf] = await Promise.all([
@@ -160,9 +160,11 @@ export default async function ParticipantsPage({ params, searchParams }: PagePro
               <Link href={`/competitions/${c.id}/participants/print`} className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
                 Print bib list
               </Link>
-              <a href={`/competitions/${c.id}/participants/bibs.csv`} download className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
-                Bib list (CSV)
-              </a>
+              {isPlatformAdmin && (
+                <a href={`/competitions/${c.id}/participants/bibs.csv`} download className="text-[15px] font-medium text-sprint-deep underline-offset-4 hover:underline">
+                  Bib list (CSV)
+                </a>
+              )}
             </p>
             {canManage && <p className="mt-3 text-[15px] text-muted-foreground">A bib number saves when you leave its box, and Enter takes you to the next athlete.</p>}
             <form className="mt-5 flex flex-wrap items-end gap-3" action={`/competitions/${c.id}/participants`}>

@@ -358,7 +358,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
               <div className="mb-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                 {heading}
                 <Button asChild variant="outline">
-                  <Link href={`${path}/print?round=${selected.id}`}>Print or save as PDF</Link>
+                  <Link href={`${path}/print?round=${selected.id}`}>Print</Link>
                 </Button>
               </div>
               <OverallTable rows={combinedRows ?? []} parts={parts} />
@@ -385,7 +385,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
               <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                 {heading}
                 <Button asChild variant="outline">
-                  <Link href={`${path}/print?round=${selected.id}`}>Print or save as PDF</Link>
+                  <Link href={`${path}/print?round=${selected.id}`}>Print</Link>
                 </Button>
               </div>
               <div className="mt-4">
