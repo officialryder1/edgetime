@@ -41,6 +41,11 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
           <FormMessage tone="error">Your session has ended. Sign in again to continue.</FormMessage>
         </div>
       )}
+      {params.notice === 'away' && (
+        <div className="mb-6">
+          <FormMessage tone="error">You were signed out because you were away for an hour. Sign in again to continue.</FormMessage>
+        </div>
+      )}
       {params.notice === 'google-failed' && (
         <div className="mb-6">
           <FormMessage tone="error">Google sign-in did not finish. Try again, or use your email below.</FormMessage>

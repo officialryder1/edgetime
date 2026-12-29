@@ -1,10 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { ATHLETE_HOME, CONSOLE_HOME, REMEMBERED_COMPETITION, consoleUrl, isConsolePath, isSharedPath, publicSiteUrl } from '@/lib/hosts'
+import { ATHLETE_HOME, CONSOLE_HOME, REMEMBERED_COMPETITION, consoleUrl, isConsolePath, isPrivatePath, isSharedPath, publicSiteUrl } from '@/lib/hosts'
 import { PATH_HEADER } from '@/lib/auth/validation'
 import { updateSession } from '@/lib/supabase/proxy'
 
-// Pages that need a signed-in user. Pages still check the user themselves; this only saves a round trip.
-const PRIVATE_PREFIXES = ['/account', '/admin', '/organizations', '/competitions', '/feed', '/profile', '/onboarding', '/register', '/my-athletes', '/help']
 // Pages a signed-in user has no reason to see.
 const GUEST_ONLY = ['/sign-in', '/sign-up']
 
@@ -29,7 +27,7 @@ export async function proxy(request: NextRequest) {
 
   // Layouts cannot see the address; the athlete layout uses this to send onboarding back to it.
   request.headers.set(PATH_HEADER, pathname + search)
-  const { response, userId, unreachable } = await updateSession(request)
+  const { response, userId, unreachable, away } = await updateSession(request)
   // Remember the competition last opened, so the console keeps its sections at hand on every page.
   const opened = /^\/competitions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i.exec(pathname)
   if (opened && userId && request.cookies.get(REMEMBERED_COMPETITION)?.value !== opened[1]) {
@@ -45,10 +43,10 @@ export async function proxy(request: NextRequest) {
   if (onConsole) response.headers.set('X-Robots-Tag', 'noindex, nofollow')
 
   // When Auth did not answer, the page decides: it asks again, and offers to try again rather than sign in.
-  if (!userId && !unreachable && PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+  if (!userId && !unreachable && isPrivatePath(pathname)) {
     const url = request.nextUrl.clone()
     url.pathname = '/sign-in'
-    url.search = `?next=${encodeURIComponent(pathname + search)}`
+    url.search = `?${away ? 'notice=away&' : ''}next=${encodeURIComponent(pathname + search)}`
     return withCookies(NextResponse.redirect(url), response)
   }
 

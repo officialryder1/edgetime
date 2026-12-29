@@ -7,10 +7,13 @@
 export const CONSOLE_PREFIXES = ['/account', '/admin', '/organizations', '/competitions', '/invite', '/help']
 /** Paths both addresses serve: signing in, password resets and the email-link landing point. */
 export const SHARED_PREFIXES = ['/sign-in', '/forgot-password', '/reset-password', '/auth']
+/** Pages that need a signed-in user. Pages still check the user themselves; the proxy only saves a round trip. */
+const PRIVATE_PREFIXES = ['/account', '/admin', '/organizations', '/competitions', '/feed', '/profile', '/onboarding', '/register', '/my-athletes', '/help']
 
 const under = (pathname: string, prefixes: string[]) => prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 export const isConsolePath = (pathname: string) => under(pathname, CONSOLE_PREFIXES)
 export const isSharedPath = (pathname: string) => under(pathname, SHARED_PREFIXES)
+export const isPrivatePath = (pathname: string) => under(pathname, PRIVATE_PREFIXES)
 
 /** Where people land after signing in: the console's Browse page, or the athlete feed on the public site. */
 export const CONSOLE_HOME = '/competitions'
