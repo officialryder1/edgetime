@@ -38,7 +38,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
       )}
       {sessionEnded && (
         <div className="mb-6">
-          <FormMessage tone="error">Your session has ended. Sign in again to continue.</FormMessage>
+          <FormMessage tone="error">You have been signed out. This also happens when your account is signed in on more than 3 devices. Sign in again to continue.</FormMessage>
         </div>
       )}
       {params.notice === 'away' && (

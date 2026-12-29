@@ -94,7 +94,7 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   const isOrganizer = await hasOrganizerRole(supabase, data.user.id)
   // The console is for organizers only; when the check got no answer, its own pages check again. Anyone else is signed straight out again and pointed to the public site.
   if (isOrganizer === false && (await onConsoleHost())) {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
     const site = publicSiteUrl()?.host ?? 'the public site'
     return {
       status: 'error',
@@ -179,9 +179,10 @@ export async function changePassword(_prev: FormState, form: FormData): Promise<
   return { status: 'success', message: 'Your password has been changed. Your other devices have been signed out.' }
 }
 
+/** This device only: an account may be shared by up to three people (private.keep_three_sign_ins). */
 export async function signOut(): Promise<void> {
   const supabase = await createClient()
-  await supabase.auth.signOut()
+  await supabase.auth.signOut({ scope: 'local' })
   // Everyone, organizers on the console address too, lands on the public home page.
   redirect(publicHref('/'))
 }
