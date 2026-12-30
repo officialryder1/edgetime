@@ -11,10 +11,10 @@ export const metadata: Metadata = { title: 'Standings — EdgeTime' }
 const MEDAL_HEADS = ['Gold', 'Silver', 'Bronze'] as const
 
 /** Every medal table of the meet (overall, women, men, age groups) and the athletes with the most medals and points, on paper. */
-export default async function MedalTablePrintPage({ params }: PageProps<'/competitions/[id]/scoring/print'>) {
+export default async function MedalTablePrintPage({ params }: PageProps<'/competitions/[id]/statistics/print'>) {
   const { id } = await params
-  const back = { href: `/competitions/${id}/scoring`, label: 'Back to scoring' }
-  const { supabase, competition: c, isStaff } = await loadCompetition(id, `/competitions/${id}/scoring`)
+  const back = { href: `/competitions/${id}/statistics`, label: 'Back to statistics' }
+  const { supabase, competition: c, isStaff } = await loadCompetition(id, `/competitions/${id}/statistics`)
   if (!isStaff) notFound()
 
   const { data: setting } = await supabase.from('competitions').select('scoring_points, medal_table, athlete_points').eq('id', c.id).maybeSingle()

@@ -24,7 +24,7 @@ export async function setStandings(form: FormData) {
   const notice = error || !data?.length ? 'not-allowed' : `${part}-${on ? 'on' : 'off'}`
   revalidatePath(`/competitions/${competitionId}`, 'layout')
   revalidatePath(`/results/${competitionId}`, 'layout')
-  redirect(`/competitions/${competitionId}/scoring?notice=${notice}`)
+  redirect(`/competitions/${competitionId}/statistics?notice=${notice}`)
 }
 
 /** Saves the points an athlete gets for each place. */
@@ -53,5 +53,5 @@ export async function setScoreBy(form: FormData) {
   const { data, error } = await supabase.from('competitions').update({ score_by: scoreBy }).eq('id', competitionId).select('id')
   revalidatePath(`/competitions/${competitionId}`, 'layout')
   revalidatePath(`/results/${competitionId}`, 'layout')
-  redirect(`/competitions/${competitionId}/scoring?notice=${error || !data?.length ? 'not-allowed' : `by-${scoreBy}`}`)
+  redirect(`/competitions/${competitionId}/statistics?notice=${error || !data?.length ? 'not-allowed' : `by-${scoreBy}`}`)
 }

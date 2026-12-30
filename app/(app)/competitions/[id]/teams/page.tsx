@@ -82,8 +82,8 @@ export default async function TeamsPage({ params, searchParams }: PageProps<'/co
         ) : (
           <>
             <span className="font-semibold">The medal table counts clubs for now.</span> To count these teams instead, switch it on the{' '}
-            <Link href={`/competitions/${c.id}/scoring`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-              Scoring tab
+            <Link href={`/competitions/${c.id}/statistics`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+              Statistics tab
             </Link>
             .
           </>

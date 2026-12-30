@@ -26,7 +26,7 @@ export const PROFILE_LABEL = Object.fromEntries(PROFILES.map((p) => [p.value, p.
 >
 
 export const LEVELS: { value: CompetitionLevel; label: string }[] = [
-  { value: 'school', label: 'School' },
+  { value: 'school', label: 'Educational institution' },
   { value: 'club', label: 'Club or open meet' },
   { value: 'state', label: 'State or regional' },
   { value: 'national', label: 'National' },

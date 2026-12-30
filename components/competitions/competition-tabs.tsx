@@ -91,18 +91,18 @@ const TABS = [
     help: 'The best marks each event is measured against, such as the meet record. When an athlete beats one, the result is flagged for everyone to see.',
   },
   {
-    key: 'scoring',
-    label: 'Scoring',
-    path: '/scoring',
+    key: 'statistics',
+    label: 'Statistics',
+    path: '/statistics',
     staffOnly: true,
-    help: 'The medal table: gold, silver and bronze from every official final, counted per club (or per meet team, from the Teams tab), so the meet can crown its best team. Teams are ranked by golds, then silvers, then bronzes. Athlete points: each athlete gets points for their place in every final, added up over the meet. You choose the points. Turn each of the two on or off on its own.',
+    help: 'The meet in numbers, the medal table and the athlete points. Medal table: gold, silver and bronze from every official final, counted per club (or per meet team, from the Teams tab), so the meet can crown its best team. Teams are ranked by golds, then silvers, then bronzes. Athlete points: each athlete gets points for their place in every final, added up over the meet. You choose the points. Turn each of the two on or off on its own.',
   },
   {
     key: 'teams',
     label: 'Teams',
     path: '/teams',
     staffOnly: true,
-    help: 'Your meet’s own teams, such as state or school teams, when athletes compete for something other than their club. Make the teams and put athletes in them. Athletes and coaches can also pick a team when they ask to enter; accepting them puts them in it. Then let the standings count teams on the Scoring tab.',
+    help: 'Your meet’s own teams, such as state or school teams, when athletes compete for something other than their club. Make the teams and put athletes in them. Athletes and coaches can also pick a team when they ask to enter; accepting them puts them in it. Then let the standings count teams on the Statistics tab.',
   },
   {
     key: 'news',

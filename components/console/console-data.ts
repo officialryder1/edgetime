@@ -24,7 +24,7 @@ export const COMPETITION_SECTIONS = [
   { path: '/start-lists', label: 'Start lists' },
   { path: '/results', label: 'Results' },
   { path: '/records', label: 'Records' },
-  { path: '/scoring', label: 'Scoring' },
+  { path: '/statistics', label: 'Statistics' },
   { path: '/teams', label: 'Teams' },
   { path: '/news', label: 'News' },
   { path: '/timing', label: 'Timing' },

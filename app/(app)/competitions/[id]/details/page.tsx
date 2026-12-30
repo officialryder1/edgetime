@@ -20,7 +20,7 @@ import {
   TextSetting,
 } from '@/components/competitions/details-fields'
 import { DetailsIndex, type IndexItem } from '@/components/competitions/details-index'
-import { AgeRow, AskedMarksRows, CheckInRow, DatesRow, RequestRows, ScoreByRow } from '@/components/competitions/details-settings'
+import { AgeRow, AskedMarksRows, CheckInRow, DatesRow, RequestRows } from '@/components/competitions/details-settings'
 import { RegistrationBoard } from '@/components/competitions/registration-board'
 import { StatusControls } from '@/components/competitions/status-controls'
 import { PageHeading } from '@/components/site/page-heading'
@@ -84,32 +84,16 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
   const { supabase, competition: c, org, canManage, canDelete, isStaff, isPlatformAdmin } = await loadCompetition(id, `/competitions/${id}/details`)
   const base = `/competitions/${c.id}`
 
-  const entries = () => supabase.from('entries').select('id', { count: 'exact', head: true }).eq('competition_id', c.id)
-  const [{ data: d }, { data: events }, { count: entered }, { count: scratched }, { count: waiting }, { data: progress }, origin, registration] = await Promise.all([
-    supabase.from('competitions').select(`${COMPETITION_COLUMNS}, check_in, ask_pb, ask_sb, ask_seed, accept_automatically, limit_by, score_by, sponsor_logo_path, info_pdf_path`).eq('id', c.id).maybeSingle(),
-    supabase.from('competition_events').select('id, event_rounds(id)').eq('competition_id', c.id),
-    entries().eq('status', 'entered'),
-    entries().eq('status', 'scratched'),
-    supabase.from('registrations').select('id', { count: 'exact', head: true }).eq('competition_id', c.id).eq('status', 'pending'),
-    supabase.rpc('public_round_progress', { p_competition: c.id }),
+  const [{ data: d }, origin, registration] = await Promise.all([
+    supabase.from('competitions').select(`${COMPETITION_COLUMNS}, check_in, ask_pb, ask_sb, ask_seed, accept_automatically, limit_by, sponsor_logo_path, info_pdf_path`).eq('id', c.id).maybeSingle(),
     siteOrigin(),
     // How many asked is for managers only.
     canManage ? registrationRows(supabase, c.id) : [],
   ])
   if (!d) notFound()
 
-  const initial = { ...competitionInput(d), checkIn: d.check_in ? 'on' : '', askPb: d.ask_pb ? 'on' : '', askSb: d.ask_sb ? 'on' : '', askSeed: d.ask_seed ? 'on' : '', autoAccept: d.accept_automatically ? 'on' : '', scoreBy: d.score_by, limitBy: d.limit_by }
+  const initial = { ...competitionInput(d), checkIn: d.check_in ? 'on' : '', askPb: d.ask_pb ? 'on' : '', askSb: d.ask_sb ? 'on' : '', askSeed: d.ask_seed ? 'on' : '', autoAccept: d.accept_automatically ? 'on' : '', limitBy: d.limit_by }
   const { closesAt, open, closedText } = registrationWindow({ ...c, entries_close_at: d.entries_close_at })
-  const rounds = (events ?? []).reduce((n, e) => n + e.event_rounds.length, 0)
-  const withLists = (progress ?? []).filter((p) => p.heats > 0)
-  const stats = [
-    { label: 'Events', value: String(events?.length ?? 0) },
-    { label: 'Entries', value: String(entered ?? 0) },
-    { label: 'Scratched', value: String(scratched ?? 0) },
-    { label: 'Requests waiting', value: String(waiting ?? 0) },
-    { label: 'Rounds with a start list', value: `${withLists.length} of ${rounds}` },
-    { label: 'Rounds with official results', value: `${withLists.filter((p) => p.official === p.heats).length} of ${rounds}` },
-  ]
   const sponsorEmpty = !d.sponsor_logo_path && Object.entries(d).every(([k, v]) => !k.startsWith('sponsor_') || !v)
   const items: IndexItem[] = [
     { id: 'general', label: 'General' },
@@ -121,7 +105,6 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
     { id: 'public-page', label: 'Public page' },
     ...(isStaff ? [{ id: 'timing', label: 'Timing system' }] : []),
     { id: 'sponsor', label: 'Sponsor', empty: sponsorEmpty },
-    ...(isStaff ? [{ id: 'statistics', label: 'Statistics' }] : []),
   ]
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
   const publicUrl = new URL(`/results/${c.id}`, publicSiteUrl() ?? origin).toString()
@@ -143,7 +126,6 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
         <Link href={`${base}/check-in/print`}>Checked-in athletes</Link>
         <Link href={`${base}/start-lists/print?round=all`}>All start lists</Link>
         <Link href={`${base}/results`}>Results, round by round</Link>
-        <Link href={`${base}/scoring/print`}>Medal table</Link>
         <Link href={`${base}/participants/print`}>Bib list</Link>
       </ActionMenu>
       {canManage && (
@@ -227,7 +209,6 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
               </SettingRow>
               <DatesRow />
               <CheckInRow />
-              <ScoreByRow />
             </DetailsSection>
 
             <DetailsSection
@@ -445,19 +426,6 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
                 </SettingRow>
               ))}
             </DetailsSection>
-
-            {isStaff && (
-              <DetailsSection id="statistics" title="Statistics">
-                <dl className="grid gap-x-10 sm:grid-cols-2">
-                  {stats.map((s) => (
-                    <div key={s.label} className="flex items-baseline justify-between gap-4 py-2.5">
-                      <dt className="text-[15px] text-muted-foreground">{s.label}</dt>
-                      <dd className="font-display text-[20px] font-bold tabular-nums text-night">{s.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </DetailsSection>
-            )}
           </div>
         </DetailsProvider>
       </div>

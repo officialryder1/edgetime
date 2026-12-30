@@ -86,17 +86,3 @@ export function CheckInRow() {
     </SettingRow>
   )
 }
-
-export function ScoreByRow() {
-  return (
-    <SettingRow label="Medals count for" htmlFor="scoreBy" hint="Pick the meet’s own teams when athletes compete for a state or school. You make them on the Teams page.">
-      <SelectSetting
-        name="scoreBy"
-        options={[
-          { value: 'clubs', label: 'Clubs' },
-          { value: 'teams', label: 'The meet’s own teams' },
-        ]}
-      />
-    </SettingRow>
-  )
-}
