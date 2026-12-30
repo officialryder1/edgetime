@@ -1,4 +1,4 @@
-# EdgeTime handoff (last updated 2026-12-29, end of session)
+# EdgeTime handoff (last updated 2026-12-30, end of session)
 
 # START HERE (new session)
 
@@ -6,15 +6,49 @@ Read this section first. It is the current state and the plan; everything below 
 reference (where they disagree with this section, this section wins). Do not change the plan or its order without
 the owner saying so.
 
-**In one minute:** everything up to TODO.md 172 is live on edgetime.ng; 173 is committed locally and waits for the owner's yes to push. **Planned after the basics
+**In one minute:** everything up to TODO.md 173 is live on edgetime.ng. **Next: the timing system, in a new session (see "Timing system" just below).** **Planned after the basics
 (owner, 28 Dec 2026):** language, date and time format, two-factor sign-in, linked Google/Apple/Facebook accounts and
 What's new. Their places are already in the settings (`app/(app)/account/settings.tsx`), marked "Coming later". Prod's last migration is `20270316000000`.
 Dev's migration list is 6 longer, because small follow-up fixes there were merged into one file before prod. The next free
 numbers are TODO 174, a migration after `20270316000000`, and DB test `088`. Audit findings not fixed yet are listed under section 1.
 How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
 
-**On dev since 30 Dec, not pushed:** 173, the client's menu order, Records inside Statistics, a Language menu in the public header
-(English only; the client has not said which languages). No migration.
+## Timing system: the next session starts here (owner, 30 Dec 2026)
+
+**What the client's side told the owner (tips, not a finished design):**
+- The timing system and the website exchange files ("a file transfer protocol"), between the camera and EdgeTime.
+- On the timing computer there is one folder, maybe called `edgetime`, with two folders inside, `in` and `out`.
+- `in`: the start lists. The camera system picks them up from there.
+- `out`: when a race has been timed, the camera system puts the result there, and EdgeTime uses it to show the result.
+
+**Order of work:**
+1. Study Roster's timing first, in depth: the owner signs in at admin.rosterathletics.com in the browser pane. Only look: change,
+   save, send or invite nothing, and take no personal data. Ask the owner before downloading anything, such as Roster's
+   "Agent config" (it may hold keys). Look at the timing settings of a meet, the file formats and names, how files get to and
+   from the laptop, what happens to a corrected or repeated result, unmatched athletes, wind, DNS/DNF/DQ, relays, and field events.
+   Our notes from 17 Dec are in section 4b ("How Roster does timing") and `docs/REFERENCE-ORGANIZER-CONSOLE.md`.
+2. Write the design in plain words and get the owner's yes before building. Then build our own version of it, on dev first.
+
+**What EdgeTime already has (build on it, do not start over):** the Timing page (`app/(app)/competitions/[id]/timing`), marked "Being
+built", with files by hand: FinishLynx (`.evt`, `.ppl`, `.sch` out, `.lif` in; `lib/timing.ts`) and TimeTronics Argus (`.par`
+out, `.txt` in; `lib/argus.ts`); `lib/timing-races.ts`, `timing-actions.ts`, `timing-import.tsx`; tests `timing.test.ts` and
+`argus.test.ts`; migration `20261220000000_timing_numbers`. `event_rounds.timing` (hand, fat or null) is chosen on Schedule and nothing reads it yet.
+`docs/ARCHITECTURE.md` sections 2 and 3 describe a Bridge on the venue laptop; camera results are only ever provisional until officials approve.
+
+**To settle in the design:**
+- A website cannot read or write a folder on a laptop by itself. Something must carry the files: a small EdgeTime program on
+  the timing laptop that watches the two folders (what our Bridge and Roster's agent are), or a real FTP server. Find out
+  whether they mean FTP itself or just the shared folder, and whether FTP can run on our hosting at all.
+- Names: `in` and `out` are seen from the camera's side here. Confirm it, so the two are never swapped.
+- Bad internet at the venue, half-written files, the same file twice, a corrected result after approval, who may connect a laptop to a meet.
+- Ask Mr Bola (the owner's contact for timing): which cameras and software and which version, and real sample files of a
+  start list and a result (they hold personal data: use the structure only).
+
+**How to work in that session (owner's choice):** Opus on high effort for accuracy; Sonnet on medium as subagents for lighter tasks, if
+needed. Payments, translation and the daily registration email stay on hold.
+
+**Live since 30 Dec:** 173, the client's menu order, Records inside Statistics, a Language menu in the public header
+(English only; the owner told the client that translation is a later feature). No migration.
 
 **Live since 30 Dec:** 172, the Statistics tab (was Scoring), "Educational institution" as a level, no "Medals count for" on Details
 (no migration). The client will send: more event types with their events, and what the data analysis should show. Build neither before that.
@@ -47,7 +81,7 @@ the client: what 168 to 171 changed, and the open questions (may the timing syst
 address for hosting requests right; may a paying organizer have an organization name; must "Add athlete" and athletes who
 register themselves also choose a club; are results public before final approval; what happens to results and medals when
 someone withdraws after an official final; which languages). Start nothing new until the client answers:
-- Timing system: do not start. After the yes, agree the design first; ask Mr Bola (the owner's contact for timing) which
+- Timing system: the owner starts it in the next session (30 Dec, see above). Agree the design first; ask Mr Bola which
   equipment and software will be used, and for sample files.
 - Daily email about new registrations: on hold by the owner. Ask before starting it.
 - Compared with Roster (from our notes of 25 Dec, not a new look): the big gaps are automatic timing and payments (on
@@ -210,7 +244,7 @@ someone withdraws after an official final; which languages). Start nothing new u
 New client feedback comes first. Otherwise in this order, asking the owner before starting each one:
 1. Email the registered athletes: live, TODO.md 160. The Resend plan's 100 emails a day limit it to 70; the owner decides on an upgrade.
 2. Rest of the registration settings: who gets an email when someone registers. On hold by the owner, 28 Dec (the information PDF is live, TODO.md 163).
-3. Timing system: agree the design first, once the client approves stage one. It is not finished, so never present it as
+3. Timing system: next, in its own session (top of this file). It is not finished, so never present it as
    built. Payments stay on hold.
 
 **Waiting on the client:**
