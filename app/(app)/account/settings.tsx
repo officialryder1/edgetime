@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { PageHeading } from '@/components/site/page-heading'
 import { SupportLink } from '@/components/site/support-link'
 import { FormMessage } from '@/components/ui/field'
+import { LANGUAGES } from '@/lib/languages'
 import type { Database } from '@/lib/supabase/database.types'
 import { PasswordForm } from './password-form'
 import { SettingsNav } from './settings-nav'
@@ -89,7 +90,7 @@ function Display() {
   return (
     <Section title="Display and language" later>
       <p className="text-muted-foreground">This is how EdgeTime looks today. You can’t change it yet.</p>
-      <Choices legend="Language" name="language" options={['English', 'Français', 'Español']} />
+      <Choices legend="Language" name="language" options={LANGUAGES.map((l) => l.label)} />
       <Choices legend="Date format" name="date" options={['28 Dec 2026', '28/12/2026', '12/28/2026', '2026-12-28']} />
       <Choices legend="Time format" name="time" options={['24 hours (16:15)', '12 hours (4:15 PM)']} />
     </Section>

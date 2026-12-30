@@ -7,7 +7,7 @@ import { BeginnerGuide, useLesson } from '@/components/competitions/beginner-gui
 import { centerCurrent, cn } from '@/lib/utils'
 
 /**
- * The sections of one competition. `step` orders the ones a meet goes through (for the Next link); the rest, and any
+ * The sections of one competition, in the client's order (the same as COMPETITION_SECTIONS). `step` orders the ones a meet goes through (for the Next link); the rest, and any
  * marked `optional`, are labelled Optional.
  * `help` is the one plain sentence shown under the section's title, written so a first-time helper understands it.
  */
@@ -19,6 +19,15 @@ const TABS = [
     path: '/details',
     step: 0,
     help: 'Everything about the meet itself, on one page: its name, dates, place, contact, registration, sponsor and settings. Each change saves by itself as soon as you leave the box.',
+  },
+  {
+    key: 'check-in',
+    label: 'Check-in',
+    path: '/check-in',
+    staffOnly: true,
+    step: 5,
+    optional: true,
+    help: 'On the day, tick each athlete who is here and put an X on each one who is absent, event by event. It is made for a phone. To correct a mistake, press the other one. When everyone in an event is marked, press Save. A call room official gets this page only. Absent athletes show as DNS on the start list and in the results, are left off new start lists and are not sent to the timing system. With check-in switched on, only those who are here go into the first-round start lists.',
   },
   {
     key: 'events',
@@ -52,28 +61,19 @@ const TABS = [
     help: 'Every athlete in the meet in one list, with their club and bib number (the number they pin on their vest). Hand out bib numbers and print the list here.',
   },
   {
-    key: 'relays',
-    label: 'Relays',
-    path: '/relays',
-    staffOnly: true,
-    help: 'Every relay team in the meet on one page: its four runners in running order with their bib numbers, its reserves and the meet team it runs for. Enter or change teams on the Entries tab.',
-  },
-  {
-    key: 'check-in',
-    label: 'Check-in',
-    path: '/check-in',
-    staffOnly: true,
-    step: 5,
-    optional: true,
-    help: 'On the day, tick each athlete who is here and put an X on each one who is absent, event by event. It is made for a phone. To correct a mistake, press the other one. When everyone in an event is marked, press Save. A call room official gets this page only. Absent athletes show as DNS on the start list and in the results, are left off new start lists and are not sent to the timing system. With check-in switched on, only those who are here go into the first-round start lists.',
-  },
-  {
     key: 'start-lists',
     label: 'Start lists',
     path: '/start-lists',
     staffOnly: true,
     step: 6,
     help: 'Who runs in which heat and lane, or jumps and throws in which order. EdgeTime fills them in from the entries; move people if you need to, then everyone can see them.',
+  },
+  {
+    key: 'relays',
+    label: 'Relays',
+    path: '/relays',
+    staffOnly: true,
+    help: 'Every relay team in the meet on one page: its four runners in running order with their bib numbers, its reserves and the meet team it runs for. Enter or change teams on the Entries tab.',
   },
   {
     key: 'results',
@@ -84,18 +84,11 @@ const TABS = [
     help: 'Pick a race in the list and type each time or mark; every box saves by itself. A round with more than one heat has a summary at the top: everyone from all its heats, ranked by time or mark. The public sees them straight away as provisional. When everyone has a result, it needs approval: managers switch Finished on, officials press Approve. Then the results are official and lock.',
   },
   {
-    key: 'records',
-    label: 'Records',
-    path: '/records',
-    staffOnly: true,
-    help: 'The best marks each event is measured against, such as the meet record. When an athlete beats one, the result is flagged for everyone to see.',
-  },
-  {
     key: 'statistics',
     label: 'Statistics',
     path: '/statistics',
     staffOnly: true,
-    help: 'The meet in numbers, the medal table and the athlete points. Medal table: gold, silver and bronze from every official final, counted per club (or per meet team, from the Teams tab), so the meet can crown its best team. Teams are ranked by golds, then silvers, then bronzes. Athlete points: each athlete gets points for their place in every final, added up over the meet. You choose the points. Turn each of the two on or off on its own.',
+    help: 'The meet in numbers, the medal table, the athlete points and the records. Medal table: gold, silver and bronze from every official final, counted per club (or per meet team, from the Teams tab), so the meet can crown its best team. Teams are ranked by golds, then silvers, then bronzes. Athlete points: each athlete gets points for their place in every final, added up over the meet. You choose the points. Turn each of the two on or off on its own. Records: the best marks each event is measured against, such as the meet record.',
   },
   {
     key: 'teams',

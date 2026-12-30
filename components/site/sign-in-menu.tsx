@@ -1,7 +1,8 @@
 'use client'
 
 import { ChevronDown, LayoutDashboard } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { useDropdown } from '@/components/ui/use-dropdown'
 import { cn } from '@/lib/utils'
 
 // Athletes and coaches sign in here on the public site; organizers on the console's own address. Plain links, not
@@ -50,7 +51,7 @@ export function SignInMenu({ className, dashboard: known }: { className?: string
     return (
       // A plain link: the organizer console lives on another address.
       <a href={dashboard} className={cn(BUTTON, className)}>
-        <LayoutDashboard aria-hidden="true" className="size-4" />
+        <LayoutDashboard aria-hidden="true" className="hidden size-4 sm:block" />
         Dashboard
       </a>
     )
@@ -59,22 +60,8 @@ export function SignInMenu({ className, dashboard: known }: { className?: string
 }
 
 function SignInChoices({ className }: { className?: string }) {
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
+  const { open, setOpen, box } = useDropdown()
   const panelId = useId()
-
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('mousedown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [open])
 
   return (
     <div ref={box} className={cn('relative', className)}>

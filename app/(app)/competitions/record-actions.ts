@@ -53,8 +53,8 @@ export async function removeRecord(form: FormData) {
   if (!UUID.test(competitionId) || !UUID.test(id)) redirect('/account')
   const supabase = await createClient()
   const { data, error } = await supabase.from('competition_records').delete().eq('id', id).select('id')
-  if (error || !data?.length) redirect(`/competitions/${competitionId}/records?notice=not-allowed`)
+  if (error || !data?.length) redirect(`/competitions/${competitionId}/statistics/records?notice=not-allowed`)
   revalidatePath(`/competitions/${competitionId}`, 'layout')
   revalidatePath(`/results/${competitionId}`, 'layout')
-  redirect(`/competitions/${competitionId}/records?notice=removed`)
+  redirect(`/competitions/${competitionId}/statistics/records?notice=removed`)
 }

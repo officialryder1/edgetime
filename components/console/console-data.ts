@@ -11,19 +11,18 @@ export type ConsoleData = {
   rememberedId: string | null
 }
 
-/** The sections of one competition, in the order a meet is prepared and run. */
+/** The sections of one competition, in the client's order (the phone tabs in competition-tabs.tsx use the same). */
 export const COMPETITION_SECTIONS = [
   { path: '', label: 'Overview' },
   { path: '/details', label: 'Details' },
+  { path: '/check-in', label: 'Check-in' },
   { path: '/events', label: 'Events' },
   { path: '/schedule', label: 'Schedule' },
   { path: '/entries', label: 'Entries' },
   { path: '/participants', label: 'Participants and bibs' },
-  { path: '/relays', label: 'Relays' },
-  { path: '/check-in', label: 'Check-in' },
   { path: '/start-lists', label: 'Start lists' },
+  { path: '/relays', label: 'Relays' },
   { path: '/results', label: 'Results' },
-  { path: '/records', label: 'Records' },
   { path: '/statistics', label: 'Statistics' },
   { path: '/teams', label: 'Teams' },
   { path: '/news', label: 'News' },

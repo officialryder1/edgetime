@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { setScoreBy, setStandings } from '@/app/(app)/competitions/scoring-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { PointsForm } from '@/components/competitions/points-form'
+import { StatisticsViews } from '@/components/competitions/statistics-views'
 import { StandingsView } from '@/components/results/standings'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
@@ -73,6 +74,7 @@ export default async function StatisticsPage({ params, searchParams }: PageProps
       )}
       <PageHeading title={c.name} />
       <CompetitionTabs id={c.id} current="statistics" staff={isStaff} manage={canManage} />
+      <StatisticsViews id={c.id} current="numbers" />
 
       <section aria-labelledby="numbers" className="mt-8">
         <h2 id="numbers" className="border-b-2 border-sprint pb-2 text-[22px] font-bold italic text-night">
