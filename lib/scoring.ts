@@ -66,7 +66,7 @@ export type PointsStanding = { rank: number; athleteId: string; name: string; cl
 export type StandingsTable = { key: string; title: string; teams: TeamStanding[] }
 export type Standings = { tables: StandingsTable[]; medallists: { women: MedallistStanding[]; men: MedallistStanding[] }; points: { women: PointsStanding[]; men: PointsStanding[] }; finals: number }
 
-type Placed = ScoringRow & Placing
+export type Placed = ScoringRow & Placing
 
 const total = (m: Medals) => m[0] + m[1] + m[2]
 
@@ -81,11 +81,13 @@ function rankBy<T extends { medals: Medals }>(list: T[], name: (t: T) => string)
   })
 }
 
+/** A relay of mixed clubs wins under its own team name; an athlete with no club wins for no team. */
+const teamOf = (r: ScoringRow) => r.club ?? (r.relay ? r.team_name : null)
+
 function teamTable(rows: Placed[]): TeamStanding[] {
   const teams = new Map<string, { team: string; medals: Medals }>()
   for (const r of rows) {
-    // A relay of mixed clubs wins under its own team name; an athlete with no club wins for no team.
-    const team = r.club ?? (r.relay ? r.team_name : null)
+    const team = teamOf(r)
     if (!team || r.place > 3) continue
     const t = teams.get(team) ?? { team, medals: [0, 0, 0] as Medals }
     t.medals[r.place - 1]!++
@@ -146,22 +148,70 @@ function pointsTable(rows: Placed[], table: readonly number[]): PointsStanding[]
   return sorted.map((p) => ({ ...p, rank: sorted.findIndex((q) => q.points === p.points) + 1 }))
 }
 
+/** Everyone with a place in their final. */
+function placeAll(rows: ScoringRow[]): Placed[] {
+  const byRound = new Map<string, ScoringRow[]>()
+  for (const r of rows) byRound.set(r.round_id, [...(byRound.get(r.round_id) ?? []), r])
+  return [...byRound.values()].flatMap((finalRows) => {
+    const places = new Map(placeFinal(finalRows, finalRows[0]!.result_type).map((s) => [s.entryId, s]))
+    return finalRows.flatMap((r) => {
+      const s = places.get(r.entry_id)
+      return s ? [{ ...r, ...s }] : []
+    })
+  })
+}
+
+export type MedalDay = { day: number | null; teams: TeamStanding[]; finals: { roundId: string; medals: Placed[] }[] }
+
+/** The medals of each day of the meet, first day first. `dayOf`: which day a final is on; null when it has no time yet. */
+export function medalsByDay(rows: ScoringRow[], dayOf: (roundId: string) => number | null): MedalDay[] {
+  const days = new Map<number | null, Placed[]>()
+  for (const r of placeAll(rows).filter((x) => x.place <= 3)) {
+    const day = dayOf(r.round_id)
+    days.set(day, [...(days.get(day) ?? []), r])
+  }
+  return [...days]
+    .sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
+    .map(([day, won]) => ({
+      day,
+      teams: teamTable(won),
+      finals: [...new Set(won.map((r) => r.round_id))].map((roundId) => ({ roundId, medals: won.filter((r) => r.round_id === roundId).sort((a, b) => a.place - b.place) })),
+    }))
+}
+
+export type TeamEntry = { entryId: string; eventId: string; team: string | null; athleteIds: string[] }
+export type TeamNumbers = { team: string; events: number; athletes: number; medallists: number }
+
+/** Per team: the events it entered, its athletes, and how many different athletes won a medal (a relay's runners each count). */
+export function teamNumbers(entries: TeamEntry[], rows: ScoringRow[]): TeamNumbers[] {
+  const won = new Map(placeAll(rows).filter((r) => r.place <= 3).map((r) => [r.entry_id, teamOf(r)]))
+  const teams = new Map<string, { events: Set<string>; athletes: Set<string>; medallists: Set<string> }>()
+  const get = (team: string) => {
+    const t = teams.get(team) ?? { events: new Set(), athletes: new Set(), medallists: new Set() }
+    teams.set(team, t)
+    return t
+  }
+  for (const e of entries) {
+    if (e.team) {
+      const t = get(e.team)
+      t.events.add(e.eventId)
+      for (const a of e.athleteIds) t.athletes.add(a)
+    }
+    const winner = won.get(e.entryId)
+    if (winner) for (const a of e.athleteIds) get(winner).medallists.add(a)
+  }
+  return [...teams]
+    .map(([team, t]) => ({ team, events: t.events.size, athletes: t.athletes.size, medallists: t.medallists.size }))
+    .sort((a, b) => b.events - a.events || b.athletes - a.athletes || a.team.localeCompare(b.team))
+}
+
 /**
  * The medal table of a meet: team tables for overall, women and men (mixed events count in overall only), then one
  * per age group (all sexes), and the athletes with the most medals and with the most points (`table`: points per place)
  * among women and among men. Relays win for teams only.
  */
 export function buildStandings(rows: ScoringRow[], table: readonly number[]): Standings {
-  const byRound = new Map<string, ScoringRow[]>()
-  for (const r of rows) byRound.set(r.round_id, [...(byRound.get(r.round_id) ?? []), r])
-  const placed: Placed[] = []
-  for (const finalRows of byRound.values()) {
-    const places = new Map(placeFinal(finalRows, finalRows[0]!.result_type).map((s) => [s.entryId, s]))
-    for (const r of finalRows) {
-      const s = places.get(r.entry_id)
-      if (s) placed.push({ ...r, ...s })
-    }
-  }
+  const placed = placeAll(rows)
 
   const groups = [...new Map(
     placed
@@ -183,6 +233,6 @@ export function buildStandings(rows: ScoringRow[], table: readonly number[]): St
     tables,
     medallists: { women: medallistTable(women), men: medallistTable(men) },
     points: { women: pointsTable(women, table), men: pointsTable(men, table) },
-    finals: byRound.size,
+    finals: new Set(rows.map((r) => r.round_id)).size,
   }
 }

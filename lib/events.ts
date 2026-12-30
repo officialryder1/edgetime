@@ -123,13 +123,13 @@ export function compareEvents(a: ProgrammeEvent, b: ProgrammeEvent): number {
   return compareKeys(eventKey(a), eventKey(b))
 }
 
-/** Rounds in running order; the schedule and each event list them this way. */
-export const ROUNDS: { value: RoundKind; label: string }[] = [
-  { value: 'qualification', label: 'Qualification' },
+/** Rounds in running order; the schedule and each event list them this way. `old`: kept for meets that have it, not offered for new rounds. */
+export const ROUNDS: { value: RoundKind; label: string; old?: true }[] = [
+  { value: 'qualification', label: 'Preliminaries' },
   { value: 'heat', label: 'Heats' },
-  { value: 'quarterfinal', label: 'Quarterfinals' },
-  { value: 'semifinal', label: 'Semifinals' },
-  { value: 'final_b', label: 'Finals' },
+  { value: 'quarterfinal', label: 'Quarterfinals', old: true },
+  { value: 'semifinal', label: 'Semi-final' },
+  { value: 'final_b', label: 'Finals', old: true },
   { value: 'final', label: 'Final' },
 ]
 export const ROUND_LABEL = { ...Object.fromEntries(ROUNDS.map((r) => [r.value, r.label])), part: 'Event' } as Record<RoundKind, string>

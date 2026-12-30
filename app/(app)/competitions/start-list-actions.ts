@@ -129,7 +129,7 @@ export async function seedFromResults(_prev: FormState, form: FormData): Promise
     .sort((a, b) => roundOrder(b.kind) - roundOrder(a.kind))[0]
   if (!previous) return { status: 'error', message: NOT_ALLOWED, values }
   if (!previous.advance_by_place && !previous.advance_by_time) {
-    return { status: 'error', message: 'Set how many go through (Q by place, q by time) for the round before, on the Events page.', values }
+    return { status: 'error', message: 'Set how many go through (Q by place, q by time) for the round before, on the Schedule page.', values }
   }
 
   const prevHeats = await loadRoundResults(supabase, previous.id)

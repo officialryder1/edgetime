@@ -14,7 +14,7 @@ import { createClient } from '@/lib/supabase/server'
 export type Saved = { message?: string; reset?: boolean }
 
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition’s results.'
-const LOCKED = 'This one is finished, so it is locked. Switch Finished off to correct it.'
+const LOCKED = 'This one is checked, so it is locked. Switch Checked off to correct it.'
 export type ResultChange = { mark: string } | { status: string } | { note: string }
 export type ExtraChange = { advance: string } | { reaction: string }
 
@@ -235,11 +235,11 @@ const FINISH_ERRORS: Record<string, string> = {
   same_person: 'You entered results here, so someone else must approve them: this meet asks for two people. A manager can change that in the Results menu (three dots).',
   first_approval_needed: 'These results need a first approval from another official before the final one.',
   same_approver: 'You gave the first approval, so another head official must give the final one.',
-  results_incomplete: 'Not finished yet: someone has no result. Enter it, or choose DNS, DNF or DQ. "Mark DNS" in the menu does it for everyone left.',
+  results_incomplete: 'Not ready yet: someone has no result. Enter it, or choose DNS, DNF or DQ. "Mark DNS" in the menu does it for everyone left.',
 }
 
 /**
- * Finished: the results become official for everyone, and the boxes lock. The `first` of two approvals leaves them pending
+ * Checked: the results become official for everyone, and the boxes lock. The `first` of two approvals leaves them pending
  * until a head official gives the final one. Refused when someone changed what the approver saw.
  */
 export async function approveHeat(competitionId: string, heatId: string, seen: Seen, first: boolean): Promise<Saved> {

@@ -353,7 +353,7 @@ export function ScheduleBoard({
         )}
         {canManage && (
           <p className="mt-4 max-w-[70ch] text-[15px] text-muted-foreground">
-            Changes save by themselves. Press an event&apos;s name for its start list, the plus to add heats or semifinals, and the dots for its title, hurdle height or throwing weight.
+            Changes save by themselves. Press an event&apos;s name for its start list, the plus to add heats or a semi-final, and the dots for its title, hurdle height or throwing weight.
           </p>
         )}
         {chosen.length > 0 && (
@@ -447,7 +447,7 @@ function Manage({
   onAdd: (kind: RoundKind) => void
 }) {
   const taken = new Set(rows.filter((x) => x.eventId === r.eventId).map((x) => x.kind))
-  const free = ROUNDS.filter((k) => !taken.has(k.value))
+  const free = ROUNDS.filter((k) => !k.old && !taken.has(k.value))
   const rule = advanceRule(r.place, r.byTime)
   const size = sizeOf(r.code)
   const item = 'flex min-h-11 cursor-default select-none items-center gap-3 rounded-sm px-3 text-[15px] text-night outline-none data-[highlighted]:bg-ice'
@@ -549,7 +549,7 @@ function Manage({
             onChange={(e) => onKind(e.target.value)}
             className="pl-2.5 pr-8 @[54rem]:h-10 @[54rem]:pl-2 @[54rem]:text-[15px]"
           >
-            {ROUNDS.filter((k) => k.value === r.kind || !taken.has(k.value)).map((k) => (
+            {ROUNDS.filter((k) => k.value === r.kind || (!k.old && !taken.has(k.value))).map((k) => (
               <option key={k.value} value={k.value}>
                 {k.label}
               </option>

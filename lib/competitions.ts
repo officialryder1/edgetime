@@ -7,7 +7,10 @@ export type CompetitionProfile = Enums<'competition_profile'>
 export type CompetitionLevel = Enums<'competition_level'>
 export type CompetitionStatus = Enums<'competition_status'>
 
-export const PROFILES: { value: CompetitionProfile; label: string; description: string }[] = [
+const LATER = 'Its events are coming later.'
+
+/** `noEvents`: the catalogue has no events for this sport yet, so the Events page says so instead of offering athletics. */
+export const PROFILES: { value: CompetitionProfile; label: string; description: string; noEvents?: true }[] = [
   {
     value: 'track_and_field',
     label: 'Track and field',
@@ -18,6 +21,14 @@ export const PROFILES: { value: CompetitionProfile; label: string; description: 
     label: 'Road race or cross country',
     description: 'Road running, cross country and trail. Fewer settings: no lanes, heats or field events.',
   },
+  { value: 'tryouts', label: 'Tryouts', description: 'Selection trials, with all the track and field events.' },
+  { value: 'crossfit', label: 'CrossFit', description: LATER, noEvents: true },
+  { value: 'cycling', label: 'Cycling', description: LATER, noEvents: true },
+  { value: 'greyhound_racing', label: 'Greyhound racing', description: LATER, noEvents: true },
+  { value: 'swimming', label: 'Swimming', description: LATER, noEvents: true },
+  { value: 'rowing', label: 'Rowing', description: LATER, noEvents: true },
+  { value: 'canoeing', label: 'Canoeing', description: LATER, noEvents: true },
+  { value: 'horse_racing', label: 'Horse racing', description: LATER, noEvents: true },
 ]
 
 export const PROFILE_LABEL = Object.fromEntries(PROFILES.map((p) => [p.value, p.label])) as Record<

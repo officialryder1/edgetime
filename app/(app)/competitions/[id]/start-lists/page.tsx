@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { EventFacts } from '@/components/competitions/event-facts'
+import { Qualifiers } from '@/components/competitions/qualifiers'
 import { RaceList } from '@/components/competitions/race-list'
 import { SeedForm, type Unit } from '@/components/competitions/start-list-forms'
 import { StartTable, type StartRow, type Unplaced } from '@/components/competitions/start-table'
@@ -230,8 +231,8 @@ export default async function StartListsPage({ params, searchParams }: PageProps
             !hasRules ? (
               <p className="mt-4 max-w-[60ch] text-muted-foreground">
                 This round fills from the results of the {prevLabel}, but the {prevLabel} has no rule for who goes through.{' '}
-                <Link href={`/competitions/${c.id}/events`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-                  Set Q and q on the Events page.
+                <Link href={`/competitions/${c.id}/schedule`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                  Set how many go through on the Schedule page.
                 </Link>
               </p>
             ) : !prevOfficial ? (
@@ -261,6 +262,15 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                   defaultLaneDraw={defaultLaneDraw}
                   submitLabel="Seed start list"
                   from="results"
+                />
+                <Qualifiers
+                  roundName={selected.name}
+                  markName={selected.def.result_type === 'time' ? 'Time' : 'Mark'}
+                  rows={(prevQualification?.ranking ?? []).flatMap((entryId) => {
+                    const e = entryOf.get(entryId)
+                    const mark = prevResult.get(entryId)?.mark ?? null
+                    return e ? [{ ...person(e), mark: mark === null ? '' : formatMark(mark, kind, { road }), q: prevQualification!.marks.get(entryId)!, scratched: e.status === 'scratched' }] : []
+                  })}
                 />
               </section>
             )

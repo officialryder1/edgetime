@@ -128,7 +128,7 @@ export function RaceList({ competitionId, events, days, current, currentLabel }:
                                   {i.heatId && names?.[i.heatId] && <span className="block text-[14px] font-medium text-sprint-deep">{names[i.heatId]!.join(', ')}</span>}
                                 </span>
                                 <span className="font-display text-[14px] tabular-nums text-muted-foreground">{i.time}</span>
-                                {i.done ? <Check aria-label="Finished" className="size-4 shrink-0 text-sprint-deep" /> : <span className="w-4 shrink-0" />}
+                                {i.done ? <Check aria-label="Checked" className="size-4 shrink-0 text-sprint-deep" /> : <span className="w-4 shrink-0" />}
                               </Link>
                             </li>
                           )

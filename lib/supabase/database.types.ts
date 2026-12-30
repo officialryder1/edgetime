@@ -1965,7 +1965,7 @@ export type Database = {
         | "state"
         | "national"
         | "international"
-      competition_profile: "track_and_field" | "road_race"
+      competition_profile: "track_and_field" | "road_race" | "tryouts" | "crossfit" | "cycling" | "greyhound_racing" | "swimming" | "rowing" | "canoeing" | "horse_racing"
       competition_status: "draft" | "published" | "cancelled"
       entry_status: "entered" | "scratched"
       event_category:
@@ -2156,7 +2156,7 @@ export const Constants = {
         "national",
         "international",
       ],
-      competition_profile: ["track_and_field", "road_race"],
+      competition_profile: ["track_and_field", "road_race", "tryouts", "crossfit", "cycling", "greyhound_racing", "swimming", "rowing", "canoeing", "horse_racing"],
       competition_status: ["draft", "published", "cancelled"],
       entry_status: ["entered", "scratched"],
       event_category: [

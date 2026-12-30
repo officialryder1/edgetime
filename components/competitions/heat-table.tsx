@@ -1,7 +1,7 @@
 'use client'
 
 // One heat or group: every athlete in one table, each box saved on leaving it. Jumps and throws have their attempts or
-// bars as columns, and their best attempt is the result. The Finished switch makes the results official and locks them.
+// bars as columns, and their best attempt is the result. The Checked switch makes the results official and locks them.
 import { Check, CirclePlus, Delete, EllipsisVertical, Eye, EyeOff, ListOrdered, Monitor, NotebookPen, Printer, Ruler, UserX, Users } from 'lucide-react'
 import Link from 'next/link'
 import { DropdownMenu } from 'radix-ui'
@@ -334,7 +334,7 @@ export function HeatTable({
               <span aria-hidden className={cn('flex h-6 w-11 items-center rounded-full p-0.5 transition-colors motion-reduce:transition-none', finished ? 'bg-sprint-deep' : 'bg-night/30')}>
                 <span className={cn('size-5 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none', finished && 'translate-x-5')} />
               </span>
-              Finished
+              Checked
             </button>
           )}
           {links.startList && (
@@ -441,12 +441,12 @@ export function HeatTable({
         <div className="flex min-w-0 flex-1 basis-80 items-start justify-between gap-4">
           <p className="max-w-[60ch] text-[15px] text-muted-foreground">
             {finished
-              ? `${finishedNote ?? 'Finished.'}${canManage ? ' Switch Finished off to correct something.' : canFinish ? ' Reopen them to correct something.' : ''}`
+              ? `${finishedNote ?? 'Checked.'}${canManage ? ' Switch Checked off to correct something.' : canFinish ? ' Reopen them to correct something.' : ''}`
               : !canEnter
                 ? 'You can look at these results, but not change them.'
                 : missing === 0
                   ? canManage
-                    ? `${pending?.note ?? 'Everyone has a result.'} Switch Finished on to make it official.`
+                    ? `${pending?.note ?? 'Everyone has a result.'} Switch Checked on to make it official.`
                     : step === 'final'
                       ? `${pending?.note ?? 'Everyone has a result.'} Check them, then approve them to make them official.`
                       : step === 'first'

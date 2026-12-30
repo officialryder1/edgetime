@@ -150,7 +150,7 @@ describe('competition validation', () => {
   it('reports each problem against its field', () => {
     const r = validateCompetition({
       ...base,
-      profile: 'swimming',
+      profile: 'chess',
       name: 'x',
       level: '',
       endDate: '2027-03-01',

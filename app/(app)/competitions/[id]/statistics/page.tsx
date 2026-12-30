@@ -4,15 +4,20 @@ import { notFound } from 'next/navigation'
 import { setScoreBy, setStandings } from '@/app/(app)/competitions/scoring-actions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { PointsForm } from '@/components/competitions/points-form'
+import { MedalDays, TeamNumbersTable } from '@/components/competitions/meet-numbers'
 import { StatisticsViews } from '@/components/competitions/statistics-views'
 import { StandingsView } from '@/components/results/standings'
 import { PageHeading } from '@/components/site/page-heading'
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
 import { ForgetNotice } from '@/components/ui/forget-notice'
+import { allRows } from '@/lib/all-rows'
 import { loadCompetition } from '@/lib/competition-access'
-import { ordinal } from '@/lib/scoring'
-import { loadStandings } from '@/lib/standings'
+import { formatCompetitionDay } from '@/lib/competitions'
+import { eventFor } from '@/lib/events'
+import { dayNumber, localDate } from '@/lib/fixture-dates'
+import { buildStandings, medalsByDay, ordinal, teamNumbers, type TeamEntry } from '@/lib/scoring'
+import { loadScoring } from '@/lib/standings'
 
 export const metadata: Metadata = { title: 'Statistics — EdgeTime' }
 
@@ -32,13 +37,24 @@ export default async function StatisticsPage({ params, searchParams }: PageProps
   if (!isStaff) notFound()
 
   const entries = () => supabase.from('entries').select('id', { count: 'exact', head: true }).eq('competition_id', c.id)
-  const [{ data: setting }, { data: events }, { count: entered }, { count: scratched }, { count: waiting }, { data: progress }] = await Promise.all([
+  const [{ data: setting }, { data: events }, { count: entered }, { count: scratched }, { count: waiting }, { data: progress }, scoring, entryRows, members] = await Promise.all([
     supabase.from('competitions').select('scoring_points, medal_table, athlete_points, score_by').eq('id', c.id).maybeSingle(),
-    supabase.from('competition_events').select('id, event_rounds(id, part)').eq('competition_id', c.id),
+    supabase.from('competition_events').select('id, sex, event_definitions(name), age_groups(name), event_rounds(id, part, starts_at)').eq('competition_id', c.id),
     entries().eq('status', 'entered'),
     entries().eq('status', 'scratched'),
     supabase.from('registrations').select('id', { count: 'exact', head: true }).eq('competition_id', c.id).eq('status', 'pending'),
     supabase.rpc('public_round_progress', { p_competition: c.id }),
+    loadScoring(supabase, c.id),
+    allRows((from, to) =>
+      supabase
+        .from('entries')
+        .select('id, competition_event_id, team_name, athlete_id, athletes(clubs(name)), relay_members(leg, athlete_id, athletes(clubs(name)))')
+        .eq('competition_id', c.id)
+        .eq('status', 'entered')
+        .order('id')
+        .range(from, to),
+    ),
+    allRows((from, to) => supabase.from('team_members').select('athlete_id, competition_teams(name)').eq('competition_id', c.id).order('athlete_id').range(from, to)),
   ])
   // As on the Overview: the overall points of a decathlon need no start list, so only its events count.
   const rounds = new Set((events ?? []).flatMap((e) => (e.event_rounds.some((r) => r.part !== null) ? e.event_rounds.filter((r) => r.part !== null) : e.event_rounds)).map((r) => r.id))
@@ -55,7 +71,33 @@ export default async function StatisticsPage({ params, searchParams }: PageProps
   const points = setting?.scoring_points ?? []
   const medals = setting?.medal_table ?? false
   const athletePoints = setting?.athlete_points ?? false
-  const standings = medals || athletePoints ? await loadStandings(supabase, c.id, athletePoints ? points : []) : null
+  const standings = medals || athletePoints ? buildStandings(scoring, athletePoints ? points : []) : null
+
+  // Whom each entry counts for, as competition_scoring decides it: a relay for the one club or team all its runners share.
+  const meetTeam = new Map(members.map((m) => [m.athlete_id, m.competition_teams?.name ?? null]))
+  const teamEntries: TeamEntry[] = entryRows.map((e) => {
+    const runners = e.relay_members.filter((m) => m.leg <= 4)
+    const people = e.athlete_id ? [{ athlete_id: e.athlete_id, athletes: e.athletes }] : runners
+    const names = new Set(people.map((p) => (byTeams ? meetTeam.get(p.athlete_id) : p.athletes?.clubs?.name) ?? null))
+    const shared = names.size === 1 ? [...names][0]! : null
+    return { entryId: e.id, eventId: e.competition_event_id, team: shared ?? (byTeams || e.athlete_id ? null : e.team_name), athleteIds: people.map((p) => p.athlete_id) }
+  })
+  const perTeam = teamNumbers(teamEntries, scoring)
+  // With meet teams competition_scoring leaves a relay's own name out, but a winner needs one here.
+  const relayName = new Map(entryRows.map((e) => [e.id, e.team_name]))
+  const roundInfo = new Map((events ?? []).flatMap((e) => e.event_rounds.map((r) => [r.id, { label: `${e.event_definitions?.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}`, startsAt: r.starts_at }] as const)))
+  const firstDay = dayNumber(localDate(c.starts_at, c.timezone))
+  const days = medalsByDay(scoring, (roundId) => {
+    const at = roundInfo.get(roundId)?.startsAt
+    return at ? dayNumber(localDate(at, c.timezone)) - firstDay + 1 : null
+  }).map((d) => {
+    const at = d.finals.map((f) => roundInfo.get(f.roundId)?.startsAt).find(Boolean)
+    return { ...d, date: at ? formatCompetitionDay(at, c.timezone) : null, finals: d.finals.map((f) => ({
+      ...f,
+      label: roundInfo.get(f.roundId)?.label ?? '',
+      medals: f.medals.map((m) => ({ ...m, team_name: m.team_name ?? relayName.get(m.entry_id) ?? null })),
+    })) }
+  })
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
   const table = typeof query.table === 'string' ? query.table : undefined
 
@@ -89,6 +131,8 @@ export default async function StatisticsPage({ params, searchParams }: PageProps
           ))}
         </dl>
       </section>
+
+      <TeamNumbersTable rows={perTeam} byTeams={byTeams} />
 
       <Part id="medal-table" title="Medal table" part="medals" on={medals} competitionId={c.id} canManage={canManage}>
         Gold, silver and bronze follow the places in each event’s final, once it is official.
@@ -146,6 +190,8 @@ export default async function StatisticsPage({ params, searchParams }: PageProps
           </p>
         )}
       </section>
+
+      {medals && days.length > 0 && <MedalDays days={days} chosen={typeof query.day === 'string' ? query.day : undefined} basePath={`/competitions/${c.id}/statistics`} />}
     </main>
   )
 }

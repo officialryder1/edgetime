@@ -30,7 +30,7 @@ const LESSONS = [
     where: 'li:has([name="date"])',
     missing: 'Your rounds appear here once you have added events.',
     title: 'Set age groups and times',
-    todo: ['Press Choose age groups, and tick the ones your events are for, for example Senior or U18.', 'Set each round’s day and start time. It saves by itself. Tick several rounds to set them together.', 'Big event? Press the plus on its row to add heats or semifinals.'],
+    todo: ['Press Choose age groups, and tick the ones your events are for, for example Senior or U18.', 'Set each round’s day and start time. It saves by itself. Tick several rounds to set them together.', 'Big event? Press the plus on its row to add heats or a semi-final.'],
   },
   {
     key: 'entries',
@@ -69,7 +69,7 @@ const LESSONS = [
     where: '[aria-labelledby^="heat-"]',
     missing: 'The boxes for times appear here once the start list is made.',
     title: 'Post the results',
-    todo: ['After the race, pick it in the list and type each time or mark. Every box saves by itself.', 'Fans see it at once as provisional.', 'Check it, then switch Finished on to make it official. If your meet needs two people, another official does this.'],
+    todo: ['After the race, pick it in the list and type each time or mark. Every box saves by itself.', 'Fans see it at once as provisional.', 'Check it, then switch Checked on to make it official. If your meet needs two people, another official does this.'],
   },
   {
     key: 'access',

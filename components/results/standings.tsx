@@ -6,7 +6,7 @@ import { formatPoints, type MedallistStanding, type PointsStanding, type Standin
 import { cn } from '@/lib/utils'
 import { nameColor, type AthleteSex } from '@/lib/athletes'
 
-const H2 = 'flex items-baseline justify-between gap-4 border-b-2 border-sprint pb-2 text-[22px] font-bold italic text-night'
+export const H2 = 'flex items-baseline justify-between gap-4 border-b-2 border-sprint pb-2 text-[22px] font-bold italic text-night'
 const SHOWN = 10
 
 /**
@@ -78,8 +78,8 @@ export function StandingsView({ medals, standings, table, basePath }: { medals: 
   )
 }
 
-const MEDALS = ['gold', 'silver', 'bronze'] as const
-const DOT = ['bg-[#d4a72c]', 'bg-[#a8b0b8]', 'bg-[#b87333]'] as const
+export const MEDALS = ['gold', 'silver', 'bronze'] as const
+export const DOT = ['bg-[#d4a72c]', 'bg-[#a8b0b8]', 'bg-[#b87333]'] as const
 
 // Phones drop the Total column so team names have room.
 const COLS = 'grid-cols-[2rem_minmax(0,1fr)_repeat(3,2rem)] sm:grid-cols-[2.25rem_minmax(0,1fr)_repeat(3,3rem)_3.5rem]'
@@ -94,7 +94,7 @@ function MedalHead({ i }: { i: number }) {
   )
 }
 
-function Teams({ teams, title }: { teams: TeamStanding[]; title: string }) {
+export function Teams({ teams, title }: { teams: TeamStanding[]; title: string }) {
   return (
     <div className="mt-2" role="table" aria-label={`${title} medal table`}>
       <div role="row" className={cn('grid items-end gap-x-2 border-b border-border py-2 text-[14px] font-semibold text-muted-foreground', COLS)}>

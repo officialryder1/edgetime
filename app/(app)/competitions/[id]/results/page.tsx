@@ -293,7 +293,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
           reactions={kind === 'time' && selected.def.uses_lanes}
           heights={fieldMode === 'height' ? h.barHeights.map((b) => formatMark(b, 'height')).join(' ') : null}
           finished={h.official}
-          finishedNote={h.approval && `Finished by ${who(h.approval.approved_by)}, ${formatCompetitionTime(h.approval.approved_at, c.timezone)}. These results are official.`}
+          finishedNote={h.approval && `Checked by ${who(h.approval.approved_by)}, ${formatCompetitionTime(h.approval.approved_at, c.timezone)}. These results are official.`}
           pending={
             h.firstApproval && {
               note: `First approval by ${who(h.firstApproval.approved_by)}, ${formatCompetitionTime(h.firstApproval.approved_at, c.timezone)}.`,
@@ -403,7 +403,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
           {overall && selected.part !== null && heats.length > 0 && (
             <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg bg-ice px-5 py-4">
               <p className="max-w-[60ch] text-[16px] text-night">
-                <span className="font-semibold">{allOfficial ? 'This event is finished.' : `Event ${selected.part} of ${parts.length}.`}</span> Its points are in the overall table.
+                <span className="font-semibold">{allOfficial ? 'This event is checked.' : `Event ${selected.part} of ${parts.length}.`}</span> Its points are in the overall table.
               </p>
               <div className="flex flex-wrap gap-3">
                 {allOfficial && nextPart && canManage && (
@@ -421,7 +421,7 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
           {allOfficial && nextRound && (
             <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg bg-ice px-5 py-4">
               <p className="max-w-[60ch] text-[16px] text-night">
-                <span className="font-semibold">This round is finished.</span> {qualification.ranking.length} {qualification.ranking.length === 1 ? 'athlete goes' : 'athletes go'} through to the{' '}
+                <span className="font-semibold">This round is checked.</span> {qualification.ranking.length} {qualification.ranking.length === 1 ? 'athlete goes' : 'athletes go'} through to the{' '}
                 {nextRound.name.toLowerCase()}.
               </p>
               {canManage && (

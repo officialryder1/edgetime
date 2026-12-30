@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildStandings, placeFinal, readPoints, type ScoringRow } from '@/lib/scoring'
+import { buildStandings, medalsByDay, placeFinal, readPoints, teamNumbers, type ScoringRow } from '@/lib/scoring'
 
 const DEFAULT_POINTS = [8, 7, 6, 5, 4, 3, 2, 1]
 
@@ -88,5 +88,35 @@ describe('readPoints', () => {
   })
   it.each([[['', '']], [['5', '', '1']], [['0']], [['5', 'x']], [['5.5']], [['100']], [['3', '5']]])('refuses %j', (boxes) => {
     expect(readPoints(boxes).ok).toBe(false)
+  })
+})
+
+describe('medals by day and team numbers', () => {
+  const rows = [
+    row({ entry_id: 'x1', mark: 11000, club: 'Lagos', athlete_id: 'ada' }),
+    row({ entry_id: 'x2', mark: 11100, club: 'Benin' }),
+    row({ entry_id: 'x3', mark: 11200, club: 'Benin' }),
+    row({ entry_id: 'x4', mark: 11300, club: 'Benin' }),
+    row({ entry_id: 'y1', round_id: 'rrel', relay: true, athlete_id: null, mark: 42000, club: 'Lagos', team_name: 'Lagos A' }),
+    row({ entry_id: 'z1', round_id: 'later', mark: 23000, club: 'Lagos', athlete_id: 'ada' }),
+  ]
+
+  it('puts each final on its day, finals without a time last, and only the first three win', () => {
+    const days = medalsByDay(rows, (id) => ({ r100w: 2, rrel: 1 })[id] ?? null)
+    expect(days.map((d) => d.day)).toEqual([1, 2, null])
+    expect(days[1]!.finals[0]!.medals.map((m) => m.entry_id)).toEqual(['x1', 'x2', 'x3'])
+    expect(days[1]!.teams.map((t) => [t.team, ...t.medals])).toEqual([['Lagos', 1, 0, 0], ['Benin', 0, 1, 1]])
+  })
+
+  it('counts a team’s events once and each medallist once, relay runners included', () => {
+    const entry = (entryId: string, eventId: string, team: string | null, ...athleteIds: string[]) => ({ entryId, eventId, team, athleteIds })
+    const list = teamNumbers(
+      [entry('x1', '100', 'Lagos', 'ada'), entry('z1', '200', 'Lagos', 'ada'), entry('y1', '4x1', 'Lagos', 'ada', 'b', 'c', 'd'), entry('x2', '100', 'Benin', 'e'), entry('x4', '100', 'Benin', 'f'), entry('q', '100', null, 'g')],
+      rows,
+    )
+    expect(list).toEqual([
+      { team: 'Lagos', events: 3, athletes: 4, medallists: 4 },
+      { team: 'Benin', events: 1, athletes: 2, medallists: 1 },
+    ])
   })
 })

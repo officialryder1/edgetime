@@ -5,7 +5,7 @@
 import { revalidatePath } from 'next/cache'
 import { UUID } from '@/lib/auth/validation'
 import { localToUtc, utcToLocal } from '@/lib/competitions'
-import { AGE_GROUP_PRESETS, isRoundKind, parseAdvance, ROUND_LABEL, roundAdvances, ROUND_TITLE_MAX, TIMINGS } from '@/lib/events'
+import { AGE_GROUP_PRESETS, isRoundKind, parseAdvance, roundAdvances, ROUND_TITLE_MAX, TIMINGS } from '@/lib/events'
 import { isHurdles, parseHurdle, parseWeight, sizeOf } from '@/lib/hurdles'
 import { createClient } from '@/lib/supabase/server'
 
@@ -60,7 +60,7 @@ export async function saveRound(id: string, change: RoundChange): Promise<Saved>
   }
 
   const { data, error } = await supabase.from('event_rounds').update(row).eq('id', id).select('id')
-  if (error?.code === '23505' && row.kind) return { message: `This event already has ${ROUND_LABEL[row.kind].toLowerCase()}.` }
+  if (error?.code === '23505' && row.kind) return { message: 'This event already has that round.' }
   if (error || !data?.length) return { message: NOT_ALLOWED }
   return done(competitionId)
 }
@@ -132,7 +132,7 @@ export async function addRound(competitionId: string, eventId: string, kind: str
   if (!UUID.test(competitionId) || !UUID.test(eventId) || !isRoundKind(kind)) return { message: NOT_ALLOWED }
   const supabase = await createClient()
   const { error } = await supabase.from('event_rounds').insert({ competition_event_id: eventId, kind })
-  if (error?.code === '23505') return { message: `This event already has ${ROUND_LABEL[kind].toLowerCase()}.` }
+  if (error?.code === '23505') return { message: 'This event already has that round.' }
   if (error) return { message: NOT_ALLOWED }
   return done(competitionId)
 }

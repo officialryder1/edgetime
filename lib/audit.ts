@@ -218,10 +218,10 @@ export function describe(row: AuditRow, look: Lookup): string {
     }
     case 'public.event_rounds': {
       if (data.kind === 'part') return `${row.action === 'INSERT' ? 'Added' : row.action === 'DELETE' ? 'Removed' : 'Changed the time or timing of'} event ${data.part} (${str(data.part_code)}) of a combined event`
-      const kind = (str(data.kind) ?? 'round').replace('final_b', 'finals')
-      if (row.action === 'INSERT') return `Added a ${kind} round`
-      if (row.action === 'DELETE') return `Removed a ${kind} round`
-      return `Changed the time or rule of a ${kind} round`
+      const kind = (ROUND_LABEL[data.kind as RoundKind] ?? 'round').toLowerCase()
+      if (row.action === 'INSERT') return `Added a round: ${kind}`
+      if (row.action === 'DELETE') return `Removed a round: ${kind}`
+      return `Changed the time or rule of a round: ${kind}`
     }
     case 'public.age_groups': {
       const name = str(data.name) ?? 'an age group'

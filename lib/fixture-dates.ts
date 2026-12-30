@@ -2,8 +2,8 @@
 
 type Span = { startsAt: string; endsAt: string; timeZone: string }
 
-const localDate = (iso: string, tz: string) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(iso))
-const dayNumber = (ymd: string) => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10))) / 86_400_000
+export const localDate = (iso: string, tz: string) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(iso))
+export const dayNumber = (ymd: string) => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10))) / 86_400_000
 
 /** "Day 2 of 3" for a competition that is on, counted in the venue's own calendar; null for a one-day meet. */
 export function dayOf(f: Span, now: Date): string | null {

@@ -6,9 +6,10 @@ import { unitOf, type Round } from '@/lib/rounds'
 
 type Heat = { id: string; event_round_id: string; number: number; starts_at: string | null }
 
-/** "Heat 3", "Semifinal 1", "Final, heat 2", "1. 100m, heat 2". */
+/** "Heat 3", "Semi-final 1", "Final, heat 2", "1. 100m, heat 2". */
 export function heatName({ kind, name }: Pick<Round, 'kind' | 'name'>, unitWord: string, number: number): string {
-  return kind === 'heat' || kind === 'quarterfinal' || kind === 'semifinal' ? `${name.slice(0, -1)} ${number}` : `${name}, ${unitWord.toLowerCase()} ${number}`
+  if (kind === 'semifinal') return `${name} ${number}`
+  return kind === 'heat' || kind === 'quarterfinal' ? `${name.slice(0, -1)} ${number}` : `${name}, ${unitWord.toLowerCase()} ${number}`
 }
 
 /** Events in programme order, each with its rounds in running order, and the days they are on. */
