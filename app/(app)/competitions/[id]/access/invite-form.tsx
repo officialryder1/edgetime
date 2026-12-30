@@ -6,7 +6,7 @@ import { EventPicker, type PickEvent } from '@/components/competitions/event-pic
 import { Button } from '@/components/ui/button'
 import { Field, FormMessage } from '@/components/ui/field'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
-import { COMPETITION_ROLE_INFO, takesEvents, type CompetitionRole } from '@/lib/competition-roles'
+import { categoriesOf, COMPETITION_ROLE_INFO, takesEvents, type CompetitionRole } from '@/lib/competition-roles'
 import { inviteToCompetition } from '../../access-actions'
 import { OfficialEvents } from './official-events'
 
@@ -102,35 +102,39 @@ function InviteFields({
 
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-[15px] font-semibold text-night">What can they do?</legend>
-        {roles.map((r) => (
-          <div key={r}>
-            <label
-              className="flex min-h-11 cursor-pointer items-start gap-3 border-l-[3px] border-border py-2 pl-4 has-[:checked]:border-sprint has-[:checked]:bg-ice/60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sprint-deep"
-            >
-              <input
-                type="radio"
-                name="role"
-                value={r}
-                checked={role === r}
-                onChange={() => setRole(r)}
-                className="mt-1 size-4 shrink-0 accent-sprint-deep"
-              />
-              <span className="min-w-0">
-                <span className="block font-semibold text-night">{COMPETITION_ROLE_INFO[r].label}</span>
-                <span className="block text-[15px] text-muted-foreground">{COMPETITION_ROLE_INFO[r].does}</span>
-              </span>
-            </label>
-            {role === r && takesEvents(r) && (
-              <div className="border-l-[3px] border-sprint py-3 pl-4">
-                {r === 'results_official' ? (
-                  <OfficialEvents events={events} start={values.kind} current={picked} groups={picked || !values.kind || values.kind === 'all' ? null : [values.kind]} error={state.fieldErrors?.events} />
-                ) : (
-                  <EventPicker events={events} initial={picked} error={state.fieldErrors?.events} />
-                )}
-              </div>
-            )}
-          </div>
-        ))}
+        {roles.map((r) => {
+          const categories = categoriesOf(r)
+          const chosen = categories?.find((c) => c.value === values.kind)
+          return (
+            <div key={r}>
+              <label
+                className="flex min-h-11 cursor-pointer items-start gap-3 border-l-[3px] border-border py-2 pl-4 has-[:checked]:border-sprint has-[:checked]:bg-ice/60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sprint-deep"
+              >
+                <input
+                  type="radio"
+                  name="role"
+                  value={r}
+                  checked={role === r}
+                  onChange={() => setRole(r)}
+                  className="mt-1 size-4 shrink-0 accent-sprint-deep"
+                />
+                <span className="min-w-0">
+                  <span className="block font-semibold text-night">{COMPETITION_ROLE_INFO[r].label}</span>
+                  <span className="block text-[15px] text-muted-foreground">{COMPETITION_ROLE_INFO[r].does}</span>
+                </span>
+              </label>
+              {role === r && takesEvents(r) && (
+                <div className="border-l-[3px] border-sprint py-3 pl-4">
+                  {categories ? (
+                    <OfficialEvents events={events} categories={categories} start={chosen?.value} current={picked} groups={picked || !chosen ? null : [...chosen.kinds]} error={state.fieldErrors?.events} />
+                  ) : (
+                    <EventPicker events={events} initial={picked} error={state.fieldErrors?.events} />
+                  )}
+                </div>
+              )}
+            </div>
+          )
+        })}
         {state.fieldErrors?.role && <p className="text-[15px] font-medium text-destructive">{state.fieldErrors.role}</p>}
       </fieldset>
 

@@ -32,7 +32,7 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   'team-exists': { tone: 'error', text: 'This meet already has a team with that name. Pick another name.' },
   'bad-team': { tone: 'error', text: `Give the team a name of at most ${MEET_TEAM_NAME_MAX} characters and choose women, men or mixed.` },
   'wrong-sex': { tone: 'error', text: 'That athlete does not fit the team: women’s teams take only women, men’s teams only men.' },
-  'not-allowed': { tone: 'error', text: 'That change was not made. Only this competition’s managers can change its teams.' },
+  'not-allowed': { tone: 'error', text: 'That change was not made. Only this competition’s organizers can change its teams.' },
 }
 
 const fits = (teamSex: EventSex, p: BibEntry) => teamSex === 'mixed' || (teamSex === 'women' ? p.sex === 'female' : p.sex === 'male')

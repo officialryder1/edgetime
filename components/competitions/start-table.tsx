@@ -226,7 +226,7 @@ export function StartTable({
       <div className="mt-3 flex min-h-11 items-start justify-between gap-4">
         <p className="max-w-[65ch] text-[15px] text-muted-foreground">
           {!canManage ? (
-            'You can look at this start list. Only the meet’s managers change it.'
+            'You can look at this start list. Only the organizer changes it.'
           ) : hasResults ? (
             <>
               Results have been entered, so {heatColumn ? `${unitWord.toLowerCase()}s and ` : ''}

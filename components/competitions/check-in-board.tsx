@@ -23,7 +23,7 @@ const VIEWS = { event: 'By event', athlete: 'By athlete' } as const
 
 type BoardEvent = CheckInEvent & {
   canCheckIn: boolean
-  /** Managers and head officials: also outside the event's times. */
+  /** Organizers and referees: also outside the event's times. */
   anyTime: boolean
   /** Where this person types its results, if they do. */
   results: string | null

@@ -760,6 +760,7 @@ export type Database = {
           slug: string
           starts_at: string
           status: Database["public"]["Enums"]["competition_status"]
+          timing: string
           timezone: string
           two_person_approval: boolean
           updated_at: string
@@ -816,6 +817,7 @@ export type Database = {
           slug: string
           starts_at: string
           status?: Database["public"]["Enums"]["competition_status"]
+          timing?: string
           timezone?: string
           two_person_approval?: boolean
           updated_at?: string
@@ -871,6 +873,7 @@ export type Database = {
           slug?: string
           starts_at?: string
           status?: Database["public"]["Enums"]["competition_status"]
+          timing?: string
           timezone?: string
           two_person_approval?: boolean
           updated_at?: string

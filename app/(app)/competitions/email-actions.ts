@@ -13,7 +13,7 @@ import { MEET_BODY_MAX, MEET_SUBJECT_MAX, isAudience, people } from '@/lib/meet-
 import { siteOrigin } from '@/lib/site-origin'
 
 const REFUSED: Record<string, string> = {
-  not_allowed: 'Only this competition’s managers can email the athletes.',
+  not_allowed: 'Only this competition’s organizers can email the athletes.',
   already_sent: 'This message was already sent. Look at the list of sent messages before you send another.',
   too_many_emails: 'This competition has sent 5 messages in the last 24 hours, which is the most it can. Try again tomorrow.',
   daily_limit: 'Nothing was sent: this would go over the number of emails EdgeTime can send in a day. Send it tomorrow, or to accepted athletes only.',

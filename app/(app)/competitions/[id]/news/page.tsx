@@ -18,7 +18,7 @@ const NOTICES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   saved: { tone: 'success', text: 'Changes saved.' },
   removed: { tone: 'success', text: 'Post removed.' },
   'too-long': { tone: 'error', text: `Give the post a title of at most ${POST_TITLE_MAX} characters and a message of at most ${POST_BODY_MAX}.` },
-  'not-allowed': { tone: 'error', text: 'That change was not made. Only this competition’s managers can post news.' },
+  'not-allowed': { tone: 'error', text: 'That change was not made. Only this competition’s organizers can post news.' },
 }
 
 /** Short news for everyone following the meet: timetable changes, weather, results ready. Newest first. */

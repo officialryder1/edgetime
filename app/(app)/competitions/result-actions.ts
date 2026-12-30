@@ -232,15 +232,15 @@ export type Seen = { results: Record<string, number>; wind: string | null; advan
 
 const FINISH_ERRORS: Record<string, string> = {
   results_changed: 'Not approved: someone changed something here after you opened the page. It is updated now. Check it, then approve again.',
-  same_person: 'You entered results here, so someone else must approve them: this meet asks for two people. A manager can change that in the Results menu (three dots).',
+  same_person: 'You entered results here, so someone else must approve them: this meet asks for two people. The organizer can change that in the Results menu (three dots).',
   first_approval_needed: 'These results need a first approval from another official before the final one.',
-  same_approver: 'You gave the first approval, so another head official must give the final one.',
+  same_approver: 'You gave the first approval, so another referee must give the final one.',
   results_incomplete: 'Not ready yet: someone has no result. Enter it, or choose DNS, DNF or DQ. "Mark DNS" in the menu does it for everyone left.',
 }
 
 /**
  * Checked: the results become official for everyone, and the boxes lock. The `first` of two approvals leaves them pending
- * until a head official gives the final one. Refused when someone changed what the approver saw.
+ * until a referee gives the final one. Refused when someone changed what the approver saw.
  */
 export async function approveHeat(competitionId: string, heatId: string, seen: Seen, first: boolean): Promise<Saved> {
   const found = await findHeat(competitionId, heatId)

@@ -21,11 +21,12 @@ begin
   select id into rd from public.event_rounds where competition_event_id = ev limit 1;
   insert into public.role_assignments (user_id, role, competition_id) values (mgr, 'competition_manager', m1), (looker, 'competition_viewer', m1);
 
-  -- A manager gives the role, and invites with it.
+  -- The organization admin gives the role; a meet manager cannot.
   perform set_config('request.jwt.claims', json_build_object('sub', mgr, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  insert into r values ('a manager may hand it out', private.can_grant_competition_role(m1, 'check_in_official'));
-  insert into r values ('but not on another meet', not private.can_grant_competition_role(m2, 'check_in_official'));
+  insert into r values ('a manager cannot hand it out', not private.can_grant_competition_role(m1, 'check_in_official'));
+  perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
+  insert into r values ('the organization admin may', private.can_grant_competition_role(m1, 'check_in_official'));
   perform set_config('role', 'postgres', true);
   insert into public.role_assignments (user_id, role, competition_id) values (desk, 'check_in_official', m1);
   begin
@@ -40,7 +41,7 @@ begin
   perform public.set_check_in(en, true);
   insert into r values ('checks in', (select checked_in_at is not null and checked_in_by = desk from public.entries where id = en));
   begin perform public.set_check_in(en, false); e := null; exception when check_violation then e := sqlerrm; end;
-  insert into r values ('and cannot undo it', e is not distinct from 'locked' and (select checked_in_at is not null from public.entries where id = en));
+  insert into r values ('and may undo it (20270226000000)', e is null and (select checked_in_at is null from public.entries where id = en));
   begin perform public.set_check_in(en2, true); e := null; exception when insufficient_privilege then e := 'refused'; end;
   insert into r values ('not on another meet', e is not distinct from 'refused');
   update public.entries set status = 'scratched' where id = en; get diagnostics n = row_count;

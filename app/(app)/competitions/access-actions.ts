@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'
 import { requireViewer } from '@/lib/auth/session'
 import { text, UUID, validateEmail } from '@/lib/auth/validation'
-import { COMPETITION_ROLE_INFO, EVENT_KINDS, isCompetitionRole, officialLabel, takesEvents } from '@/lib/competition-roles'
+import { categoriesOf, type Category, isCompetitionRole, officialLabel, takesEvents } from '@/lib/competition-roles'
 import { sendEmail } from '@/lib/email'
 import { invitationEmail } from '@/lib/email-templates'
 import { INVITE_DAYS, TOO_MANY_INVITES, newInviteToken } from '@/lib/invitations'
@@ -17,28 +17,28 @@ type Picked = { events: string[] | null; groups: string[] | null }
 
 const ticked = (form: FormData, name: string) => form.getAll(name).filter((x): x is string => typeof x === 'string' && UUID.test(x)).slice(0, 500)
 
-/** What an EventPicker without a kind says: null events for every event. Null when nothing is chosen or ticked. */
+/** What an EventPicker without a category says: null events for every event. Null when nothing is chosen or ticked. */
 function pickedEvents(form: FormData): Picked | null {
   if (text(form, 'scope') === 'all') return { events: null, groups: null }
   const events = ticked(form, 'event_ids')
   return events.length ? { events, groups: null } : null
 }
 
-/** What the EventPickers of these kinds say together. Null when one has nothing ticked, or none was chosen: that must never read as every event. */
-function pickedKinds(form: FormData, kinds: readonly string[]): Picked | null {
-  const groups = kinds.filter((k) => text(form, `scope_${k}`) === 'all')
-  const some = kinds.filter((k) => text(form, `scope_${k}`) === 'some').map((k) => ticked(form, `event_ids_${k}`))
+/** What the EventPickers of these categories say together. Null when one has nothing ticked, or none was chosen: that must never read as every event. */
+function pickedKinds(form: FormData, categories: readonly Category[]): Picked | null {
+  const groups = categories.filter((c) => text(form, `scope_${c.value}`) === 'all').flatMap((c) => c.kinds)
+  const some = categories.filter((c) => text(form, `scope_${c.value}`) === 'some').map((c) => ticked(form, `event_ids_${c.value}`))
   if (some.some((ids) => ids.length === 0) || groups.length + some.length === 0) return null
   return { events: some.length ? some.flat() : null, groups: groups.length ? groups : null }
 }
 
-const KINDS: string[] = EVENT_KINDS.map((k) => k.value)
-
-/** What the category dropdown of an event official says, with the pickers under it. */
-function pickedOfficial(form: FormData): Picked | null {
+/** What the form says for this role: the category dropdown with the pickers under it, or one picker. */
+function pickedFor(form: FormData, role: string): Picked | null {
+  const categories = categoriesOf(role)
+  if (!categories) return pickedEvents(form)
   const kind = text(form, 'kind')
   if (kind === 'all') return { events: null, groups: null }
-  return pickedKinds(form, kind === 'several' ? KINDS : KINDS.filter((k) => k === kind))
+  return pickedKinds(form, kind === 'several' ? categories : categories.filter((c) => c.value === kind))
 }
 
 const NO_EVENTS = 'Tick at least one event, or choose every event.'
@@ -49,8 +49,7 @@ export async function inviteToCompetition(_prev: FormState, form: FormData): Pro
   const email = text(form, 'email').toLowerCase()
   const role = text(form, 'role')
   const kind = text(form, 'kind')
-  const isOfficial = role === 'results_official'
-  const picked = isOfficial ? pickedOfficial(form) : takesEvents(role) ? pickedEvents(form) : { events: null, groups: null }
+  const picked = takesEvents(role) ? pickedFor(form, role) : { events: null, groups: null }
   const values: Record<string, string> = { email, role, kind, ...(picked?.events || !picked ? { events: picked?.events?.join(',') ?? '' } : {}) }
 
   if (!UUID.test(competitionId)) return { status: 'error', message: 'Something went wrong. Reload the page and try again.', values }
@@ -88,7 +87,7 @@ export async function inviteToCompetition(_prev: FormState, form: FormData): Pro
     .is('accepted_at', null)
     .is('revoked_at', null)
 
-  const label = isOfficial ? officialLabel([kind]) : COMPETITION_ROLE_INFO[role].label
+  const label = officialLabel(role, categoriesOf(role)?.find((c) => c.value === kind)?.kinds ?? [])
   const origin = await siteOrigin()
   const link = `${origin}/invite/${token}`
   const orgName = competition.organizations?.name
@@ -114,7 +113,7 @@ export async function inviteToCompetition(_prev: FormState, form: FormData): Pro
 /** Changes which events an official is for. */
 export async function setRoleEvents(_prev: FormState, form: FormData): Promise<FormState> {
   const f = ids(form)
-  const picked = form.has('kind') ? pickedOfficial(form) : pickedEvents(form)
+  const picked = pickedFor(form, text(form, 'role'))
   if (!f) return { status: 'error', message: NO_RIGHT }
   if (!picked) return { status: 'error', message: NO_EVENTS }
   const { supabase } = await requireViewer(f.path)

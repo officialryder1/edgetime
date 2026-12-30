@@ -226,7 +226,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
           {!hasList && heading}
 
           {!hasList && !canManage ? (
-            <p className="mt-4 max-w-[60ch] text-muted-foreground">There is no start list for this round yet. Only the meet’s managers change the start lists.</p>
+            <p className="mt-4 max-w-[60ch] text-muted-foreground">There is no start list for this round yet. Only the organizer changes the start lists.</p>
           ) : !selected.isFirst && !hasList ? (
             !hasRules ? (
               <p className="mt-4 max-w-[60ch] text-muted-foreground">

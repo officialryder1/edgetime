@@ -27,7 +27,7 @@ const TABS = [
     staffOnly: true,
     step: 5,
     optional: true,
-    help: 'On the day, tick each athlete who is here and put an X on each one who is absent, event by event. It is made for a phone. To correct a mistake, press the other one. When everyone in an event is marked, press Save. A call room official gets this page only. Absent athletes show as DNS on the start list and in the results, are left off new start lists and are not sent to the timing system. With check-in switched on, only those who are here go into the first-round start lists.',
+    help: 'On the day, tick each athlete who is here and put an X on each one who is absent, event by event. It is made for a phone. To correct a mistake, press the other one. When everyone in an event is marked, press Save. A call room referee gets this page only. Absent athletes show as DNS on the start list and in the results, are left off new start lists and are not sent to the timing system. With check-in switched on, only those who are here go into the first-round start lists.',
   },
   {
     key: 'events',
@@ -81,7 +81,7 @@ const TABS = [
     path: '/results',
     staffOnly: true,
     step: 7,
-    help: 'Pick a race in the list and type each time or mark; every box saves by itself. A round with more than one heat has a summary at the top: everyone from all its heats, ranked by time or mark. The public sees them straight away as provisional. When everyone has a result, it needs approval: managers switch Checked on, officials press Approve. Then the results are official and lock.',
+    help: 'Pick a race in the list and type each time or mark; every box saves by itself. A round with more than one heat has a summary at the top: everyone from all its heats, ranked by time or mark. The public sees them straight away as provisional. When everyone has a result, it needs approval: the organizer switches Checked on, officials press Approve. Then the results are official and lock.',
   },
   {
     key: 'statistics',
@@ -117,7 +117,7 @@ const TABS = [
     label: 'Access',
     path: '/access',
     managersOnly: true,
-    help: 'Choose who helps run this meet. Invite people by link as a manager, head official, event official, call room official or viewer. An event official can be for all events, or for track, jump or throw, and there for every event or only the ones you pick: they check athletes in and type results there. Head officials and call room officials can also be for every event or only the ones you pick. A result needs two approvals: a first one, then the final one from a head official.',
+    help: 'Choose who helps run this meet. Invite people by link as a meet manager, referee, chief judge, call room referee or viewer. A referee is for track or field, a chief judge for track, jump or throw, and there for every event or only the ones you pick: they check athletes in and type results. When races are timed electronically (a setting in Details), track officials only see the times. A result needs two approvals: a first one, then the final one from a referee.',
   },
 ] as const
 

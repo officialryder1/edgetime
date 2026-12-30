@@ -24,9 +24,9 @@ export async function setCheckInMode(form: FormData) {
 
 const REFUSED: Record<string, string> = {
   scratched: 'Scratched: not marked.',
-  not_open_yet: 'Check-in is not open yet. A manager or head official can still do it.',
+  not_open_yet: 'Check-in is not open yet. The organizer or a referee can still do it.',
   unmarked: 'Someone in this event is still not marked. Reload the page to see who.',
-  closed: 'Check-in has closed. A manager or head official can still do it.',
+  closed: 'Check-in has closed. The organizer or a referee can still do it.',
 }
 
 /** Marks one entry here or absent, or clears the mark. The board keeps the tap itself, so a phone in the call room need not load the page again. */

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { GenderText } from '@/components/ui/gender-text'
-import type { EventKind } from '@/lib/competition-roles'
+import type { Category, EventKind } from '@/lib/competition-roles'
 
 export type PickEvent = { id: string; kind: EventKind; label: string }
 
@@ -10,14 +10,14 @@ const CHOICE =
   'flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 py-1.5 text-[16px] text-night hover:bg-ice/60 has-[:checked]:bg-ice has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-sprint-deep'
 
 /**
- * Every event of the meet, or the ones ticked: `scope` and `event_ids` in the form around it. With `kind`, only the track,
- * jump or throw events, as `scope_track` and `event_ids_track`. `initial`: null for every event. `canBeNone`: an empty one is a choice.
+ * Every event of the meet, or the ones ticked: `scope` and `event_ids` in the form around it. With `category`, only its
+ * events, as `scope_track` and `event_ids_track`. `initial`: null for every event. `canBeNone`: an empty one is a choice.
  */
-export function EventPicker({ events: all, kind, canBeNone, initial, error }: { events: PickEvent[]; kind?: EventKind; canBeNone?: boolean; initial: string[] | null; error?: string }) {
+export function EventPicker({ events: all, category, canBeNone, initial, error }: { events: PickEvent[]; category?: Category; canBeNone?: boolean; initial: string[] | null; error?: string }) {
   const [scope, setScope] = useState(initial === null ? 'all' : canBeNone && initial.length === 0 ? 'none' : 'some')
-  const events = kind ? all.filter((e) => e.kind === kind) : all
-  const suffix = kind ? `_${kind}` : ''
-  const word = kind ? `${kind} event` : 'event'
+  const events = category ? all.filter((e) => category.kinds.includes(e.kind)) : all
+  const suffix = category ? `_${category.value}` : ''
+  const word = category ? `${category.value} event` : 'event'
   const some = scope === 'some'
   return (
     <fieldset className="grid gap-1">

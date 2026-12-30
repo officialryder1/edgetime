@@ -19,7 +19,7 @@ export const BANNER_ERRORS = {
   size: 'Use an image of at most 2 MB.',
   type: 'Use a JPEG, PNG or WebP image.',
   upload: 'The banner could not be uploaded. Try again.',
-  denied: 'Only the organization’s admins and this competition’s managers can change the banner.',
+  denied: 'Only the organization’s admins can change the banner.',
 } as const
 export type BannerError = keyof typeof BANNER_ERRORS
 
@@ -28,7 +28,7 @@ export const PDF_ERRORS: Record<BannerError, string> = {
   size: 'Use a PDF of at most 5 MB.',
   type: 'That file is not a PDF. In Word, use Save as and choose PDF.',
   upload: 'The PDF could not be uploaded. Try again.',
-  denied: 'Only the organization’s admins and this competition’s managers can change the PDF.',
+  denied: 'Only the organization’s admins can change the PDF.',
 }
 
 /** What the file really is, from its first bytes (the browser's stated type is not trusted), or why it is refused. */

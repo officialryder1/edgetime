@@ -25,8 +25,8 @@ export default async function NewCompetitionPickerPage() {
       <PageHeading title="Create a competition" />
       {choices.length === 0 ? (
         <p className="mt-6 max-w-[60ch] text-muted-foreground">
-          Competitions are created by an admin of an organization. Ask its admin to create the competition and make you its
-          manager, or <HostLink />.
+          Competitions are created by an admin of an organization. Ask its admin to create the competition, or
+          <HostLink />.
         </p>
       ) : (
         <>

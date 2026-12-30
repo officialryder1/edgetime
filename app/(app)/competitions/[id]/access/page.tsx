@@ -8,7 +8,7 @@ import { FormMessage } from '@/components/ui/field'
 import { ForgetNotice } from '@/components/ui/forget-notice'
 import { requireViewer } from '@/lib/auth/session'
 import { loadCompetition } from '@/lib/competition-access'
-import { COMPETITION_ROLE_INFO, EVENT_KINDS, eventKind, isCompetitionRole, officialLabel, takesEvents } from '@/lib/competition-roles'
+import { COMPETITION_ROLE_INFO, EVENT_KINDS, eventKind, isCompetitionRole, officialLabel, takesEvents, type CompetitionRole } from '@/lib/competition-roles'
 import { compareEvents, eventFor } from '@/lib/events'
 import { emailConfigured } from '@/lib/email'
 import { formatDate } from '@/lib/format'
@@ -63,7 +63,7 @@ export default async function AccessPage({ params, searchParams }: PageProps<'/c
       ? 'Every event'
       : [...EVENT_KINDS.filter((k) => r.event_groups?.includes(k.value)).map((k) => `Every ${k.value} event`), ...picked(r).map((e) => e.label)].join('; ') || 'No events left in this meet'
   const labelOf = (r: Scope) =>
-    r.role === 'results_official' ? officialLabel([...(r.event_groups ?? []), ...picked(r).map((e) => e.kind)]) : COMPETITION_ROLE_INFO[r.role as keyof typeof COMPETITION_ROLE_INFO].label
+    officialLabel(r.role as CompetitionRole, [...(r.event_groups ?? []), ...picked(r).map((e) => e.kind)])
   const people = (rows ?? []).filter((r) => isCompetitionRole(r.role))
   const open = (invites ?? []).filter((i) => isCompetitionRole(i.role))
   const emailEnabled = emailConfigured()
@@ -131,7 +131,7 @@ export default async function AccessPage({ params, searchParams }: PageProps<'/c
                     )}
                   </span>
                   {takesEvents(p.role) && (grantable as string[]).includes(p.role) && (
-                    <RoleEvents id={p.id} competitionId={c.id} name={name} events={events} current={p.event_ids} groups={p.event_groups} byKind={p.role === 'results_official'} />
+                    <RoleEvents id={p.id} competitionId={c.id} name={name} events={events} current={p.event_ids} groups={p.event_groups} role={p.role} />
                   )}
                 </li>
               )

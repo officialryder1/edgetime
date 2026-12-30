@@ -1,7 +1,7 @@
 'use server'
 
 // Entries and bib numbers of a competition. RLS allows these only to the competition's managers
-// (org admins, competition managers, platform admins); the database also checks each entry's eligibility.
+// (org admins, platform admins); the database also checks each entry's eligibility.
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/lib/auth/form-state'

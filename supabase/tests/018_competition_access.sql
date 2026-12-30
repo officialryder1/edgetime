@@ -75,7 +75,7 @@ end $$;
 
 do $$
 begin
-  perform pg_temp.act_as('mgr');
+  perform pg_temp.act_as('oa');
   perform public.save_start_list(pg_temp.id('r'), 8, jsonb_build_array(jsonb_build_array(jsonb_build_object('entry', pg_temp.id('e'), 'position', 1))));
   perform pg_temp.put('h', (select id from public.heats where event_round_id = pg_temp.id('r')));
 end $$;
@@ -125,17 +125,19 @@ end $$;
 do $$
 begin
   perform pg_temp.act_as('mgr');
-  perform pg_temp.ok('manager sees everyone with access and their names',
-    (select count(*) from public.role_assignments where competition_id = pg_temp.id('c')) = 4
-    and (select count(*) from public.profiles where id in (pg_temp.id('off'), pg_temp.id('ref'), pg_temp.id('vw'))) = 3);
-  perform pg_temp.ok('manager grants viewer', not pg_temp.refused(format(
+  perform pg_temp.ok('manager does not see who else has access or their names',
+    (select count(*) from public.role_assignments where competition_id = pg_temp.id('c')) = 1
+    and (select count(*) from public.profiles where id in (pg_temp.id('off'), pg_temp.id('ref'), pg_temp.id('vw'))) = 0);
+  perform pg_temp.ok('manager cannot grant viewer', pg_temp.refused(format(
     'insert into public.role_assignments (user_id, role, competition_id) values (%L, ''competition_viewer'', %L)', pg_temp.id('out'), pg_temp.id('c'))));
   perform pg_temp.ok('manager cannot grant manager', pg_temp.refused(format(
     'insert into public.role_assignments (user_id, role, competition_id) values (%L, ''competition_manager'', %L)', pg_temp.id('out'), pg_temp.id('c'))));
   perform pg_temp.ok('manager cannot grant on another competition', pg_temp.refused(format(
     'insert into public.role_assignments (user_id, role, competition_id) values (%L, ''competition_viewer'', %L)', pg_temp.id('out'), pg_temp.id('c2'))));
-  delete from public.role_assignments where user_id = pg_temp.id('out') and competition_id = pg_temp.id('c');
-  perform pg_temp.ok('manager removes a viewer', not exists (select 1 from public.role_assignments where user_id = pg_temp.id('out')));
+  delete from public.role_assignments where user_id = pg_temp.id('vw') and competition_id = pg_temp.id('c');
+  reset role;
+  perform pg_temp.ok('manager cannot remove a viewer', exists (select 1 from public.role_assignments where user_id = pg_temp.id('vw')));
+  perform pg_temp.act_as('mgr');
   delete from public.role_assignments where user_id = pg_temp.id('mgr') and competition_id = pg_temp.id('c');
   perform pg_temp.ok('manager cannot remove a manager (themselves)', exists (select 1 from public.role_assignments where user_id = pg_temp.id('mgr')));
 
@@ -156,16 +158,20 @@ do $$
 declare x uuid; p record;
 begin
   perform pg_temp.act_as('mgr');
+  perform pg_temp.ok('manager cannot invite a referee', pg_temp.refused(format(
+    'insert into public.invitations (organization_id, competition_id, email, role, token_hash) values (%L, %L, ''x@test18.edgetime.invalid'', ''referee'', %L)',
+    pg_temp.id('org'), pg_temp.id('c'), encode(extensions.digest('tok18r', 'sha256'), 'hex'))));
   perform pg_temp.ok('manager cannot invite a manager', pg_temp.refused(format(
     'insert into public.invitations (organization_id, competition_id, email, role, token_hash) values (%L, %L, ''x@test18.edgetime.invalid'', ''competition_manager'', %L)',
     pg_temp.id('org'), pg_temp.id('c'), encode(extensions.digest('tok18m', 'sha256'), 'hex'))));
+  perform pg_temp.act_as('oa');
   perform pg_temp.ok('an organization role cannot be offered on a competition', pg_temp.refused(format(
     'insert into public.invitations (organization_id, competition_id, email, role, token_hash) values (%L, %L, ''x@test18.edgetime.invalid'', ''coach'', %L)',
     pg_temp.id('org'), pg_temp.id('c'), encode(extensions.digest('tok18c', 'sha256'), 'hex'))));
   -- organization_id is deliberately wrong: the trigger replaces it with the competition's own.
   insert into public.invitations (organization_id, competition_id, email, role, token_hash)
   values (gen_random_uuid(), pg_temp.id('c'), 'new@test18.edgetime.invalid', 'referee', encode(extensions.digest('tok18', 'sha256'), 'hex'));
-  perform pg_temp.ok('manager invites a referee; the invitation names the competition''s organization',
+  perform pg_temp.ok('org admin invites a referee; the invitation names the competition''s organization',
     (select organization_id from public.invitations where competition_id = pg_temp.id('c')) = pg_temp.id('org'));
 
   select * into p from public.invitation_preview('tok18');

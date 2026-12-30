@@ -14,7 +14,7 @@ begin
   insert into public.competition_events (competition_id, event_code, sex) values (m, 'LJ', 'men') returning id into lj;
   insert into public.competition_events (competition_id, event_code, sex) values (m, 'SP', 'men') returning id into sp;
   insert into public.competition_events (competition_id, event_code, sex) values (m, 'Dec', 'men') returning id into dec;
-  begin insert into public.role_assignments (user_id, role, competition_id, event_groups) values (trk, 'referee', m, array['track']); e := null; exception when check_violation then e := 'refused'; end;
+  begin insert into public.role_assignments (user_id, role, competition_id, event_groups) values (trk, 'check_in_official', m, array['track']); e := null; exception when check_violation then e := 'refused'; end;
   insert into r values ('kinds are for event officials only', e is not distinct from 'refused');
   begin insert into public.role_assignments (user_id, role, competition_id, event_groups) values (trk, 'results_official', m, array['swim']); e := null; exception when check_violation then e := 'refused'; end;
   insert into r values ('an unknown kind is refused', e is not distinct from 'refused');

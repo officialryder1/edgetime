@@ -5,9 +5,10 @@ import { EventPicker, type PickEvent } from '@/components/competitions/event-pic
 import { Button } from '@/components/ui/button'
 import { IDLE, type FormState } from '@/lib/auth/form-state'
 import { setRoleEvents } from '../../access-actions'
+import { categoriesOf } from '@/lib/competition-roles'
 import { OfficialEvents } from './official-events'
 
-/** Which events an official is for, with a button to change them. `byKind`: an event official, asked for a category first. */
+/** Which events an official is for, with a button to change them. */
 export function RoleEvents({
   id,
   competitionId,
@@ -15,7 +16,7 @@ export function RoleEvents({
   events,
   current,
   groups,
-  byKind,
+  role,
 }: {
   id: string
   competitionId: string
@@ -23,7 +24,7 @@ export function RoleEvents({
   events: PickEvent[]
   current: string[] | null
   groups: string[] | null
-  byKind: boolean
+  role: string
 }) {
   const [open, setOpen] = useState(false)
   const [state, action, pending] = useActionState(async (prev: FormState, form: FormData) => {
@@ -31,6 +32,7 @@ export function RoleEvents({
     if (next.status === 'success') setOpen(false)
     return next
   }, IDLE)
+  const categories = categoriesOf(role)
   const error = state.status === 'error' ? state.message : undefined
   return (
     <div className="col-span-full">
@@ -41,7 +43,8 @@ export function RoleEvents({
         <form action={action} className="grid gap-4 pb-3">
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="competition_id" value={competitionId} />
-          {byKind ? <OfficialEvents events={events} current={current} groups={groups} several error={error} /> : <EventPicker events={events} initial={current} error={error} />}
+          <input type="hidden" name="role" value={role} />
+          {categories ? <OfficialEvents events={events} categories={categories} current={current} groups={groups} several error={error} /> : <EventPicker events={events} initial={current} error={error} />}
           <Button type="submit" disabled={pending} className="justify-self-start">
             {pending ? 'Saving…' : 'Save events'}
           </Button>

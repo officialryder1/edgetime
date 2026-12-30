@@ -4,7 +4,7 @@ begin;
 create temp table r(name text, ok boolean, seen int) on commit drop;
 create temp table people(name text, id uuid) on commit drop;
 create temp table comp(id uuid, manage boolean, staff boolean, view boolean) on commit drop;
-create temp table rnd(id uuid, staff boolean, enter boolean) on commit drop;
+create temp table rnd(id uuid, staff boolean, enter boolean, see boolean) on commit drop;
 create temp table ev(id uuid, view boolean) on commit drop;
 create temp table org_ok(id uuid, ok boolean) on commit drop;
 grant all on r, people to authenticated, anon;
@@ -64,7 +64,12 @@ begin
     -- What the original checks say, worked out as the owner of the tables.
     truncate comp, rnd, ev, org_ok;
     insert into comp select x.id, private.can_manage_competition(x.id), private.is_competition_staff(x.id), private.can_view_competition(x.id) from public.competitions x;
-    insert into rnd select x.id, private.is_round_staff(x.id), private.can_enter_results(x.id) from public.event_rounds x;
+    insert into rnd select x.id, private.is_round_staff(x.id), private.can_enter_results(x.id),
+      private.can_manage_round(x.id)
+      or exists (select 1 from public.competition_events e join public.role_assignments a on a.competition_id = e.competition_id
+        where e.id = x.competition_event_id and a.user_id = auth.uid() and a.role = 'competition_manager')
+      or private.has_event_role(x.competition_event_id, array['results_official', 'referee']::public.app_role[])
+      from public.event_rounds x;
     insert into ev select x.id, private.can_view_event(x.id) from public.competition_events x;
     insert into org_ok select x.id, private.can_manage_org_athletes(x.id) from public.organizations x;
     for t in select * from (values
@@ -76,8 +81,8 @@ begin
       ('result_revisions', 'id', 'event_round_id in (select id from rnd where staff or enter)'),
       ('heat_approvals', 'id', 'event_round_id in (select id from rnd where staff or enter)'),
       ('heat_first_approvals', 'heat_id', 'event_round_id in (select id from rnd where staff or enter)'),
-      ('field_attempts', 'id', 'event_round_id in (select id from rnd where enter)'),
-      ('result_extras', 'entry_id', 'event_round_id in (select id from rnd where enter)'),
+      ('field_attempts', 'id', 'event_round_id in (select id from rnd where see)'),
+      ('result_extras', 'entry_id', 'event_round_id in (select id from rnd where see)'),
       ('athletes', 'id', 'organization_id in (select id from org_ok where ok) or id in (select e.athlete_id from public.entries e join comp on comp.id = e.competition_id where staff) or id in (select m.athlete_id from public.relay_members m join public.entries e on e.id = m.entry_id join comp on comp.id = e.competition_id where staff)'),
       ('clubs', 'id', 'organization_id in (select id from org_ok where ok) or id in (select a.club_id from public.athletes a join public.entries e on e.athlete_id = a.id join comp on comp.id = e.competition_id where staff) or id in (select a.club_id from public.athletes a join public.relay_members m on m.athlete_id = a.id join public.entries e on e.id = m.entry_id join comp on comp.id = e.competition_id where staff)'),
       ('registrations', 'id', 'user_id = auth.uid() or competition_id in (select id from comp where manage)'),

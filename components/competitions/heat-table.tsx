@@ -450,8 +450,8 @@ export function HeatTable({
                     : step === 'final'
                       ? `${pending?.note ?? 'Everyone has a result.'} Check them, then approve them to make them official.`
                       : step === 'first'
-                        ? 'Everyone has a result. Check them, then approve them. They stay pending until a head official gives the final approval.'
-                        : `${pending?.note ?? 'Everyone has a result.'} They count once a head official gives the final approval.${pending ? ' Changing a result takes the first approval back.' : ''}`
+                        ? 'Everyone has a result. Check them, then approve them. They stay pending until a referee gives the final approval.'
+                        : `${pending?.note ?? 'Everyone has a result.'} They count once a referee gives the final approval.${pending ? ' Changing a result takes the first approval back.' : ''}`
                   : `${missing} of ${rows.length} still without a result.`}{' '}
             {lastChange}
           </p>

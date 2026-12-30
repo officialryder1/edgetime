@@ -13,10 +13,9 @@ describe('competitionAccess', () => {
     expect(competitionAccess([], { ...C, isPlatformAdmin: true }).grantable).toHaveLength(5)
   })
 
-  it('managers grant every role but their own and cannot delete', () => {
+  it('a meet manager only looks', () => {
     const m = competitionAccess([on('competition_manager')], C)
-    expect(m).toMatchObject({ canDelete: false, canManage: true, canApprove: true })
-    expect(m.grantable).toEqual(['referee', 'results_official', 'check_in_official', 'competition_viewer'])
+    expect(m).toMatchObject({ canDelete: false, canManage: false, canApprove: false, canEnterResults: false, canCheckIn: false, isStaff: true, desk: null, grantable: [] })
   })
 
   it('referees approve, officials only enter, check-in officials only check in, viewers only see', () => {
@@ -32,13 +31,22 @@ describe('competitionAccess', () => {
   const SP = { id: 'sp', category: 'throw' } as const
   const M100 = { id: '100m', category: 'sprint' } as const
 
-  it('an event official for a kind gets every event of it, and picked ones besides', () => {
+  it('with electronic timing officials see a race and check in, but only the organizer enters and approves', () => {
+    for (const role of ['referee', 'results_official'] as const)
+      expect(competitionAccess([on(role)], C).forEvent(M100, true)).toEqual({ canApprove: false, canEnterResults: false, canCheckIn: true })
+    expect(competitionAccess([on('check_in_official')], C).forEvent(M100, true).canCheckIn).toBe(true)
+    expect(competitionAccess([], { ...C, isPlatformAdmin: true }).forEvent(M100, true)).toEqual({ canApprove: true, canEnterResults: true, canCheckIn: true })
+  })
+
+  it('a chief judge for a kind gets every event of it, and picked ones besides', () => {
     const a = competitionAccess([{ ...on('results_official'), event_groups: ['track'], event_ids: ['lj'] }], C)
     expect([M100, { id: 'dec', category: 'combined' } as const, LJ, { id: 'hj', category: 'jump' } as const, SP].map((e) => a.forEvent(e).canEnterResults)).toEqual([true, true, true, false, false])
     expect(a.desk).toEqual(['/check-in', '/results'])
-    expect([officialLabel([]), officialLabel(['track']), officialLabel(['throw', 'jump']), officialLabel(['jump', 'track', 'throw'])]).toEqual([
-      'Event official', 'Track official', 'Jump and throw official', 'Track, jump and throw official',
-    ])
+    const judge = (...kinds: string[]) => officialLabel('results_official', kinds)
+    expect([judge(), judge('track'), judge('throw', 'jump'), judge('jump', 'track', 'throw')]).toEqual(['Chief judge', 'Track chief judge', 'Jump and throw chief judge', 'Track, jump and throw chief judge'])
+    const referee = (...kinds: string[]) => officialLabel('referee', kinds)
+    expect([referee(), referee('track'), referee('throw'), referee('jump', 'track')]).toEqual(['Referee', 'Track referee', 'Field referee', 'Track and field referee'])
+    expect(officialLabel('check_in_official', ['jump'])).toBe('Call room referee')
   })
 
   it('officials for some events act there only, on their own two pages', () => {
@@ -53,7 +61,7 @@ describe('competitionAccess', () => {
     const both = competitionAccess([some('referee', 'lj'), some('results_official', 'sp'), on('check_in_official')], C)
     expect([both.forEvent(LJ).canApprove, both.forEvent(SP).canApprove, both.forEvent(M100).canCheckIn]).toEqual([true, false, true])
     expect(competitionAccess([some('referee', 'lj'), on('competition_viewer')], C).desk).toBeNull()
-    expect(competitionAccess([some('referee', 'lj'), on('competition_manager')], C)).toMatchObject({ desk: null, canManage: true })
+    expect(competitionAccess([some('referee', 'lj'), on('competition_manager')], C)).toMatchObject({ desk: null, canManage: false })
   })
 
   it('a role on another competition, or an organization role other than admin, gives nothing here', () => {

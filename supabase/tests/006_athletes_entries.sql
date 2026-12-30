@@ -94,6 +94,9 @@ begin
   values (pg_temp.id('org'), 'Chi', 'Eze', 'female') returning id into x; perform pg_temp.put('chi', x);
   insert into public.athletes (organization_id, first_name, last_name, sex, date_of_birth, club_id)
   values (pg_temp.id('org'), 'Dayo', 'Bello', 'male', '2005-01-01', pg_temp.id('club')) returning id into x; perform pg_temp.put('dayo', x);
+  -- not entered anywhere
+  insert into public.athletes (organization_id, first_name, last_name, sex)
+  values (pg_temp.id('org'), 'Gozi', 'Udo', 'female');
   perform pg_temp.ok('org admin adds a club and athletes', true);
 
   err := null;
@@ -195,12 +198,14 @@ declare n int; err text;
 begin
   perform pg_temp.act_as('cm');
   select count(*) into n from public.athletes where organization_id = pg_temp.id('org');
-  perform pg_temp.ok('competition manager sees the organization''s athletes', n = 4, n::text);
+  perform pg_temp.ok('competition manager sees only the athletes entered in the meet', n = 4, n::text);
   select count(*) into n from public.entries where competition_id = pg_temp.id('c1');
   perform pg_temp.ok('competition manager sees the entries', n = 4, n::text);
-  insert into public.entries (competition_id, competition_event_id, athlete_id)
-  values (pg_temp.id('c1'), pg_temp.id('evW'), pg_temp.id('ada'));
-  perform pg_temp.ok('competition manager enters athletes', true);
+  err := null;
+  begin insert into public.entries (competition_id, competition_event_id, athlete_id)
+    values (pg_temp.id('c1'), pg_temp.id('evW'), pg_temp.id('ada'));
+  exception when others then err := sqlstate; end;
+  perform pg_temp.ok('competition manager cannot enter athletes', err = '42501', err);
   err := null;
   begin insert into public.entries (competition_id, competition_event_id, athlete_id)
     values (pg_temp.id('c2'), pg_temp.id('evX'), pg_temp.id('ada'));
@@ -277,7 +282,7 @@ select pg_temp.ok('anon has no access to athletes, entries or bibs',
   not has_table_privilege('anon', 'public.athletes', 'select')
   and not has_table_privilege('anon', 'public.entries', 'select')
   and not has_table_privilege('anon', 'public.bibs', 'select')
-  and not has_function_privilege('anon', 'public.allocate_bibs(uuid, integer, text)', 'execute'));
+  and not has_function_privilege('anon', 'public.allocate_bibs(uuid, integer, text, uuid)', 'execute'));
 select pg_temp.ok('changes are audited',
   (select count(*) from public.audit_log where table_name in ('public.athletes', 'public.entries', 'public.bibs', 'public.clubs')) >= 10);
 

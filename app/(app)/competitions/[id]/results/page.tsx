@@ -40,11 +40,11 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
   if (!isStaff) notFound()
   const { user } = await getViewer()
 
-  const [allRounds, { data: approvalSetting }] = await Promise.all([
+  const [allRounds, { data: setting }] = await Promise.all([
     loadRounds(supabase, c.id),
-    supabase.from('competitions').select('two_person_approval').eq('id', c.id).maybeSingle(),
+    supabase.from('competitions').select('two_person_approval, timing').eq('id', c.id).maybeSingle(),
   ])
-  const twoPeople = approvalSetting?.two_person_approval ?? true
+  const twoPeople = setting?.two_person_approval ?? true
   // An official for some events sees those only.
   const rounds = desk ? allRounds.filter((r) => forEvent({ id: r.eventId, category: r.category }).canEnterResults) : allRounds
   const selected = rounds.find((r) => r.id === query.round) ?? rounds.find((r) => r.eventId === query.event) ?? rounds[0]
@@ -93,8 +93,10 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
     )
   }
 
-  const { canApprove, canEnterResults } = forEvent({ id: selected.eventId, category: selected.category })
   const kind = selected.def.result_type as ResultKind
+  // Mirrors private.timed_electronically: the race's own choice wins over the meet's.
+  const electronic = kind === 'time' && (selected.timing ?? setting?.timing) === 'fat'
+  const { canApprove, canEnterResults } = forEvent({ id: selected.eventId, category: selected.category }, electronic)
   const road = selected.def.road_race_profile
   const unit = unitOf(selected)
   const unitWord = unit === 'heat' ? 'Heat' : 'Group'
@@ -210,9 +212,9 @@ export default async function ResultsPage({ params, searchParams }: PageProps<'/
       </p>
       <EventFacts {...selected.facts} className="text-[15px]" />
       {eventRow?.hidden && <p className="text-[15px] font-semibold text-destructive">Hidden from the public.</p>}
-      {selected.timing && (
+      {(selected.timing || electronic) && (
         <p className="max-w-[65ch] text-[15px] text-muted-foreground">
-          {selected.timing === 'hand' ? 'Hand timing.' : 'F.A.T. (electronic timing). The link to the timing system is still being built, so for now type its times below.'}
+          {!electronic ? 'Hand timing.' : 'F.A.T. (electronic timing). ' + (canEnterResults ? 'The link to the timing system is still being built, so for now type its times below.' : 'Only the organizer can change these times.')}
         </p>
       )}
     </div>

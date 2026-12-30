@@ -12,7 +12,7 @@ grant select, update on t_ids to anon, authenticated;
 insert into t_ids values
   ('oa',  '00000000-0000-4000-8000-0000000000d1'),  -- org admin
   ('co',  '00000000-0000-4000-8000-0000000000d2'),  -- coach in the org
-  ('out', '00000000-0000-4000-8000-0000000000d3'),  -- outsider, later competition manager
+  ('out', '00000000-0000-4000-8000-0000000000d3'),  -- outsider, later meet manager
   ('org', '00000000-0000-4000-8000-0000000000df'),
   ('c1',  '00000000-0000-4000-8000-0000000000e1'),
   ('c2',  '00000000-0000-4000-8000-0000000000e2');
@@ -143,7 +143,7 @@ begin
   perform pg_temp.ok('unpublished competition is hidden', n = 0, n::text);
 end $$;
 
--- a competition manager (outside the organization) can edit that competition only
+-- a meet manager (outside the organization) sees that competition and changes nothing
 reset role;
 insert into public.role_assignments (user_id, role, competition_id) values (pg_temp.id('out'), 'competition_manager', pg_temp.id('c1'));
 
@@ -155,7 +155,7 @@ begin
   perform pg_temp.ok('competition manager sees their competition', n = 1, n::text);
   update public.competitions set venue_name = 'National Stadium' where id = pg_temp.id('c1');
   get diagnostics n = row_count;
-  perform pg_temp.ok('competition manager edits it', n = 1, n::text);
+  perform pg_temp.ok('competition manager cannot edit it', n = 0, n::text);
   delete from public.competitions where id = pg_temp.id('c1');
   get diagnostics n = row_count;
   perform pg_temp.ok('competition manager cannot delete', n = 0, n::text);

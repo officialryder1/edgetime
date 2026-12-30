@@ -34,11 +34,11 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   club_manager: 'Club manager',
   school_manager: 'School manager',
   coach: 'Coach',
-  competition_manager: 'Competition manager',
+  competition_manager: 'Meet manager',
   integration_operator: 'Timing integration operator',
-  results_official: 'Event official',
-  referee: 'Head official',
-  check_in_official: 'Call room official',
+  results_official: 'Chief judge',
+  referee: 'Referee',
+  check_in_official: 'Call room referee',
   competition_viewer: 'Viewer',
 }
 

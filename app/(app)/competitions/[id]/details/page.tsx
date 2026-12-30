@@ -85,14 +85,14 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
   const base = `/competitions/${c.id}`
 
   const [{ data: d }, origin, registration] = await Promise.all([
-    supabase.from('competitions').select(`${COMPETITION_COLUMNS}, check_in, ask_pb, ask_sb, ask_seed, accept_automatically, limit_by, sponsor_logo_path, info_pdf_path`).eq('id', c.id).maybeSingle(),
+    supabase.from('competitions').select(`${COMPETITION_COLUMNS}, check_in, ask_pb, ask_sb, ask_seed, accept_automatically, limit_by, timing, sponsor_logo_path, info_pdf_path`).eq('id', c.id).maybeSingle(),
     siteOrigin(),
     // How many asked is for managers only.
     canManage ? registrationRows(supabase, c.id) : [],
   ])
   if (!d) notFound()
 
-  const initial = { ...competitionInput(d), checkIn: d.check_in ? 'on' : '', askPb: d.ask_pb ? 'on' : '', askSb: d.ask_sb ? 'on' : '', askSeed: d.ask_seed ? 'on' : '', autoAccept: d.accept_automatically ? 'on' : '', limitBy: d.limit_by }
+  const initial = { ...competitionInput(d), checkIn: d.check_in ? 'on' : '', askPb: d.ask_pb ? 'on' : '', askSb: d.ask_sb ? 'on' : '', askSeed: d.ask_seed ? 'on' : '', autoAccept: d.accept_automatically ? 'on' : '', limitBy: d.limit_by, timing: d.timing }
   const { closesAt, open, closedText } = registrationWindow({ ...c, entries_close_at: d.entries_close_at })
   const sponsorEmpty = !d.sponsor_logo_path && Object.entries(d).every(([k, v]) => !k.startsWith('sponsor_') || !v)
   const items: IndexItem[] = [
@@ -103,7 +103,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
     { id: 'location', label: 'Location', empty: !d.venue_name && !d.street_address && !d.city },
     { id: 'ages', label: 'Age groups' },
     { id: 'public-page', label: 'Public page' },
-    ...(isStaff ? [{ id: 'timing', label: 'Timing system' }] : []),
+    ...(isStaff ? [{ id: 'race-timing', label: 'Timing' }] : []),
     { id: 'sponsor', label: 'Sponsor', empty: sponsorEmpty },
   ]
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
@@ -159,7 +159,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
       <CompetitionTabs id={c.id} current="details" staff={isStaff} manage={canManage} />
       {!canManage && (
         <p className="mt-6 max-w-[62ch] text-[16px] text-muted-foreground">
-          You can read these. Only the organization’s admins and this competition’s managers can change them.
+          You can read these. Only the organization’s admins can change them.
         </p>
       )}
 
@@ -370,7 +370,20 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
             </DetailsSection>
 
             {isStaff && (
-              <DetailsSection id="timing" title="Timing system">
+              <DetailsSection id="race-timing" title="Timing">
+                <SettingRow
+                  label="Races are timed"
+                  htmlFor="timing"
+                  hint="By hand: track referees and chief judges enter the times. Electronically: they only see them, and just the organizer enters, changes and approves them. Jumps and throws stay with their officials. One race can differ: set it in its menu on the Schedule page."
+                >
+                  <SelectSetting
+                    name="timing"
+                    options={[
+                      { value: 'hand', label: 'By hand' },
+                      { value: 'fat', label: 'Electronically (F.A.T.)' },
+                    ]}
+                  />
+                </SettingRow>
                 <PlainRow label="Camera timing">
                   <p className="text-[16px] text-night md:pt-2">
                     Being built. Do not rely on it at a real meet yet. Until it is ready, enter times on the{' '}

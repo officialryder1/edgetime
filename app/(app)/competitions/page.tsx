@@ -113,7 +113,7 @@ export default async function CompetitionsPage({ searchParams }: PageProps<'/com
                     , or ask your organization to add you to one it runs.
                   </>
                 ) : organizations.length ? (
-                  'Ask an admin of your organization to create one, or to make you its manager.'
+                  'Ask an admin of your organization to create one, or to give you a role in one.'
                 ) : (
                   <>
                     <HostLink />, or accept an invitation from an organization.

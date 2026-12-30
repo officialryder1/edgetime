@@ -506,7 +506,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
             </p>
           )}
 
-          {!canManage && <p className="mt-10 max-w-[60ch] text-muted-foreground">Only the meet’s managers change the entries.</p>}
+          {!canManage && <p className="mt-10 max-w-[60ch] text-muted-foreground">Only the organizer changes the entries.</p>}
         </div>
       </div>
     </main>
