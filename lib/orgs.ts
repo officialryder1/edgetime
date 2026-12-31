@@ -39,7 +39,7 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   results_official: 'Chief judge',
   referee: 'Referee',
   check_in_official: 'Call room referee',
-  competition_viewer: 'Viewer',
+  competition_viewer: 'Viewer', // no longer given out (20270320000000)
 }
 
 /** Roles an admin can grant inside an organization (the database enforces the same set). */

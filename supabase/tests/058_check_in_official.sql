@@ -49,7 +49,7 @@ begin
   update public.competitions set check_in = true where id = m1; get diagnostics n = row_count;
   insert into r values ('cannot change the meet', n = 0);
   insert into r values ('cannot enter or approve results', not private.can_enter_results(rd) and not private.can_approve_results(rd));
-  insert into r values ('cannot hand out roles', not private.can_grant_competition_role(m1, 'competition_viewer'));
+  insert into r values ('cannot hand out roles', not private.can_grant_competition_role(m1, 'referee'));
 
   perform set_config('request.jwt.claims', json_build_object('sub', looker, 'role', 'authenticated')::text, true);
   begin perform public.set_check_in(en, true); e := null; exception when insufficient_privilege then e := 'refused'; end;

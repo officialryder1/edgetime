@@ -10,7 +10,7 @@ describe('competitionAccess', () => {
     const admin = competitionAccess([{ role: 'org_admin', organization_id: 'o1', competition_id: null }], C)
     expect(admin).toMatchObject({ canDelete: true, canManage: true, canApprove: true, canEnterResults: true, isStaff: true })
     expect(admin.grantable).toContain('competition_manager')
-    expect(competitionAccess([], { ...C, isPlatformAdmin: true }).grantable).toHaveLength(5)
+    expect(competitionAccess([], { ...C, isPlatformAdmin: true }).grantable).toEqual(['competition_manager', 'referee', 'results_official', 'check_in_official'])
   })
 
   it('a meet manager only looks', () => {
@@ -18,13 +18,12 @@ describe('competitionAccess', () => {
     expect(m).toMatchObject({ canDelete: false, canManage: false, canApprove: false, canEnterResults: false, canCheckIn: false, isStaff: true, desk: null, grantable: [] })
   })
 
-  it('referees approve, officials only enter, check-in officials only check in, viewers only see', () => {
+  it('referees approve, officials only enter, check-in officials only check in', () => {
     expect(competitionAccess([on('referee')], C)).toMatchObject({ canManage: false, canApprove: true, canEnterResults: true, desk: ['/check-in', '/results'], grantable: [] })
     expect(competitionAccess([on('results_official')], C)).toMatchObject({ canApprove: false, canEnterResults: true, desk: ['/check-in', '/results'], isStaff: true })
     expect(competitionAccess([on('check_in_official')], C)).toMatchObject({ canManage: false, canEnterResults: false, canCheckIn: true, desk: ['/check-in'], isStaff: true, grantable: [] })
-    expect(competitionAccess([on('check_in_official'), on('competition_viewer')], C).desk).toBeNull()
+    expect(competitionAccess([on('check_in_official'), on('competition_manager')], C).desk).toBeNull()
     expect(competitionAccess([on('check_in_official'), on('results_official')], C).desk).toEqual(['/check-in', '/results'])
-    expect(competitionAccess([on('competition_viewer')], C)).toMatchObject({ canEnterResults: false, canCheckIn: false, isStaff: true, grantable: [] })
   })
 
   const LJ = { id: 'lj', category: 'jump' } as const
@@ -60,7 +59,6 @@ describe('competitionAccess', () => {
     expect([call.forEvent(LJ), call.forEvent(SP)].map((a) => [a.canCheckIn, a.canEnterResults])).toEqual([[true, false], [false, false]])
     const both = competitionAccess([some('referee', 'lj'), some('results_official', 'sp'), on('check_in_official')], C)
     expect([both.forEvent(LJ).canApprove, both.forEvent(SP).canApprove, both.forEvent(M100).canCheckIn]).toEqual([true, false, true])
-    expect(competitionAccess([some('referee', 'lj'), on('competition_viewer')], C).desk).toBeNull()
     expect(competitionAccess([some('referee', 'lj'), on('competition_manager')], C)).toMatchObject({ desk: null, canManage: false })
   })
 

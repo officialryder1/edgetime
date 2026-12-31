@@ -19,7 +19,7 @@ export type ConsoleCompetition = {
   banner_path: string | null
   organizationId: string
   organizationName: string
-  /** Runs this meet (manager, org admin or EdgeTime staff); otherwise an official or viewer. */
+  /** Runs this meet (manager, org admin or EdgeTime staff); otherwise an official or meet manager. */
   canManage: boolean
   /** A call room, event or head official: the only pages that open. */
   desk: DeskPath[] | null
@@ -56,7 +56,7 @@ export const loadConsole = cache(async () => {
     orgs.set(r.organizations.id, { id: r.organizations.id, name: r.organizations.name, isAdmin: Boolean(known?.isAdmin) || r.role === 'org_admin', clubWaiting: clubWaiting.get(r.organizations.id) ?? null })
   }
   const adminOrgs = (roles ?? []).filter((r) => r.role === 'org_admin' && r.organization_id).map((r) => r.organization_id!)
-  // Every competition the person has a role in: managers, officials and viewers.
+  // Every competition the person has a role in: managers and officials.
   const managed = [...new Set((roles ?? []).filter((r) => r.competition_id).map((r) => r.competition_id!))]
 
   const select = 'id, name, search_names, status, starts_at, ends_at, timezone, venue_name, city, country_code, banner_path, organization_id, organizations(name)'

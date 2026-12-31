@@ -41,7 +41,7 @@ begin
   insert into r values ('cannot enter results', e is not distinct from 'refused');
   begin perform public.mark_check_in(en, 'in'); e := null; exception when insufficient_privilege then e := 'refused'; end;
   insert into r values ('cannot check in', e is not distinct from 'refused');
-  begin insert into public.role_assignments (user_id, role, competition_id) values (field, 'competition_viewer', m); e := null; exception when insufficient_privilege then e := 'refused'; end;
+  begin insert into public.role_assignments (user_id, role, competition_id) values (field, 'referee', m); e := null; exception when insufficient_privilege then e := 'refused'; end;
   insert into r values ('cannot give roles', e is not distinct from 'refused');
 
   -- By hand: the chief judge enters, the referee approves.

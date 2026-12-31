@@ -117,7 +117,7 @@ const TABS = [
     label: 'Access',
     path: '/access',
     managersOnly: true,
-    help: 'Choose who helps run this meet. Invite people by link as a meet manager, referee, chief judge, call room referee or viewer. A referee is for track or field, a chief judge for track, jump or throw, and there for every event or only the ones you pick: they check athletes in and type results. When races are timed electronically (a setting in Details), track officials only see the times. A result needs two approvals: a first one, then the final one from a referee.',
+    help: 'Choose who helps run this meet. Invite people by link as a meet manager, referee, chief judge or call room referee. A referee is for track or field, a chief judge for track, jump or throw, and there for every event or only the ones you pick: they check athletes in and type results. When races are timed electronically (a setting in Details), track officials only see the times. A result needs two approvals: a first one, then the final one from a referee.',
   },
 ] as const
 
@@ -129,7 +129,7 @@ export type CompetitionTab = (typeof TABS)[number]['key']
  * section's own title and what it is for, since the competition's name is the page's main heading.
  */
 export function CompetitionTabs({ id, current, staff, manage }: { id: string; current: CompetitionTab; staff: boolean; manage: boolean }) {
-  // Entries hold athletes' personal details, so only the meet's staff (managers, officials, viewers) see those tabs.
+  // Entries hold athletes' personal details, so only the meet's staff (managers, officials) see those tabs.
   const row = useRef<HTMLUListElement>(null)
   useEffect(() => {
     centerCurrent(row.current)

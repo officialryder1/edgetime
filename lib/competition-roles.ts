@@ -1,8 +1,8 @@
 import type { EventCategory } from '@/lib/events'
 import type { AppRole } from '@/lib/orgs'
 
-/** Roles that give a person rights to one competition, highest first (Roster's Admin / Update / Read). */
-export const COMPETITION_ROLES = ['competition_manager', 'referee', 'results_official', 'check_in_official', 'competition_viewer'] as const
+/** Roles that give a person rights to one competition, highest first. */
+export const COMPETITION_ROLES = ['competition_manager', 'referee', 'results_official', 'check_in_official'] as const
 export type CompetitionRole = (typeof COMPETITION_ROLES)[number]
 
 export const COMPETITION_ROLE_INFO: Record<CompetitionRole, { label: string; does: string }> = {
@@ -10,7 +10,6 @@ export const COMPETITION_ROLE_INFO: Record<CompetitionRole, { label: string; doe
   referee: { label: 'Referee', does: 'Track or field. Checks athletes in, enters results and gives the final approval. With electronic timing they only see the results of races' },
   results_official: { label: 'Chief judge', does: 'Track, jump or throw. Checks athletes in, enters results and gives the first approval. With electronic timing they only see the results of races' },
   check_in_official: { label: 'Call room referee', does: 'Gets one page: ticks who is here, puts an X on who is absent, corrects mistakes, then saves each event. For every event or the ones you pick' },
-  competition_viewer: { label: 'Viewer', does: 'Sees every page of the meet, changes nothing' },
 }
 
 export type DeskPath = '/check-in' | '/results'
@@ -78,9 +77,9 @@ export function competitionAccess(roles: RoleRow[], c: { id: string; organizatio
         ),
       electronic,
     )
-  const onlyLooks = has('competition_viewer') || has('competition_manager')
+  const onlyLooks = has('competition_manager')
   const isStaff = canCheckIn || onlyLooks
-  /** Officials: these pages are their whole console, whether for some events or all. Null for organizers, meet managers, viewers and everyone else. */
+  /** Officials: these pages are their whole console, whether for some events or all. Null for organizers, meet managers and everyone else. */
   const desk: DeskPath[] | null = !isStaff || canManage || onlyLooks ? null : canEnterResults ? ['/check-in', '/results'] : ['/check-in']
   /** Competition roles this person may hand out (and take away) here. */
   const grantable: CompetitionRole[] = canManage ? [...COMPETITION_ROLES] : []

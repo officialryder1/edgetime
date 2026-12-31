@@ -98,7 +98,7 @@ begin
   perform pg_temp.ok('viewer cannot enter results', pg_temp.refused(format(
     'select public.save_heat_results(%L, null, %L::jsonb, null)', pg_temp.id('h'), jsonb_build_array(jsonb_build_object('entry', pg_temp.id('e'), 'status', 'ok', 'mark', 11500)))));
   perform pg_temp.ok('viewer cannot grant a role', pg_temp.refused(format(
-    'insert into public.role_assignments (user_id, role, competition_id) values (%L, ''competition_viewer'', %L)', pg_temp.id('out'), pg_temp.id('c'))));
+    'insert into public.role_assignments (user_id, role, competition_id) values (%L, ''referee'', %L)', pg_temp.id('out'), pg_temp.id('c'))));
   perform pg_temp.ok('viewer does not see who else has access', (select count(*) from public.role_assignments where competition_id = pg_temp.id('c')) = 1);
 end $$;
 
@@ -128,12 +128,12 @@ begin
   perform pg_temp.ok('manager does not see who else has access or their names',
     (select count(*) from public.role_assignments where competition_id = pg_temp.id('c')) = 1
     and (select count(*) from public.profiles where id in (pg_temp.id('off'), pg_temp.id('ref'), pg_temp.id('vw'))) = 0);
-  perform pg_temp.ok('manager cannot grant viewer', pg_temp.refused(format(
-    'insert into public.role_assignments (user_id, role, competition_id) values (%L, ''competition_viewer'', %L)', pg_temp.id('out'), pg_temp.id('c'))));
+  perform pg_temp.ok('manager cannot grant referee', pg_temp.refused(format(
+    'insert into public.role_assignments (user_id, role, competition_id) values (%L, ''referee'', %L)', pg_temp.id('out'), pg_temp.id('c'))));
   perform pg_temp.ok('manager cannot grant manager', pg_temp.refused(format(
     'insert into public.role_assignments (user_id, role, competition_id) values (%L, ''competition_manager'', %L)', pg_temp.id('out'), pg_temp.id('c'))));
   perform pg_temp.ok('manager cannot grant on another competition', pg_temp.refused(format(
-    'insert into public.role_assignments (user_id, role, competition_id) values (%L, ''competition_viewer'', %L)', pg_temp.id('out'), pg_temp.id('c2'))));
+    'insert into public.role_assignments (user_id, role, competition_id) values (%L, ''referee'', %L)', pg_temp.id('out'), pg_temp.id('c2'))));
   delete from public.role_assignments where user_id = pg_temp.id('vw') and competition_id = pg_temp.id('c');
   reset role;
   perform pg_temp.ok('manager cannot remove a viewer', exists (select 1 from public.role_assignments where user_id = pg_temp.id('vw')));

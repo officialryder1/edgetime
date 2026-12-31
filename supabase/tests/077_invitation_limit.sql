@@ -14,7 +14,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
   for i in 1..10 loop
-    insert into public.invitations (organization_id, competition_id, email, role, token_hash) values (org, m, 'zz-one@example.test', 'competition_viewer', encode(extensions.digest('a' || i, 'sha256'), 'hex'));
+    insert into public.invitations (organization_id, competition_id, email, role, token_hash) values (org, m, 'zz-one@example.test', 'competition_manager', encode(extensions.digest('a' || i, 'sha256'), 'hex'));
   end loop;
   insert into r values ('10 to one address', (select count(*) = 10 from public.invitations where competition_id = m));
   begin insert into public.invitations (organization_id, email, role, token_hash) values (org, 'ZZ-One@example.test', 'coach', encode(extensions.digest('a11', 'sha256'), 'hex')); e := null; exception when check_violation then e := sqlerrm; end;
