@@ -56,6 +56,7 @@ export function StartTable({
   road,
   relay,
   placeWord,
+  shares,
   unitWord,
   previous,
   soFar,
@@ -77,6 +78,8 @@ export function StartTable({
   road: boolean
   relay: boolean
   placeWord: string
+  /** The 800m: a lane may hold two athletes, 2.1 and 2.2. */
+  shares: boolean
   unitWord: string
   /** The round before, "heats", or null in a first round. */
   previous: string | null
@@ -113,13 +116,13 @@ export function StartTable({
     const typed = drafts[key]
     if (typed === undefined) return
     const isMark = column === 'pb' || column === 'sb' || column === 'seed'
-    const value = isMark ? quickMark(typed, kind, road) : typed.trim()
+    const value = isMark ? quickMark(typed, kind, road) : typed.trim().replace(',', '.')
     if (value === saved) return forget(key)
     if (isMark && value) {
       const read = parseMark(value, kind)
       if (!read.ok) return fail(key, read.message)
     }
-    if (column === 'lane' && !/^[1-9]\d?$/.test(value)) return fail(key, `${placeWord}: use a whole number from 1 to 99.`)
+    if (column === 'lane' && !(shares ? /^[1-9]\d?(\.[12])?$/ : /^[1-9]\d?$/).test(value)) return fail(key, shares ? 'Lane: use a number such as 2, or 2.1 and 2.2 for two athletes in lane 2.' : `${placeWord}: use a whole number from 1 to 99.`)
     type(key, value)
     run(() => work(value), { [key]: value }, key)
   }
@@ -274,7 +277,7 @@ export function StartTable({
             {shown.map((r) => {
               const problem = [...new Set(Object.entries(errors).flatMap(([k, v]) => (k.startsWith(r.entryId) ? [v] : [])))].join(' ')
               const input = (column: 'lane' | EntryBox, saved: string, open: boolean, label: string, work: (value: string) => ReturnType<typeof savePlace>, className?: string) => (
-                <input {...box(`${r.entryId}:${column}`, saved, column, () => leave(r, column, saved, work))} disabled={!open} inputMode={column === 'lane' ? 'numeric' : 'decimal'} maxLength={column === 'lane' ? 2 : 10} aria-label={`${label} of ${r.name}`} className={cn(CONTROL, className)} />
+                <input {...box(`${r.entryId}:${column}`, saved, column, () => leave(r, column, saved, work))} disabled={!open} inputMode={column === 'lane' && !shares ? 'numeric' : 'decimal'} maxLength={column === 'lane' ? (shares ? 4 : 2) : 10} aria-label={`${label} of ${r.name}`} className={cn(CONTROL, className)} />
               )
               const entryBox = (column: EntryBox) => (value: string) => saveEntryBox(roundId, r.entryId, column, value)
               return (
@@ -413,7 +416,7 @@ export function StartTable({
 
       {lanesOpen && (
         <p className="mt-3 max-w-[75ch] text-[15px] text-muted-foreground">
-          Every box saves when you leave it, and Enter takes you to the next {one}. If a {placeWord === 'Lane' ? 'lane' : 'place'} is taken, the two swap. PB and SB are the bests from before this race; the public sees them too.
+          Every box saves when you leave it, and Enter takes you to the next {one}. If a {placeWord === 'Lane' ? 'lane' : 'place'} is taken, the two swap.{shares && ' For two athletes in lane 2, type 2.1 and 2.2.'} PB and SB are the bests from before this race; the public sees them too.
           {!relay && (
             <>
               {' '}

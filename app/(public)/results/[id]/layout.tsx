@@ -18,7 +18,7 @@ export default async function PublicCompetitionLayout({ params, children }: Layo
   const tz = c.timezone
   const days = formatCompetitionDay(c.starts_at, tz)
   const lastDay = formatCompetitionDay(c.ends_at, tz)
-  const place = [c.venue_name, c.city].filter(Boolean).join(', ')
+  const place = [c.indoor && 'Indoor', c.venue_name, c.city].filter(Boolean).join(', ')
   const { closesAt, open } = registrationWindow(c)
 
   return (

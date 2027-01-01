@@ -40,6 +40,7 @@ import {
   LEVELS,
   POSTAL_CODE_MAX,
   PROFILES,
+  SETTINGS,
   registrationWindow,
   SEARCH_NAMES_MAX,
   SPONSOR_ABOUT_MAX,
@@ -204,6 +205,11 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
               <SettingRow label="Event type" htmlFor="profile">
                 <SelectSetting name="profile" options={PROFILES.map((p) => ({ value: p.value, label: p.soon ? `${p.label} (coming soon)` : p.label }))} />
               </SettingRow>
+              {d.profile === 'track_and_field' && (
+                <SettingRow label="Indoor or outdoor" htmlFor="setting">
+                  <SelectSetting name="setting" options={SETTINGS} />
+                </SettingRow>
+              )}
               <SettingRow label="Level" htmlFor="level">
                 <SelectSetting name="level" options={LEVELS} />
               </SettingRow>

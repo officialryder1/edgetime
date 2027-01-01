@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { laneGroups, markValue, middleLanes, nextFreePosition, rank, seed, seedRanking, seedsByTime, serpentine, suggestHeats, trackOf } from '@/lib/seeding'
+import { laneGroups, markValue, middleLanes, nextFreePosition, rank, seed, seedRanking, seedsByTime, serpentine, sharesLanes, suggestHeats, trackOf } from '@/lib/seeding'
 
 // A fixed sequence makes the draws repeatable; the rules under test do not depend on the luck.
 function rngFrom(seedValue: number) {
@@ -137,6 +137,31 @@ describe('orders and limits', () => {
     expect(seed(sprinters(Array(17).fill(null)), { heats: 2, lanes: 8, laneDraw: 'lot', track: 'straight', result: 'time' })).toMatchObject({ ok: false, field: 'heats' })
     expect(seed(sprinters([null, null]), { heats: 3, lanes: null, laneDraw: 'lot', track: 'straight', result: 'time' })).toMatchObject({ ok: false, field: 'heats' })
     expect(seed(sprinters([null]), { heats: 1, lanes: 13, laneDraw: 'lot', track: 'straight', result: 'time' })).toMatchObject({ ok: false, field: 'lanes' })
+  })
+  it('put two in the outside lanes of an 800m with more athletes than lanes', () => {
+    const plan = { heats: 1, lanes: 8, laneDraw: 'ranked', track: 'oval', result: 'time', perLane: 2 } as const
+    const places = (n: number) => {
+      const r = seed(sprinters(Array.from({ length: n }, (_, i) => `1:${50 + i}.00`)), plan, rngFrom(7))
+      if (!r.ok) throw new Error(r.message)
+      return r.heats[0]!
+    }
+    expect(places(10).map((p) => p.position)).toEqual([1, 2, 3, 4, 5, 6, 7.1, 7.2, 8.1, 8.2])
+    expect(places(16)).toHaveLength(16)
+    expect(places(8).every((p) => p.position % 1 === 0)).toBe(true)
+    // The best are drawn into lanes 4 to 7, both halves of lane 7 included.
+    expect(places(10).filter((p) => p.position >= 4 && p.position < 8).map((p) => p.entryId).sort()).toEqual(['e1', 'e2', 'e3', 'e4', 'e5'])
+    expect(seed(sprinters(Array(17).fill(null)), plan)).toMatchObject({ ok: false, field: 'heats' })
+    expect(nextFreePosition([1, 2], 2)).toBeNull()
+    expect(nextFreePosition([1, 2], 2, true)).toBe(2.2)
+    expect(nextFreePosition([1.2, 2.1, 2.2], 2, true)).toBe(1.1)
+    expect(nextFreePosition([1.1, 1.2, 2.1, 2.2], 2, true)).toBeNull()
+  })
+  it('share lanes in the 800m only', () => {
+    const def = { code: '800m', category: 'middle_distance', distance_m: 800, sport: 'track_and_field', uses_lanes: true }
+    expect(sharesLanes(def)).toBe(true)
+    expect(sharesLanes({ ...def, category: 'relay' })).toBe(false)
+    expect(sharesLanes({ ...def, distance_m: 400 })).toBe(false)
+    expect(sharesLanes({ ...def, uses_lanes: false })).toBe(false)
   })
   it('put a late addition in the free lane nearest the middle, or last in the order', () => {
     expect(nextFreePosition([4, 5, 3], 8)).toBe(6)

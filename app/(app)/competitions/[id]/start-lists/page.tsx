@@ -20,7 +20,7 @@ import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { heatName, raceEvents } from '@/lib/race-events'
 import { formatMark, type ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
-import { laneGroups, onWater, seedsByTime, suggestHeats, trackOf } from '@/lib/seeding'
+import { laneGroups, onWater, seedsByTime, sharesLanes, suggestHeats, trackOf } from '@/lib/seeding'
 
 export const metadata: Metadata = { title: 'Start lists — EdgeTime' }
 
@@ -70,6 +70,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
 
   const when = (iso: string | null) => (iso ? `${formatCompetitionDay(iso, c.timezone)}, ${formatCompetitionTime(iso, c.timezone)}` : 'Time not set')
   const usesLanes = selected.def.uses_lanes
+  const shares = sharesLanes(selected.def)
   const unit: Unit = unitOf(selected)
   const unitWord = unit === 'heat' ? 'Heat' : 'Group'
   const placeWord = usesLanes ? 'Lane' : 'Order'
@@ -191,7 +192,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
   const laneRows = laneGroups(trackOf(selected.def), 8, 8)
   const byRank = water
     ? `By rank, the best of each heat get the middle lanes (${laneRows.flat().join(', ')} with eight lanes).`
-    : `By rank, the best of each heat are drawn into the best lanes (${laneRows[0]!.join(', ')} on an eight-lane track).`
+    : `By rank, the best of each heat are drawn into the best lanes (${laneRows[0]!.join(', ')} on an eight-lane track).${shares ? ' With up to two in each lane, lower the number of heats: the outside lanes take the extra athletes, shown as 8.1 and 8.2.' : ''}`
 
   // Every heat together, or the one asked for.
   const asked = heats.find((h) => String(h.number) === query.heat)
@@ -268,6 +269,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                   unit={unit}
                   defaultHeats={suggestHeats(qualifiers, usesLanes ? 8 : null)}
                   defaultLaneDraw={defaultLaneDraw}
+                  shares={shares}
                   submitLabel="Seed start list"
                   from="results"
                 />
@@ -315,6 +317,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                   unit={unit}
                   defaultHeats={suggestHeats(Math.max(toSeed, 1), usesLanes ? 8 : null)}
                   defaultLaneDraw={defaultLaneDraw}
+                  shares={shares}
                   submitLabel="Seed start list"
                 />
               </section>
@@ -332,6 +335,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
               road={road}
               relay={relay}
               placeWord={placeWord}
+              shares={shares}
               unitWord={unitWord}
               previous={selected.isFirst ? null : prevLabel}
               soFar={selected.part !== null}
@@ -356,6 +360,8 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                       defaultHeats: heats.length,
                       defaultLaneDraw,
                       defaultLanes: heats[0]?.lanes ?? 8,
+                      shares,
+                      defaultPerLane: startRows.some((r) => r.position % 1 > 0) ? 2 : 1,
                       submitLabel: 'Seed again',
                       from: selected.isFirst ? 'entries' : 'results',
                     }

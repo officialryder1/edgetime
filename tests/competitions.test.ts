@@ -45,6 +45,7 @@ const base: CompetitionInput = {
   sponsorLinkedin: '',
   hideScratched: '',
   ageCounted: '',
+  setting: '',
   ageDate: '',
 }
 
@@ -82,6 +83,8 @@ describe('public page extras', () => {
 
 describe('age date', () => {
   it('defaults to 31 December and keeps a chosen date only for "a date you choose"', () => {
+    expect(validateCompetition({ ...base, profile: 'track_and_field', setting: 'indoor' })).toMatchObject({ ok: true, row: { indoor: true } })
+    expect(validateCompetition({ ...base, profile: 'road_race', setting: 'indoor' })).toMatchObject({ ok: true, row: { indoor: false } })
     expect(validateCompetition(base)).toMatchObject({ ok: true, row: { age_counted: 'year_end', age_date: null } })
     expect(validateCompetition({ ...base, ageCounted: 'first_day', ageDate: '2027-01-01' })).toMatchObject({ ok: true, row: { age_counted: 'first_day', age_date: null } })
     expect(validateCompetition({ ...base, ageCounted: 'date', ageDate: '2027-01-01' })).toMatchObject({ ok: true, row: { age_counted: 'date', age_date: '2027-01-01' } })

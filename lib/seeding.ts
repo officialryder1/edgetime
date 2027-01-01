@@ -14,7 +14,8 @@ export type LaneDraw = 'lot' | 'ranked'
 /** Where a race in lanes starts: a straight race, 200m and 300m, or 400m and longer and relays. `water`: swimming, rowing and canoeing, best in the middle. */
 export type Track = 'straight' | 'bend' | 'oval' | 'water'
 export type SeedAthlete = { entryId: string; mark: string | null; team?: string | null }
-export type SeedPlan = { heats: number; lanes: number | null; laneDraw: LaneDraw; track: Track; result: ResultKind }
+export type SeedPlan = { heats: number; lanes: number | null; laneDraw: LaneDraw; track: Track; result: ResultKind; /** Two: the 800m with more athletes than lanes. */ perLane?: 1 | 2 }
+/** `position`: the lane or order; 2.1 and 2.2 are the two athletes of lane 2. */
 export type Placement = { entryId: string; position: number }
 
 export const MAX_LANES = 12
@@ -76,6 +77,9 @@ export const trackOf = (def: Distance): Track => {
   const metres = def.distance_m ?? 0
   return def.category === 'relay' || metres >= 400 ? 'oval' : metres > 120 ? 'bend' : 'straight'
 }
+
+/** An 800m in lanes may have two athletes in one (Technical Rule 20.4, note i). The database has the same rule (guard_heat_assignment). */
+export const sharesLanes = (def: Distance & { uses_lanes: boolean }) => def.uses_lanes && def.category === 'middle_distance' && def.distance_m === 800
 
 /** Races over 400 m, relays in lanes aside: later rounds are seeded by best time, not by place (Technical Rule 20.3.2). On water every later round is. */
 export const seedsByTime = (def: Distance & { result_type: string; uses_lanes: boolean }) =>
@@ -168,28 +172,38 @@ export function seedRanking(ranked: SeedAthlete[], plan: Omit<SeedPlan, 'result'
     if (!Number.isInteger(plan.lanes) || plan.lanes < 1 || plan.lanes > MAX_LANES) {
       return { ok: false, field: 'lanes', message: `Use a whole number from 1 to ${MAX_LANES}.` }
     }
-    if (plan.heats * plan.lanes < n) {
+    const places = plan.lanes * (plan.perLane ?? 1)
+    if (plan.heats * places < n) {
       return {
         ok: false,
         field: 'heats',
-        message: `${n} athletes need at least ${Math.ceil(n / plan.lanes)} heats of ${plan.lanes} lanes.`,
+        message: `${n} athletes need at least ${Math.ceil(n / places)} ${n > places ? 'heats' : 'heat'} of ${plan.lanes} lanes${plan.perLane === 2 ? ', two in a lane' : ''}.`,
       }
     }
   }
 
   const heats = shuffle(separateTeams(serpentine(ranked, plan.heats)), rng).map((heat) => {
     if (plan.lanes === null) return draw(heat, heat.map((_, i) => i + 1), rng)
-    const groups = laneGroups(plan.track, plan.lanes, heat.length)
+    // More athletes than lanes: the outside lanes take two.
+    const lanes = plan.lanes
+    const groups = laneGroups(plan.track, lanes, Math.min(heat.length, lanes)).map((g) => g.flatMap((l) => (l > 2 * lanes - heat.length ? [half(l, 1), half(l, 2)] : [l])))
     return plan.laneDraw === 'ranked' ? rankedLanes(heat, groups, rng) : draw(heat, groups.flat(), rng)
   })
   return { ok: true, heats: heats.map((h) => [...h].sort((a, b) => a.position - b.position)) }
 }
 
-/** Where a late addition goes: the free lane nearest the middle, or the end of the order. */
-export function nextFreePosition(taken: number[], lanes: number | null): number | null {
+/** One of the two places in a lane: 2.1 or 2.2. */
+const half = (lane: number, which: 1 | 2) => Number(`${lane}.${which}`)
+
+/** Where a late addition goes: the free lane nearest the middle, or the end of the order. With `shared`, then beside the outermost athlete alone in a lane. */
+export function nextFreePosition(taken: number[], lanes: number | null, shared = false): number | null {
   if (lanes === null) return Math.max(0, ...taken) + 1
   const free = middleLanes(lanes, lanes)
     .sort((a, b) => Math.abs(a - (lanes + 1) / 2) - Math.abs(b - (lanes + 1) / 2) || a - b)
-    .find((lane) => !taken.includes(lane))
-  return free ?? null
+    .find((lane) => !taken.some((t) => Math.trunc(t) === lane))
+  if (free || !shared) return free ?? null
+  const alone = taken.filter((t) => taken.filter((o) => Math.trunc(o) === Math.trunc(t)).length === 1).sort((a, b) => b - a)[0]
+  if (alone === undefined) return null
+  // The database makes somebody who had the whole lane its first half.
+  return half(Math.trunc(alone), alone === half(Math.trunc(alone), 2) ? 1 : 2)
 }

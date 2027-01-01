@@ -107,7 +107,8 @@ export async function loadTimingRaces(supabase: Client, competitionId: string) {
         round: roundNo,
         heat: heat.number,
         name,
-        usesLanes: round.def.uses_lanes,
+        // With two in a lane the lane does not say who it is: then the bib must.
+        usesLanes: round.def.uses_lanes && !placed.some((p) => p.position % 1 > 0),
         // Withdrawn and absent athletes stay on the start list here but do not go to the timing system.
         athletes: placed.filter((p) => !p.out),
         roundId: round.id,

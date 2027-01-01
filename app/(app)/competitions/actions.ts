@@ -15,6 +15,7 @@ const SESSION_ENDED = 'Your session has ended. Sign in again.'
 function readInput(form: FormData): CompetitionInput {
   return {
     profile: text(form, 'profile'),
+    setting: text(form, 'setting'),
     name: text(form, 'name').replace(/\s+/g, ' '),
     searchNames: '',
     level: text(form, 'level'),

@@ -726,6 +726,7 @@ export type Database = {
           accept_automatically: boolean
           limit_by: string
           hide_scratched: boolean
+          indoor: boolean
           postal_code: string | null
           registration_open: boolean
           search_names: string | null
@@ -783,6 +784,7 @@ export type Database = {
           accept_automatically?: boolean
           limit_by?: string
           hide_scratched?: boolean
+          indoor?: boolean
           postal_code?: string | null
           registration_open?: boolean
           search_names?: string | null
@@ -839,6 +841,7 @@ export type Database = {
           accept_automatically?: boolean
           limit_by?: string
           hide_scratched?: boolean
+          indoor?: boolean
           postal_code?: string | null
           registration_open?: boolean
           search_names?: string | null

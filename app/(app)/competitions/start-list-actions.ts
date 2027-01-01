@@ -12,7 +12,7 @@ import { text, UUID } from '@/lib/auth/validation'
 import { roundOrder } from '@/lib/events'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { formatMark, parseMark, quickMark, type ResultKind } from '@/lib/results'
-import { MAX_LANES, nextFreePosition, rank, seed, seedRanking, seedsByTime, trackOf, type LaneDraw } from '@/lib/seeding'
+import { MAX_LANES, nextFreePosition, rank, seed, seedRanking, seedsByTime, sharesLanes, trackOf, type LaneDraw } from '@/lib/seeding'
 import { createClient } from '@/lib/supabase/server'
 
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
@@ -36,7 +36,7 @@ function seedMark(e: { entry_mark: string | null; initial_pb: number | null; ini
 export async function seedRound(_prev: FormState, form: FormData): Promise<FormState> {
   const competitionId = text(form, 'competition_id')
   const roundId = text(form, 'round_id')
-  const values = { heats: text(form, 'heats'), lanes: text(form, 'lanes'), laneDraw: text(form, 'lane_draw') }
+  const values = { heats: text(form, 'heats'), lanes: text(form, 'lanes'), laneDraw: text(form, 'lane_draw'), perLane: text(form, 'per_lane') }
   if (!UUID.test(competitionId) || !UUID.test(roundId)) return { status: 'error', message: NOT_ALLOWED, values }
 
   const supabase = await createClient()
@@ -58,6 +58,7 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
   if (heats === null) return { status: 'error', fieldErrors: { heats: 'Use a whole number.' }, values }
   if (def.uses_lanes && lanes === null) return { status: 'error', fieldErrors: { lanes: `Use a whole number from 1 to ${MAX_LANES}.` }, values }
   const laneDraw: LaneDraw = values.laneDraw === 'ranked' ? 'ranked' : 'lot'
+  const perLane = sharesLanes(def) && values.perLane === '2' ? 2 : 1
 
   const { data: setting } = await supabase.from('competitions').select('check_in').eq('id', competitionId).maybeSingle()
   const checkInOn = setting?.check_in ?? false
@@ -89,7 +90,7 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
       // Their marks are for the whole decathlon, in points, so its events are drawn by lot.
       return { entryId: e.id, mark: part ? null : seedMark(e, def), team: e.athletes?.club_id }
     }),
-    { heats, lanes, laneDraw, track: trackOf(def), result: def.result_type },
+    { heats, lanes, laneDraw, track: trackOf(def), result: def.result_type, perLane },
   )
   if (!plan.ok) return { status: 'error', fieldErrors: { [plan.field]: plan.message }, values }
 
@@ -113,7 +114,7 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
 export async function seedFromResults(_prev: FormState, form: FormData): Promise<FormState> {
   const competitionId = text(form, 'competition_id')
   const roundId = text(form, 'round_id')
-  const values = { heats: text(form, 'heats'), lanes: text(form, 'lanes'), laneDraw: text(form, 'lane_draw') }
+  const values = { heats: text(form, 'heats'), lanes: text(form, 'lanes'), laneDraw: text(form, 'lane_draw'), perLane: text(form, 'per_lane') }
   if (!UUID.test(competitionId) || !UUID.test(roundId)) return { status: 'error', message: NOT_ALLOWED, values }
 
   const supabase = await createClient()
@@ -148,6 +149,7 @@ export async function seedFromResults(_prev: FormState, form: FormData): Promise
   if (heats === null) return { status: 'error', fieldErrors: { heats: 'Use a whole number.' }, values }
   if (def.uses_lanes && lanes === null) return { status: 'error', fieldErrors: { lanes: `Use a whole number from 1 to ${MAX_LANES}.` }, values }
   const laneDraw: LaneDraw = values.laneDraw === 'ranked' ? 'ranked' : 'lot'
+  const perLane = sharesLanes(def) && values.perLane === '2' ? 2 : 1
 
   const earlier = event.event_rounds.filter((r) => roundOrder(r.kind) < roundOrder(round.kind)).map((r) => r.id)
   const [{ data: entries, error: entriesError }, { data: ran, error: ranError }] = await Promise.all([
@@ -163,7 +165,7 @@ export async function seedFromResults(_prev: FormState, form: FormData): Promise
     const best = rank([...marks, ...(known ? [known] : [])].map((mark) => ({ entryId, mark })), kind)[0]
     return { entryId, mark: best?.mark ?? null, team: e?.athletes?.club_id }
   })
-  const plan = seedRanking(seedsByTime(def) ? rank(qualified, kind) : qualified, { heats, lanes, laneDraw, track: trackOf(def) })
+  const plan = seedRanking(seedsByTime(def) ? rank(qualified, kind) : qualified, { heats, lanes, laneDraw, track: trackOf(def), perLane })
   if (!plan.ok) return { status: 'error', fieldErrors: { [plan.field]: plan.message }, values }
 
   const { error } = await supabase.rpc('save_start_list', {
@@ -184,10 +186,17 @@ export async function seedFromResults(_prev: FormState, form: FormData): Promise
 function refused(error: { message: string; code?: string }): Saved {
   if (error.message === 'has_results') return { message: LOCKED }
   if (error.message === 'no_such_lane') return { message: 'There is no such lane here.' }
+  if (error.message === 'one_per_lane') return { message: 'Only the 800m can have two athletes in a lane.' }
   return { message: saveErrorMessage(error, NOT_ALLOWED) }
 }
 
 const allIds = (ids: string[]) => Array.isArray(ids) && ids.length > 0 && ids.length <= 500 && ids.every((x) => UUID.test(x))
+
+/** What a heat needs to tell whether two athletes may share a lane. */
+const HEAT_EVENT = 'event_rounds(part_definition:event_definitions(code, category, distance_m, sport, uses_lanes), competition_events(event_definitions(code, category, distance_m, sport, uses_lanes)))' as const
+type HeatDef = Parameters<typeof sharesLanes>[0]
+const heatShares = (h: { event_rounds: { part_definition: HeatDef | null; competition_events: { event_definitions: HeatDef } } }) =>
+  sharesLanes(h.event_rounds.part_definition ?? h.event_rounds.competition_events.event_definitions)
 
 export async function clearStartList(roundId: string): Promise<Saved> {
   if (!UUID.test(roundId)) return { message: NOT_ALLOWED }
@@ -196,13 +205,15 @@ export async function clearStartList(roundId: string): Promise<Saved> {
   return error ? refused(error) : {}
 }
 
-/** Another lane or order in the same heat. Whoever held it swaps. */
+/** Another lane or order in the same heat. Whoever held it swaps. In the 800m also 2.1 or 2.2, one half of lane 2. */
 export async function savePlace(assignmentId: string, heatId: string, raw: string): Promise<Saved> {
   if (!UUID.test(assignmentId) || !UUID.test(heatId)) return { message: NOT_ALLOWED }
-  const position = wholeNumber(String(raw).trim())
-  if (position === null || position < 1 || position > 99) return { message: 'Use a whole number from 1 to 99.' }
+  const typed = String(raw).trim().replace(',', '.')
+  if (!/^[1-9]\d?(\.[12])?$/.test(typed)) return { message: 'Use a whole number from 1 to 99.' }
+  const position = Number(typed)
   const supabase = await createClient()
   const { error } = await supabase.rpc('move_start_list_place', { p_assignment: assignmentId, p_heat: heatId, p_position: position })
+  if (error?.message === 'lane_full') return { message: `Lane ${position} already has two athletes. Type ${position}.1 or ${position}.2 to swap with one of them.` }
   return error ? refused(error) : {}
 }
 
@@ -214,15 +225,18 @@ export async function moveToHeat(assignmentIds: string[], heatId: string): Promi
   if (!allIds(assignmentIds) || !UUID.test(heatId)) return { message: NOT_ALLOWED }
   const supabase = await createClient()
   const [{ data: heat }, { data: moving }] = await Promise.all([
-    supabase.from('heats').select('lanes, heat_assignments(position)').eq('id', heatId).maybeSingle(),
+    supabase.from('heats').select(`lanes, heat_assignments(position), ${HEAT_EVENT}`).eq('id', heatId).maybeSingle(),
     supabase.from('heat_assignments').select('id, heat_id, position').in('id', assignmentIds).order('position'),
   ])
   if (!heat || !moving?.length) return { message: NOT_ALLOWED }
   const taken = heat.heat_assignments.map((a) => a.position)
+  const shared = heatShares(heat)
   for (const a of moving.filter((m) => m.heat_id !== heatId)) {
-    const free = heat.lanes !== null && a.position <= heat.lanes && !taken.includes(a.position) ? a.position : nextFreePosition(taken, heat.lanes)
+    const lane = Math.trunc(a.position)
+    const free = heat.lanes !== null && lane <= heat.lanes && !taken.some((t) => Math.trunc(t) === lane) ? lane : nextFreePosition(taken, heat.lanes, shared)
     if (free === null && assignmentIds.length > 1) return { message: 'That one is full, so not everyone was moved.' }
-    const position = free ?? a.position
+    // Two in every lane there: swap with the first half of the same lane.
+    const position = free ?? (shared && a.position === lane ? lane + 0.1 : a.position)
     const { error } = await supabase.rpc('move_start_list_place', { p_assignment: a.id, p_heat: heatId, p_position: position })
     if (error) return refused(error)
     taken.push(position)
@@ -254,14 +268,14 @@ export async function setScratched(entryIds: string[], scratched: boolean): Prom
 export async function addAthletes(roundId: string, entryIds: string[], heatId: string): Promise<Saved> {
   if (!UUID.test(roundId) || !allIds(entryIds) || (heatId && !UUID.test(heatId))) return { message: NOT_ALLOWED }
   const supabase = await createClient()
-  const { data } = await supabase.from('heats').select('id, lanes, heat_assignments(position)').eq('event_round_id', roundId).order('number')
-  const heats = (data ?? []).filter((h) => !heatId || h.id === heatId).map((h) => ({ ...h, taken: h.heat_assignments.map((a) => a.position) }))
+  const { data } = await supabase.from('heats').select(`id, lanes, heat_assignments(position), ${HEAT_EVENT}`).eq('event_round_id', roundId).order('number')
+  const heats = (data ?? []).filter((h) => !heatId || h.id === heatId).map((h) => ({ id: h.id, lanes: h.lanes, shared: heatShares(h), taken: h.heat_assignments.map((a) => a.position) }))
   if (heats.length === 0) return { message: NOT_ALLOWED }
   const rows = []
   for (const entryId of new Set(entryIds)) {
-    const open = heats.filter((h) => nextFreePosition(h.taken, h.lanes) !== null).sort((a, b) => a.taken.length - b.taken.length)[0]
+    const open = heats.filter((h) => nextFreePosition(h.taken, h.lanes, h.shared) !== null).sort((a, b) => a.taken.length - b.taken.length)[0]
     if (!open) return { message: `There are only ${rows.length} free lanes. Choose fewer athletes, or seed again with more heats.` }
-    const position = nextFreePosition(open.taken, open.lanes)!
+    const position = nextFreePosition(open.taken, open.lanes, open.shared)!
     open.taken.push(position)
     rows.push({ event_round_id: roundId, heat_id: open.id, entry_id: entryId, position })
   }

@@ -7,6 +7,12 @@ export type CompetitionProfile = Enums<'competition_profile'>
 export type CompetitionLevel = Enums<'competition_level'>
 export type CompetitionStatus = Enums<'competition_status'>
 
+/** Where a track and field meet is held (competitions.indoor). */
+export const SETTINGS = [
+  { value: 'outdoor', label: 'Outdoor' },
+  { value: 'indoor', label: 'Indoor' },
+]
+
 /** `soon`: the sport's events are in the catalogue but not offered yet (owner, 1 Jan 2027). Remove it to offer them. */
 export const PROFILES: { value: CompetitionProfile; label: string; description: string; soon?: true }[] = [
   {
@@ -168,6 +174,8 @@ export function dayParts(iso: string, tz: string): { day: string; weekday: strin
 
 export type CompetitionInput = {
   profile: string
+  /** "indoor" or "outdoor", for track and field. */
+  setting: string
   name: string
   searchNames: string
   level: string
@@ -205,6 +213,7 @@ export type CompetitionInput = {
 
 export type CompetitionRow = {
   profile: CompetitionProfile
+  indoor: boolean
   name: string
   search_names: string | null
   level: CompetitionLevel
@@ -239,7 +248,7 @@ export type CompetitionRow = {
 
 /** The columns behind CompetitionInput, for a select. */
 export const COMPETITION_COLUMNS =
-  'profile, name, search_names, level, starts_at, ends_at, entries_close_at, registration_open, timezone, venue_name, street_address, postal_code, city, region, country_code, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, sponsor_about, sponsor_email, sponsor_phone, sponsor_facebook, sponsor_x, sponsor_instagram, sponsor_linkedin, hide_scratched, age_counted, age_date' as const
+  'profile, indoor, name, search_names, level, starts_at, ends_at, entries_close_at, registration_open, timezone, venue_name, street_address, postal_code, city, region, country_code, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, sponsor_about, sponsor_email, sponsor_phone, sponsor_facebook, sponsor_x, sponsor_instagram, sponsor_linkedin, hide_scratched, age_counted, age_date' as const
 
 /** A saved competition as the form fields that edit it, with its times on the venue's clock. */
 export function competitionInput(c: CompetitionRow): CompetitionInput {
@@ -248,6 +257,7 @@ export function competitionInput(c: CompetitionRow): CompetitionInput {
   const close = c.entries_close_at ? utcToLocal(c.entries_close_at, c.timezone) : null
   return {
     profile: c.profile,
+    setting: c.indoor ? 'indoor' : 'outdoor',
     name: c.name,
     searchNames: c.search_names ?? '',
     level: c.level,
@@ -380,6 +390,7 @@ export function validateCompetition(
     ok: true,
     row: {
       profile: input.profile,
+      indoor: input.profile === 'track_and_field' && input.setting === 'indoor',
       name: input.name,
       search_names: searchNames || null,
       level: input.level,

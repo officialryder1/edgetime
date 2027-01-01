@@ -173,7 +173,7 @@ select pg_temp.ok('anon has no access to start lists',
   not has_table_privilege('anon', 'public.heats', 'select')
   and not has_table_privilege('anon', 'public.heat_assignments', 'select')
   and not has_function_privilege('anon', 'public.save_start_list(uuid, integer, jsonb)', 'execute')
-  and not has_function_privilege('anon', 'public.move_start_list_place(uuid, uuid, integer)', 'execute'));
+  and not has_function_privilege('anon', 'public.move_start_list_place(uuid, uuid, numeric)', 'execute'));
 select pg_temp.ok('start list changes are audited',
   (select count(*) from public.audit_log where table_name in ('public.heats', 'public.heat_assignments')) >= 10);
 

@@ -13,6 +13,7 @@ import {
   LEVELS,
   POSTAL_CODE_MAX,
   PROFILES,
+  SETTINGS,
   SPONSOR_ABOUT_MAX,
   SPONSOR_NAME_MAX,
   SPONSOR_SOCIALS,
@@ -58,9 +59,9 @@ function Fields({
   const values: Partial<CompetitionInput> = { ...initial, ...state.values }
   const errors = state.fieldErrors ?? {}
   const [country, setCountry] = useState(values.country || 'NG')
-  const [profileChosen, setProfileChosen] = useState(false)
+  const [profile, setProfile] = useState('')
   const [ageCounted, setAgeCounted] = useState(values.ageCounted || 'year_end')
-  const profileError = profileChosen ? undefined : errors.profile
+  const profileError = profile ? undefined : errors.profile
 
   return (
     <form action={formAction} className="grid gap-10" noValidate>
@@ -76,24 +77,34 @@ function Fields({
         <legend className="text-[15px] font-semibold text-night">What kind of competition is it?</legend>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {PROFILES.map((p) => (
-            <label
-              key={p.value}
-              className="group relative flex cursor-pointer items-start gap-4 rounded-md border border-border py-4 pl-4 pr-3 transition-colors hover:bg-ice/60 has-[:checked]:border-sprint-deep has-[:checked]:bg-ice"
-            >
-              <input
-                type="radio"
-                name="profile"
-                value={p.value}
-                defaultChecked={values.profile === p.value}
-                onChange={() => setProfileChosen(true)}
-                required
-                className="mt-1 size-5 shrink-0 accent-sprint-deep"
-              />
-              <span className="grid gap-1">
-                <span className="font-semibold leading-snug text-night">{p.label}</span>
-                <span className="text-[15px] leading-snug text-muted-foreground">{p.description}</span>
-              </span>
-            </label>
+            <div key={p.value} className="grid grid-rows-[1fr] gap-3">
+              <label
+                className="group relative flex cursor-pointer items-start gap-4 rounded-md border border-border py-4 pl-4 pr-3 transition-colors hover:bg-ice/60 has-[:checked]:border-sprint-deep has-[:checked]:bg-ice"
+              >
+                <input
+                  type="radio"
+                  name="profile"
+                  value={p.value}
+                  defaultChecked={values.profile === p.value}
+                  onChange={() => setProfile(p.value)}
+                  required
+                  className="mt-1 size-5 shrink-0 accent-sprint-deep"
+                />
+                <span className="grid gap-1">
+                  <span className="font-semibold leading-snug text-night">{p.label}</span>
+                  <span className="text-[15px] leading-snug text-muted-foreground">{p.description}</span>
+                </span>
+              </label>
+              {p.value === 'track_and_field' && (profile || values.profile) === p.value && (
+                <SelectField label="Indoor or outdoor" name="setting" defaultValue={values.setting || 'outdoor'}>
+                  {SETTINGS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </SelectField>
+              )}
+            </div>
           ))}
         </div>
         {profileError && (

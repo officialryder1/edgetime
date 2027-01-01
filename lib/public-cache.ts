@@ -14,7 +14,7 @@ import { allRows } from '@/lib/all-rows'
 export const SHARED_SECONDS = 15
 
 const COMPETITION_COLUMNS =
-  'id, name, status, starts_at, ends_at, entries_close_at, registration_open, timezone, venue_name, street_address, postal_code, city, region, country_code, banner_path, info_pdf_path, scoring_points, medal_table, athlete_points, published_at, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, sponsor_logo_path, sponsor_about, sponsor_email, sponsor_phone, sponsor_facebook, sponsor_x, sponsor_instagram, sponsor_linkedin, hide_scratched, age_counted, age_date, organizations(name)'
+  'id, name, status, starts_at, ends_at, entries_close_at, registration_open, timezone, venue_name, street_address, postal_code, city, region, country_code, banner_path, info_pdf_path, scoring_points, medal_table, athlete_points, published_at, about, contact_email, contact_phone, stream_url, sponsor_name, sponsor_url, sponsor_logo_path, sponsor_about, sponsor_email, sponsor_phone, sponsor_facebook, sponsor_x, sponsor_instagram, sponsor_linkedin, hide_scratched, age_counted, age_date, indoor, organizations(name)'
 
 /** Loads one competition and how many news posts it has, with whichever client the caller is allowed to use. */
 export async function competitionWithPosts(supabase: ReturnType<typeof createPublicClient>, id: string) {
