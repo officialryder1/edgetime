@@ -116,6 +116,15 @@ export function eventGroup(def: Grouped): string {
   }
 }
 
+// What fits a hall, besides the short track events: the straight up to 60m, the jumps, and throws that do not fly far.
+const IN_A_HALL = new Set(
+  `10m 20m 25m 30m 40m 50m 55m 60m 60mWC 60mFR 40mH 50mH 55mH 60mH 4x40m 4x50m 4x60m 4x1lap 4x2laps DMR
+  HJ SHJ PV LJ LJZ SLJ TJ TJZ STJ SP SPS WT MBT Pen
+  Fly10m Fly20m Fly30m Fly40m Stand10m Stand20m Stand30m Stand40m 40yd SJ3A SJ3S SJ3D SJ5A SJ5S SJ5D SJ10A SJ10S JumpReach UFSP OBSP StSP`.split(/\s+/),
+)
+/** Whether a track and field event belongs to an indoor or an outdoor meet. Short track codes end in "sh" and are indoor only. */
+export const fitsSetting = (code: string, indoor: boolean): boolean => (code.endsWith('sh') ? indoor : !indoor || IN_A_HALL.has(code))
+
 export function isSex(v: string): v is EventSex {
   return v === 'men' || v === 'women' || v === 'mixed'
 }

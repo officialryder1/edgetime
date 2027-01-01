@@ -8,6 +8,7 @@ import {
   eventAllowed,
   eventFor,
   eventGroup,
+  fitsSetting,
   programmeOf,
   parseAdvance,
   PROGRAMME,
@@ -118,5 +119,13 @@ describe('choosing events', () => {
     expect([section.label, section.groups.map((g) => g.label)]).toEqual(['Cycling', ['Track (indoor)', 'Road (outdoor)']])
     expect(section.groups.map((g) => g.id)).toEqual([eventGroup(def('Track (indoor)')), eventGroup(def('Road (outdoor)'))])
     expect(section.groups.every((g) => !g.id.includes(' '))).toBe(true)
+  })
+})
+
+describe('indoor and outdoor meets', () => {
+  const offered = (indoor: boolean) => ['60m', '60mH', '100m', '110mH', '200m', '200msh', 'HJ', 'SP', 'JT', '4x400m', '4x400msh', 'Pensh', 'Dec', 'Mar'].filter((c) => fitsSetting(c, indoor))
+  it('offers what fits a hall indoors, and everything but short track outdoors', () => {
+    expect(offered(true)).toEqual(['60m', '60mH', '200msh', 'HJ', 'SP', '4x400msh', 'Pensh'])
+    expect(offered(false)).toEqual(['60m', '60mH', '100m', '110mH', '200m', 'HJ', 'SP', 'JT', '4x400m', 'Dec', 'Mar'])
   })
 })

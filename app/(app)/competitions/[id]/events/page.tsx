@@ -9,7 +9,7 @@ import { FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { loadCompetition } from '@/lib/competition-access'
 import { PROFILES, sportOf } from '@/lib/competitions'
-import { compareEvents, isSex, ROUND_LABEL, roundOrder } from '@/lib/events'
+import { compareEvents, fitsSetting, isSex, ROUND_LABEL, roundOrder } from '@/lib/events'
 
 export const metadata: Metadata = { title: 'Events — EdgeTime' }
 
@@ -53,11 +53,11 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
       waiting: e.registrations.filter((r) => r.status === 'pending').length,
     }
   })
-  // A meet offers its own sport's events, a road race only the road ones, plus any other it already has.
+  // A meet offers its own sport's events, a road race only the road ones, an indoor or outdoor meet only those that fit, plus any other it already has.
   const inMeet = new Set(rows.map((r) => r.code))
   const sport = sportOf(c.profile)
   const soon = PROFILES.find((p) => p.value === c.profile && p.soon)
-  const offered = (catalogue ?? []).filter((d) => inMeet.has(d.code) || (!soon && d.sport === sport && (c.profile !== 'road_race' || d.road_race_profile)))
+  const offered = (catalogue ?? []).filter((d) => inMeet.has(d.code) || (!soon && d.sport === sport && (c.profile !== 'road_race' || d.road_race_profile) && (c.profile !== 'track_and_field' || fitsSetting(d.code, c.indoor))))
   // "Use as template": offered while this meet is still empty, from the organization's other meets that have events.
   const empty = rows.length === 0 && (ageGroups ?? []).length === 0
   const { data: templates } =
@@ -67,6 +67,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
           .select('id, name, starts_at, competition_events!inner(id)')
           .eq('organization_id', org.id)
           .neq('id', c.id)
+          .eq('indoor', c.indoor)
           .in('profile', PROFILES.map((p) => p.value).filter((p) => sportOf(p) === sport))
           .order('starts_at', { ascending: false })
           .limit(1, { foreignTable: 'competition_events' })
@@ -129,6 +130,14 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
               </Link>
             </>
           )}
+        </p>
+      )}
+      {c.profile === 'track_and_field' && canManage && (
+        <p className="mt-8 max-w-[60ch] text-[16px] text-muted-foreground">
+          This is an <strong className="font-semibold text-night">{c.indoor ? 'indoor' : 'outdoor'}</strong> meet, so you can add {c.indoor ? 'indoor' : 'outdoor'} events.{' '}
+          <Link href={`/competitions/${c.id}/details`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+            Change it in Details.
+          </Link>
         </p>
       )}
       {(!soon || rows.length > 0) && (
