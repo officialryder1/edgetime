@@ -144,6 +144,10 @@ const COMBINED: Record<string, { name: string; code?: string }[][]> = {
     [{ name: '100m hurdles', code: '100mH' }, { name: 'high jump' }, { name: 'shot put', code: 'SP' }, { name: '200m' }],
     [{ name: 'long jump' }, { name: 'javelin throw', code: 'JT' }, { name: '800m' }],
   ],
+  Hepsh: [
+    [{ name: '60m' }, { name: 'long jump' }, { name: 'shot put', code: 'SP' }, { name: 'high jump' }],
+    [{ name: '60m hurdles', code: '60mH' }, { name: 'pole vault' }, { name: '1000m' }],
+  ],
   Pen: PENTATHLON,
   Pensh: PENTATHLON,
 }

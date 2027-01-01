@@ -1,7 +1,8 @@
 import { Avatar } from '@/components/ui/avatar'
 import { Flag } from '@/components/ui/flag'
 import { nameColor } from '@/lib/athletes'
-import { overallRows, type CombinedRow } from '@/lib/combined'
+import { overallRows, standingsAfter, type CombinedRow } from '@/lib/combined'
+import { ordinal } from '@/lib/format'
 import { buildBoard } from '@/lib/results-board'
 import { STATUS_LABEL, STATUS_MEANING, formatMark } from '@/lib/results'
 import type { Round } from '@/lib/rounds'
@@ -9,7 +10,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * A decathlon or heptathlon added up: everyone by total points, and under each name every event with their mark and
- * the points it gave. The events wrap instead of scrolling sideways, so ten of them fit a phone.
+ * the points it gave, then the total and place after it. The events wrap instead of scrolling sideways, so ten of them fit a phone.
  */
 export function OverallTable({ rows, parts }: { rows: CombinedRow[]; parts: Round[] }) {
   const board = buildBoard(overallRows(rows), 'points', null, null)[0]
@@ -17,6 +18,8 @@ export function OverallTable({ rows, parts }: { rows: CombinedRow[]; parts: Roun
   const resultOf = new Map(rows.map((r) => [`${r.entry_id}:${r.part}`, r]))
   const started = parts.filter((p) => rows.some((r) => r.part === p.part && r.status)).length
   const official = board.state === 'official'
+  const after = standingsAfter(rows)
+  const best = board.athletes.find((a) => a.place === 1)?.mark ?? 0
   return (
     <section aria-labelledby="overall" className="rounded-lg border border-border bg-line">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3 sm:px-5">
@@ -41,7 +44,7 @@ export function OverallTable({ rows, parts }: { rows: CombinedRow[]; parts: Roun
               {a.status === 'ok' ? (
                 <span className="text-right font-display text-[26px] font-bold leading-none tabular-nums text-night">
                   {a.mark}
-                  <span className="block font-sans text-[13px] font-medium text-muted-foreground">points</span>
+                  <span className="mt-1 block font-sans text-[13px] font-medium text-muted-foreground">{a.place === 1 ? 'points' : `${best - a.mark!} behind`}</span>
                 </span>
               ) : (
                 a.status && (
@@ -51,15 +54,22 @@ export function OverallTable({ rows, parts }: { rows: CombinedRow[]; parts: Roun
                 )
               )}
             </div>
-            <dl className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-x-3 gap-y-2.5 sm:pl-10">
+            <dl className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-3 gap-y-2.5 sm:pl-10">
               {parts.map((p) => {
                 const r = resultOf.get(`${a.entryId}:${p.part}`)
+                const then = after.get(`${a.entryId}:${p.part}`)
                 return (
                   <div key={p.id} className="border-l-2 border-border pl-2">
                     <dt className="text-[13px] leading-snug text-muted-foreground">{p.def.name}</dt>
                     <dd className="text-[15px] font-semibold tabular-nums leading-snug text-night">
                       {r?.status ? (r.status === 'ok' ? formatMark(r.mark!, p.def.result_type) : STATUS_LABEL[r.status]) : '–'}
                       {r?.points != null && <span className="block text-[14px] font-medium text-sprint-deep">{r.points} pts</span>}
+                      {then && (
+                        <span className="block text-[13px] font-normal text-muted-foreground">
+                          Total {then.total}
+                          {then.place && `, ${ordinal(then.place)}`}
+                        </span>
+                      )}
                     </dd>
                   </div>
                 )

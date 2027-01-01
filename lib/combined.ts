@@ -47,3 +47,22 @@ export function overallRows(rows: CombinedRow[]): BoardRow[] {
     wind: null,
   }))
 }
+
+/** Where everyone stood after each event, by `entry:part`. The place waits until everyone still competing has a result in it. */
+export function standingsAfter(rows: CombinedRow[]): Map<string, { total: number; place: number | null }> {
+  const after = new Map<string, { total: number; place: number | null }>()
+  let going = rows.map((r) => r.entry_id)
+  const totals = new Map<string, number>()
+  for (const part of [...new Set(rows.map((r) => r.part))].sort((a, b) => a - b)) {
+    const here = rows.filter((r) => r.part === part && going.includes(r.entry_id))
+    const done = here.filter((r) => r.status && r.status !== 'dns')
+    for (const r of done) totals.set(r.entry_id, (totals.get(r.entry_id) ?? 0) + (r.points ?? 0))
+    const complete = here.every((r) => r.status || r.overall === 'dnf' || r.overall === 'dns')
+    for (const r of done) {
+      const total = totals.get(r.entry_id)!
+      after.set(`${r.entry_id}:${part}`, { total, place: complete ? 1 + done.filter((o) => totals.get(o.entry_id)! > total).length : null })
+    }
+    going = done.map((r) => r.entry_id)
+  }
+  return after
+}

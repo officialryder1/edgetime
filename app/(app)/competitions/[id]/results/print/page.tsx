@@ -4,7 +4,7 @@ import { NUM, printCountry, PrintSheet, PrintTable, TD, TH } from '@/components/
 import { allRows } from '@/lib/all-rows'
 import { loadCompetition } from '@/lib/competition-access'
 import { formatCompetitionDay, formatCompetitionTime } from '@/lib/competitions'
-import { overallRows, type CombinedRow } from '@/lib/combined'
+import { overallRows, standingsAfter, type CombinedRow } from '@/lib/combined'
 import { entrant } from '@/lib/entrants'
 import { buildBoard, roundSummary, type BoardAthlete, type BoardRow } from '@/lib/results-board'
 import { loadRoundResults } from '@/lib/round-results'
@@ -38,6 +38,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
     const { data } = await supabase.rpc('combined_results', { p_event: selected.eventId })
     const combined: CombinedRow[] = data ?? []
     const board = buildBoard(overallRows(combined), 'points', null, null)[0]
+    const after = standingsAfter(combined)
     const parts = rounds.filter((r) => r.eventId === selected.eventId && r.part !== null).sort((a, b) => a.part! - b.part!)
     return (
       <PrintSheet competition={c} back={back} title={`${selected.label}: overall points`} subtitle={board?.state === 'official' ? 'Official' : 'Provisional (not yet official)'}>
@@ -66,10 +67,12 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
                     <span className={`mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[12px] ${NUM}`}>
                       {parts.map((p) => {
                         const r = combined.find((x) => x.entry_id === a.entryId && x.part === p.part)
+                        const then = after.get(`${a.entryId}:${p.part}`)
                         return (
                           <span key={p.id}>
                             {p.def.name} <b>{r?.status ? (r.status === 'ok' ? formatMark(r.mark!, p.def.result_type) : STATUS_LABEL[r.status]) : '—'}</b>
                             {r?.points != null && ` (${r.points})`}
+                            {then && ` total ${then.total}${then.place ? `, ${ordinal(then.place)}` : ''}`}
                           </span>
                         )
                       })}
