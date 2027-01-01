@@ -12,7 +12,7 @@ import { text, UUID } from '@/lib/auth/validation'
 import { roundOrder } from '@/lib/events'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { formatMark, parseMark, quickMark, type ResultKind } from '@/lib/results'
-import { MAX_LANES, nextFreePosition, onWater, rank, seed, seedRanking, seedsByTime, sharesLanes, trackOf, type LaneDraw } from '@/lib/seeding'
+import { circleOf, MAX_LANES, nextFreePosition, onWater, rank, seed, seedRanking, seedsByTime, sharesLanes, trackOf, type LaneDraw } from '@/lib/seeding'
 import { createClient } from '@/lib/supabase/server'
 
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
@@ -90,7 +90,7 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
       // Their marks are for the whole decathlon, in points, so its events are drawn by lot.
       return { entryId: e.id, mark: part ? null : seedMark(e, def), team: e.athletes?.club_id }
     }),
-    { heats, lanes, laneDraw, track: trackOf(def), result: def.result_type, perLane },
+    { heats, lanes, laneDraw, track: trackOf(def), result: def.result_type, perLane, circle: circleOf(def) },
   )
   if (!plan.ok) return { status: 'error', fieldErrors: { [plan.field]: plan.message }, values }
 
@@ -166,7 +166,7 @@ export async function seedFromResults(_prev: FormState, form: FormData): Promise
     const best = rank([...marks, ...(known ? [known] : [])].map((mark) => ({ entryId, mark })), kind)[0]
     return { entryId, mark: best?.mark ?? null, team: e?.athletes?.club_id }
   })
-  const plan = seedRanking(seedsByTime(def) ? rank(qualified, kind) : qualified, { heats, lanes, laneDraw, track: trackOf(def), perLane })
+  const plan = seedRanking(seedsByTime(def) ? rank(qualified, kind) : qualified, { heats, lanes, laneDraw, track: trackOf(def), perLane, circle: circleOf(def) })
   if (!plan.ok) return { status: 'error', fieldErrors: { [plan.field]: plan.message }, values }
 
   const { error } = await supabase.rpc('save_start_list', {

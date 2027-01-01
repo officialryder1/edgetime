@@ -8,9 +8,9 @@ the owner saying so.
 
 **In one minute:** everything up to TODO.md 173, and 175 and 176, is live on edgetime.ng. **Next: the timing system, in a new session (see "Timing system" just below).** **Planned after the basics
 (owner, 28 Dec 2026):** language, date and time format, two-factor sign-in, linked Google/Apple/Facebook accounts and
-What's new. Their places are already in the settings (`app/(app)/account/settings.tsx`), marked "Coming later". Prod's last migration is `20270325000000`.
+What's new. Their places are already in the settings (`app/(app)/account/settings.tsx`), marked "Coming later". Prod's last migration is `20270326000000`.
 Dev's migration list is 7 longer, because small follow-up fixes there were merged into one file before prod. The next free
-numbers are TODO 192, a migration after `20270326000000`, and DB test `096` (TODO 174, migration `20270317000000` and test `088` are the timing system, on dev only). Audit findings not fixed yet are listed under section 1.
+numbers are TODO 193, a migration after `20270326000000`, and DB test `096` (TODO 174, migration `20270317000000` and test `088` are the timing system, on dev only). Audit findings not fixed yet are listed under section 1.
 How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
 
 **Live since 30 Dec:** 175, client videos WA0009 to WA0012 plus eight event types (migration `20270318000000`), and 176, the officials' new names and rights with "Races are timed" by hand or electronically in Details (migration `20270319000000`). They went live without the timing
@@ -18,7 +18,7 @@ system (174), which is only on the owner's computer (`main` there) and on dev. *
 Ask the client for: a check of the events of each new sport (183), the rest of the start list video, the attachment that did not arrive.
 **Also live since 1 Jan 2027:** 189, indoor and outdoor meets offer only the track and field events that fit (no migration). Ask the client to check the indoor list.
 
-**On dev, waiting for the owner's yes:** 191, swimming (migration `20270326000000`, not on prod; test meet "Zz Swim Meet"). Ask the client: event list, fastest heat last, pool length, split times.
+**Also live since 1 Jan 2027:** 191 and 192, swimming (migration `20270326000000`; test meet "Zz Swim Meet"). Ask the client: event list, pool length, split times.
 
 **Asked by the client on 1 Jan 2027:** open the other sports one by one (their events are in the catalogue, hidden by `soon` in `PROFILES`), each with its own list on Events. Next: cycling, rowing, canoeing; CrossFit, greyhound and horse racing.
 

@@ -8,13 +8,14 @@
 // 3. Places in each heat:
 //    - lane events, by lot (first rounds) or ranked (later rounds): LANE_GROUPS, with the inside lanes free;
 //    - everything else: the running or competing order is drawn by lot.
+// Swimming differs: the fastest are in the last heats and in the middle lanes (circleHeats, `water`).
 
 export type ResultKind = 'time' | 'distance' | 'height' | 'points'
 export type LaneDraw = 'lot' | 'ranked'
 /** Where a race in lanes starts: a straight race, 200m and 300m, or 400m and longer and relays. `water`: swimming, rowing and canoeing, best in the middle. */
 export type Track = 'straight' | 'bend' | 'oval' | 'water'
 export type SeedAthlete = { entryId: string; mark: string | null; team?: string | null }
-export type SeedPlan = { heats: number; lanes: number | null; laneDraw: LaneDraw; track: Track; result: ResultKind; /** Two: the 800m with more athletes than lanes. */ perLane?: 1 | 2 }
+export type SeedPlan = { heats: number; lanes: number | null; laneDraw: LaneDraw; track: Track; result: ResultKind; /** Two: the 800m with more athletes than lanes. */ perLane?: 1 | 2; /** Swimming: how many of the last heats share the fastest, see circleOf. */ circle?: 2 | 3 }
 /** `position`: the lane or order; 2.1 and 2.2 are the two athletes of lane 2. */
 export type Placement = { entryId: string; position: number }
 
@@ -57,6 +58,24 @@ export function serpentine<T>(ranked: T[], heats: number): T[][] {
     const col = i % heats
     out[row % 2 === 0 ? col : heats - 1 - col]!.push(item)
   })
+  return out
+}
+
+/** Swimming in lanes puts the fastest in the last heats: three of them, or two in 400m and longer (World Aquatics, Swimming Rules 3.2.4). Undefined for every other race. */
+export const circleOf = (def: Distance & { uses_lanes: boolean }): 2 | 3 | undefined =>
+  def.sport !== 'swimming' || !def.uses_lanes ? undefined : def.category !== 'relay' && (def.distance_m ?? 0) >= 400 ? 2 : 3
+
+/** The last `circle` heats take the fastest in turn, the last heat first; each heat before them takes the next fastest. No heat gets fewer than three while there are enough swimmers. */
+export function circleHeats<T>(ranked: T[], heats: number, lanes: number, circle: number): T[][] {
+  const out: T[][] = Array.from({ length: heats }, () => [])
+  const least = Math.min(3, Math.floor(ranked.length / heats))
+  const last = Math.min(circle, heats)
+  let from = Math.min(last * lanes, ranked.length - least * (heats - last))
+  ranked.slice(0, from).forEach((item, i) => out[heats - 1 - (i % last)]!.push(item))
+  for (let h = heats - last - 1; h >= 0; h--) {
+    const size = Math.min(lanes, ranked.length - from - least * h)
+    out[h] = ranked.slice(from, (from += size))
+  }
   return out
 }
 
@@ -182,7 +201,8 @@ export function seedRanking(ranked: SeedAthlete[], plan: Omit<SeedPlan, 'result'
     }
   }
 
-  const heats = shuffle(separateTeams(serpentine(ranked, plan.heats)), rng).map((heat) => {
+  const dealt = plan.circle && plan.lanes !== null ? circleHeats(ranked, plan.heats, plan.lanes, plan.circle) : shuffle(separateTeams(serpentine(ranked, plan.heats)), rng)
+  const heats = dealt.map((heat) => {
     if (plan.lanes === null) return draw(heat, heat.map((_, i) => i + 1), rng)
     // More athletes than lanes: the outside lanes take two.
     const lanes = plan.lanes

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { laneGroups, markValue, middleLanes, nextFreePosition, rank, seed, seedRanking, seedsByTime, serpentine, sharesLanes, suggestHeats, trackOf } from '@/lib/seeding'
+import { circleHeats, circleOf, laneGroups, markValue, middleLanes, nextFreePosition, rank, seed, seedRanking, seedsByTime, serpentine, sharesLanes, suggestHeats, trackOf } from '@/lib/seeding'
 
 // A fixed sequence makes the draws repeatable; the rules under test do not depend on the luck.
 function rngFrom(seedValue: number) {
@@ -167,5 +167,36 @@ describe('orders and limits', () => {
     expect(nextFreePosition([4, 5, 3], 8)).toBe(6)
     expect(nextFreePosition([1, 2, 3, 4, 5, 6, 7, 8], 8)).toBeNull()
     expect(nextFreePosition([1, 2, 5], null)).toBe(6)
+  })
+})
+
+describe('heats in swimming', () => {
+  const field = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
+  it('puts the fastest in the last heats', () => {
+    expect(circleHeats(field(6), 1, 8, 3)).toEqual([[1, 2, 3, 4, 5, 6]])
+    expect(circleHeats(field(6), 2, 8, 3)).toEqual([[2, 4, 6], [1, 3, 5]])
+    expect(circleHeats(field(9), 3, 8, 3)).toEqual([[3, 6, 9], [2, 5, 8], [1, 4, 7]])
+    expect(circleHeats(field(15), 5, 3, 3)).toEqual([[13, 14, 15], [10, 11, 12], [3, 6, 9], [2, 5, 8], [1, 4, 7]])
+    expect(circleHeats(field(9), 3, 3, 2)).toEqual([[7, 8, 9], [2, 4, 6], [1, 3, 5]])
+  })
+  it('places everyone once, within the lanes, and at least three to a heat', () => {
+    for (const circle of [2, 3])
+      for (const lanes of [6, 8, 10])
+        for (let n = 1; n <= 60; n++)
+          for (let heats = Math.ceil(n / lanes); heats <= Math.min(n, Math.ceil(n / lanes) + 2); heats++) {
+            const out = circleHeats(field(n), heats, lanes, circle)
+            const sizes = out.map((h) => h.length)
+            expect(out.flat().sort((a, b) => a - b), `${n} in ${heats}x${lanes}`).toEqual(field(n))
+            expect([Math.max(...sizes) <= lanes, Math.min(...sizes) >= Math.min(3, Math.floor(n / heats))], `${n} in ${heats}x${lanes}`).toEqual([true, true])
+          }
+  })
+  it('knows which races it is for', () => {
+    const swim = (category: string, distance_m: number, uses_lanes = true, sport = 'swimming') => circleOf({ code: 'x', category, distance_m, uses_lanes, sport })
+    expect([swim('sprint', 50), swim('sprint', 200), swim('sprint', 400), swim('sprint', 1500), swim('relay', 800)]).toEqual([3, 3, 2, 2, 3])
+    expect([swim('sprint', 5000, false), swim('sprint', 100, true, 'track_and_field'), swim('sprint', 500, true, 'canoeing')]).toEqual([undefined, undefined, undefined])
+  })
+  it('keeps that order when a round is seeded', () => {
+    const r = seed(['30.0', '27.0', '29.0', '28.0', '31.0', '32.0'].map((mark, i) => ({ entryId: `s${i}`, mark })), { heats: 2, lanes: 8, laneDraw: 'ranked', track: 'water', result: 'time', circle: 3 })
+    expect(r.ok && r.heats.map((h) => h.map((p) => `${p.position}:${p.entryId}`))).toEqual([['3:s5', '4:s3', '5:s0'], ['3:s4', '4:s1', '5:s2']])
   })
 })

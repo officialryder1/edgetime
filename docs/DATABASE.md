@@ -73,7 +73,7 @@ Status: **in progress.** Projects: prod `qlnecpfnzbxvcvhbtwmb`, dev `sdmoktbvviq
 | `20270323000000_two_in_a_lane` | `heat_assignments.position` as `numeric(4,1)`: 2.1 and 2.2 are two athletes in lane 2, in the 800m only. DB test `093` 14/14. On dev and prod. |
 | `20270324000000_indoor_meets` | `competitions.indoor`, for track and field only. DB test `093`. On dev and prod. |
 | `20270325000000_indoor_heptathlon` | The seven events and scoring constants of `Hepsh` (men) in `private.combined_parts`. DB test `094` 5/5. On dev and prod. |
-| `20270326000000_invitation_kinds_athletics` | `invitation_preview` names track, jump or throw only for athletics events. DB test `095` 2/2. On dev only. |
+| `20270326000000_invitation_kinds_athletics` | `invitation_preview` names track, jump or throw only for athletics events. DB test `095` 2/2. On dev and prod. |
 | `20270318000000_more_event_types` | Eight more values of `competition_profile`: tryouts, crossfit, cycling, greyhound_racing, swimming, rowing, canoeing, horse_racing. On dev and prod. |
 | `20270313000000_register_athlete` | `register_athlete(competition, first, last, sex, born, country, club)`: a meet's managers add an athlete to the organization's list without entering them. The checks moved here from `create_entrant`, which now calls it and then enters. DB test `086_register_athlete` 8/8. On dev and prod. |
 | `20270312000000_create_club` | `clubs.city` (1 to 100 characters) and `create_club(competition, name, country, short, city)`: a meet's managers add a club to the organization's list and the shared list; returns the shared list's name, keeps the details of a club the organization has already, refuses "Unattached". DB test `085_create_club` 9/9. On dev and prod. |

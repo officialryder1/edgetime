@@ -20,7 +20,7 @@ import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { heatName, raceEvents } from '@/lib/race-events'
 import { formatMark, type ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
-import { laneGroups, onWater, seedsByTime, sharesLanes, suggestHeats, trackOf } from '@/lib/seeding'
+import { circleOf, laneGroups, onWater, seedsByTime, sharesLanes, suggestHeats, trackOf } from '@/lib/seeding'
 
 export const metadata: Metadata = { title: 'Start lists — EdgeTime' }
 
@@ -194,6 +194,11 @@ export default async function StartListsPage({ params, searchParams }: PageProps
     ? `By rank, the best of each heat get the middle lanes (${laneRows.flat().join(', ')} with eight lanes).`
     : `By rank, the best of each heat are drawn into the best lanes (${laneRows[0]!.join(', ')} on an eight-lane track).${shares ? ' With up to two in each lane, lower the number of heats: the outside lanes take the extra athletes, shown as 8.1 and 8.2.' : ''}`
 
+  const circle = circleOf(selected.def)
+  const spread = circle
+    ? `The fastest swim in the last ${circle === 2 ? 'two' : 'three'} heats and the very fastest in the last one; slower swimmers go first.`
+    : `They are spread across ${unit === 'heat' ? 'heats' : 'groups'} so each is equally strong, with clubmates apart where possible.`
+
   // Every heat together, or the one asked for.
   const asked = heats.find((h) => String(h.number) === query.heat)
   const oneHeat = asked ?? (heats.length === 1 ? heats[0] : undefined)
@@ -261,7 +266,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                     : seedsByTime(selected.def)
                       ? 'They are ranked by their best time, from the entry or an earlier round.'
                       : `Those through on place (Q) are ranked by place then mark, then those through on ${selected.def.result_type === 'time' ? 'time' : 'mark'} (q).`}{' '}
-                  They are spread across {unit === 'heat' ? 'heats' : 'groups'} so each is equally strong, with clubmates apart where possible.
+                  {spread}
                   {usesLanes && ` ${byRank}`}
                 </p>
                 <SeedForm
@@ -307,7 +312,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                   {setting?.check_in && ` Check-in is on, so only athletes marked here go in (${toSeed} so far).`}{' '}
                   {selected.part !== null
                     ? `Athletes are drawn by lot across ${unit === 'heat' ? 'heats' : 'groups'}; you can move anyone afterwards.`
-                    : `Athletes are ranked by seed mark (or their season best or personal best) and spread across ${unit === 'heat' ? 'heats' : 'groups'} so each is equally strong, with clubmates apart where possible; those without a mark are drawn by lot.`}
+                    : `Athletes are ranked by seed mark (or their season best or personal best); those without a mark come last, in an order drawn by lot. ${spread}`}
                   {selected.part !== null ? '' : usesLanes
                     ? ` ${water || selected.def.sport !== 'track_and_field' ? '' : 'Lanes are drawn by lot, as World Athletics does in a first round. '}${byRank}`
                     : ` The ${unit === 'heat' ? 'running' : 'competing'} order is drawn by lot.`}
