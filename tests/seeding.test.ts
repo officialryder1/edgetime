@@ -70,7 +70,7 @@ describe('lanes', () => {
 })
 
 describe('World Athletics lanes (Technical Rules 20.4.3 to 20.4.8)', () => {
-  const event = (code: string, category: string, distance_m: number | null) => ({ code, category, distance_m, result_type: 'time', uses_lanes: true })
+  const event = (code: string, category: string, distance_m: number | null) => ({ code, category, distance_m, result_type: 'time', uses_lanes: true, sport: 'track_and_field' })
   it('has a table for each kind of race, on eight and nine lanes', () => {
     expect(laneGroups('bend', 8, 8)).toEqual([[5, 6, 7], [3, 4, 8], [1, 2]])
     expect(laneGroups('oval', 8, 8)).toEqual([[4, 5, 6, 7], [3, 8], [1, 2]])
@@ -85,7 +85,7 @@ describe('World Athletics lanes (Technical Rules 20.4.3 to 20.4.8)', () => {
     expect(laneGroups('oval', 9, 8)).toEqual([[5, 6, 7, 8], [4, 9], [2, 3]])
   })
   it('uses every lane once on any track', () => {
-    for (const track of ['straight', 'bend', 'oval'] as const)
+    for (const track of ['straight', 'bend', 'oval', 'water'] as const)
       for (let lanes = 1; lanes <= 12; lanes++)
         for (let n = 1; n <= lanes; n++) {
           const used = laneGroups(track, lanes, n).flat()
@@ -95,6 +95,12 @@ describe('World Athletics lanes (Technical Rules 20.4.3 to 20.4.8)', () => {
   it('knows which table and which ranking a race takes', () => {
     expect([event('100m', 'sprint', 100), event('110mH', 'hurdles', 110), event('200m', 'sprint', 200), event('400mH', 'hurdles', 400), event('800m', 'middle_distance', 800), event('4x100m', 'relay', 400), event('ShuttleHR', 'relay', null)].map(trackOf)).toEqual(['straight', 'straight', 'bend', 'oval', 'oval', 'oval', 'straight'])
     expect([event('400m', 'sprint', 400), event('4x400m', 'relay', 1600), event('800m', 'middle_distance', 800)].map(seedsByTime)).toEqual([false, false, true])
+  })
+  it('puts the fastest in the middle on water, and seeds later rounds there by time', () => {
+    const swim = { ...event('SwFree50', 'sprint', 50), sport: 'swimming' }
+    expect([trackOf(swim), seedsByTime(swim)]).toEqual(['water', true])
+    expect(laneGroups('water', 8, 8).flat()).toEqual([4, 5, 3, 6, 2, 7, 1, 8])
+    expect(laneGroups('water', 6, 4).flat()).toEqual([3, 4, 2, 5])
   })
 })
 

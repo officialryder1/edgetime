@@ -11,8 +11,8 @@
 
 export type ResultKind = 'time' | 'distance' | 'height' | 'points'
 export type LaneDraw = 'lot' | 'ranked'
-/** Where a race in lanes starts: a straight race, 200m and 300m, or 400m and longer and relays. */
-export type Track = 'straight' | 'bend' | 'oval'
+/** Where a race in lanes starts: a straight race, 200m and 300m, or 400m and longer and relays. `water`: swimming, rowing and canoeing, best in the middle. */
+export type Track = 'straight' | 'bend' | 'oval' | 'water'
 export type SeedAthlete = { entryId: string; mark: string | null; team?: string | null }
 export type SeedPlan = { heats: number; lanes: number | null; laneDraw: LaneDraw; track: Track; result: ResultKind }
 export type Placement = { entryId: string; position: number }
@@ -60,29 +60,34 @@ export function serpentine<T>(ranked: T[], heats: number): T[][] {
 }
 
 /** Lanes by rank for eight and nine lanes: the best athletes are drawn into the first group, the next into the second. */
-const LANE_GROUPS: Record<Track, Record<8 | 9, number[][]>> = {
+const LANE_GROUPS: Record<Exclude<Track, 'water'>, Record<8 | 9, number[][]>> = {
   straight: { 8: [[3, 4, 5, 6], [2, 7], [1, 8]], 9: [[4, 5, 6], [3, 7], [2, 8], [1, 9]] },
   bend: { 8: [[5, 6, 7], [3, 4, 8], [1, 2]], 9: [[5, 6, 7, 8], [3, 4, 9], [1, 2]] },
   oval: { 8: [[4, 5, 6, 7], [3, 8], [1, 2]], 9: [[5, 6, 7], [4, 8], [3, 9], [1, 2]] },
 }
 
-type Distance = { code: string; category: string; distance_m: number | null }
+type Distance = { code: string; category: string; distance_m: number | null; sport: string }
+
+export const onWater = (def: { sport: string }) => ['swimming', 'rowing', 'canoeing'].includes(def.sport)
 
 export const trackOf = (def: Distance): Track => {
+  if (onWater(def)) return 'water'
   if (def.code === 'ShuttleHR') return 'straight'
   const metres = def.distance_m ?? 0
   return def.category === 'relay' || metres >= 400 ? 'oval' : metres > 120 ? 'bend' : 'straight'
 }
 
-/** Races over 400 m, relays in lanes aside: later rounds are seeded by best time, not by place (Technical Rule 20.3.2). */
+/** Races over 400 m, relays in lanes aside: later rounds are seeded by best time, not by place (Technical Rule 20.3.2). On water every later round is. */
 export const seedsByTime = (def: Distance & { result_type: string; uses_lanes: boolean }) =>
-  def.result_type === 'time' && !(def.category === 'relay' && def.uses_lanes) && (def.distance_m ?? Infinity) > 400
+  def.result_type === 'time' && (onWater(def) || (!(def.category === 'relay' && def.uses_lanes) && (def.distance_m ?? Infinity) > 400))
 
 /**
  * The lanes for `athletes` athletes, in groups, best first. Other track sizes shift the table: a straight keeps its
  * middle, a bend its outside. Up to eight athletes on a wider oval use its outer eight lanes as an eight-lane track.
  */
 export function laneGroups(track: Track, lanes: number, athletes: number): number[][] {
+  // Eight lanes: 4, 5, 3, 6, 2, 7, 1, 8.
+  if (track === 'water') return Array.from({ length: Math.min(athletes, lanes) }, (_, i) => middleLanes(lanes, i + 1).filter((l) => !middleLanes(lanes, i).includes(l)))
   const straight = track === 'straight'
   const base = (straight ? lanes % 2 === 1 : athletes > 8) ? 9 : 8
   const shift = straight ? (lanes - base) / 2 : lanes - base

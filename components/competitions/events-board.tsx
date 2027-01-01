@@ -10,11 +10,12 @@ import { ConfirmAction } from '@/components/ui/confirm-action'
 import { GenderText } from '@/components/ui/gender-text'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { eventAllowed, eventGroup, type EventCategory, type EventSex, PROGRAMME, SEX_LABEL } from '@/lib/events'
+import type { CompetitionProfile } from '@/lib/competitions'
+import { eventAllowed, eventGroup, type EventCategory, type EventSex, programmeOf, SEX_LABEL } from '@/lib/events'
 import { type AgeRange, hasRaceLabel, RACE_LABELS, sizeText, standardSize } from '@/lib/hurdles'
 import { cn } from '@/lib/utils'
 
-export type BoardDef = { code: string; name: string; category: EventCategory; uses_lanes: boolean; road_race_profile: boolean; only_sex: EventSex | null }
+export type BoardDef = { code: string; name: string; category: EventCategory; uses_lanes: boolean; road_race_profile: boolean; only_sex: EventSex | null; sport: CompetitionProfile; discipline: string | null }
 export type BoardEvent = {
   id: string
   code: string
@@ -65,7 +66,9 @@ export function EventsBoard({
   initialSex: EventSex
   initialView: BoardView
 }) {
-  const [sex, setSex] = useState(initialSex)
+  // Horses and dogs race mixed only, so a meet of theirs has no Men or Women to choose.
+  const genders = GENDERS.filter((s) => catalogue.some((d) => eventAllowed(d, s)) || events.some((e) => e.sex === s))
+  const [sex, setSex] = useState(genders.includes(initialSex) ? initialSex : (genders[0] ?? initialSex))
   const [view, setView] = useState<BoardView>(canManage ? initialView : 'meet')
   const [pickedGroup, setGroup] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -168,7 +171,7 @@ export function EventsBoard({
   const countFor = (s: EventSex) => [...ticks].filter((key) => key.endsWith(`|${s}`)).length
 
   // Every kind of event this gender can have, with how many are ticked, for the list at the side.
-  const sections = PROGRAMME.map((section) => ({
+  const sections = programmeOf(catalogue).map((section) => ({
     label: section.label,
     groups: section.groups
       .map((g) => ({
@@ -194,7 +197,7 @@ export function EventsBoard({
   const tickedHere = countFor(sex)
 
   // The other genders that have events, to start this one from.
-  const sources = GENDERS.flatMap((s) => {
+  const sources = genders.flatMap((s) => {
     const codes = [...ticks].filter((key) => key.endsWith(`|${s}`)).map((key) => key.split('|')[0]!)
     return codes.length && s !== sex ? [{ id: s, label: SEX_LABEL[s], codes }] : []
   })
@@ -234,7 +237,7 @@ export function EventsBoard({
         <div className="sticky top-8 grid max-h-[calc(100dvh-4rem)] content-start gap-6 overflow-y-auto pb-2 pl-px pr-1 [scrollbar-width:none]">
           <div className="p-0.5">{search}</div>
           <SideList title="Gender">
-            {GENDERS.map((s) => (
+            {genders.map((s) => (
               <SideButton key={s} active={s === sex} count={countFor(s)} onClick={() => show(s, view)}>
                 <GenderText>{SEX_LABEL[s]}</GenderText>
               </SideButton>
@@ -265,8 +268,8 @@ export function EventsBoard({
       <section aria-labelledby="add-events" className="min-w-0">
         {/* Phones and tablets: the same choices, above the events. */}
         <div className="mb-6 grid gap-3 xl:hidden">
-          <div role="group" aria-label="Gender" className="grid grid-cols-3 gap-2">
-            {GENDERS.map((s) => (
+          <div role="group" aria-label="Gender" className="grid auto-cols-fr grid-flow-col gap-2">
+            {genders.map((s) => (
               <button
                 key={s}
                 type="button"

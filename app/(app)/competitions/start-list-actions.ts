@@ -42,7 +42,7 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
   const supabase = await createClient()
   const { data: round } = await supabase
     .from('event_rounds')
-    .select('id, kind, competition_event_id, part_definition:event_definitions(code, result_type, uses_lanes, category, distance_m, road_race_profile), competition_events(competition_id, event_definitions(code, result_type, uses_lanes, category, distance_m, road_race_profile), event_rounds(kind, part))')
+    .select('id, kind, competition_event_id, part_definition:event_definitions(code, result_type, uses_lanes, category, distance_m, road_race_profile, sport), competition_events(competition_id, event_definitions(code, result_type, uses_lanes, category, distance_m, road_race_profile, sport), event_rounds(kind, part))')
     .eq('id', roundId)
     .maybeSingle()
   const event = round?.competition_events
@@ -119,7 +119,7 @@ export async function seedFromResults(_prev: FormState, form: FormData): Promise
   const supabase = await createClient()
   const { data: round } = await supabase
     .from('event_rounds')
-    .select('id, kind, competition_events(competition_id, event_definitions(code, result_type, uses_lanes, category, distance_m, road_race_profile), event_rounds(id, kind, advance_by_place, advance_by_time))')
+    .select('id, kind, competition_events(competition_id, event_definitions(code, result_type, uses_lanes, category, distance_m, road_race_profile, sport), event_rounds(id, kind, advance_by_place, advance_by_time))')
     .eq('id', roundId)
     .maybeSingle()
   const event = round?.competition_events

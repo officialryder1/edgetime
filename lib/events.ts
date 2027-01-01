@@ -1,5 +1,6 @@
 // Labels and rules for events, age groups and rounds. The database enforces the same rules
 // (migration 20261215000100_events_schedule).
+import { type CompetitionProfile, PROFILE_LABEL } from '@/lib/competitions'
 import type { Enums } from '@/lib/supabase/database.types'
 
 export type EventCategory = Enums<'event_category'>
@@ -83,9 +84,23 @@ export const PROGRAMME = [
     ],
   },
 ] as const
-export type ProgrammeGroup = (typeof PROGRAMME)[number]['groups'][number]['id']
+type Grouped = { category: EventCategory; uses_lanes: boolean; road_race_profile: boolean; sport: CompetitionProfile; discipline: string | null }
 
-export function eventGroup(def: { category: EventCategory; uses_lanes: boolean; road_race_profile: boolean }): ProgrammeGroup {
+/** PROGRAMME, then one section per other sport in `defs`, with its disciplines in catalogue order. */
+export function programmeOf(defs: Grouped[]): { label: string; groups: { id: string; label: string }[] }[] {
+  const sports = Map.groupBy(defs.filter((d) => d.discipline), (d) => d.sport)
+  return [
+    ...PROGRAMME.map((s) => ({ label: s.label, groups: [...s.groups] })),
+    ...[...sports].map(([sport, list]) => ({
+      label: PROFILE_LABEL[sport],
+      groups: [...new Map(list.map((d) => [eventGroup(d), { id: eventGroup(d), label: d.discipline! }])).values()],
+    })),
+  ]
+}
+
+export function eventGroup(def: Grouped): string {
+  // Used as an element id, so without spaces.
+  if (def.discipline) return `${def.sport}-${def.discipline}`.replace(/[^A-Za-z]+/g, '-')
   switch (def.category) {
     case 'sprint':
       return 'flat'

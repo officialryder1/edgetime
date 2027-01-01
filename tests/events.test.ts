@@ -8,6 +8,7 @@ import {
   eventAllowed,
   eventFor,
   eventGroup,
+  programmeOf,
   parseAdvance,
   PROGRAMME,
   roundAdvances,
@@ -105,9 +106,17 @@ describe('choosing events', () => {
   it('puts every kind of event in one group on the Events page', () => {
     const ids = PROGRAMME.flatMap((s) => s.groups.map((g) => g.id as string))
     expect(new Set(ids).size).toBe(ids.length)
-    const group = (category: Parameters<typeof eventGroup>[0]['category'], uses_lanes = false, road_race_profile = false) => eventGroup({ category, uses_lanes, road_race_profile })
+    const group = (category: Parameters<typeof eventGroup>[0]['category'], uses_lanes = false, road_race_profile = false) => eventGroup({ category, uses_lanes, road_race_profile, sport: 'track_and_field', discipline: null })
     for (const { value } of CATEGORIES) for (const road of [false, true]) expect(ids).toContain(group(value, false, road))
     expect([group('relay', true), group('relay'), group('relay', false, true)]).toEqual(['sprint_relay', 'track_relay', 'road_relay'])
     expect([group('race_walk'), group('race_walk', false, true)]).toEqual(['track_walk', 'road_walk'])
+  })
+
+  it('lists another sport under its own headings', () => {
+    const def = (discipline: string) => ({ category: 'sprint' as const, uses_lanes: false, road_race_profile: false, sport: 'cycling' as const, discipline })
+    const section = programmeOf([def('Track (indoor)'), def('Track (indoor)'), def('Road (outdoor)')]).at(-1)!
+    expect([section.label, section.groups.map((g) => g.label)]).toEqual(['Cycling', ['Track (indoor)', 'Road (outdoor)']])
+    expect(section.groups.map((g) => g.id)).toEqual([eventGroup(def('Track (indoor)')), eventGroup(def('Road (outdoor)'))])
+    expect(section.groups.every((g) => !g.id.includes(' '))).toBe(true)
   })
 })

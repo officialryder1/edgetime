@@ -20,7 +20,7 @@ import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { heatName, raceEvents } from '@/lib/race-events'
 import { formatMark, type ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
-import { laneGroups, seedsByTime, suggestHeats, trackOf } from '@/lib/seeding'
+import { laneGroups, onWater, seedsByTime, suggestHeats, trackOf } from '@/lib/seeding'
 
 export const metadata: Metadata = { title: 'Start lists — EdgeTime' }
 
@@ -185,9 +185,13 @@ export default async function StartListsPage({ params, searchParams }: PageProps
     })
     .sort((a, b) => a.name.localeCompare(b.name))
   const hasList = heats.length > 0
-  // World Athletics: lanes by lot in a first round, a final without heats too; by rank after that.
-  const defaultLaneDraw = selected.isFirst ? 'lot' : 'ranked'
-  const bestLanes = laneGroups(trackOf(selected.def), 8, 8)[0]!.join(', ')
+  // World Athletics: lanes by lot in a first round, a final without heats too; by rank after that. On water always by rank.
+  const water = onWater(selected.def)
+  const defaultLaneDraw = selected.isFirst && !water ? 'lot' : 'ranked'
+  const laneRows = laneGroups(trackOf(selected.def), 8, 8)
+  const byRank = water
+    ? `By rank, the best of each heat get the middle lanes (${laneRows.flat().join(', ')} with eight lanes).`
+    : `By rank, the best of each heat are drawn into the best lanes (${laneRows[0]!.join(', ')} on an eight-lane track).`
 
   // Every heat together, or the one asked for.
   const asked = heats.find((h) => String(h.number) === query.heat)
@@ -255,7 +259,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                     ? 'They are ranked by their best time, from the entry or an earlier round.'
                     : `Those through on place (Q) are ranked by place then mark, then those through on ${selected.def.result_type === 'time' ? 'time' : 'mark'} (q).`}{' '}
                   They are spread across {unit === 'heat' ? 'heats' : 'groups'} so each is equally strong, with clubmates apart where possible.
-                  {usesLanes && ` By rank, the best of each heat are drawn into the best lanes (${bestLanes} on an eight-lane track).`}
+                  {usesLanes && ` ${byRank}`}
                 </p>
                 <SeedForm
                   competitionId={c.id}
@@ -301,7 +305,7 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                     ? `Athletes are drawn by lot across ${unit === 'heat' ? 'heats' : 'groups'}; you can move anyone afterwards.`
                     : `Athletes are ranked by seed mark (or their season best or personal best) and spread across ${unit === 'heat' ? 'heats' : 'groups'} so each is equally strong, with clubmates apart where possible; those without a mark are drawn by lot.`}
                   {selected.part !== null ? '' : usesLanes
-                    ? ` Lanes are drawn by lot, as World Athletics does in a first round. By rank, the best of each heat get the best lanes (${bestLanes} on an eight-lane track).`
+                    ? ` ${water || selected.def.sport !== 'track_and_field' ? '' : 'Lanes are drawn by lot, as World Athletics does in a first round. '}${byRank}`
                     : ` The ${unit === 'heat' ? 'running' : 'competing'} order is drawn by lot.`}
                 </p>
                 <SeedForm

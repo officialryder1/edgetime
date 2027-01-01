@@ -988,11 +988,13 @@ export type Database = {
           category: Database["public"]["Enums"]["event_category"]
           code: string
           distance_m: number | null
+          discipline: string | null
           name: string
           only_sex: Database["public"]["Enums"]["event_sex"] | null
           result_type: Database["public"]["Enums"]["result_type"]
           road_race_profile: boolean
           sort_order: number
+          sport: Database["public"]["Enums"]["competition_profile"]
           uses_lanes: boolean
           wind_measured: boolean
         }
@@ -1001,11 +1003,13 @@ export type Database = {
           category: Database["public"]["Enums"]["event_category"]
           code: string
           distance_m?: number | null
+          discipline?: string | null
           name: string
           only_sex?: Database["public"]["Enums"]["event_sex"] | null
           result_type: Database["public"]["Enums"]["result_type"]
           road_race_profile?: boolean
           sort_order: number
+          sport?: Database["public"]["Enums"]["competition_profile"]
           uses_lanes?: boolean
           wind_measured?: boolean
         }
@@ -1013,11 +1017,13 @@ export type Database = {
           category?: Database["public"]["Enums"]["event_category"]
           code?: string
           distance_m?: number | null
+          discipline?: string | null
           name?: string
           only_sex?: Database["public"]["Enums"]["event_sex"] | null
           result_type?: Database["public"]["Enums"]["result_type"]
           road_race_profile?: boolean
           sort_order?: number
+          sport?: Database["public"]["Enums"]["competition_profile"]
           uses_lanes?: boolean
           wind_measured?: boolean
         }

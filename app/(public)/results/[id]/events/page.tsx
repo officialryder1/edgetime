@@ -21,7 +21,7 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
 
   const { data: eventRows } = await supabase
     .from('competition_events')
-    .select('id, event_code, sex, hurdle_cm, implement_g, race_label, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order), event_rounds(kind, part, starts_at)')
+    .select('id, event_code, sex, hurdle_cm, implement_g, race_label, age_groups(name, min_age, max_age, sort_order), event_definitions(name, category, sort_order, discipline), event_rounds(kind, part, starts_at)')
     .eq('competition_id', c.id)
     .throwOnError()
   const events = (eventRows ?? [])
@@ -32,7 +32,7 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
     return <p className="mt-10 max-w-[60ch] text-[17px] text-muted-foreground">The organizers have not added any events yet.</p>
   }
 
-  const groups = Map.groupBy(events, (e) => e.def.category)
+  const groups = Map.groupBy(events, (e) => e.def.discipline ?? CATEGORY_LABEL[e.def.category])
   return (
     <section aria-labelledby="events" className="mt-8">
       <h2 id="events" className="flex items-baseline justify-between border-b-2 border-sprint pb-2 text-[22px] font-bold italic">
@@ -42,9 +42,9 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
       <p className="mt-3 max-w-[65ch] text-[15px] text-muted-foreground">
         Each event is for one gender and age group. {c.age_counted === 'year_end' ? `Age counts on 31 December ${ageOnDate.slice(0, 4)}, as World Athletics rules set it.` : `Age counts on ${ageDayLabel(ageOnDate)}.`}
       </p>
-      {[...groups].map(([category, list]) => (
-        <div key={category} className="mt-6">
-          <h3 className="text-[15px] font-semibold text-night/70">{CATEGORY_LABEL[category]}</h3>
+      {[...groups].map(([heading, list]) => (
+        <div key={heading} className="mt-6">
+          <h3 className="text-[15px] font-semibold text-night/70">{heading}</h3>
           <ul className="mt-1 divide-y divide-border border-y border-border">
             {list.map((e) => {
               const rounds = [...e.event_rounds].sort((a, b) => roundOrder(a.kind) - roundOrder(b.kind))

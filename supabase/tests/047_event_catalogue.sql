@@ -6,7 +6,7 @@ grant all on r to authenticated, anon;
 do $$
 declare comp uuid := '616be094-533c-43fc-88b7-daa192e1f66a'; org uuid := 'c0ad62fb-6733-45fb-8788-fad556dff652'; g uuid; mixed uuid; target uuid; n integer;
 begin
-  insert into r values ('281 events, each kind in its own place', (select count(*) = 281 and count(distinct sort_order) = 281 from public.event_definitions));
+  insert into r values ('282 athletics events, every event in its own place', (select count(*) filter (where sport = 'track_and_field') = 282 and count(distinct sort_order) = count(*) from public.event_definitions));
   insert into r values ('every relay has lanes or a road flag or is long', not exists (select 1 from public.event_definitions where category = 'relay' and not uses_lanes and not road_race_profile and distance_m < 2000));
   alter table public.competition_events disable trigger competition_events_guard;
   insert into public.competition_events (competition_id, event_code, sex) values (comp, '110mH', 'women');

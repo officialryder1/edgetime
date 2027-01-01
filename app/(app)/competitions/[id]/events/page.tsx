@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { loadCompetition } from '@/lib/competition-access'
-import { PROFILES } from '@/lib/competitions'
+import { PROFILES, sportOf } from '@/lib/competitions'
 import { compareEvents, isSex, ROUND_LABEL, roundOrder } from '@/lib/events'
 
 export const metadata: Metadata = { title: 'Events — EdgeTime' }
@@ -34,7 +34,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
       .from('competition_events')
       .select('id, event_code, sex, hidden, hurdle_cm, implement_g, race_label, age_group_id, age_groups(sort_order), event_definitions(category, sort_order), event_rounds(kind, part, starts_at), entries(count), registrations(status)')
       .eq('competition_id', c.id),
-    supabase.from('event_definitions').select('code, name, category, uses_lanes, road_race_profile, only_sex').order('sort_order'),
+    supabase.from('event_definitions').select('code, name, category, uses_lanes, road_race_profile, only_sex, sport, discipline').order('sort_order'),
   ])
 
   const rows: BoardEvent[] = [...(events ?? [])].sort(compareEvents).map((e) => {
@@ -53,19 +53,20 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
       waiting: e.registrations.filter((r) => r.status === 'pending').length,
     }
   })
-  // A road race only offers road events, plus any other it already has.
+  // A meet offers its own sport's events, a road race only the road ones, plus any other it already has.
   const inMeet = new Set(rows.map((r) => r.code))
-  const sport = PROFILES.find((p) => p.value === c.profile)
-  const offered = (catalogue ?? []).filter((d) => inMeet.has(d.code) || (!sport?.noEvents && (c.profile !== 'road_race' || d.road_race_profile)))
+  const sport = sportOf(c.profile)
+  const offered = (catalogue ?? []).filter((d) => inMeet.has(d.code) || (d.sport === sport && (c.profile !== 'road_race' || d.road_race_profile)))
   // "Use as template": offered while this meet is still empty, from the organization's other meets that have events.
   const empty = rows.length === 0 && (ageGroups ?? []).length === 0
   const { data: templates } =
-    canManage && empty && !sport?.noEvents
+    canManage && empty
       ? await supabase
           .from('competitions')
           .select('id, name, starts_at, competition_events!inner(id)')
           .eq('organization_id', org.id)
           .neq('id', c.id)
+          .in('profile', PROFILES.map((p) => p.value).filter((p) => sportOf(p) === sport))
           .order('starts_at', { ascending: false })
           .limit(1, { foreignTable: 'competition_events' })
       : { data: [] }
@@ -116,20 +117,6 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
         </section>
       )}
 
-      {sport?.noEvents && (
-        <p className="mt-10 max-w-[60ch] text-[17px] text-night">
-          EdgeTime has no events for {sport.label.toLowerCase().replace('crossfit', 'CrossFit')} yet. They are coming later.{' '}
-          {canManage && (
-            <>
-              Is this an athletics meet?{' '}
-              <Link href={`/competitions/${c.id}/details`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
-                Change the event type in Details.
-              </Link>
-            </>
-          )}
-        </p>
-      )}
-      {(!sport?.noEvents || rows.length > 0) && (
       <EventsBoard
         competitionId={c.id}
         catalogue={offered}
@@ -143,7 +130,6 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
         initialSex={typeof query.g === 'string' && isSex(query.g) ? query.g : 'men'}
         initialView={query.view === 'meet' ? 'meet' : 'all'}
       />
-      )}
     </main>
   )
 }
