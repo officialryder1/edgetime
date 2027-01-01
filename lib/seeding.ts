@@ -1,18 +1,20 @@
 // Seeding a round from entry marks. The result is saved whole by public.save_start_list()
 // (migration 20261217000000_start_lists).
 //
+// It follows World Athletics Technical Rules 20.3 and 20.4:
 // 1. Rank: athletes with an entry mark, best first; then those without one, in an order drawn by lot.
-// 2. Heats: the ranking is dealt across heats in a zigzag (1, 2, 3, 3, 2, 1, …) so heats are equally strong.
+// 2. Heats: the ranking is dealt across heats in a zigzag (1, 2, 3, 3, 2, 1, …) so heats are equally strong, clubmates
+//    are kept apart where a swap of equally ranked athletes does it, and the order of the heats is drawn by lot.
 // 3. Places in each heat:
-//    - lane events, drawn by lot: the middle lanes are used first, and athletes are drawn into them;
-//    - lane events, ranked (finals): as World Athletics does with eight lanes, the best four are drawn into
-//      lanes 3–6, the next two into 7–8 and the last two into 1–2 (the middle grows with more lanes);
+//    - lane events, by lot (first rounds) or ranked (later rounds): LANE_GROUPS, with the inside lanes free;
 //    - everything else: the running or competing order is drawn by lot.
 
 export type ResultKind = 'time' | 'distance' | 'height' | 'points'
 export type LaneDraw = 'lot' | 'ranked'
-export type SeedAthlete = { entryId: string; mark: string | null }
-export type SeedPlan = { heats: number; lanes: number | null; laneDraw: LaneDraw; result: ResultKind }
+/** Where a race in lanes starts: a straight race, 200m and 300m, or 400m and longer and relays. */
+export type Track = 'straight' | 'bend' | 'oval'
+export type SeedAthlete = { entryId: string; mark: string | null; team?: string | null }
+export type SeedPlan = { heats: number; lanes: number | null; laneDraw: LaneDraw; track: Track; result: ResultKind }
 export type Placement = { entryId: string; position: number }
 
 export const MAX_LANES = 12
@@ -57,6 +59,64 @@ export function serpentine<T>(ranked: T[], heats: number): T[][] {
   return out
 }
 
+/** Lanes by rank for eight and nine lanes: the best athletes are drawn into the first group, the next into the second. */
+const LANE_GROUPS: Record<Track, Record<8 | 9, number[][]>> = {
+  straight: { 8: [[3, 4, 5, 6], [2, 7], [1, 8]], 9: [[4, 5, 6], [3, 7], [2, 8], [1, 9]] },
+  bend: { 8: [[5, 6, 7], [3, 4, 8], [1, 2]], 9: [[5, 6, 7, 8], [3, 4, 9], [1, 2]] },
+  oval: { 8: [[4, 5, 6, 7], [3, 8], [1, 2]], 9: [[5, 6, 7], [4, 8], [3, 9], [1, 2]] },
+}
+
+type Distance = { code: string; category: string; distance_m: number | null }
+
+export const trackOf = (def: Distance): Track => {
+  if (def.code === 'ShuttleHR') return 'straight'
+  const metres = def.distance_m ?? 0
+  return def.category === 'relay' || metres >= 400 ? 'oval' : metres > 120 ? 'bend' : 'straight'
+}
+
+/** Races over 400 m, relays in lanes aside: later rounds are seeded by best time, not by place (Technical Rule 20.3.2). */
+export const seedsByTime = (def: Distance & { result_type: string; uses_lanes: boolean }) =>
+  def.result_type === 'time' && !(def.category === 'relay' && def.uses_lanes) && (def.distance_m ?? Infinity) > 400
+
+/**
+ * The lanes for `athletes` athletes, in groups, best first. Other track sizes shift the table: a straight keeps its
+ * middle, a bend its outside. Up to eight athletes on a wider oval use its outer eight lanes as an eight-lane track.
+ */
+export function laneGroups(track: Track, lanes: number, athletes: number): number[][] {
+  const straight = track === 'straight'
+  const base = (straight ? lanes % 2 === 1 : athletes > 8) ? 9 : 8
+  const shift = straight ? (lanes - base) / 2 : lanes - base
+  const extra = Array.from({ length: Math.max(shift, 0) }, (_, i) => (straight ? [shift - i, lanes + 1 - shift + i] : [shift - i]))
+  let left = athletes
+  return [...LANE_GROUPS[track][base].map((g) => g.map((l) => l + shift).filter((l) => l >= 1 && l <= lanes)), ...extra]
+    .map((g) => {
+      // A group that is not full leaves its inside lanes free.
+      const used = g.slice(Math.max(g.length - left, 0))
+      left -= used.length
+      return used
+    })
+    .filter((g) => g.length > 0)
+}
+
+/** Keeps clubmates in different heats, by swapping athletes of the same row of the zigzag, so heats stay equally strong. */
+function separateTeams(heats: SeedAthlete[][]): SeedAthlete[][] {
+  const out = heats.map((h) => [...h])
+  const mates = (heat: number, row: number, a: SeedAthlete) => (a.team ? out[heat]!.slice(0, row).filter((x) => x.team === a.team).length : 0)
+  for (let row = 1; row < Math.max(...out.map((h) => h.length)); row++) {
+    for (let h = 0; h < out.length; h++) {
+      const a = out[h]![row]
+      if (!a || mates(h, row, a) === 0) continue
+      const other = out
+        .map((heat, j) => ({ j, b: heat[row] }))
+        .filter((x): x is { j: number; b: SeedAthlete } => x.j !== h && x.b !== undefined)
+        .sort((x, y) => Math.abs(x.j - h) - Math.abs(y.j - h))
+        .find(({ j, b }) => mates(j, row, a) + mates(h, row, b) < mates(h, row, a) + mates(j, row, b))
+      if (other) [out[h]![row], out[other.j]![row]] = [other.b, a]
+    }
+  }
+  return out
+}
+
 /** The `count` lanes nearest the middle of a track with `lanes` lanes, lowest first. */
 export function middleLanes(lanes: number, count: number): number[] {
   const centre = (lanes + 1) / 2
@@ -67,17 +127,9 @@ export function middleLanes(lanes: number, count: number): number[] {
 }
 
 /** Ranked lane draw for one heat (athletes best first). */
-function rankedLanes(heat: SeedAthlete[], lanes: number[], rng: () => number): Placement[] {
-  const k = heat.length
-  if (k <= 4) return draw(heat, lanes, rng)
-  const below = lanes.slice(0, 2)
-  const above = lanes.slice(k - 2)
-  const middle = lanes.slice(2, k - 2)
-  return [
-    ...draw(heat.slice(0, middle.length), middle, rng),
-    ...draw(heat.slice(middle.length, middle.length + 2), above, rng),
-    ...draw(heat.slice(middle.length + 2), below, rng),
-  ]
+function rankedLanes(heat: SeedAthlete[], groups: number[][], rng: () => number): Placement[] {
+  let from = 0
+  return groups.flatMap((g) => draw(heat.slice(from, (from += g.length)), g, rng))
 }
 
 function draw(athletes: SeedAthlete[], positions: number[], rng: () => number): Placement[] {
@@ -95,20 +147,12 @@ export function suggestHeats(athletes: number, lanes: number | null): number {
 type SeedResult = { ok: true; heats: Placement[][] } | { ok: false; field: 'heats' | 'lanes'; message: string }
 
 export function seed(athletes: SeedAthlete[], plan: SeedPlan, rng: () => number = Math.random): SeedResult {
-  return placeRanking(athletes, rank(athletes, plan.result, rng), plan, rng)
+  return seedRanking(rank(athletes, plan.result, rng), plan, rng)
 }
 
-/**
- * Seeds a later round from a ranking already made (entry ids, best first), such as the qualifiers of the round
- * before: spread across heats the same way, then lanes or order as for the first round.
- */
-export function seedRanking(ranked: string[], plan: Omit<SeedPlan, 'result'>, rng: () => number = Math.random): SeedResult {
-  const athletes = ranked.map((entryId) => ({ entryId, mark: null }))
-  return placeRanking(athletes, athletes, plan, rng)
-}
-
-function placeRanking(athletes: SeedAthlete[], ranked: SeedAthlete[], plan: Omit<SeedPlan, 'result'>, rng: () => number): SeedResult {
-  const n = athletes.length
+/** Seeds a round from a ranking already made, best first, such as the qualifiers of the round before. */
+export function seedRanking(ranked: SeedAthlete[], plan: Omit<SeedPlan, 'result'>, rng: () => number = Math.random): SeedResult {
+  const n = ranked.length
   if (!Number.isInteger(plan.heats) || plan.heats < 1 || plan.heats > MAX_HEATS) {
     return { ok: false, field: 'heats', message: `Use a whole number from 1 to ${MAX_HEATS}.` }
   }
@@ -128,11 +172,10 @@ function placeRanking(athletes: SeedAthlete[], ranked: SeedAthlete[], plan: Omit
     }
   }
 
-  const groups = serpentine(ranked, plan.heats)
-  const heats = groups.map((heat) => {
+  const heats = shuffle(separateTeams(serpentine(ranked, plan.heats)), rng).map((heat) => {
     if (plan.lanes === null) return draw(heat, heat.map((_, i) => i + 1), rng)
-    const lanes = middleLanes(plan.lanes, heat.length)
-    return plan.laneDraw === 'ranked' ? rankedLanes(heat, lanes, rng) : draw(heat, lanes, rng)
+    const groups = laneGroups(plan.track, plan.lanes, heat.length)
+    return plan.laneDraw === 'ranked' ? rankedLanes(heat, groups, rng) : draw(heat, groups.flat(), rng)
   })
   return { ok: true, heats: heats.map((h) => [...h].sort((a, b) => a.position - b.position)) }
 }

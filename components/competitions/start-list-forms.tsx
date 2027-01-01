@@ -63,7 +63,7 @@ export function SeedForm({
                 Lane draw
               </label>
               <Select id="lane_draw" name="lane_draw" defaultValue={values.laneDraw ?? defaultLaneDraw}>
-                <option value="ranked">Best in lanes 3–6</option>
+                <option value="ranked">By rank, best lanes first</option>
                 <option value="lot">By lot</option>
               </Select>
             </div>

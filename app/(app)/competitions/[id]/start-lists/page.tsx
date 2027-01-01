@@ -20,7 +20,7 @@ import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { heatName, raceEvents } from '@/lib/race-events'
 import { formatMark, type ResultKind } from '@/lib/results'
 import { loadRounds, unitOf } from '@/lib/rounds'
-import { suggestHeats } from '@/lib/seeding'
+import { laneGroups, seedsByTime, suggestHeats, trackOf } from '@/lib/seeding'
 
 export const metadata: Metadata = { title: 'Start lists — EdgeTime' }
 
@@ -185,7 +185,9 @@ export default async function StartListsPage({ params, searchParams }: PageProps
     })
     .sort((a, b) => a.name.localeCompare(b.name))
   const hasList = heats.length > 0
-  const defaultLaneDraw = selected.kind === 'final' || selected.kind === 'final_b' ? 'ranked' : 'lot'
+  // World Athletics: lanes by lot in a first round, a final without heats too; by rank after that.
+  const defaultLaneDraw = selected.isFirst ? 'lot' : 'ranked'
+  const bestLanes = laneGroups(trackOf(selected.def), 8, 8)[0]!.join(', ')
 
   // Every heat together, or the one asked for.
   const asked = heats.find((h) => String(h.number) === query.heat)
@@ -248,10 +250,12 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                   Seed from the results of the {prevLabel}
                 </h3>
                 <p className="mb-5 mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
-                  {qualifiers} {qualifiers === 1 ? 'athlete goes' : 'athletes go'} through: those through on place (Q) are ranked by place then
-                  mark, then those through on {selected.def.result_type === 'time' ? 'time' : 'mark'} (q). They are spread across{' '}
-                  {unit === 'heat' ? 'heats' : 'groups'} so each is equally strong.
-                  {usesLanes && ' With “Best in lanes 3–6” the four best of each heat are drawn into the middle lanes.'}
+                  {qualifiers} {qualifiers === 1 ? 'athlete goes' : 'athletes go'} through.{' '}
+                  {seedsByTime(selected.def)
+                    ? 'They are ranked by their best time, from the entry or an earlier round.'
+                    : `Those through on place (Q) are ranked by place then mark, then those through on ${selected.def.result_type === 'time' ? 'time' : 'mark'} (q).`}{' '}
+                  They are spread across {unit === 'heat' ? 'heats' : 'groups'} so each is equally strong, with clubmates apart where possible.
+                  {usesLanes && ` By rank, the best of each heat are drawn into the best lanes (${bestLanes} on an eight-lane track).`}
                 </p>
                 <SeedForm
                   competitionId={c.id}
@@ -295,9 +299,9 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                   {setting?.check_in && ` Check-in is on, so only athletes marked here go in (${toSeed} so far).`}{' '}
                   {selected.part !== null
                     ? `Athletes are drawn by lot across ${unit === 'heat' ? 'heats' : 'groups'}; you can move anyone afterwards.`
-                    : `Athletes are ranked by seed mark (or their season best or personal best) and spread across ${unit === 'heat' ? 'heats' : 'groups'} so each is equally strong; those without a mark are drawn by lot.`}
+                    : `Athletes are ranked by seed mark (or their season best or personal best) and spread across ${unit === 'heat' ? 'heats' : 'groups'} so each is equally strong, with clubmates apart where possible; those without a mark are drawn by lot.`}
                   {selected.part !== null ? '' : usesLanes
-                    ? ' With “Best in lanes 3–6” the four fastest of each heat are drawn into the middle lanes, as in a final.'
+                    ? ` Lanes are drawn by lot, as World Athletics does in a first round. By rank, the best of each heat get the best lanes (${bestLanes} on an eight-lane track).`
                     : ` The ${unit === 'heat' ? 'running' : 'competing'} order is drawn by lot.`}
                 </p>
                 <SeedForm

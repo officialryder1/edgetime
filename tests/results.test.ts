@@ -76,13 +76,13 @@ describe('qualifying', () => {
     expect(qualify(tied, 'time', 1, 1).ranking).toEqual(['a', 'c', 'b', 'd'])
   })
   it('seeds a later round from the ranking, best in the middle lanes', () => {
-    const plan = seedRanking(['1', '2', '3', '4', '5', '6', '7', '8'], { heats: 1, lanes: 8, laneDraw: 'ranked' }, () => 0)
+    const plan = seedRanking(['1', '2', '3', '4', '5', '6', '7', '8'].map((entryId) => ({ entryId, mark: null })), { heats: 1, lanes: 8, laneDraw: 'ranked', track: 'straight' }, () => 0)
     expect(plan.ok).toBe(true)
     if (!plan.ok) return
     const lane = Object.fromEntries(plan.heats[0]!.map((p) => [p.entryId, p.position]))
     for (const id of ['1', '2', '3', '4']) expect([3, 4, 5, 6]).toContain(lane[id])
-    for (const id of ['5', '6']) expect([7, 8]).toContain(lane[id])
-    for (const id of ['7', '8']) expect([1, 2]).toContain(lane[id])
+    for (const id of ['5', '6']) expect([2, 7]).toContain(lane[id])
+    for (const id of ['7', '8']) expect([1, 8]).toContain(lane[id])
   })
 })
 

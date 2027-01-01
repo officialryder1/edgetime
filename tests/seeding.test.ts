@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { markValue, middleLanes, nextFreePosition, rank, seed, serpentine, suggestHeats } from '@/lib/seeding'
+import { laneGroups, markValue, middleLanes, nextFreePosition, rank, seed, seedRanking, seedsByTime, serpentine, suggestHeats, trackOf } from '@/lib/seeding'
 
 // A fixed sequence makes the draws repeatable; the rules under test do not depend on the luck.
 function rngFrom(seedValue: number) {
@@ -45,22 +45,22 @@ describe('lanes', () => {
     expect(middleLanes(8, 5)).toEqual([2, 3, 4, 5, 6])
     expect(middleLanes(9, 9)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
   })
-  it('put the best four in 3–6, the next two in 7–8 and the last two in 1–2 when ranked', () => {
+  it('on a straight put the best four in 3–6, the next two in 2 and 7 and the last two in 1 and 8 when ranked', () => {
     const eight = sprinters(['10.1', '10.2', '10.3', '10.4', '10.5', '10.6', '10.7', '10.8'])
     for (let s = 1; s <= 20; s++) {
-      const r = seed(eight, { heats: 1, lanes: 8, laneDraw: 'ranked', result: 'time' }, rngFrom(s))
+      const r = seed(eight, { heats: 1, lanes: 8, laneDraw: 'ranked', track: 'straight', result: 'time' }, rngFrom(s))
       if (!r.ok) throw new Error(r.message)
       const lane = new Map(r.heats[0]!.map((p) => [p.entryId, p.position]))
       expect(['e1', 'e2', 'e3', 'e4'].map((e) => lane.get(e)).sort()).toEqual([3, 4, 5, 6])
-      expect(['e5', 'e6'].map((e) => lane.get(e)).sort()).toEqual([7, 8])
-      expect(['e7', 'e8'].map((e) => lane.get(e)).sort()).toEqual([1, 2])
+      expect(['e5', 'e6'].map((e) => lane.get(e)).sort()).toEqual([2, 7])
+      expect(['e7', 'e8'].map((e) => lane.get(e)).sort()).toEqual([1, 8])
     }
   })
   it('give every athlete one lane, all in range, in every heat', () => {
     const field = sprinters(Array.from({ length: 19 }, (_, i) => (i % 4 === 0 ? null : `1${i % 10}.${10 + i}`)))
-    const r = seed(field, { heats: 3, lanes: 8, laneDraw: 'lot', result: 'time' }, rngFrom(7))
+    const r = seed(field, { heats: 3, lanes: 8, laneDraw: 'lot', track: 'straight', result: 'time' }, rngFrom(7))
     if (!r.ok) throw new Error(r.message)
-    expect(r.heats.map((h) => h.length)).toEqual([7, 6, 6])
+    expect(r.heats.map((h) => h.length).sort()).toEqual([6, 6, 7])
     expect(new Set(r.heats.flat().map((p) => p.entryId)).size).toBe(19)
     for (const h of r.heats) {
       expect(new Set(h.map((p) => p.position)).size).toBe(h.length)
@@ -69,16 +69,68 @@ describe('lanes', () => {
   })
 })
 
+describe('World Athletics lanes (Technical Rules 20.4.3 to 20.4.8)', () => {
+  const event = (code: string, category: string, distance_m: number | null) => ({ code, category, distance_m, result_type: 'time', uses_lanes: true })
+  it('has a table for each kind of race, on eight and nine lanes', () => {
+    expect(laneGroups('bend', 8, 8)).toEqual([[5, 6, 7], [3, 4, 8], [1, 2]])
+    expect(laneGroups('oval', 8, 8)).toEqual([[4, 5, 6, 7], [3, 8], [1, 2]])
+    expect(laneGroups('straight', 9, 9)).toEqual([[4, 5, 6], [3, 7], [2, 8], [1, 9]])
+    expect(laneGroups('bend', 9, 9)).toEqual([[5, 6, 7, 8], [3, 4, 9], [1, 2]])
+    expect(laneGroups('oval', 9, 9)).toEqual([[5, 6, 7], [4, 8], [3, 9], [1, 2]])
+  })
+  it('leaves the inside lanes free', () => {
+    expect(laneGroups('straight', 8, 7).flat()).not.toContain(1)
+    expect(laneGroups('bend', 8, 4)).toEqual([[5, 6, 7], [8]])
+    // Nine lanes and eight athletes: as eight lanes, with lane 2 as lane 1.
+    expect(laneGroups('oval', 9, 8)).toEqual([[5, 6, 7, 8], [4, 9], [2, 3]])
+  })
+  it('uses every lane once on any track', () => {
+    for (const track of ['straight', 'bend', 'oval'] as const)
+      for (let lanes = 1; lanes <= 12; lanes++)
+        for (let n = 1; n <= lanes; n++) {
+          const used = laneGroups(track, lanes, n).flat()
+          expect([new Set(used).size, used.every((l) => l >= 1 && l <= lanes)], `${track} ${lanes} ${n}`).toEqual([n, true])
+        }
+  })
+  it('knows which table and which ranking a race takes', () => {
+    expect([event('100m', 'sprint', 100), event('110mH', 'hurdles', 110), event('200m', 'sprint', 200), event('400mH', 'hurdles', 400), event('800m', 'middle_distance', 800), event('4x100m', 'relay', 400), event('ShuttleHR', 'relay', null)].map(trackOf)).toEqual(['straight', 'straight', 'bend', 'oval', 'oval', 'oval', 'straight'])
+    expect([event('400m', 'sprint', 400), event('4x400m', 'relay', 1600), event('800m', 'middle_distance', 800)].map(seedsByTime)).toEqual([false, false, true])
+  })
+})
+
+describe('heats by World Athletics', () => {
+  const ids = (heats: { entryId: string }[][]) => heats.map((h) => h.map((p) => p.entryId).sort().join())
+  it('draws the order of the heats by lot', () => {
+    const field = sprinters(['10.1', '10.2', '10.3', '10.4'])
+    const first = new Set(Array.from({ length: 20 }, (_, s) => {
+      const r = seed(field, { heats: 2, lanes: 8, laneDraw: 'lot', track: 'straight', result: 'time' }, rngFrom(s * 7919 + 1))
+      if (!r.ok) throw new Error(r.message)
+      expect(ids(r.heats).sort()).toEqual(['e1,e4', 'e2,e3'])
+      return ids(r.heats)[0]
+    }))
+    expect(first.size).toBe(2)
+  })
+  it('keeps clubmates apart without moving anyone to another row', () => {
+    const team = ['x', 'y', 'y', 'x', null, null]
+    const r = seedRanking(team.map((t, i) => ({ entryId: `e${i + 1}`, mark: null, team: t })), { heats: 2, lanes: 8, laneDraw: 'lot', track: 'straight' }, rngFrom(5))
+    if (!r.ok) throw new Error(r.message)
+    for (const h of ids(r.heats)) {
+      expect(h.includes('e1') && h.includes('e4')).toBe(false)
+      expect(h.includes('e2') && h.includes('e3')).toBe(false)
+    }
+  })
+})
+
 describe('orders and limits', () => {
   it('number non-lane races and field groups from 1', () => {
-    const r = seed(sprinters(['7.1', '6.9', null]), { heats: 1, lanes: null, laneDraw: 'lot', result: 'distance' }, rngFrom(3))
+    const r = seed(sprinters(['7.1', '6.9', null]), { heats: 1, lanes: null, laneDraw: 'lot', track: 'straight', result: 'distance' }, rngFrom(3))
     if (!r.ok) throw new Error(r.message)
     expect(r.heats[0]!.map((p) => p.position)).toEqual([1, 2, 3])
   })
   it('refuse too few lanes or more heats than athletes', () => {
-    expect(seed(sprinters(Array(17).fill(null)), { heats: 2, lanes: 8, laneDraw: 'lot', result: 'time' })).toMatchObject({ ok: false, field: 'heats' })
-    expect(seed(sprinters([null, null]), { heats: 3, lanes: null, laneDraw: 'lot', result: 'time' })).toMatchObject({ ok: false, field: 'heats' })
-    expect(seed(sprinters([null]), { heats: 1, lanes: 13, laneDraw: 'lot', result: 'time' })).toMatchObject({ ok: false, field: 'lanes' })
+    expect(seed(sprinters(Array(17).fill(null)), { heats: 2, lanes: 8, laneDraw: 'lot', track: 'straight', result: 'time' })).toMatchObject({ ok: false, field: 'heats' })
+    expect(seed(sprinters([null, null]), { heats: 3, lanes: null, laneDraw: 'lot', track: 'straight', result: 'time' })).toMatchObject({ ok: false, field: 'heats' })
+    expect(seed(sprinters([null]), { heats: 1, lanes: 13, laneDraw: 'lot', track: 'straight', result: 'time' })).toMatchObject({ ok: false, field: 'lanes' })
   })
   it('put a late addition in the free lane nearest the middle, or last in the order', () => {
     expect(nextFreePosition([4, 5, 3], 8)).toBe(6)

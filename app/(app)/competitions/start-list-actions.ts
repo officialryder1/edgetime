@@ -12,7 +12,7 @@ import { text, UUID } from '@/lib/auth/validation'
 import { roundOrder } from '@/lib/events'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { formatMark, parseMark, quickMark, type ResultKind } from '@/lib/results'
-import { MAX_LANES, nextFreePosition, seed, seedRanking, type LaneDraw } from '@/lib/seeding'
+import { MAX_LANES, nextFreePosition, rank, seed, seedRanking, seedsByTime, trackOf, type LaneDraw } from '@/lib/seeding'
 import { createClient } from '@/lib/supabase/server'
 
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
@@ -26,6 +26,12 @@ function wholeNumber(raw: string): number | null {
   return /^\d{1,3}$/.test(raw) ? Number(raw) : null
 }
 
+/** Without a seed mark, the season best counts, then the personal best. */
+function seedMark(e: { entry_mark: string | null; initial_pb: number | null; initial_sb: number | null }, def: { result_type: string; road_race_profile: boolean }) {
+  const best = e.initial_sb ?? e.initial_pb
+  return e.entry_mark ?? (best === null ? null : formatMark(best, def.result_type as ResultKind, { road: def.road_race_profile }))
+}
+
 /** Seeds the first round of an event from its entries, replacing any start list it had. */
 export async function seedRound(_prev: FormState, form: FormData): Promise<FormState> {
   const competitionId = text(form, 'competition_id')
@@ -36,7 +42,7 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
   const supabase = await createClient()
   const { data: round } = await supabase
     .from('event_rounds')
-    .select('id, kind, competition_event_id, part_definition:event_definitions(result_type, uses_lanes, category, road_race_profile), competition_events(competition_id, event_definitions(result_type, uses_lanes, category, road_race_profile), event_rounds(kind, part))')
+    .select('id, kind, competition_event_id, part_definition:event_definitions(code, result_type, uses_lanes, category, distance_m, road_race_profile), competition_events(competition_id, event_definitions(code, result_type, uses_lanes, category, distance_m, road_race_profile), event_rounds(kind, part))')
     .eq('id', roundId)
     .maybeSingle()
   const event = round?.competition_events
@@ -56,7 +62,7 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
   const { data: setting } = await supabase.from('competitions').select('check_in').eq('id', competitionId).maybeSingle()
   const checkInOn = setting?.check_in ?? false
   const entriesQuery = () => {
-    const query = supabase.from('entries').select('id, entry_mark, initial_pb, initial_sb').eq('competition_event_id', round.competition_event_id).eq('status', 'entered').is('absent_at', null)
+    const query = supabase.from('entries').select('id, entry_mark, initial_pb, initial_sb, athletes(club_id)').eq('competition_event_id', round.competition_event_id).eq('status', 'entered').is('absent_at', null)
     // Absent athletes are never seeded; with check-in on, only those marked here are (migration 20270213000000).
     return checkInOn ? query.not('checked_in_at', 'is', null) : query
   }
@@ -79,14 +85,11 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
   }
 
   const plan = seed(
-    // Without a seed mark, the season best counts, then the personal best.
     entries.map((e) => {
       // Their marks are for the whole decathlon, in points, so its events are drawn by lot.
-      if (part) return { entryId: e.id, mark: null }
-      const best = e.initial_sb ?? e.initial_pb
-      return { entryId: e.id, mark: e.entry_mark ?? (best === null ? null : formatMark(best, def.result_type as ResultKind, { road: def.road_race_profile })) }
+      return { entryId: e.id, mark: part ? null : seedMark(e, def), team: e.athletes?.club_id }
     }),
-    { heats, lanes, laneDraw, result: def.result_type },
+    { heats, lanes, laneDraw, track: trackOf(def), result: def.result_type },
   )
   if (!plan.ok) return { status: 'error', fieldErrors: { [plan.field]: plan.message }, values }
 
@@ -104,7 +107,8 @@ export async function seedRound(_prev: FormState, form: FormData): Promise<FormS
 
 /**
  * Seeds a later round from the official results of the round before: Q by place in each heat, then q by mark,
- * ranked as World Athletics ranks qualifiers (by place, then mark) and spread across heats like a first round.
+ * ranked as World Athletics does and spread across heats like a first round: up to 400 m and in relays by place, then
+ * mark; in longer races by their best time, from the entry or an earlier round (Technical Rule 20.3.2).
  */
 export async function seedFromResults(_prev: FormState, form: FormData): Promise<FormState> {
   const competitionId = text(form, 'competition_id')
@@ -115,7 +119,7 @@ export async function seedFromResults(_prev: FormState, form: FormData): Promise
   const supabase = await createClient()
   const { data: round } = await supabase
     .from('event_rounds')
-    .select('id, kind, competition_events(competition_id, event_definitions(result_type, uses_lanes, category), event_rounds(id, kind, advance_by_place, advance_by_time))')
+    .select('id, kind, competition_events(competition_id, event_definitions(code, result_type, uses_lanes, category, distance_m, road_race_profile), event_rounds(id, kind, advance_by_place, advance_by_time))')
     .eq('id', roundId)
     .maybeSingle()
   const event = round?.competition_events
@@ -145,7 +149,21 @@ export async function seedFromResults(_prev: FormState, form: FormData): Promise
   if (def.uses_lanes && lanes === null) return { status: 'error', fieldErrors: { lanes: `Use a whole number from 1 to ${MAX_LANES}.` }, values }
   const laneDraw: LaneDraw = values.laneDraw === 'ranked' ? 'ranked' : 'lot'
 
-  const plan = seedRanking(ranking, { heats, lanes, laneDraw })
+  const earlier = event.event_rounds.filter((r) => roundOrder(r.kind) < roundOrder(round.kind)).map((r) => r.id)
+  const [{ data: entries, error: entriesError }, { data: ran, error: ranError }] = await Promise.all([
+    supabase.from('entries').select('id, entry_mark, initial_pb, initial_sb, athletes(club_id)').in('id', ranking),
+    supabase.from('current_results').select('entry_id, mark').in('event_round_id', earlier).in('entry_id', ranking).not('mark', 'is', null),
+  ])
+  if (entriesError || ranError) return { status: 'error', message: NOT_ALLOWED, values }
+  const kind = def.result_type as ResultKind
+  const qualified = ranking.map((entryId) => {
+    const e = entries.find((x) => x.id === entryId)
+    const marks = ran.filter((r) => r.entry_id === entryId).map((r) => formatMark(r.mark!, kind, { road: def.road_race_profile }))
+    const known = e ? seedMark(e, def) : null
+    const best = rank([...marks, ...(known ? [known] : [])].map((mark) => ({ entryId, mark })), kind)[0]
+    return { entryId, mark: best?.mark ?? null, team: e?.athletes?.club_id }
+  })
+  const plan = seedRanking(seedsByTime(def) ? rank(qualified, kind) : qualified, { heats, lanes, laneDraw, track: trackOf(def) })
   if (!plan.ok) return { status: 'error', fieldErrors: { [plan.field]: plan.message }, values }
 
   const { error } = await supabase.rpc('save_start_list', {
