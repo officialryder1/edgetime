@@ -202,7 +202,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
                 <LongTextSetting name="searchNames" maxLength={SEARCH_NAMES_MAX} rows={2} />
               </SettingRow>
               <SettingRow label="Event type" htmlFor="profile">
-                <SelectSetting name="profile" options={PROFILES} />
+                <SelectSetting name="profile" options={PROFILES.map((p) => ({ value: p.value, label: p.soon ? `${p.label} (coming soon)` : p.label }))} />
               </SettingRow>
               <SettingRow label="Level" htmlFor="level">
                 <SelectSetting name="level" options={LEVELS} />

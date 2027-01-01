@@ -56,11 +56,12 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
   // A meet offers its own sport's events, a road race only the road ones, plus any other it already has.
   const inMeet = new Set(rows.map((r) => r.code))
   const sport = sportOf(c.profile)
-  const offered = (catalogue ?? []).filter((d) => inMeet.has(d.code) || (d.sport === sport && (c.profile !== 'road_race' || d.road_race_profile)))
+  const soon = PROFILES.find((p) => p.value === c.profile && p.soon)
+  const offered = (catalogue ?? []).filter((d) => inMeet.has(d.code) || (!soon && d.sport === sport && (c.profile !== 'road_race' || d.road_race_profile)))
   // "Use as template": offered while this meet is still empty, from the organization's other meets that have events.
   const empty = rows.length === 0 && (ageGroups ?? []).length === 0
   const { data: templates } =
-    canManage && empty
+    canManage && empty && !soon
       ? await supabase
           .from('competitions')
           .select('id, name, starts_at, competition_events!inner(id)')
@@ -117,6 +118,20 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
         </section>
       )}
 
+      {soon && (
+        <p className="mt-10 max-w-[60ch] text-[17px] text-night">
+          <strong className="font-semibold">Coming soon.</strong> You can&apos;t add {soon.value === 'crossfit' ? soon.label : soon.label.toLowerCase()} events yet.{' '}
+          {canManage && (
+            <>
+              Is this an athletics meet?{' '}
+              <Link href={`/competitions/${c.id}/details`} className="font-medium text-sprint-deep underline-offset-4 hover:underline">
+                Change the event type in Details.
+              </Link>
+            </>
+          )}
+        </p>
+      )}
+      {(!soon || rows.length > 0) && (
       <EventsBoard
         competitionId={c.id}
         catalogue={offered}
@@ -130,6 +145,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<'/c
         initialSex={typeof query.g === 'string' && isSex(query.g) ? query.g : 'men'}
         initialView={query.view === 'meet' ? 'meet' : 'all'}
       />
+      )}
     </main>
   )
 }

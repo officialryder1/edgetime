@@ -10,12 +10,13 @@ the owner saying so.
 (owner, 28 Dec 2026):** language, date and time format, two-factor sign-in, linked Google/Apple/Facebook accounts and
 What's new. Their places are already in the settings (`app/(app)/account/settings.tsx`), marked "Coming later". Prod's last migration is `20270322000000`.
 Dev's migration list is 7 longer, because small follow-up fixes there were merged into one file before prod. The next free
-numbers are TODO 184, a migration after `20270322000000`, and DB test `093` (TODO 174, migration `20270317000000` and test `088` are the timing system, on dev only). Audit findings not fixed yet are listed under section 1.
+numbers are TODO 185, a migration after `20270322000000`, and DB test `093` (TODO 174, migration `20270317000000` and test `088` are the timing system, on dev only). Audit findings not fixed yet are listed under section 1.
 How to work, test and go live is in the `edgetime` skill (on the owner's computer) and in sections 5 and 6.
 
 **Live since 30 Dec:** 175, client videos WA0009 to WA0012 plus eight event types (migration `20270318000000`), and 176, the officials' new names and rights with "Races are timed" by hand or electronically in Details (migration `20270319000000`). They went live without the timing
 system (174), which is only on the owner's computer (`main` there) and on dev. **Prod does not have migration `20270317000000`.**
 Ask the client for: a check of the events of each new sport (183), the rest of the start list video, the attachment that did not arrive.
+**Also live since 1 Jan 2027:** 184, those seven sports say "Coming soon" until the owner opens them (no migration).
 **Also live since 1 Jan 2027:** 183, events for the seven other sports (migration `20270322000000`).
 **Also live since 1 Jan 2027:** 178, meet managers see the officials (migration `20270321000000`), and 179, seeding by World Athletics (no migration).
 **Live since 1 Jan 2027:** 177, the Viewer role is gone (the client's answer); migration `20270320000000`, viewers became meet managers.

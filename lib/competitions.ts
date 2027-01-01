@@ -7,7 +7,8 @@ export type CompetitionProfile = Enums<'competition_profile'>
 export type CompetitionLevel = Enums<'competition_level'>
 export type CompetitionStatus = Enums<'competition_status'>
 
-export const PROFILES: { value: CompetitionProfile; label: string; description: string }[] = [
+/** `soon`: the sport's events are in the catalogue but not offered yet (owner, 1 Jan 2027). Remove it to offer them. */
+export const PROFILES: { value: CompetitionProfile; label: string; description: string; soon?: true }[] = [
   {
     value: 'track_and_field',
     label: 'Track and field',
@@ -19,13 +20,13 @@ export const PROFILES: { value: CompetitionProfile; label: string; description: 
     description: 'Road running, cross country and trail. Fewer settings: no lanes, heats or field events.',
   },
   { value: 'tryouts', label: 'Tryouts', description: 'Selection trials, with all the track and field events.' },
-  { value: 'crossfit', label: 'CrossFit', description: 'Benchmark workouts for time or reps, and heaviest lifts.' },
-  { value: 'cycling', label: 'Cycling', description: 'Track (indoor), and road, mountain bike and BMX (outdoor).' },
-  { value: 'greyhound_racing', label: 'Greyhound racing', description: 'Sprint, standard, staying, marathon and hurdle races.' },
-  { value: 'swimming', label: 'Swimming', description: 'Every stroke in the pool, relays and open water.' },
-  { value: 'rowing', label: 'Rowing', description: 'Flat water, coastal and indoor rowing.' },
-  { value: 'canoeing', label: 'Canoeing', description: 'Sprint, paracanoe, slalom and marathon.' },
-  { value: 'horse_racing', label: 'Horse racing', description: 'Flat races, hurdles and steeplechases.' },
+  { value: 'crossfit', label: 'CrossFit', description: 'Coming soon.', soon: true },
+  { value: 'cycling', label: 'Cycling', description: 'Coming soon.', soon: true },
+  { value: 'greyhound_racing', label: 'Greyhound racing', description: 'Coming soon.', soon: true },
+  { value: 'swimming', label: 'Swimming', description: 'Coming soon.', soon: true },
+  { value: 'rowing', label: 'Rowing', description: 'Coming soon.', soon: true },
+  { value: 'canoeing', label: 'Canoeing', description: 'Coming soon.', soon: true },
+  { value: 'horse_racing', label: 'Horse racing', description: 'Coming soon.', soon: true },
 ]
 
 /** Whose events a meet offers (event_definitions.sport): the athletics kinds of meet share one list. */
