@@ -54,7 +54,7 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
     {
       title: 'Choose the events',
       done: eventCount > 0,
-      detail: eventCount > 0 ? `${plural(eventCount, 'event', 'events')} added.` : 'Pick the races, jumps and throws, and who each is for.',
+      detail: eventCount > 0 ? `${plural(eventCount, 'event', 'events')} added.` : 'Pick the events, and who each is for.',
       href: `${base}/events`,
       action: 'Choose events',
       review: 'Change events',

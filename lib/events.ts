@@ -193,7 +193,7 @@ export const AGE_GROUP_PRESETS: { name: string; minAge: number | null; maxAge: n
 /** How a meet counts ages (competitions.age_counted). */
 export type AgeRule = 'year_end' | 'first_day' | 'date'
 export const AGE_RULES: { value: AgeRule; label: string; hint: string }[] = [
-  { value: 'year_end', label: '31 December of the meet’s year', hint: 'World Athletics rule. An athlete born in 2009 counts as 18 all year in 2027.' },
+  { value: 'year_end', label: '31 December of the meet’s year', hint: 'The usual rule. An athlete born in 2009 counts as 18 all year in 2027.' },
   { value: 'first_day', label: 'The meet’s first day', hint: 'Their real age on the day the meet starts. Often used by schools.' },
   { value: 'date', label: 'A date you choose', hint: 'A cut-off date, for example one set by your league or school board.' },
 ]

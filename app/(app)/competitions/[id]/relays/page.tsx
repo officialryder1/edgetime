@@ -130,7 +130,7 @@ export default async function RelaysPage({ params }: PageProps<'/competitions/[i
                         )}
                       </div>
                       {t.runners.length === 0 ? (
-                        <p className="mt-2 text-[15px] text-muted-foreground">No runners named yet.</p>
+                        <p className="mt-2 text-[15px] text-muted-foreground">No athletes named yet.</p>
                       ) : (
                         <ol className="mt-3 grid gap-1.5">
                           {t.runners.map((m) => (

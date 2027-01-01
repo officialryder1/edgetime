@@ -58,7 +58,7 @@ const TABS = [
     path: '/participants',
     staffOnly: true,
     step: 4,
-    help: 'Every athlete in the meet in one list, with their club and bib number (the number they pin on their vest). Hand out bib numbers and print the list here.',
+    help: 'Every athlete in the meet in one list, with their club and bib number (the number officials know them by). Hand out bib numbers and print the list here.',
   },
   {
     key: 'start-lists',
@@ -66,14 +66,14 @@ const TABS = [
     path: '/start-lists',
     staffOnly: true,
     step: 6,
-    help: 'Who runs in which heat and lane, or jumps and throws in which order. EdgeTime fills them in from the entries; move people if you need to, then everyone can see them.',
+    help: 'Who is in which heat and lane, or in what order athletes compete. EdgeTime fills them in from the entries; move people if you need to, then everyone can see them.',
   },
   {
     key: 'relays',
     label: 'Relays',
     path: '/relays',
     staffOnly: true,
-    help: 'Every relay team in the meet on one page: its four runners in running order with their bib numbers, its reserves and the meet team it runs for. Enter or change teams on the Entries tab.',
+    help: 'Every relay team in the meet on one page: its four athletes in the order they go, with their bib numbers, its reserves and the meet team it competes for. Enter or change teams on the Entries tab.',
   },
   {
     key: 'results',
@@ -118,7 +118,7 @@ const TABS = [
     path: '/access',
     staffOnly: true,
     lookHelp: 'The people who help run this meet, and the events each of them is there for. Only the organizer invites, changes or removes them.',
-    help: 'Choose who helps run this meet. Invite people by link as a meet manager, referee, chief judge or call room referee. A referee is for track or field, a chief judge for track, jump or throw, and there for every event or only the ones you pick: they check athletes in and type results. When races are timed electronically (a setting in Details), track officials only see the times. A result needs two approvals: a first one, then the final one from a referee.',
+    help: 'Choose who helps run this meet. Invite people by link as a meet manager, referee, chief judge or call room referee. Referees and chief judges are there for every event or only the ones you pick: they check athletes in and type results. When races are timed electronically (a setting in Details), the officials of races only see the times. A result needs two approvals: a first one, then the final one from a referee.',
   },
 ] as const
 

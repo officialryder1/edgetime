@@ -108,7 +108,7 @@ export function RequestsTable({ competitionId, rows, hasStandard, fileName }: { 
       <div className="mt-4 grid gap-3 @[34rem]:grid-cols-2 @[56rem]:flex @[56rem]:items-end">
         <label className={cn(LABEL, '@[34rem]:col-span-2 @[56rem]:flex-[1.6]')}>
           Search
-          <Input type="search" value={filter.search} onChange={(e) => set({ search: e.target.value })} placeholder="Name, club or runner" autoComplete="off" />
+          <Input type="search" value={filter.search} onChange={(e) => set({ search: e.target.value })} placeholder="Name or club" autoComplete="off" />
         </label>
         <label className={cn(LABEL, '@[56rem]:flex-1')}>
           Event

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { sportOf } from '@/lib/competitions'
 import { CompetitionTabs } from '@/components/competitions/competition-tabs'
 import { PageHeading } from '@/components/site/page-heading'
 import { ConfirmAction } from '@/components/ui/confirm-action'
@@ -54,13 +55,15 @@ export default async function AccessPage({ params, searchParams }: PageProps<'/c
     .sort(compareEvents)
     .flatMap((e) => (e.event_definitions ? [{ id: e.id, kind: eventKind(e.event_definitions.category), label: `${e.event_definitions.name}, ${eventFor(e.sex, e.age_groups?.name ?? null)}` }] : []))
   type Scope = { role: string; event_ids: string[] | null; event_groups: string[] | null }
+  // Track, jump and throw officials only exist in athletics.
+  const athletics = sportOf(c.profile) === 'track_and_field'
   const picked = (r: Scope) => events.filter((e) => r.event_ids?.includes(e.id))
   const eventsText = (r: Scope) =>
     !r.event_ids && !r.event_groups
       ? 'Every event'
       : [...EVENT_KINDS.filter((k) => r.event_groups?.includes(k.value)).map((k) => `Every ${k.value} event`), ...picked(r).map((e) => e.label)].join('; ') || 'No events left in this meet'
   const labelOf = (r: Scope) =>
-    officialLabel(r.role as CompetitionRole, [...(r.event_groups ?? []), ...picked(r).map((e) => e.kind)])
+    officialLabel(r.role as CompetitionRole, athletics ? [...(r.event_groups ?? []), ...picked(r).map((e) => e.kind)] : [])
   const people = (rows ?? []).filter((r) => isCompetitionRole(r.role))
   const open = (invites ?? []).filter((i) => isCompetitionRole(i.role))
   const emailEnabled = emailConfigured()
@@ -128,7 +131,7 @@ export default async function AccessPage({ params, searchParams }: PageProps<'/c
                     )}
                   </span>
                   {takesEvents(p.role) && (grantable as string[]).includes(p.role) && (
-                    <RoleEvents id={p.id} competitionId={c.id} name={name} events={events} current={p.event_ids} groups={p.event_groups} role={p.role} />
+                    <RoleEvents id={p.id} competitionId={c.id} name={name} events={events} current={p.event_ids} groups={p.event_groups} role={p.role} athletics={athletics} />
                   )}
                 </li>
               )
@@ -195,7 +198,7 @@ export default async function AccessPage({ params, searchParams }: PageProps<'/c
               : 'Create a private link and send it to them by WhatsApp, email or text. '}
             They get access when they open it, signed in with the email you enter here.
           </p>
-          <InviteForm competitionId={c.id} competitionName={c.name} roles={grantable} emailEnabled={emailEnabled} events={events} />
+          <InviteForm competitionId={c.id} competitionName={c.name} roles={grantable} emailEnabled={emailEnabled} events={events} athletics={athletics} />
         </section>
       )}
     </main>

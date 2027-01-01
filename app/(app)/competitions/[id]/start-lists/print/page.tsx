@@ -143,7 +143,7 @@ async function RoundStartList({ supabase, rounds, selected, tz, bibOf }: { supab
                   {!relay && <th className={TH}>Bib</th>}
                   {!relay && <th className={TH}>Country</th>}
                   <th className={TH}>{relay ? 'Team' : 'Name'}</th>
-                  <th className={TH}>{relay ? 'Runners' : 'Club'}</th>
+                  <th className={TH}>{relay ? 'Athletes' : 'Club'}</th>
                   {prevLabel && <th className={`${TH} text-right`}>In {prevLabel.toLowerCase()}</th>}
                   <th className={`${TH} text-right`}>PB</th>
                   <th className={`${TH} text-right`}>SB</th>

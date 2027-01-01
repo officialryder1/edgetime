@@ -389,7 +389,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                         <span className="min-w-0 sm:col-span-2 xl:col-span-1">
                           <span className={cn('block font-semibold', scratched ? 'text-muted-foreground line-through' : 'text-night')}>{t.name}</span>
                           <span className="block text-[15px] text-muted-foreground">
-                            {runners.length === 0 ? 'No runners yet' : <>Running: {named(runners)}</>}
+                            {runners.length === 0 ? 'No athletes yet' : <>Athletes: {named(runners)}</>}
                             {runners.length > 0 && runners.length < 4 && ` (${4 - runners.length} to pick)`}
                             {reserves.length > 0 && <>. Reserves: {named(reserves)}</>}
                             {scratched && <span className="ml-2 font-semibold text-destructive">Scratched</span>}
@@ -425,7 +425,7 @@ export default async function EntriesPage({ params, searchParams }: PageProps<'/
                       </div>
                       {canManage && (
                       <details open={runners.length < 4} className="rounded-md border border-border bg-line/40 px-4 py-3 [&[open]>summary]:mb-3">
-                        <summary className="cursor-pointer text-[15px] font-semibold text-sprint-deep">Runners of {t.name}</summary>
+                        <summary className="cursor-pointer text-[15px] font-semibold text-sprint-deep">Athletes of {t.name}</summary>
                         <RelayTeamEditor id={t.id} competitionId={c.id} name={t.name} legs={legs} candidates={runnersFor(t.id)} />
                       </details>
                       )}

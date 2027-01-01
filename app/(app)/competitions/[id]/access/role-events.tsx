@@ -17,6 +17,7 @@ export function RoleEvents({
   current,
   groups,
   role,
+  athletics,
 }: {
   id: string
   competitionId: string
@@ -25,6 +26,7 @@ export function RoleEvents({
   current: string[] | null
   groups: string[] | null
   role: string
+  athletics: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [state, action, pending] = useActionState(async (prev: FormState, form: FormData) => {
@@ -32,7 +34,7 @@ export function RoleEvents({
     if (next.status === 'success') setOpen(false)
     return next
   }, IDLE)
-  const categories = categoriesOf(role)
+  const categories = athletics ? categoriesOf(role) : null
   const error = state.status === 'error' ? state.message : undefined
   return (
     <div className="col-span-full">

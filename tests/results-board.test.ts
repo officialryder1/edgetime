@@ -36,7 +36,7 @@ describe('results board', () => {
     )
     expect(heat!.athletes.map((a) => [a.name, a.club])).toEqual([
       ['Kings College A', 'Ada Okon, Bisi Bello'],
-      ['Kings College B', 'Runners to be confirmed'],
+      ['Kings College B', 'Athletes to be confirmed'],
       ['Ada OKON', 'Edo'],
     ])
   })

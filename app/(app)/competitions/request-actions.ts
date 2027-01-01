@@ -33,7 +33,7 @@ export async function decideRequests(competitionId: string, ids: string[], accep
     ok: false,
     message: `${done === 0 ? '' : `${what} `}${left} could not be ${accept ? 'accepted' : 'declined'}. ${
       accept
-        ? 'The event may be full, a relay team with that name or one of its runners may already be entered, or someone else has just decided it.'
+        ? 'The event may be full, a relay team with that name or one of its athletes may already be entered, or someone else has just decided it.'
         : 'Someone else may have just decided it.'
     }`,
   }

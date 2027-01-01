@@ -380,7 +380,7 @@ export default async function DetailsPage({ params, searchParams }: PageProps<'/
                 <SettingRow
                   label="Races are timed"
                   htmlFor="timing"
-                  hint="By hand: track referees and chief judges enter the times. Electronically: they only see them, and just the organizer enters, changes and approves them. Jumps and throws stay with their officials. One race can differ: set it in its menu on the Schedule page."
+                  hint="By hand: referees and chief judges enter the times. Electronically: they only see them, and just the organizer enters, changes and approves them. Jumps and throws stay with their officials. One race can differ: set it in its menu on the Schedule page."
                 >
                   <SelectSetting
                     name="timing"

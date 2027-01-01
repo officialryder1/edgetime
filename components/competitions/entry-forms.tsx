@@ -575,7 +575,7 @@ export function RelayTeamEditor({
         ))}
       </div>
       <Button type="submit" size="sm" disabled={pending} className="justify-self-start">
-        {pending ? 'Saving…' : 'Save runners'}
+        {pending ? 'Saving…' : 'Save athletes'}
       </Button>
     </form>
   )

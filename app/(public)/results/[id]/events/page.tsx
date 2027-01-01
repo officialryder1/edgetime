@@ -40,7 +40,7 @@ export default async function PublicEventsPage({ params }: PageProps<'/results/[
         <span className="text-[15px] font-semibold not-italic text-muted-foreground tabular-nums">{events.length}</span>
       </h2>
       <p className="mt-3 max-w-[65ch] text-[15px] text-muted-foreground">
-        Each event is for one gender and age group. {c.age_counted === 'year_end' ? `Age counts on 31 December ${ageOnDate.slice(0, 4)}, as World Athletics rules set it.` : `Age counts on ${ageDayLabel(ageOnDate)}.`}
+        Each event is for one gender and age group. {c.age_counted === 'year_end' ? `Age counts on 31 December ${ageOnDate.slice(0, 4)}.` : `Age counts on ${ageDayLabel(ageOnDate)}.`}
       </p>
       {[...groups].map(([heading, list]) => (
         <div key={heading} className="mt-6">

@@ -18,13 +18,13 @@ const REFUSALS: Record<string, string> = {
   // Relay teams (register_relay_team)
   not_a_relay: 'That event is not a relay.',
   team_name_required: 'Give the team a name.',
-  four_to_six_runners: 'Pick four runners, and up to two reserves.',
+  four_to_six_runners: 'Pick four athletes, and up to two reserves.',
   runner_twice: 'Each athlete can only be picked once.',
-  runner_wrong_sex_for_event: 'One of the runners does not fit this relay. Reload the page and choose again.',
-  runner_outside_age_group: 'One of the runners is outside the age group. Reload the page and choose again.',
+  runner_wrong_sex_for_event: 'One of the athletes does not fit this relay. Reload the page and choose again.',
+  runner_outside_age_group: 'One of the athletes is outside the age group. Reload the page and choose again.',
   mixed_two_each: 'A mixed relay runs two women and two men on legs 1 to 4.',
   team_already_asked: 'You already asked to enter a team with that name.',
-  already_in_another_team: 'One of the runners is already in another of your teams in this relay.',
+  already_in_another_team: 'One of the athletes is already in another of your teams in this relay.',
   runner_wrong_sex_for_team: 'A women’s team takes only women and a men’s team only men. Choose a mixed team, or no team.',
   not_editable: 'The organizer has already decided on that team, so it can no longer be changed.',
 }

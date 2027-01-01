@@ -7,8 +7,8 @@ export type CompetitionRole = (typeof COMPETITION_ROLES)[number]
 
 export const COMPETITION_ROLE_INFO: Record<CompetitionRole, { label: string; does: string }> = {
   competition_manager: { label: 'Meet manager', does: 'Sees every page of the meet, changes nothing' },
-  referee: { label: 'Referee', does: 'Track or field. Checks athletes in, enters results and gives the final approval. With electronic timing they only see the results of races' },
-  results_official: { label: 'Chief judge', does: 'Track, jump or throw. Checks athletes in, enters results and gives the first approval. With electronic timing they only see the results of races' },
+  referee: { label: 'Referee', does: 'Checks athletes in, enters results and gives the final approval. With electronic timing they only see the results of races' },
+  results_official: { label: 'Chief judge', does: 'Checks athletes in, enters results and gives the first approval. With electronic timing they only see the results of races' },
   check_in_official: { label: 'Call room referee', does: 'Gets one page: ticks who is here, puts an X on who is absent, corrects mistakes, then saves each event. For every event or the ones you pick' },
 }
 

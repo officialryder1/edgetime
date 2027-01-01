@@ -256,9 +256,11 @@ export default async function StartListsPage({ params, searchParams }: PageProps
                 </h3>
                 <p className="mb-5 mt-2 max-w-[65ch] text-[15px] text-muted-foreground">
                   {qualifiers} {qualifiers === 1 ? 'athlete goes' : 'athletes go'} through.{' '}
-                  {seedsByTime(selected.def)
-                    ? 'They are ranked by their best time, from the entry or an earlier round.'
-                    : `Those through on place (Q) are ranked by place then mark, then those through on ${selected.def.result_type === 'time' ? 'time' : 'mark'} (q).`}{' '}
+                  {water
+                    ? 'They are ranked by their time in the round before.'
+                    : seedsByTime(selected.def)
+                      ? 'They are ranked by their best time, from the entry or an earlier round.'
+                      : `Those through on place (Q) are ranked by place then mark, then those through on ${selected.def.result_type === 'time' ? 'time' : 'mark'} (q).`}{' '}
                   They are spread across {unit === 'heat' ? 'heats' : 'groups'} so each is equally strong, with clubmates apart where possible.
                   {usesLanes && ` ${byRank}`}
                 </p>

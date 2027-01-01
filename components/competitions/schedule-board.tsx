@@ -353,7 +353,7 @@ export function ScheduleBoard({
         )}
         {canManage && (
           <p className="mt-4 max-w-[70ch] text-[15px] text-muted-foreground">
-            Changes save by themselves. Press an event&apos;s name for its start list, the plus to add heats or a semi-final, and the dots for its title, hurdle height or throwing weight.
+            Changes save by themselves. Press an event&apos;s name for its start list, the plus to add heats or a semi-final, and the dots for its title and other settings.
           </p>
         )}
         {chosen.length > 0 && (
@@ -906,7 +906,7 @@ function Rule({ row, onClose, onSave }: { row: ScheduleRow; onClose: () => void;
       <div className="mt-5 grid gap-5">
         {field('place', `First places in each ${unit} (Q)`, `For example 3: the first three of every ${unit} go to the next round.`, row.place)}
         {row.unit === 'Heat'
-          ? field('byTime', 'Fastest of the others (q)', 'For example 2: the two fastest who did not finish in those places go too.', row.byTime)
+          ? field('byTime', 'Fastest of the others (q)', 'For example 2: the two fastest who did not finish in those places go too. Leave the first box empty to go by time alone, as in swimming.', row.byTime)
           : field('byTime', 'Best of the others (q)', 'For example 2: the two best marks outside those places go too.', row.byTime)}
       </div>
       <Buttons onClose={onClose}>

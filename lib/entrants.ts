@@ -32,7 +32,7 @@ export function entrant(e: EntrantRow): Entrant | null {
       .map((m) => listName(m.athletes!.first_name, m.athletes!.last_name))
     return {
       name: e.team_name,
-      detail: runners.length ? runners.join(', ') : 'Runners not picked yet',
+      detail: runners.length ? runners.join(', ') : 'Athletes not picked yet',
       countryCode: null,
       sex: null,
       athleteId: null,

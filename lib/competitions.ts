@@ -29,7 +29,7 @@ export const PROFILES: { value: CompetitionProfile; label: string; description: 
   { value: 'crossfit', label: 'CrossFit', description: 'Coming soon.', soon: true },
   { value: 'cycling', label: 'Cycling', description: 'Coming soon.', soon: true },
   { value: 'greyhound_racing', label: 'Greyhound racing', description: 'Coming soon.', soon: true },
-  { value: 'swimming', label: 'Swimming', description: 'Coming soon.', soon: true },
+  { value: 'swimming', label: 'Swimming', description: 'Pool races, relays and open water.' },
   { value: 'rowing', label: 'Rowing', description: 'Coming soon.', soon: true },
   { value: 'canoeing', label: 'Canoeing', description: 'Coming soon.', soon: true },
   { value: 'horse_racing', label: 'Horse racing', description: 'Coming soon.', soon: true },

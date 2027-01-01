@@ -130,7 +130,7 @@ export function buildBoard(
           position: r.position,
           bib: r.bib,
           name: r.team_name ?? listName(r.first_name ?? '', r.last_name ?? ''),
-          club: r.team_name ? (r.runners ?? 'Runners to be confirmed') : r.club,
+          club: r.team_name ? (r.runners ?? 'Athletes to be confirmed') : r.club,
           countryCode: r.country_code,
           sex: r.sex ?? null,
           scratched: r.scratched,

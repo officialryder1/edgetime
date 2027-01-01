@@ -16,11 +16,14 @@ export function InviteForm({
   roles,
   emailEnabled,
   events,
+  athletics,
 }: {
   competitionId: string
   competitionName: string
   roles: CompetitionRole[]
   events: PickEvent[]
+  /** Officials by category (track, jump, throw) only in athletics. */
+  athletics: boolean
   emailEnabled: boolean
 }) {
   const [state, action, pending] = useActionState(inviteToCompetition, IDLE)
@@ -52,6 +55,7 @@ export function InviteForm({
       focusEmail={Boolean(link)}
       emailEnabled={emailEnabled}
       events={events}
+      athletics={athletics}
     />
   )
 }
@@ -65,6 +69,7 @@ function InviteFields({
   focusEmail,
   emailEnabled,
   events,
+  athletics,
 }: {
   state: FormState
   action: (form: FormData) => void
@@ -74,6 +79,8 @@ function InviteFields({
   focusEmail: boolean
   emailEnabled: boolean
   events: PickEvent[]
+  /** Officials by category (track, jump, throw) only in athletics. */
+  athletics: boolean
 }) {
   const values = state.values ?? {}
   const [role, setRole] = useState<string>(values.role || roles.at(-1) || '')
@@ -103,7 +110,7 @@ function InviteFields({
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-[15px] font-semibold text-night">What can they do?</legend>
         {roles.map((r) => {
-          const categories = categoriesOf(r)
+          const categories = athletics ? categoriesOf(r) : null
           const chosen = categories?.find((c) => c.value === values.kind)
           return (
             <div key={r}>

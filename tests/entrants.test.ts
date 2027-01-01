@@ -24,7 +24,7 @@ describe('entrant', () => {
   })
 
   it('says when a team has no runners yet, and skips rows it cannot name', () => {
-    expect(entrant({ athlete_id: null, team_name: 'B', athletes: null, relay_members: [] })?.detail).toBe('Runners not picked yet')
+    expect(entrant({ athlete_id: null, team_name: 'B', athletes: null, relay_members: [] })?.detail).toBe('Athletes not picked yet')
     expect(entrant({ athlete_id: 'x', team_name: null, athletes: null })).toBeNull()
   })
 })

@@ -12,7 +12,7 @@ import { text, UUID } from '@/lib/auth/validation'
 import { roundOrder } from '@/lib/events'
 import { loadRoundResults, roundQualification } from '@/lib/round-results'
 import { formatMark, parseMark, quickMark, type ResultKind } from '@/lib/results'
-import { MAX_LANES, nextFreePosition, rank, seed, seedRanking, seedsByTime, sharesLanes, trackOf, type LaneDraw } from '@/lib/seeding'
+import { MAX_LANES, nextFreePosition, onWater, rank, seed, seedRanking, seedsByTime, sharesLanes, trackOf, type LaneDraw } from '@/lib/seeding'
 import { createClient } from '@/lib/supabase/server'
 
 const NOT_ALLOWED = 'That change was not made. You may not have permission to change this competition.'
@@ -151,7 +151,8 @@ export async function seedFromResults(_prev: FormState, form: FormData): Promise
   const laneDraw: LaneDraw = values.laneDraw === 'ranked' ? 'ranked' : 'lot'
   const perLane = sharesLanes(def) && values.perLane === '2' ? 2 : 1
 
-  const earlier = event.event_rounds.filter((r) => roundOrder(r.kind) < roundOrder(round.kind)).map((r) => r.id)
+  // On water only the times of the round before count, not the entry or an older round.
+  const earlier = onWater(def) ? [previous.id] : event.event_rounds.filter((r) => roundOrder(r.kind) < roundOrder(round.kind)).map((r) => r.id)
   const [{ data: entries, error: entriesError }, { data: ran, error: ranError }] = await Promise.all([
     supabase.from('entries').select('id, entry_mark, initial_pb, initial_sb, athletes(club_id)').in('id', ranking),
     supabase.from('current_results').select('entry_id, mark').in('event_round_id', earlier).in('entry_id', ranking).not('mark', 'is', null),
@@ -161,7 +162,7 @@ export async function seedFromResults(_prev: FormState, form: FormData): Promise
   const qualified = ranking.map((entryId) => {
     const e = entries.find((x) => x.id === entryId)
     const marks = ran.filter((r) => r.entry_id === entryId).map((r) => formatMark(r.mark!, kind, { road: def.road_race_profile }))
-    const known = e ? seedMark(e, def) : null
+    const known = e && !onWater(def) ? seedMark(e, def) : null
     const best = rank([...marks, ...(known ? [known] : [])].map((mark) => ({ entryId, mark })), kind)[0]
     return { entryId, mark: best?.mark ?? null, team: e?.athletes?.club_id }
   })

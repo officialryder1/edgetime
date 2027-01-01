@@ -63,7 +63,7 @@ export default async function PublicParticipantsPage({ params, searchParams }: P
         <label htmlFor="q" className="sr-only">
           Search by athlete, club, relay team or runner
         </label>
-        <Input id="q" name="q" type="search" defaultValue={q} placeholder="Athlete, club, relay team or runner" maxLength={80} />
+        <Input id="q" name="q" type="search" defaultValue={q} placeholder="Athlete, club or relay team" maxLength={80} />
         <Button type="submit" size="lg">
           Search
         </Button>
@@ -118,7 +118,7 @@ export default async function PublicParticipantsPage({ params, searchParams }: P
                 <span className="min-w-0">
                   <span className="block font-semibold text-night">{t.name}</span>
                   <span className="block text-[15px] text-muted-foreground">
-                    <span className={t.runners ? colorOf(t.eventId) : undefined}>{t.runners ?? 'Runners to be confirmed'}</span>
+                    <span className={t.runners ? colorOf(t.eventId) : undefined}>{t.runners ?? 'Athletes to be confirmed'}</span>
                   </span>
                 </span>
                 <Events list={[t]} />

@@ -63,7 +63,7 @@ export default async function CheckInPrintPage({ params, searchParams }: PagePro
                     {!e.relay && <th className={TH}>Bib</th>}
                     {!e.relay && <th className={TH}>Country</th>}
                     <th className={TH}>{e.relay ? 'Team' : 'Name'}</th>
-                    <th className={TH}>{e.relay ? 'Runners' : 'Club'}</th>
+                    <th className={TH}>{e.relay ? 'Athletes' : 'Club'}</th>
                   </tr>
                 </thead>
                 <tbody>

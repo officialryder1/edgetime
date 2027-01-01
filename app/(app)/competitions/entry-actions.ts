@@ -157,7 +157,7 @@ export async function addRelayTeam(_prev: FormState, form: FormData): Promise<Fo
   if (error?.code === '23505') return { status: 'error', fieldErrors: { team_name: 'A team with that name is already in this relay.' }, values: { team_name: name } }
   if (error) return { status: 'error', message: entryError(error.message), values: { team_name: name } }
   refresh(competitionId)
-  return { status: 'success', message: `${name} entered. Pick its runners below.` }
+  return { status: 'success', message: `${name} entered. Pick its athletes below.` }
 }
 
 /** Saves a team's runners: legs 1 to 4 in running order, then up to two reserves. Empty legs stay empty. */

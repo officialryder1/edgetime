@@ -344,7 +344,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<'
                 .
               </>
             ) : (
-              `Pick four runners in running order, and up to two reserves, from your athletes who fit the relay. ${c.accept_automatically ? 'A team is entered at once if it fits.' : 'The organizer accepts or declines each team.'}`
+              `Pick four athletes in the order they go, and up to two reserves, from your athletes who fit the relay. ${c.accept_automatically ? 'A team is entered at once if it fits.' : 'The organizer accepts or declines each team.'}`
             )}
           </p>
           <ul className="mt-2 divide-y divide-border border-b border-border">
@@ -459,7 +459,7 @@ function TeamForm({
           <label key={i} className="grid gap-1.5">
             <span className="text-[15px] font-semibold text-night">{leg}</span>
             <Select name={`leg${i + 1}`} required={i < 4} defaultValue={team?.members[i] ?? ''}>
-              <option value="">{i < 4 ? 'Choose a runner' : 'Nobody'}</option>
+              <option value="">{i < 4 ? 'Choose an athlete' : 'Nobody'}</option>
               {relay.fits.map((a) => (
                 <option key={a.id} value={a.id} className={nameColor(a.sex)}>
                   {listName(a.first_name, a.last_name)}
@@ -481,7 +481,7 @@ function TeamForm({
               </option>
             ))}
           </Select>
-          <span className="text-[15px] text-muted-foreground">One of this meet’s teams, such as a state. Every runner joins it once the organizer accepts.</span>
+          <span className="text-[15px] text-muted-foreground">One of this meet’s teams, such as a state. Every athlete in the relay joins it once the organizer accepts.</span>
         </label>
       )}
       <Button type="submit" className="sm:justify-self-start">

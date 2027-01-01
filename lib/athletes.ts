@@ -94,7 +94,7 @@ export const ENTRY_ERRORS: Record<string, string> = {
   already_in_another_team: 'One of those athletes already runs for another team in this relay.',
   mixed_two_each: 'A mixed relay runs two women and two men.',
   not_a_team: 'That entry is not a relay team.',
-  too_many_members: 'A team has four runners and at most two reserves.',
+  too_many_members: 'A team has four athletes and at most two reserves.',
   not_registered: 'One of those athletes is no longer on EdgeTime, or did not register for this meet. Reload the page and choose again.',
   already_on_your_list: 'Someone with that name and date of birth is already on your athlete list. Search the name and tick them, unless they are already in this event.',
   already_on_edgetime: 'Someone with that name and date of birth is already on EdgeTime. Search the name and tick them.',

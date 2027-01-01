@@ -21,7 +21,7 @@ const LESSONS = [
     title: 'Choose your events',
     todo: [
       'Pick Men, Women or Mixed.',
-      'Tick the races, jumps and throws you want. Each tick saves by itself.',
+      'Tick the events you want. Each tick saves by itself.',
       'Age groups come next, on the Schedule page.',
     ],
   },

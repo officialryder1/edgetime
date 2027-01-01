@@ -264,7 +264,7 @@ export default async function ResultsPrintPage({ params, searchParams }: PagePro
                   {!relay && <th className={TH}>Bib</th>}
                   {!relay && <th className={TH}>Country</th>}
                   <th className={TH}>{relay ? 'Team' : 'Name'}</th>
-                  <th className={TH}>{relay ? 'Runners' : 'Club'}</th>
+                  <th className={TH}>{relay ? 'Athletes' : 'Club'}</th>
                   {athleteWind && <th className={`${TH} text-right`}>Wind</th>}
                   <th className={`${TH} text-right`}>Mark</th>
                 </tr>

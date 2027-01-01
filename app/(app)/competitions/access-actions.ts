@@ -34,7 +34,8 @@ function pickedKinds(form: FormData, categories: readonly Category[]): Picked | 
 
 /** What the form says for this role: the category dropdown with the pickers under it, or one picker. */
 function pickedFor(form: FormData, role: string): Picked | null {
-  const categories = categoriesOf(role)
+  // Only athletics meets show the category dropdown.
+  const categories = form.has('kind') ? categoriesOf(role) : null
   if (!categories) return pickedEvents(form)
   const kind = text(form, 'kind')
   if (kind === 'all') return { events: null, groups: null }
