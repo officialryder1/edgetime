@@ -1673,6 +1673,17 @@ export type Database = {
         }
         Returns: string
       }
+      meet_officials: {
+        Args: { p_competition: string }
+        Returns: {
+          event_groups: string[] | null
+          event_ids: string[] | null
+          full_name: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }[]
+      }
       register_athlete: {
         Args: {
           p_born: string

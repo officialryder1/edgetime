@@ -116,7 +116,8 @@ const TABS = [
     key: 'access',
     label: 'Access',
     path: '/access',
-    managersOnly: true,
+    staffOnly: true,
+    lookHelp: 'The people who help run this meet, and the events each of them is there for. Only the organizer invites, changes or removes them.',
     help: 'Choose who helps run this meet. Invite people by link as a meet manager, referee, chief judge or call room referee. A referee is for track or field, a chief judge for track, jump or throw, and there for every event or only the ones you pick: they check athletes in and type results. When races are timed electronically (a setting in Details), track officials only see the times. A result needs two approvals: a first one, then the final one from a referee.',
   },
 ] as const
@@ -135,7 +136,7 @@ export function CompetitionTabs({ id, current, staff, manage }: { id: string; cu
     centerCurrent(row.current)
   }, [current])
   const lesson = useLesson(current) && manage
-  const tabs = TABS.filter((tab) => ('managersOnly' in tab ? manage : 'staffOnly' in tab ? staff : true))
+  const tabs = TABS.filter((tab) => staff || !('staffOnly' in tab))
   const here = TABS.find((t) => t.key === current)
   const next = here && 'step' in here ? tabs.find((t) => 'step' in t && t.step === here.step + 1) : undefined
   return (
@@ -180,7 +181,7 @@ export function CompetitionTabs({ id, current, staff, manage }: { id: string; cu
                 )
               )}
             </h2>
-            <p className="mt-1.5 text-[16px] leading-relaxed text-muted-foreground">{here.help}</p>
+            <p className="mt-1.5 text-[16px] leading-relaxed text-muted-foreground">{!manage && 'lookHelp' in here ? here.lookHelp : here.help}</p>
           </div>
           {next && !lesson && (
             <Link

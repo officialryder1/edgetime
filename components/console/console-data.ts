@@ -27,12 +27,12 @@ export const COMPETITION_SECTIONS = [
   { path: '/teams', label: 'Teams' },
   { path: '/news', label: 'News' },
   { path: '/timing', label: 'Timing' },
-  { path: '/access', label: 'Access', managersOnly: true },
+  { path: '/access', label: 'Access' },
 ] as const
 
 /** The sections this person can open in a competition. */
 export const sectionsFor = (c: ConsoleCompetition) =>
-  COMPETITION_SECTIONS.filter((s) => (c.desk ? (c.desk as string[]).includes(s.path) : c.canManage || !('managersOnly' in s)))
+  COMPETITION_SECTIONS.filter((s) => !c.desk || (c.desk as string[]).includes(s.path))
 
 const COMPETITION_PATH = /^\/competitions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(\/[a-z-]+)?/i
 

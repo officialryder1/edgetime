@@ -35,15 +35,12 @@ const ROW = 'grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-0.5 py-3 sm:gr
 export default async function AccessPage({ params, searchParams }: PageProps<'/competitions/[id]/access'>) {
   const [{ id }, query] = await Promise.all([params, searchParams])
   const { supabase, competition: c, org, canManage, isStaff, grantable } = await loadCompetition(id, `/competitions/${id}/access`)
-  if (!canManage) notFound()
+  // Meet managers see who the officials are; only the organizer invites, changes and removes.
+  if (!isStaff) notFound()
   const { user } = await requireViewer(`/competitions/${id}/access`)
 
   const [{ data: rows }, { data: invites }, { data: eventRows }] = await Promise.all([
-    supabase
-      .from('role_assignments')
-      .select('id, role, user_id, created_at, event_ids, event_groups, profiles!role_assignments_user_id_fkey(full_name)')
-      .eq('competition_id', c.id)
-      .order('created_at'),
+    supabase.rpc('meet_officials', { p_competition: c.id }).throwOnError(),
     supabase
       .from('invitations')
       .select('id, email, role, event_ids, event_groups, expires_at')
@@ -98,7 +95,7 @@ export default async function AccessPage({ params, searchParams }: PageProps<'/c
             {people.map((p) => {
               const info = COMPETITION_ROLE_INFO[p.role as keyof typeof COMPETITION_ROLE_INFO]
               const label = labelOf(p)
-              const name = p.profiles?.full_name || 'Name not set'
+              const name = p.full_name || 'Name not set'
               return (
                 <li key={p.id} className={ROW}>
                   <span className="min-w-0">
@@ -187,22 +184,20 @@ export default async function AccessPage({ params, searchParams }: PageProps<'/c
         </section>
       )}
 
-      <section aria-labelledby="invite" className="mt-12">
-        <h2 id="invite" className={H2}>
-          Invite someone
-        </h2>
-        <p className="mb-6 mt-3 max-w-[60ch] text-muted-foreground">
-          {emailEnabled
-            ? 'We email them a private link, which you can also share by WhatsApp or text. '
-            : 'Create a private link and send it to them by WhatsApp, email or text. '}
-          They get access when they open it, signed in with the email you enter here.
-        </p>
-        {grantable.length > 0 ? (
+      {canManage && (
+        <section aria-labelledby="invite" className="mt-12">
+          <h2 id="invite" className={H2}>
+            Invite someone
+          </h2>
+          <p className="mb-6 mt-3 max-w-[60ch] text-muted-foreground">
+            {emailEnabled
+              ? 'We email them a private link, which you can also share by WhatsApp or text. '
+              : 'Create a private link and send it to them by WhatsApp, email or text. '}
+            They get access when they open it, signed in with the email you enter here.
+          </p>
           <InviteForm competitionId={c.id} competitionName={c.name} roles={grantable} emailEnabled={emailEnabled} events={events} />
-        ) : (
-          <p className="text-muted-foreground">You cannot invite people to this competition.</p>
-        )}
-      </section>
+        </section>
+      )}
     </main>
   )
 }
