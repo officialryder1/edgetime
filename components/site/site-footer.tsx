@@ -12,6 +12,9 @@ export function SiteFooter() {
         <div>
           <Wordmark />
           <p className="mt-4 text-muted-foreground">© {new Date().getFullYear()} EdgeTime</p>
+          <a href="https://www.rydertech.ng/" className="inline-block py-2.5 text-muted-foreground hover:text-night">
+            Built by RyderTech
+          </a>
         </div>
         <nav aria-label="Footer" className="grid content-start text-muted-foreground sm:grid-cols-2 sm:gap-x-12">
           <Link href="/results" className={LINK}>Competitions</Link>
